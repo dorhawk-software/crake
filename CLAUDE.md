@@ -308,6 +308,7 @@ one line each:
 - What the identity pass's inventory found in the app (no pressed look,
   New tunnel without the keyboard, two notifications past "Say nothing",
   nothing said when the service is out of reach…): not fixed yet.
+- Sign-in's code: one field, not the board's six boxes; to settle.
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - Untried on real systems: the checklist below.

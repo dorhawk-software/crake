@@ -30,6 +30,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   and Clear log ask in the row itself.
 - **New tunnel is calmer.** Its steps are tabs, a finished one wears a check, and each question’s
   answers are one block of rows. While you edit a tunnel, the way out says "Don’t save".
+- **Sign-in puts the main action first.** Continue or Try again comes first
+  and Don't connect or Close after it; "Show" is a word in the password
+  field, and what happened so far stands in one quiet block.
 
 ### Better
 

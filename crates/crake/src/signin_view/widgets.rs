@@ -4,14 +4,18 @@ use super::*;
 
 pub(super) fn title(text: String) -> Div {
     div()
-        .text_size(px(19.))
-        .line_height(px(25.))
+        .text_size(px(20.))
+        .line_height(px(26.))
         .font_weight(FontWeight::BOLD)
         .child(text)
 }
 
 pub(super) fn para(text: String, color: gpui_kit::Rgba) -> Div {
-    div().mt(px(6.)).text_color(color).child(text)
+    div()
+        .mt(px(6.))
+        .line_height(px(21.))
+        .text_color(color)
+        .child(text)
 }
 
 /// What a gateway's field is called in Crake's sentence: "ACME asks for
@@ -40,7 +44,7 @@ pub(super) fn lower_first(s: &str) -> String {
 
 /// Reached the gateway, signed in, tunnel up: done (a plain check, ink:
 /// a confirmation, not a decision of Crake's), now
-/// (dots, bold), later (empty circle); or failed there (a red cross, bold).
+/// (dots, semibold), later (muted, no mark); or failed there (a red cross).
 /// The gateway's name is a machine fact: mono.
 /// `signing`: the sign-in step's words while it's under way ("Waiting for
 /// you in Firefox"), "Signing in" otherwise.
@@ -73,59 +77,78 @@ pub(super) fn steps(
             div().child("Bringing the tunnel up"),
         ),
     ];
-    let mut list = div()
-        .mt(px(18.))
-        .border_1()
-        .border_color(t.line)
-        .rounded(px(8.));
+    let mut list = said(t);
     for (i, (done, doing)) in rows.into_iter().enumerate() {
         if failed.is_some_and(|f| i > f) {
             break;
         }
         let (mark, text, bold, color) = if failed == Some(i) {
             (
-                "crake/cross.svg",
+                Some("crake/cross.svg"),
                 div().child(failed_row.clone().unwrap_or_default()),
                 true,
                 t.danger,
             )
         } else if i < at {
-            ("crake/check.svg", done, false, t.ink)
+            (Some("crake/check.svg"), done, false, t.ink)
         } else if i == at {
             // Under way: ink (DESIGN.md, Colour: teal is for decisions).
-            ("crake/dots.svg", doing, true, t.ink)
+            (Some("crake/dots.svg"), doing, true, t.ink)
         } else {
-            ("crake/circle.svg", done, false, t.line_strong)
+            (None, done, false, t.muted)
         };
         list = list.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(10.))
-                .py(px(11.))
-                .px(px(12.))
-                .when(i > 0, |r| r.border_t_1().border_color(t.line))
+            said_row(i, mark, color, t)
                 .when(i > at && failed.is_none(), |r| r.text_color(t.muted))
-                .when(bold, |r| r.font_weight(FontWeight::BOLD))
-                .child(svg().path(mark).size(px(18.)).flex_none().text_color(color))
+                .when(bold, |r| r.font_weight(FontWeight::SEMIBOLD))
                 .child(text),
         );
     }
     list
 }
 
+/// The tinted block of what happened so far (tone, not outlines).
+pub(super) fn said(t: &Theme) -> Div {
+    div()
+        .mt(px(14.))
+        .py(px(2.))
+        .px(px(14.))
+        .rounded(px(8.))
+        .bg(t.surface)
+}
+
+/// One of its rows: the mark's column (empty for a step not reached yet).
+pub(super) fn said_row(
+    i: usize,
+    mark: Option<&'static str>,
+    color: gpui_kit::Rgba,
+    t: &Theme,
+) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(px(10.))
+        .py(px(9.))
+        .when(i > 0, |r| r.border_t_1().border_color(t.line))
+        .child(
+            div()
+                .size(px(16.))
+                .flex_none()
+                .children(mark.map(|m| svg().path(m).size(px(16.)).text_color(color))),
+        )
+}
+
+/// The card's buttons: the main action first, the way out last.
 pub(super) fn buttons() -> Div {
-    div().flex().items_center().gap(px(8.)).mt(px(18.))
+    div().flex().items_center().gap(px(8.)).mt(px(16.))
 }
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Look {
     /// Teal, the action that moves on.
     Primary,
-    /// Hairline outline, a secondary action.
-    Outline,
-    /// Text only (Cancel).
-    Text,
+    /// A quiet box: everything else.
+    Quiet,
 }
 
 pub(super) fn button(
@@ -137,46 +160,40 @@ pub(super) fn button(
     div()
         .id(id)
         .flex()
+        .flex_none()
         .items_center()
         .justify_center()
-        .h(px(40.))
-        .px(px(if look == Look::Primary { 18. } else { 14. }))
         .rounded(px(6.))
-        .font_weight(if look == Look::Primary {
-            FontWeight::BOLD
-        } else {
-            FontWeight::SEMIBOLD
-        })
+        .whitespace_nowrap()
         .cursor_pointer()
         .when(look == Look::Primary, |b| {
-            b.bg(t.accent).text_color(t.accent_ink)
+            b.h(px(36.))
+                .px(px(16.))
+                .font_weight(FontWeight::BOLD)
+                .bg(t.accent)
+                .text_color(t.accent_ink)
         })
-        .when(look == Look::Outline, |b| {
-            b.border_1()
+        .when(look == Look::Quiet, |b| {
+            b.h(px(34.))
+                .px(px(12.))
+                .text_size(px(13.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .border_1()
                 .border_color(t.line)
                 .bg(t.panel)
                 .text_color(t.ink)
                 .hover(|s| s.bg(t.surface))
         })
-        .when(look == Look::Text, |b| {
-            b.text_color(t.ink).hover(|s| s.bg(t.surface))
-        })
         .child(label)
         .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
 }
 
-/// A small action (sign-in.html's "Copy for helpdesk", beside the words it
-/// copies), as every small action looks (`controls::action`).
-pub(super) fn link(
-    id: impl Into<gpui_kit::ElementId>,
-    label: &'static str,
-    t: &Theme,
-) -> Stateful<Div> {
-    crate::controls::action(id, label, t).on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
-}
-
 /// A press on a control is its own: the card's window drag doesn't take it.
-fn keep_press(_: &gpui_kit::MouseDownEvent, _: &mut gpui_kit::Window, cx: &mut gpui_kit::App) {
+pub(super) fn keep_press(
+    _: &gpui_kit::MouseDownEvent,
+    _: &mut gpui_kit::Window,
+    cx: &mut gpui_kit::App,
+) {
     cx.stop_propagation();
 }
 

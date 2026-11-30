@@ -32,7 +32,9 @@ mod tests;
 const CONNECTED_SHOWN: Duration = Duration::from_millis(900);
 
 use self::explain::explain;
-use self::widgets::{Look, button, buttons, checkbox, link, lower_first, para, steps, title};
+use self::widgets::{
+    Look, button, buttons, checkbox, keep_press, lower_first, para, said, said_row, steps, title,
+};
 use crate::focus::Keys as _;
 
 pub const WIDTH: f32 = 340.;
@@ -82,6 +84,8 @@ pub struct SignIn {
     /// The trust question's "Don't connect", where the keyboard starts when
     /// the gateway's certificate changed.
     dont_connect: gpui_kit::FocusHandle,
+    /// The password shows while it's typed ("Show").
+    shown: bool,
     remember: bool,
     keep_certificate: bool,
     model: Entity<Model>,
@@ -154,7 +158,7 @@ impl Render for SignIn {
                 .child(title(format!("Sign in to {display}")))
                 .child(para(
                     "Finish in the browser tab Crake opened. This window updates by itself.".into(),
-                    t.muted,
+                    t.ink,
                 ))
                 .child(steps(
                     1,
@@ -166,14 +170,13 @@ impl Render for SignIn {
                 .child(
                     buttons()
                         .child(
-                            button("open-again", "Open the page again", Look::Outline, &t)
+                            button("open-again", "Open the page again", Look::Quiet, &t)
                                 .keys()
                                 .on_click(move |_, _, cx| cx.open_url(&url))
                                 .test_support(),
                         )
-                        .child(div().flex_1())
                         .child(
-                            button("cancel", "Don\u{2019}t connect", Look::Text, &t)
+                            button("cancel", "Don\u{2019}t connect", Look::Quiet, &t)
                                 .keys()
                                 .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
                                 .test_support(),
@@ -181,11 +184,11 @@ impl Render for SignIn {
                 ),
             stage => card
                 .child(title(format!("Sign in to {display}")))
-                .child(para("This window updates by itself.".into(), t.muted))
+                .child(para("This window updates by itself.".into(), t.ink))
                 .child(steps(stage.step(), None, None, &self.spec, &t))
                 .child(
-                    buttons().child(div().flex_1()).child(
-                        button("cancel", "Don\u{2019}t connect", Look::Text, &t)
+                    buttons().child(
+                        button("cancel", "Don\u{2019}t connect", Look::Quiet, &t)
                             .keys()
                             .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
                             .test_support(),
@@ -279,7 +282,7 @@ fn room(window: &Window, cx: &gpui_kit::App) -> f32 {
 
 /// The card's padding above and below what it holds.
 const CARD_TOP: f32 = 22.;
-const CARD_BOTTOM: f32 = 18.;
+const CARD_BOTTOM: f32 = 22.;
 
 /// The window follows the card's height (it grows and shrinks downward),
 /// measured from what the card holds, which never shrinks to the window.
@@ -422,6 +425,7 @@ impl SignIn {
             field,
             focus: cx.focus_handle(),
             dont_connect: cx.focus_handle(),
+            shown: false,
             remember: true,
             keep_certificate: true,
             _subscriptions: subscriptions,
@@ -460,6 +464,7 @@ impl SignIn {
                 } else {
                     self.field.update(cx, |f, cx| f.focus(window, cx));
                 }
+                self.shown = false;
                 self.stage = Stage::Asking(prompt);
             }
             Event::Done(session) => {

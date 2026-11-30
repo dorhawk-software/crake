@@ -229,6 +229,12 @@ fn a_group_and_a_password_give_a_session(cx: &mut TestAppContext) {
     w.click("remember", cx);
     assert!(!w.view.read_with(cx, |s, _| s.remember), "unticked");
     w.click("remember", cx);
+    // "Show" shows it while it's typed; pressed again, it hides it.
+    assert!(!w.view.read_with(cx, |s, _| s.shown), "hidden as it starts");
+    w.click("show", cx);
+    assert!(w.view.read_with(cx, |s, _| s.shown), "shown");
+    w.click("show", cx);
+    assert!(!w.view.read_with(cx, |s, _| s.shown), "hidden again");
     w.type_answer("hunter2", cx);
     w.click("continue", cx);
 

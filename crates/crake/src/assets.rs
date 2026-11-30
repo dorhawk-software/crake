@@ -42,7 +42,6 @@ impl gpui_kit::AssetSource for Assets {
             "lock.svg",
             "settings.svg",
             "dots.svg",
-            "circle.svg",
             "check.svg",
             "cross.svg",
             "mark-system.svg",

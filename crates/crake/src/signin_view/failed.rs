@@ -39,12 +39,13 @@ impl SignIn {
             // two (design/proposals/signin-error-buttons.html, A).
             .child(
                 div()
-                    .mt(px(6.))
+                    .mt(px(12.))
                     .flex()
                     .items_center()
+                    .gap(px(8.))
                     .text_size(px(13.))
                     .child(
-                        link("helpdesk", "Copy for helpdesk", t)
+                        button("helpdesk", "Copy for helpdesk", Look::Quiet, t)
                             .keys()
                             .on_click(cx.listener(|this, _, _, cx| this.copy_for_helpdesk(cx)))
                             .test_support(),
@@ -55,13 +56,6 @@ impl SignIn {
             )
             .child(
                 buttons()
-                    .child(div().flex_1())
-                    .child(
-                        button("close", "Close", Look::Text, t)
-                            .keys()
-                            .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
-                            .test_support(),
-                    )
                     .child(if reason.starts_with(crake_proto::trouble::KEY_MISMATCH) {
                         // A key the gateway turns down only IT can fix:
                         // trying again can't help, changing it can
@@ -75,7 +69,13 @@ impl SignIn {
                             .keys()
                             .on_click(cx.listener(|this, _, window, cx| this.retry(window, cx)))
                             .test_support()
-                    }),
+                    })
+                    .child(
+                        button("close", "Close", Look::Quiet, t)
+                            .keys()
+                            .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
+                            .test_support(),
+                    ),
             )
     }
 
@@ -111,11 +111,7 @@ impl SignIn {
 /// The checks, as the steps are drawn: done (a plain check, ink), failed
 /// (a red cross, bold), under way (dots, bold); machine facts in mono.
 fn check_list(rows: Vec<CheckRow>, t: &Theme) -> Div {
-    let mut list = div()
-        .mt(px(18.))
-        .border_1()
-        .border_color(t.line)
-        .rounded(px(8.));
+    let mut list = said(t);
     for (i, r) in rows.into_iter().enumerate() {
         let (mark, color) = match r.mark {
             Mark::Done => ("crake/check.svg", t.ink),
@@ -124,15 +120,10 @@ fn check_list(rows: Vec<CheckRow>, t: &Theme) -> Div {
         };
         list =
             list.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(10.))
-                    .py(px(11.))
-                    .px(px(12.))
-                    .when(i > 0, |d| d.border_t_1().border_color(t.line))
-                    .when(r.mark != Mark::Done, |d| d.font_weight(FontWeight::BOLD))
-                    .child(svg().path(mark).size(px(18.)).flex_none().text_color(color))
+                said_row(i, Some(mark), color, t)
+                    .when(r.mark != Mark::Done, |d| {
+                        d.font_weight(FontWeight::SEMIBOLD)
+                    })
                     .child(
                         div()
                             .flex()

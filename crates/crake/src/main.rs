@@ -440,6 +440,23 @@ fn main() {
             if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "traffic") {
                 open_traffic(cx);
             }
+            // CRAKE_SHOW=signin:<tunnel> in demo mode (development): that
+            // tunnel's sign-in, against CRAKE_OPENCONNECT (a script).
+            if std::env::var_os("CRAKE_DEMO").is_some()
+                && let Ok(shown) = std::env::var("CRAKE_SHOW")
+                && let Some(name) = shown.strip_prefix("signin:")
+            {
+                let model = cx.global::<Shell>().model.clone();
+                let tunnel = model
+                    .read(cx)
+                    .tunnels
+                    .iter()
+                    .find(|t| t.name == name)
+                    .cloned();
+                if let Some(tunnel) = tunnel {
+                    open_sign_in(tunnel, cx);
+                }
+            }
             // CRAKE_SHOW=newtunnel[:<step>] (development): open New tunnel.
             if std::env::var("CRAKE_SHOW").is_ok_and(|v| v.starts_with("newtunnel")) {
                 open_new_tunnel(None, cx);

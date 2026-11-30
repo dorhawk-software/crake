@@ -705,6 +705,17 @@ Built so far (the rest of the app still shows the old look):
 - The same day, the Settings build's Beta tag lost its semibold weight
   (its commit doesn't say so).
 
+- 2026-11-30, sign-in: what happened as a tinted block (no mark for a
+  step not reached, the plain × where it failed), the main action first
+  and the way out last, "Show" as a word, a choice as one block, the
+  fingerprint in a tinted box between two quiet answers. `sign-in.html`
+  changed with it. Drawn and not
+  built, to settle with the user (docs/engineering/not-now.md): the six
+  boxes for a code, "Don't ask on this computer for 12 hours" and "From
+  your authenticator app". Still
+  as it was: "didn't accept that username or password" on a card without
+  a username.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

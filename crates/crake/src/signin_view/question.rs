@@ -43,26 +43,7 @@ impl SignIn {
                             t.muted,
                         ))
                     });
-                let mut list = div().flex().flex_col().gap(px(8.)).mt(px(16.));
-                for (i, option) in options.iter().enumerate() {
-                    let o = option.clone();
-                    list = list.child(
-                        button(("choice", i), "", Look::Outline, t)
-                            .h(px(40.))
-                            .child(option.clone())
-                            .keys()
-                            .on_click(cx.listener(move |this, _, _, cx| this.reply(o.clone(), cx)))
-                            .test_support(),
-                    );
-                }
-                return body.child(list).child(
-                    buttons().child(div().flex_1()).child(
-                        button("cancel", "Don\u{2019}t connect", Look::Text, t)
-                            .keys()
-                            .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
-                            .test_support(),
-                    ),
-                );
+                return self.choices(body, options, t, cx);
             }
             Ask::CertificatePassword { retry, kept, .. } => {
                 // A password that didn't open it says so in ink, as a
@@ -96,10 +77,15 @@ impl SignIn {
                     )))
                     // Asked again (OpenVPN): the gateway refused the last one.
                     .when(prompt.refused, |b| {
-                        b.child(para(
-                            format!("{display} didn\u{2019}t accept that username or password."),
-                            t.ink,
-                        ))
+                        b.child(
+                            para(
+                                format!(
+                                    "{display} didn\u{2019}t accept that username or password."
+                                ),
+                                t.ink,
+                            )
+                            .font_weight(FontWeight::SEMIBOLD),
+                        )
                     })
                     .when_some(prompt.words.clone(), |b, w| {
                         b.child(para(
@@ -112,28 +98,34 @@ impl SignIn {
         body = body
             .child(
                 div()
-                    .mt(px(16.))
-                    .mb(px(8.))
+                    .mt(px(14.))
+                    .mb(px(6.))
+                    .text_size(px(13.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(prompt.label.clone()),
             )
             .child(
                 div()
                     .h(px(44.))
-                    .px(px(12.))
+                    // The input pads itself: 12 px of it at the left.
+                    .pr(px(12.))
                     .flex()
                     .items_center()
                     // As in the design: 1 px line, 2 px teal while typing in it.
                     .when(focused, |b| b.border_2().border_color(t.accent))
                     .when(!focused, |b| b.border_1().border_color(t.line_strong))
                     .rounded(px(6.))
-                    .child({
-                        // A password can be shown while typed (the eye).
-                        let input = Input::new(&self.field).appearance(false);
-                        let secret =
-                            matches!(prompt.ask, Ask::Secret | Ask::CertificatePassword { .. });
-                        if secret { input.mask_toggle() } else { input }
-                    }),
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(Input::new(&self.field).appearance(false)),
+                    )
+                    // A password can be shown while typed.
+                    .when(
+                        matches!(prompt.ask, Ask::Secret | Ask::CertificatePassword { .. }),
+                        |b| b.child(self.show_word(t, cx)),
+                    ),
             );
         // Every password says whether it's kept (it was kept without a word
         // but a certificate's; design/proposals/ipsec-tunnel.html, 5); a
@@ -189,20 +181,81 @@ impl SignIn {
         }
         body.child(
             buttons()
-                .child(div().flex_1())
-                .child(
-                    button("cancel", "Don\u{2019}t connect", Look::Text, t)
-                        .keys()
-                        .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
-                        .test_support(),
-                )
                 .child(
                     button("continue", "Continue", Look::Primary, t)
                         .keys()
                         .on_click(cx.listener(|this, _, _, cx| this.answer(cx)))
                         .test_support(),
+                )
+                .child(
+                    button("cancel", "Don\u{2019}t connect", Look::Quiet, t)
+                        .keys()
+                        .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
+                        .test_support(),
                 ),
         )
+    }
+
+    /// The gateway's choices, and the way out.
+    fn choices(&self, body: Div, options: &[String], t: &Theme, cx: &mut Context<Self>) -> Div {
+        // One block, each answering at once.
+        let mut list = div().flex().flex_col().gap(px(2.)).mt(px(14.));
+        for (i, option) in options.iter().enumerate() {
+            let o = option.clone();
+            list = list.child(
+                div()
+                    .id(("choice", i))
+                    .min_h(px(44.))
+                    .py(px(8.))
+                    .px(px(14.))
+                    .flex()
+                    .items_center()
+                    .bg(t.surface)
+                    // GPUI clips square: the block's corners are
+                    // its first and last rows' own.
+                    .when(i == 0, |r| r.rounded_t(px(8.)))
+                    .when(i + 1 == options.len(), |r| r.rounded_b(px(8.)))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .cursor_pointer()
+                    .hover(|s| s.bg(t.line))
+                    .child(option.clone())
+                    .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
+                    .keys()
+                    .on_click(cx.listener(move |this, _, _, cx| this.reply(o.clone(), cx)))
+                    .test_support(),
+            );
+        }
+        body.child(list).child(
+            buttons().child(
+                button("cancel", "Don\u{2019}t connect", Look::Quiet, t)
+                    .keys()
+                    .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
+                    .test_support(),
+            ),
+        )
+    }
+
+    /// "Show" or "Hide" at a password field's end: a word, as every button.
+    fn show_word(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        div()
+            .id("show")
+            .flex_none()
+            .pl(px(10.))
+            .text_size(px(13.))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(t.muted)
+            .cursor_pointer()
+            .child(if self.shown { "Hide" } else { "Show" })
+            .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
+            .keys()
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.shown = !this.shown;
+                let masked = !this.shown;
+                this.field
+                    .update(cx, |f, cx| f.set_masked(masked, window, cx));
+                cx.notify();
+            }))
+            .test_support()
     }
 
     /// The gateway's certificate, no authority here vouching for it: trust
@@ -242,6 +295,10 @@ impl SignIn {
                 b.child(
                     div()
                         .mt(px(12.))
+                        .py(px(10.))
+                        .px(px(12.))
+                        .rounded(px(8.))
+                        .bg(t.surface)
                         .font_family(fonts::MONO)
                         .text_size(px(12.))
                         .text_color(t.muted)
@@ -249,19 +306,19 @@ impl SignIn {
                 )
             })
             .child(
+                // Both quiet, as the board draws them: neither is urged.
                 buttons()
-                    .child(div().flex_1())
                     .child(
-                        button("no", "Don\u{2019}t connect", Look::Text, t)
-                            .track_focus(&self.dont_connect)
+                        button("yes", "Trust it", Look::Quiet, t)
                             .keys()
-                            .on_click(cx.listener(|this, _, _, cx| this.reply("no".into(), cx)))
+                            .on_click(cx.listener(|this, _, _, cx| this.reply("yes".into(), cx)))
                             .test_support(),
                     )
                     .child(
-                        button("yes", "Trust it", Look::Primary, t)
+                        button("no", "Don\u{2019}t connect", Look::Quiet, t)
+                            .track_focus(&self.dont_connect)
                             .keys()
-                            .on_click(cx.listener(|this, _, _, cx| this.reply("yes".into(), cx)))
+                            .on_click(cx.listener(|this, _, _, cx| this.reply("no".into(), cx)))
                             .test_support(),
                     ),
             )
