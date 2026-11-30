@@ -193,12 +193,17 @@ fn close_and_cancel_ask_the_app_to_close(cx: &mut TestAppContext) {
         cx.subscribe(&w.view, move |_, _: &Close, _| seen.set(seen.get() + 1))
             .detach();
     });
+    let way_out = |cx: &mut TestAppContext| w.view.read_with(cx, |v, _| v.way_out());
+    assert_eq!(way_out(cx), "Close", "nothing to save yet");
     w.click("cancel", cx);
     w.click("close", cx);
     assert_eq!(closed.get(), 2);
+    let edited = w.shown(cx).replace("vpn.initech", "vpn2.initech");
+    w.type_text(&edited, cx);
+    assert_eq!(way_out(cx), "Don\u{2019}t save");
 }
 
-/// With changes not saved, ×, Cancel and Escape ask first: Keep editing
+/// With changes not saved, ×, Don't save and Escape ask first: Keep editing
 /// (also Escape again) keeps them, Discard changes closes
 /// (design/proposals/critique-2026-10-15, 1).
 #[gpui_kit::test]
@@ -214,7 +219,7 @@ fn changes_are_never_thrown_away_by_one_key(cx: &mut TestAppContext) {
     w.type_text(&edited, cx);
     let leaving = |cx: &mut TestAppContext| w.view.read_with(cx, |v, _| v.leaving);
     w.click("cancel", cx);
-    assert!(leaving(cx), "Cancel asks");
+    assert!(leaving(cx), "Don't save asks");
     w.click("keep-editing", cx);
     assert!(!leaving(cx));
     w.view.update(cx, |v, cx| v.escape(cx));

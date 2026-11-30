@@ -37,7 +37,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   tunnel) · windows.rs:444 (options :672), view signin_view/mod.rs:138
 - [x] misses (captured 2026-11-27, light and dark): no line, branch, dot or race; filters are an outlined segment row; a hairline under every row · Log ("Crake log", 980 wide) · windows.rs:492, view log_view/mod.rs:79
 - [x] drawn on the canvas, built 2026-11-30 · Traffic ("Crake traffic", 920 × 860) · windows.rs:553, view traffic_view/mod.rs:469
-- [x] drawn on the canvas 2026-11-30, not built (the app captured 2026-11-30 with CRAKE_DEMO=openvpn3 CRAKE_SHOW=profile:nord, light and dark): "Cancel" and a filled main as the old look · Profile editor ("<tunnel>'s profile", 820 × 640, the only resizable window) ·
+- [x] drawn on the canvas, built 2026-11-30 · Profile editor ("<tunnel>'s profile", 820 × 640, the only resizable window) ·
   windows.rs:622 (`is_resizable: true` :634), view profile_editor/mod.rs:447
 - [x] drawn on the canvas, built 2026-11-30 · What's new ("What's new in Crake", 600 × 640) · whats_new/open.rs:29, view
   whats_new/view.rs:184
@@ -203,7 +203,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   profile_editor/mod.rs:455-490
 - [ ] not seen · Body: the editor with line numbers, or a sentence · profile_editor/mod.rs:492-512
 - [ ] not seen · Footer: note or error, Cancel, "Save and reconnect" · profile_editor/mod.rs:376-419
-- [x] drawn on the canvas 2026-11-27, not built · "Leave without saving?" footer · profile_editor/mod.rs:333-374
+- [x] drawn on the canvas, built 2026-11-30 · "Leave without saving?" footer · profile_editor/mod.rs:333-374
 
 ### What's new: parts
 
@@ -1029,14 +1029,14 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 
 ### Questions asked in place (no modal dialog exists): 4 confirmations and 1 trust question
 
-- [x] drawn on the canvas 2026-11-27, not built · "Remove <tunnel>?" + "What Crake learned for it and its saved sign-in go too." →
+- [x] drawn on the canvas, built 2026-11-30 · "Remove <tunnel>?" + "What Crake learned for it and its saved sign-in go too." →
   "Keep it" / "Remove" · settings_view/tunnels.rs:363-425
-- [x] drawn on the canvas 2026-11-27, not built · "Clear log…" → "Keep it" / "Clear log" · settings_view/privacy.rs:28-62
-- [x] drawn on the canvas 2026-11-27, not built · "Forget the <n> hosts Crake learned for <tunnel>?" → "Cancel" / "Forget all" ·
+- [x] drawn on the canvas, built 2026-11-30 · "Clear log…" → "Keep it" / "Clear log" · settings_view/privacy.rs:28-62
+- [x] drawn on the canvas, built 2026-11-30 · "Forget the <n> hosts Crake learned for <tunnel>?" → "Cancel" / "Forget all" ·
   tunnel_detail/hosts.rs:537-617
-- [x] drawn on the canvas 2026-11-27, not built · "Leave without saving?" → "Keep editing" / "Discard changes" ·
+- [x] drawn on the canvas, built 2026-11-30 · "Leave without saving?" → "Keep editing" / "Discard changes" ·
   profile_editor/mod.rs:333-374
-- [x] drawn on the canvas 2026-11-27, not built · "Crake can't vouch for <tunnel>'s gateway" → "Don't connect" / "Trust it" (asked
+- [x] drawn on the canvas, built 2026-11-30 · "Crake can't vouch for <tunnel>'s gateway" → "Don't connect" / "Trust it" (asked
   by the app during sign-in, not a confirmation of the user's own act) ·
   signin_view/question.rs:211-268
 

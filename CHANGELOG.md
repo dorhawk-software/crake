@@ -35,6 +35,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   field, and what happened so far stands in one quiet block.
 - **Traffic is drawn by tone.** The boxes lose their outlines, a direct
   connection has no mark, and the last five minutes stand taller.
+- **Questions stand where they were asked.** Forget all offers "Keep them" first, and
+  the profile editor's way out says "Close", then "Don't save" once you changed a line.
 
 ### Better
 

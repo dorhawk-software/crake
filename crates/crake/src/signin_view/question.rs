@@ -268,20 +268,14 @@ impl SignIn {
         cx: &mut Context<Self>,
     ) -> Div {
         let display = &self.spec.display;
-        // A certificate that changed since it was trusted says so, in ink
+        // A certificate that changed since it was trusted says so
         // (design/proposals/ipsec-certificates.html, 3).
-        let (why, colour) = match trusted_on {
-            Some(day) => (
-                format!(
-                    "It shows a different certificate from the one you trusted on {day}. Trust it only if your IT says it was renewed."
-                ),
-                t.ink,
+        let why = match trusted_on {
+            Some(day) => format!(
+                "It shows a different certificate from the one you trusted on {day}. Trust it only if your IT says it was renewed."
             ),
-            None => (
-                "Its certificate isn\u{2019}t signed by an authority this computer knows. Trust it only if your IT says this is the right one."
-                    .into(),
-                t.muted,
-            ),
+            None => "Its certificate isn\u{2019}t signed by an authority this computer knows. Trust it only if your IT says this is the right one."
+                .into(),
         };
         div()
             .flex()
@@ -289,7 +283,7 @@ impl SignIn {
             .child(title(format!(
                 "Crake can\u{2019}t vouch for {display}\u{2019}s gateway"
             )))
-            .child(para(why, colour))
+            .child(para(why, t.ink))
             .when_some(about, |b, a| b.child(para(a.to_owned(), t.ink).mt(px(12.))))
             .when_some(fingerprint, |b, f| {
                 b.child(

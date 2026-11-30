@@ -24,6 +24,7 @@ use gpui_kit::{
 };
 
 use crate::Request;
+use crate::controls::small_button;
 use crate::focus::Keys as _;
 use crate::ovpn3::profile::Fetched;
 use crate::theme::{Theme, fonts};
@@ -33,8 +34,8 @@ pub const HEIGHT: f32 = 640.;
 /// The editor's text size (px), as the proposal draws it.
 const CODE_SIZE: f32 = 13.;
 const SIDE: f32 = 20.;
-/// Save, until something changed.
-const UNAVAILABLE: f32 = 0.45;
+/// Around the question, whose block is wider than what it stands on.
+const ASKED_SIDE: f32 = 34.;
 
 /// Where a profile's text comes from and goes to: openvpn3, or a test's
 /// stand-in.
@@ -100,7 +101,7 @@ pub struct ProfileEditor {
     /// openvpn3's refusal, or a folded line that can't be put back.
     note: Option<String>,
     changed: bool,
-    /// Asked to close with changes not saved: the footer asks first
+    /// Asked to close with changes not saved: it asks first
     /// (design/proposals/critique-2026-10-15, 1).
     leaving: bool,
     tint: Option<RangeDecorationCollection>,
@@ -194,6 +195,7 @@ impl ProfileEditor {
                 self.original = Some(folded);
                 self.editor
                     .update(cx, |e, cx| e.set_value(shown, window, cx));
+                self.shown_changed(window, cx);
                 self.mute_folded(cx);
                 Stage::Editing
             }
@@ -205,6 +207,23 @@ impl ProfileEditor {
             Err(e) => Stage::Unreadable(format!("Couldn\u{2019}t read it from OpenVPN 3: {e}")),
         };
         cx.notify();
+    }
+
+    /// CRAKE_HINT=changed|leaving in demo mode (development): a line
+    /// changed, and asked to leave.
+    fn shown_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let hint = std::env::var("CRAKE_HINT").unwrap_or_default();
+        if std::env::var_os("CRAKE_DEMO").is_none() || !matches!(&*hint, "changed" | "leaving") {
+            return;
+        }
+        let value = self.editor.read(cx).value().replace(
+            "route 10.20.0.0 255.255.0.0",
+            "route 10.20.8.0 255.255.248.0",
+        );
+        self.editor
+            .update(cx, |e, cx| e.set_value(value, window, cx));
+        self.edited(cx);
+        self.leaving = hint == "leaving";
     }
 
     /// The folded lines in the muted colour, so they read as placeholders.
@@ -305,8 +324,8 @@ impl ProfileEditor {
         .detach();
     }
 
-    /// ×, Cancel or Escape: closes, unless there are changes not saved;
-    /// then the footer asks first. Nothing is thrown away by one key.
+    /// ×, the way out or Escape: closes, unless there are changes not saved;
+    /// then it asks first, under the title. Nothing is thrown away by one key.
     fn close(&mut self, cx: &mut Context<Self>) {
         if self.changed && self.stage == Stage::Editing {
             self.leaving = true;
@@ -329,54 +348,64 @@ impl ProfileEditor {
         cx.notify();
     }
 
-    /// "Leave without saving?" in the footer's place, Keep editing first.
-    fn leave_footer(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .flex()
-            .items_center()
-            .gap(px(10.))
-            .px(px(SIDE))
-            .py(px(12.))
-            .border_t_1()
-            .border_color(t.line)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .items_baseline()
-                    .gap(px(6.))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child("Leave without saving?"),
-                    )
-                    .child(div().text_size(px(13.)).text_color(t.muted).child(format!(
-                        "Your changes to {}\u{2019}s profile will be lost.",
-                        self.display
-                    ))),
-            )
-            .child(
-                button("keep-editing", "Keep editing", false, t)
-                    .border_2()
-                    .border_color(t.accent)
-                    .keys()
-                    .on_click(cx.listener(|this, _, _, cx| this.keep_editing(cx)))
-                    .test_support(),
-            )
-            .child(
-                button("discard", "Discard changes", false, t)
-                    .text_color(t.danger)
-                    .keys()
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(Close)))
-                    .test_support(),
-            )
+    /// "Leave without saving?" under the title, Keep editing first.
+    fn leave_question(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
+        div().px(px(ASKED_SIDE)).child(
+            crate::controls::asked(t)
+                .child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child("Leave without saving?"),
+                )
+                .child(
+                    div()
+                        .mt(px(2.))
+                        .text_size(px(13.))
+                        .text_color(t.muted)
+                        .child(format!(
+                            "Your changes to {}\u{2019}s profile will be lost.",
+                            self.display
+                        )),
+                )
+                .child(
+                    div()
+                        .mt(px(10.))
+                        .flex()
+                        .gap(px(8.))
+                        .child(
+                            small_button("keep-editing", "Keep editing", t.ink, None, t)
+                                .keys()
+                                .on_click(cx.listener(|this, _, _, cx| this.keep_editing(cx)))
+                                .test_support(),
+                        )
+                        .child(
+                            small_button("discard", "Discard changes", t.danger, None, t)
+                                .keys()
+                                .on_click(cx.listener(|_, _, _, cx| cx.emit(Close)))
+                                .test_support(),
+                        ),
+                ),
+        )
+    }
+
+    /// The way out says what it does.
+    fn way_out(&self) -> &'static str {
+        if self.changed {
+            "Don\u{2019}t save"
+        } else {
+            "Close"
+        }
     }
 
     fn footer(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let (note, bad) = match (&self.note, &self.stage) {
             (Some(n), _) => (n.clone(), true),
             (None, Stage::Saving) => ("Giving OpenVPN 3 the new text\u{2026}".to_owned(), false),
+            _ if !self.changed => (
+                "Nothing changed yet. Certificates and keys stay folded, kept as they are."
+                    .to_owned(),
+                false,
+            ),
             _ => (
                 format!(
                     "Saving gives OpenVPN 3 the new text under the same name and reconnects {}.",
@@ -389,9 +418,9 @@ impl ProfileEditor {
         div()
             .flex()
             .items_center()
-            .gap(px(10.))
+            .gap(px(8.))
             .px(px(SIDE))
-            .py(px(12.))
+            .py(px(14.))
             .border_t_1()
             .border_color(t.line)
             .child(
@@ -403,14 +432,14 @@ impl ProfileEditor {
                     .child(note),
             )
             .child(
-                button("cancel", "Cancel", false, t)
+                small_button("cancel", self.way_out(), t.ink, None, t)
+                    .h(px(36.))
                     .keys()
                     .on_click(cx.listener(|this, _, _, cx| this.close(cx)))
                     .test_support(),
             )
             .child(
-                button("save", "Save and reconnect", true, t)
-                    .when(!can_save, |b| b.opacity(UNAVAILABLE).cursor_default())
+                save_button(can_save, t)
                     .keys()
                     .on_click(cx.listener(|this, _, window, cx| this.save(window, cx)))
                     .test_support(),
@@ -418,30 +447,23 @@ impl ProfileEditor {
     }
 }
 
-fn button(
-    id: &'static str,
-    label: &'static str,
-    primary: bool,
-    t: &Theme,
-) -> gpui_kit::Stateful<gpui_kit::Div> {
+/// "Save and reconnect", tinted until something changed.
+fn save_button(on: bool, t: &Theme) -> gpui_kit::Stateful<gpui_kit::Div> {
     div()
-        .id(id)
-        .h(px(34.))
-        .px(px(14.))
+        .id("save")
+        .h(px(36.))
+        .px(px(16.))
+        .flex_none()
         .flex()
         .items_center()
         .rounded(px(6.))
-        .border_1()
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_size(px(13.))
-        .cursor_pointer()
-        .when(primary, |b| {
-            b.bg(t.accent)
-                .border_color(t.accent)
-                .text_color(t.accent_ink)
+        .font_weight(FontWeight::BOLD)
+        .whitespace_nowrap()
+        .when(on, |b| {
+            b.bg(t.accent).text_color(t.accent_ink).cursor_pointer()
         })
-        .when(!primary, |b| b.border_color(t.line).text_color(t.ink))
-        .child(label)
+        .when(!on, |b| b.bg(t.surface).text_color(t.line_strong))
+        .child("Save and reconnect")
 }
 
 impl Render for ProfileEditor {
@@ -452,8 +474,8 @@ impl Render for ProfileEditor {
             .flex()
             .items_center()
             .gap(px(12.))
-            .pt(px(14.))
-            .pb(px(12.))
+            .h(px(crate::chrome::HEADER_HEIGHT))
+            .flex_none()
             .pl(px(if system {
                 crate::chrome::BUTTONS_WIDTH
             } else {
@@ -477,7 +499,13 @@ impl Render for ProfileEditor {
                     .font_family(fonts::MONO)
                     .text_size(px(13.))
                     .text_color(t.muted)
-                    .child(format!("{} \u{b7} in OpenVPN 3", self.profile)),
+                    .child(self.profile.clone()),
+            )
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(t.muted)
+                    .child("in OpenVPN 3"),
             )
             .child(div().flex_1())
             .when(!system, |h| {
@@ -536,11 +564,11 @@ impl Render for ProfileEditor {
                 }
             }))
             .child(header)
+            .when(self.leaving, |d| d.child(self.leave_question(&t, cx)))
             .child(body)
             .when(
                 matches!(self.stage, Stage::Editing | Stage::Saving) && !self.leaving,
                 |d| d.child(self.footer(&t, cx)),
             )
-            .when(self.leaving, |d| d.child(self.leave_footer(&t, cx)))
     }
 }

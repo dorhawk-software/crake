@@ -62,7 +62,7 @@ pub struct TunnelDetail {
     focus: FocusHandle,
     /// Where the pointer is on the chart (`crate::timeline`).
     chart_hover: crate::timeline::Hover,
-    /// "Forget all…" asked, waiting for Cancel or Forget all.
+    /// "Forget all…" asked, waiting for Keep them or Forget all.
     confirm_forget_all: bool,
     /// An OpenVPN 3 tunnel's profile is locked in openvpn3 (no "Edit…"),
     /// once known.
@@ -349,7 +349,9 @@ impl TunnelDetail {
                 focus
             },
             chart_hover: crate::timeline::Hover::default(),
-            confirm_forget_all: false,
+            // CRAKE_HINT=forget-all in demo mode (development): asked.
+            confirm_forget_all: std::env::var_os("CRAKE_DEMO").is_some()
+                && std::env::var("CRAKE_HINT").is_ok_and(|v| v == "forget-all"),
             profile_locked: None,
             rows_top: std::rc::Rc::default(),
             shown_host: None,

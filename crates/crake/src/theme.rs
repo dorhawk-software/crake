@@ -98,8 +98,14 @@ impl Theme {
         // Scrollbars: drawn always, shown and hidden by what scrolls
         // (`controls::over`); a thumb in lineStrong, muted when pointed at,
         // on no track.
-        let (thumb, pointed) = (self.line_strong, self.muted);
+        let (thumb, pointed, panel) = (self.line_strong, self.muted, self.panel);
         gpui_kit::component::Theme::update(cx, |theme| {
+            // The profile editor: Crake's own mono, its line numbers on the
+            // panel (they stood on a lighter stripe in dark).
+            theme.mono_font_family = fonts::MONO.into();
+            let mut editor = (*theme.highlight_theme).clone();
+            editor.style.editor_gutter_background = Some(panel.into());
+            theme.highlight_theme = std::sync::Arc::new(editor);
             theme.scrollbar_mode = gpui_kit::base::ScrollbarMode::Always;
             theme.colors.scrollbar = gpui_kit::transparent_black();
             theme.colors.scrollbar_thumb = thumb.into();

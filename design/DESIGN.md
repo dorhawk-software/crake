@@ -727,6 +727,15 @@ Built so far (the rest of the app still shows the old look):
   quiet box (not on the board; as the log's "Show earlier days"). The
   mono words were not seen in a capture.
 
+- 2026-11-30, the profile editor and what is asked in place: "Close", then
+  "Don't save"; "Save and reconnect" tinted until a line changed; "Leave
+  without saving?" under the title (it was the footer); the text in
+  Crake's own mono and its numbers on the panel. Forget all asks with
+  "Keep them" first. The trust question's sentence is ink. Kept: "Don't
+  save" still asks "Leave without saving?" (nothing is thrown away by one
+  press, critique-2026-10-15, 1); a changed line's tint covers its text
+  and the numbers sit close, both the editor component's.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

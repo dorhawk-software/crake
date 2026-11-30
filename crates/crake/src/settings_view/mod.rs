@@ -32,7 +32,8 @@ mod tests;
 // What the sections share.
 use self::about::{about, bird};
 use self::managed::managed;
-use self::widgets::{Title, asked, group, row, row_below, select, small_button, sub, toggle};
+use self::widgets::{Title, group, row, row_below, select, sub, toggle};
+use crate::controls::{asked, small_button};
 use crate::focus::Keys as _;
 
 pub const WIDTH: f32 = 1040.;

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asked in place, and the profile editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body data-allow="reviewed: the pictures are captures of the running app, not drawn mocks; the design they follow was reviewed on the canvas">
+<main>
+<h1>Asked in place, and the profile editor</h1>
+<p class="lede">The identity pass's ninth build, 2026-11-30. Captures of the running app in demo mode on macOS, light. The design is the canvas's profile editor and Asked boards.</p>
+
+<section>
+<h2>The profile editor</h2>
+<p class="where">OpenVPN 3 profile (profile_editor), after with a line changed</p>
+<div class="pair">
+<div><div class="tag">Before: Cancel, a faded Save</div><img src="2026-11-30-asked/window-before.png" alt="The profile editor, before: Cancel, a faded Save"></div>
+<div><div class="tag">After: Don't save, in Crake's own mono</div><img src="2026-11-30-asked/window-after.png" alt="The profile editor, after: Don't save, in Crake's own mono"></div>
+</div>
+</section>
+<section>
+<h2>Forget all</h2>
+<p class="where">Tunnel detail (tunnel_detail/hosts.rs)</p>
+<div class="pair">
+<div><div class="tag">Before: Cancel at the right</div><img src="2026-11-30-asked/forget-before.png" alt="Forget all, before: Cancel at the right"></div>
+<div><div class="tag">After: Keep them first, quiet boxes</div><img src="2026-11-30-asked/forget-after.png" alt="Forget all, after: Keep them first, quiet boxes"></div>
+</div>
+</section>
+</main>
+</body>
+</html>

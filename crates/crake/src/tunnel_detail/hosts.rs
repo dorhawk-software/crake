@@ -527,7 +527,7 @@ impl TunnelDetail {
     }
 
     /// "Forget the 4 hosts Crake learned for ACME?", asked in place, with
-    /// Cancel and Forget all.
+    /// Keep them and Forget all.
     fn forget_all_confirm(
         &self,
         display: &str,
@@ -543,13 +543,7 @@ impl TunnelDetail {
             detail += &format!(" The {undone} you sent direct with Undo may be learned again.");
         }
         detail += " Pinned hosts stay.";
-        div()
-            .mt(px(10.))
-            .mb(px(4.))
-            .px(px(14.))
-            .py(px(12.))
-            .rounded(px(8.))
-            .bg(t.surface)
+        crate::controls::asked(t)
             .child(div().font_weight(FontWeight::SEMIBOLD).child(format!(
                 "Forget the {learned} {hosts} Crake learned for {display}?"
             )))
@@ -564,46 +558,37 @@ impl TunnelDetail {
                 div()
                     .mt(px(10.))
                     .flex()
-                    .justify_end()
-                    .gap(px(10.))
+                    .gap(px(8.))
                     .child(
-                        div()
-                            .id("forget-all-cancel")
-                            .h(px(32.))
-                            .px(px(12.))
-                            .flex()
-                            .items_center()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .cursor_pointer()
-                            .child("Cancel")
-                            .keys()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.confirm_forget_all = false;
-                                cx.notify();
-                            }))
-                            .test_support(),
+                        crate::controls::small_button(
+                            "forget-all-cancel",
+                            "Keep them",
+                            t.ink,
+                            None,
+                            t,
+                        )
+                        .keys()
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.confirm_forget_all = false;
+                            cx.notify();
+                        }))
+                        .test_support(),
                     )
                     .child(
-                        div()
-                            .id("forget-all-confirm")
-                            .h(px(32.))
-                            .px(px(12.))
-                            .flex()
-                            .items_center()
-                            .border_1()
-                            .border_color(t.danger)
-                            .rounded(px(6.))
-                            .text_color(t.danger)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .cursor_pointer()
-                            .child("Forget all")
-                            .keys()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.confirm_forget_all = false;
-                                this.send(Request::ForgetLearned(this.tunnel.clone()));
-                                cx.notify();
-                            }))
-                            .test_support(),
+                        crate::controls::small_button(
+                            "forget-all-confirm",
+                            "Forget all",
+                            t.danger,
+                            None,
+                            t,
+                        )
+                        .keys()
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.confirm_forget_all = false;
+                            this.send(Request::ForgetLearned(this.tunnel.clone()));
+                            cx.notify();
+                        }))
+                        .test_support(),
                     ),
             )
             .into_any_element()

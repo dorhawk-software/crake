@@ -86,54 +86,8 @@ pub(super) fn row_below(
         .when_some(below, |r, b| r.child(div().mt(px(10.)).flex().child(b)))
 }
 
-/// A question asked where it was raised (DESIGN.md, "Asked in place"): a
-/// tinted block a little wider than the rows, over the row that asked.
-pub(super) fn asked(t: &Theme) -> Div {
-    div()
-        .mx(px(-16.))
-        .my(px(10.))
-        .py(px(14.))
-        .px(px(16.))
-        .rounded(px(8.))
-        .bg(t.surface)
-}
-
 pub(super) fn toggle(id: &'static str, on: bool, t: &Theme) -> Stateful<Div> {
     crate::panel::switch(id, on, t)
-}
-
-/// A quiet box (Edit, Remove…, Clear log…): words only. `armed`: the colour
-/// it takes when pointed at (a destructive action is quiet until then;
-/// design/proposals/audit-2026-10-17.html, 2).
-pub(super) fn small_button(
-    id: impl Into<gpui_kit::ElementId>,
-    label: &'static str,
-    ink: gpui_kit::Rgba,
-    armed: Option<gpui_kit::Rgba>,
-    t: &Theme,
-) -> Stateful<Div> {
-    div()
-        .id(id)
-        .when_some(armed, |b, c| {
-            b.hover(move |b| b.border_color(c).text_color(c))
-        })
-        .h(px(34.))
-        .px(px(12.))
-        .flex()
-        .items_center()
-        .border_1()
-        .border_color(t.line)
-        .rounded(px(6.))
-        .bg(t.panel)
-        .text_color(ink)
-        .text_size(px(13.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .whitespace_nowrap()
-        .cursor_pointer()
-        .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
-            cx.stop_propagation()
-        })
-        .child(label)
 }
 
 /// A drop-down like the design's `<select>`: 34 px, its options below.
