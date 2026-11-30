@@ -710,10 +710,7 @@ Built so far (the rest of the app still shows the old look):
   step not reached, the plain × where it failed), the main action first
   and the way out last, "Show" as a word, a choice as one block, the
   fingerprint in a tinted box between two quiet answers. `sign-in.html`
-  changed with it. Drawn and not
-  built, to settle with the user (docs/engineering/not-now.md): the six
-  boxes for a code, "Don't ask on this computer for 12 hours" and "From
-  your authenticator app". Still
+  changed with it. Still
   as it was: "didn't accept that username or password" on a card without
   a username.
 
@@ -758,9 +755,16 @@ Built so far (the rest of the app still shows the old look):
   and addresses in mono inside Crake's sentences (`said.rs`), "left alone"
   in the panel's legend, a row's time on its first line, and the log's
   filters as one tinted bar with the rows' marks and the tunnel menu at
-  the right. `tray-panel.html` and `log.html` changed with it. Still apart:
-  every routed row offers Undo where the Panel board draws it on the newest
-  only; a pin is the icons board's while the Tunnel board draws the older.
+  the right. `tray-panel.html` and `log.html` changed with it. Still apart: a
+  pin is the icons board's while the Tunnel board draws the older.
+
+- 2026-11-30, settled with the user: sign-in shows six boxes for a code where
+  the gateway's own words say six digits and nothing else is taken, one
+  field otherwise (`code.rs`, `sign-in.html`; "Don't ask on this computer for
+  12 hours" and "From your authenticator app" left); New tunnel stays as
+  the app is where its boards differ (Import .ovpn hides with another
+  protocol, names are chips with Add, "Forget hosts unused for" stays); every
+  routed row in the panel offers Undo.
 
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,

@@ -43,19 +43,19 @@ button,input{font:inherit}
 <div style="font-size: 13px; font-weight: 600; color: {{c.muted}}; margin-bottom: 10px">Code from the gateway</div>
 <div style="background: {{c.panel}}; border: 1px solid {{c.line}}; border-radius: 12px; box-shadow: 0 24px 50px -24px rgba(0,0,0,0.35); padding: 22px">
 <h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 700">Nordbank asks for a code</h2>
-<p style="margin: 6px 0 0; color: {{c.muted}}">From your authenticator app. The gateway’s own words: “Enter your 6-digit OTP.”</p>
-<fieldset style="margin: 18px 0 0; padding: 0; border: none">
-<legend style="font-size: 13px; font-weight: 600; margin-bottom: 6px">Code</legend>
-<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
-<input aria-label="Digit 1" value="4" class="mono" style="height: 50px; width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
-<input aria-label="Digit 2" value="1" class="mono" style="height: 50px; width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
-<input aria-label="Digit 3" value="8" class="mono" style="height: 50px; width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
-<input aria-label="Digit 4" value="" class="mono" style="height: 50px; width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; border: 2px solid {{c.accent}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
-<input aria-label="Digit 5" value="" class="mono" style="height: 50px; width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
-<input aria-label="Digit 6" value="" class="mono" style="height: 50px; width: 100%; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
+<p style="margin: 6px 0 0; color: {{c.muted}}">The gateway’s own words: “Enter your 6-digit OTP.”</p>
+<!-- Boxes only where the gateway's words say six digits; one field otherwise (code.rs). -->
+<fieldset style="margin: 14px 0 0; padding: 0; border: none">
+<legend style="font-size: 13px; font-weight: 600; margin-bottom: 6px">Passcode</legend>
+<div style="display: flex; gap: 8px">
+<input aria-label="Digit 1" value="4" class="mono" style="height: 46px; width: 38px; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
+<input aria-label="Digit 2" value="1" class="mono" style="height: 46px; width: 38px; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
+<input aria-label="Digit 3" value="8" class="mono" style="height: 46px; width: 38px; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
+<input aria-label="Digit 4" value="" class="mono" style="height: 46px; width: 38px; box-sizing: border-box; text-align: center; font-size: 20px; border: 2px solid {{c.accent}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
+<input aria-label="Digit 5" value="" class="mono" style="height: 46px; width: 38px; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
+<input aria-label="Digit 6" value="" class="mono" style="height: 46px; width: 38px; box-sizing: border-box; text-align: center; font-size: 20px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; color: {{c.ink}}; background: {{c.panel}}">
 </div>
 </fieldset>
-<label style="display: flex; align-items: center; gap: 10px; margin-top: 14px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{c.accent}}">Don’t ask on this computer for 12 hours</label>
 <div style="display: flex; gap: 8px; align-items: center; margin-top: 16px">
 <button type="button" class="b-main" style="height: 36px; padding: 0 16px; border: none; border-radius: 6px; background: {{c.accent}}; color: {{c.accentInk}}; font-weight: 700; cursor: pointer">Continue</button>
 <button type="button" class="b-box" style="height: 34px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Don’t connect</button>

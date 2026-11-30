@@ -19,6 +19,7 @@ use crate::signin::{Ask, Event, Prompt, Reply, Spec};
 use crate::theme::{Theme, fonts};
 
 mod checks;
+mod code;
 mod explain;
 mod failed;
 mod question;
@@ -79,6 +80,8 @@ pub struct SignIn {
     replies: async_channel::Sender<Reply>,
     stage: Stage,
     field: Entity<InputState>,
+    /// A code of six digits, a box for each (`code`).
+    code: Entity<gpui_kit::base::OtpState>,
     /// The window's own focus, for Esc.
     focus: gpui_kit::FocusHandle,
     /// The trust question's "Don't connect", where the keyboard starts when
@@ -335,6 +338,7 @@ impl SignIn {
         cx: &mut Context<Self>,
     ) -> Self {
         let field = cx.new(|cx| InputState::new(window, cx).masked(true));
+        let code = cx.new(|cx| gpui_kit::base::OtpState::new(code::DIGITS, window, cx));
         let replies = start(spec.clone(), requests.clone(), window, cx);
         // Connecting, as far as the tray and panel go, from now on; until
         // this window goes, unless the session was handed over first.
@@ -423,6 +427,7 @@ impl SignIn {
             replies,
             stage: Stage::Reaching,
             field,
+            code,
             focus: cx.focus_handle(),
             dont_connect: cx.focus_handle(),
             shown: false,
@@ -461,6 +466,11 @@ impl SignIn {
                     }
                 ) {
                     window.focus(&self.dont_connect, cx);
+                } else if code::six_digits(&prompt) {
+                    self.code.update(cx, |c, cx| {
+                        c.set_value("", window, cx);
+                        c.focus(window, cx);
+                    });
                 } else {
                     self.field.update(cx, |f, cx| f.focus(window, cx));
                 }
@@ -518,7 +528,12 @@ impl SignIn {
     }
 
     fn answer(&mut self, cx: &mut Context<Self>) {
-        let text = self.field.read(cx).value().to_string();
+        let boxes = matches!(&self.stage, Stage::Asking(p) if code::six_digits(p));
+        let text = if boxes {
+            self.code.read(cx).value().to_string()
+        } else {
+            self.field.read(cx).value().to_string()
+        };
         self.reply(text, cx);
     }
 

@@ -52,6 +52,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   choice only for the browser, though Crake keeps the session with a password or a certificate too.
 - **What's new reads more calmly.** Its lines are a little closer, and
   names and commands stand in their own typeface.
+- **A code of six digits has a box for each.** Where the gateway says it is six
+  digits; type it or paste it.
 
 ### Fixed
 

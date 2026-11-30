@@ -95,38 +95,19 @@ impl SignIn {
                     });
             }
         }
-        body = body
-            .child(
-                div()
-                    .mt(px(14.))
-                    .mb(px(6.))
-                    .text_size(px(13.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(prompt.label.clone()),
-            )
-            .child(
-                div()
-                    .h(px(44.))
-                    // The input pads itself: 12 px of it at the left.
-                    .pr(px(12.))
-                    .flex()
-                    .items_center()
-                    // As in the design: 1 px line, 2 px teal while typing in it.
-                    .when(focused, |b| b.border_2().border_color(t.accent))
-                    .when(!focused, |b| b.border_1().border_color(t.line_strong))
-                    .rounded(px(6.))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(Input::new(&self.field).appearance(false)),
-                    )
-                    // A password can be shown while typed.
-                    .when(
-                        matches!(prompt.ask, Ask::Secret | Ask::CertificatePassword { .. }),
-                        |b| b.child(self.show_word(t, cx)),
-                    ),
-            );
+        body = body.child(
+            div()
+                .mt(px(14.))
+                .mb(px(6.))
+                .text_size(px(13.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(prompt.label.clone()),
+        );
+        body = if super::code::six_digits(prompt) {
+            body.child(self.code_boxes(t, window, cx))
+        } else {
+            body.child(self.answer_field(prompt, focused, t, cx))
+        };
         // Every password says whether it's kept (it was kept without a word
         // but a certificate's; design/proposals/ipsec-tunnel.html, 5); a
         // one-time code is never kept.
@@ -194,6 +175,37 @@ impl SignIn {
                         .test_support(),
                 ),
         )
+    }
+
+    /// The one field an answer is typed in.
+    fn answer_field(
+        &self,
+        prompt: &Prompt,
+        focused: bool,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        div()
+            .h(px(44.))
+            // The input pads itself: 12 px of it at the left.
+            .pr(px(12.))
+            .flex()
+            .items_center()
+            // As in the design: 1 px line, 2 px teal while typing in it.
+            .when(focused, |b| b.border_2().border_color(t.accent))
+            .when(!focused, |b| b.border_1().border_color(t.line_strong))
+            .rounded(px(6.))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(Input::new(&self.field).appearance(false)),
+            )
+            // A password can be shown while typed.
+            .when(
+                matches!(prompt.ask, Ask::Secret | Ask::CertificatePassword { .. }),
+                |b| b.child(self.show_word(t, cx)),
+            )
     }
 
     /// The gateway's choices, and the way out.

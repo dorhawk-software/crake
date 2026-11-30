@@ -303,6 +303,41 @@ fn a_wrong_password_can_be_tried_again(cx: &mut TestAppContext) {
     assert!(w.closed.get(), "Cancel closes the window");
 }
 
+/// A gateway that wants a code of six digits and says so.
+const CODE: &str = r#"#!/bin/sh
+here=$(dirname "$0")
+echo "Connected to 203.0.113.10:443" >&2
+echo "Enter your 6-digit OTP." >&2
+printf 'Passcode:' >&2
+read code
+echo "code=$code" >> "$here/answers"
+echo "COOKIE='c00kie'"
+echo "CONNECT_URL='https://vpn.acme.example/'"
+"#;
+
+/// Six digits, a box for each (the user, 2026-11-30): typed with a slip and
+/// a Backspace, only digits are taken, and Enter sends them; a code pasted
+/// with a space in it arrives whole.
+#[gpui_kit::test]
+fn a_code_of_six_digits_is_typed_or_pasted(cx: &mut TestAppContext) {
+    for pasted in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let w = open(cx, fake_with(dir.path(), CODE));
+        w.until("the code", cx, |s| {
+            asked(s, &Ask::Text) || asked(s, &Ask::Secret)
+        });
+        if pasted {
+            cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("418 205".into()));
+            cx.simulate_keystrokes(w.window, "secondary-v enter");
+        } else {
+            cx.simulate_keystrokes(w.window, "4 1 x 9 backspace 8 2 0 5 7 enter");
+        }
+        w.until("signed in", cx, |s| *s == Stage::Connecting);
+        let answers = std::fs::read_to_string(dir.path().join("answers")).unwrap();
+        assert_eq!(answers, "code=418205\n", "pasted: {pasted}");
+    }
+}
+
 /// openconnect with a certificate whose password is "hunter2": a wrong one
 /// and it asks again, as openconnect does.
 const CERTIFICATE: &str = r#"#!/bin/sh

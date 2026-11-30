@@ -71,7 +71,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark) · "Last hour" chart with its legend (direct, routed) · panel/chart.rs:18-85, element
   timeline.rs:167
 - [ ] not seen · "What Crake did" heading with its "?" · panel/decisions.rs:71-141
-- [x] drifts (captured 2026-11-30, macOS, demo, light and dark): every routed row offers Undo, the board only the newest · Decision rows (at most 3) · panel/decisions.rs:143-256, limit panel/mod.rs:69
+- [x] matches (captured 2026-11-30, macOS, demo, light and dark; every routed row offers Undo, settled with the user) · Decision rows (at most 3) · panel/decisions.rs:143-256, limit panel/mod.rs:69
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark) · First-route notice under its decision · panel/moments.rs:13-87
 - [ ] not seen · "<X> answers for it too." line under a route · panel/moments.rs:91-143
 - [ ] not seen · Short-name choices on a decision row · panel/decisions.rs:261-287

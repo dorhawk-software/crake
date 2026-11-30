@@ -434,13 +434,13 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   its wording. Also as before: the filters without their drawings, the
   day's summary without "ACME gone for 42 s", "Show in ACME" as underlined
   words where the canvas has a small box.
-- **Sign-in's code, what isn't built of it (2026-11-30).** The board draws
-  six boxes, "Don't ask on this computer for 12 hours" and "From your
-  authenticator app"; the app has one field and the gateway's own words.
-  openconnect says neither how long a code is nor where it comes from,
-  and nothing in it lets Crake keep a gateway from asking. To settle with
-  the user: draw the board as the app is, or build the boxes for a code
-  whose length the gateway's words give.
+- **Sign-in's six boxes: not captured (2026-11-30).** Built as the user
+  chose (boxes where the gateway's words say six digits, one field
+  otherwise; "Don't ask on this computer for 12 hours" and "From your
+  authenticator app" left the board: nothing lets Crake keep a gateway
+  from asking, or tells it where a code comes from). Proven by a window
+  test; the Mac's screen was locked, so no capture was compared with the
+  board yet.
 - **A colleague's Mac where Crake doesn't work (reported by the user,
   2026-11-27).** Crake doesn't work on a colleague's Mac (the one many
   of October's macOS fixes came from), still unfixed; where it fails
