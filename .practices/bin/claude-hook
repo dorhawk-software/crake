@@ -17,6 +17,9 @@
 #   when Swift changed (MOTION_FILES): check-motion and check-views;
 #   when an Xcode project, entitlements, Swift or a test script changed:
 #   check-xcode and check-ui-tests;
+#   when any file changed or was added: check-english on its names and path;
+#   when code changed (SIMPLE_EXCLUDE left out): check-simple;
+#   when a page with JSON-LD, a robots.txt or an llms.txt changed: check-site;
 # - after `xcodebuild archive` or `-exportArchive`: check-ios-artefact on
 #   the archive or the exported .ipa.
 # PreToolUse (Bash): before a command that sends a build to App Store
@@ -25,7 +28,7 @@
 # upload): check-ios-artefact on what it sends. A failing or unnamed
 # build isn't sent. After the upload, App Review would be first to see it.
 # Stop and SubagentStop: the agent may not end its turn while a file it
-# changed fails a gate. Blocked twice on the same findings, it may
+# changed fails a gate; check-contracts runs here only, as it asks a model. Blocked twice on the same findings, it may
 # stop, and the person is told what is still open.
 # Stop also runs the questionnaire gate (check-asked) on the session's
 # transcript: a turn whose last message asks the person in prose, and
@@ -42,6 +45,11 @@
 #   "PreToolUse": the same command, with the matcher "Bash";
 #   "Stop" and "SubagentStop": the same command, without a matcher.
 set -uo pipefail
+# check-contracts asks the claude CLI, whose session runs this project's
+# hooks too: there this hook steps aside, or each answer would ask again.
+[ -n "${PRACTICES_CONTRACTS_CHILD:-}" ] && exit 0
+# A hook always runs every layer: check-contracts skips its model on CI only outside one.
+export PRACTICES_HOOK=1
 bin=$(cd "$(dirname "$0")" && pwd)
 input=$(cat)
 
@@ -115,6 +123,9 @@ gates() { # every gate, each one run; 1 when any fails
     gate views motion_files check-views || failed=1
     gate xcode xcode_files check-xcode || failed=1
     gate uitests xcode_files check-ui-tests || failed=1
+    gate english english_files check-english || failed=1
+    gate simple simple_files check-simple || failed=1
+    gate site site_files check-site || failed=1
     return $failed
 }
 
@@ -178,7 +189,14 @@ fi
 
 if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
     blocked=${gitdir:+$gitdir/practices-blocked}
-    found=$(gates 2>&1)
+    # The contracts gate asks a model (seconds a file): only here, before the turn ends, never after each edit.
+    found=$({
+        gates
+        g=$?
+        gate contracts simple_files check-contracts
+        c=$?
+        [ $g = 0 ] && [ $c = 0 ]
+    } 2>&1)
     gated=$?
     # The questionnaire gate: the turn's last message may not ask the person in
     # prose (check-asked). Only the main agent's turn: a subagent answers its parent.
@@ -205,7 +223,7 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
             where=" in $failing"
         fi
         [ $prose = 0 ] || where="$where (the last message asks in prose where the question dialog was due)"
-        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-xcode and check-ui-tests to see them."}\n' "$n" "$where"
+        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-xcode, check-ui-tests, check-english, check-simple, check-contracts and check-site to see them."}\n' "$n" "$where"
         exit 0
     fi
     [ -n "$blocked" ] && printf '%s' "$found" >"$blocked"

@@ -394,3 +394,26 @@ The user doesn't want development builds installed on their machine.
   (`add`, `pin`, `unpin`, `forget`, `list`). Ctrl+C removes everything; state
   lives in `/tmp/crake-dev`. `dev/` is git-ignored.
 
+## The contracts check (practices 1.23.1, 2026-11-30)
+
+`check-contracts` asks the `claude` CLI, file by file, for guards that a
+called function's contract already rules out. Verdicts are cached by
+content in `.git/practices-contracts-cache`; only code without one is
+asked about (at the end of a turn, in pre-commit, and in the gate after a
+cargo command). CI never asks the model. It fails closed: no CLI, no
+network or no usage left fails the check.
+
+- The first pass took 1 h 52 min (535 answers, four at a time) on Opus 5.5,
+  the CLI's default. `CONTRACTS_MODEL` is part of the cache's key: setting
+  it, even to the same model, asks about everything again.
+- The model doesn't repeat itself: a re-check of sign-in's change asked
+  some untouched files again (their context had changed) and named guards
+  it hadn't before. A finding in a file you didn't change goes in the
+  baseline. It is also sometimes wrong: it called sign-in's press handler
+  redundant, which also kept a press from dragging the window.
+- **`--write-baseline` writes too few rows:** one per identical line in a
+  function, while the check counts each. After it, the check lists the
+  missing ones; add a row for each by hand (33 on 2026-11-30: 31 such, two
+  the model hadn't named). To fix in the practices kit, not here.
+- Why `CONTRACTS_OFF` isn't set: the user chose the whole kit
+  (2026-11-30).

@@ -55,7 +55,8 @@ SIZE_EXCLUDE=''
 NPM_CHECKS='lint'
 NPM_TEST='test'
 # The UI gate (check-ui): the HTML design boards it renders (git
-# pathspecs), the widths (px) and themes it renders each at, what counts
+# pathspecs; git-ignored ones too: leave a folder out with an exclude),
+# the widths (px) and themes it renders each at, what counts
 # as a separate target and as a state class, and Chrome's path (empty:
 # found in the usual places).
 UI_BOARDS=':(glob)design/**/*.html'
@@ -122,6 +123,47 @@ UITEST_STATES_BASELINE='.practices/unaudited-states'
 # to selected..., selection..., highlighted..., ...Selection, ...Selected).
 MOTION_FILES=':(glob)**/*.swift :(exclude,glob)**/*Tests/** :(exclude,glob)**/*Tests.swift'
 MOTION_SELECTION=''
+# The website gate (check-site, common/product-site.md): the paths left out
+# (git pathspecs, excludes: the kit's own folders, test fixtures and design).
+SITE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/tests/** :(exclude,glob)**/fixtures/** :(exclude,glob)design/**'
+# The English gate (check-english, common/english-code.md): the word list
+# of the product's language (one lowercase word per line; no file: only
+# letters outside ASCII are checked, and the check says so), the files
+# left out (git pathspecs, excludes: the kit's own synced folders and
+# lockfiles; add to it, ENGLISH_EXCLUDE="$ENGLISH_EXCLUDE :!legacy"), the
+# translation files whose values are copy (git pathspecs), the ratchet of
+# names not renamed yet, and a reason, three words or more, that turns
+# the whole check off (empty: on).
+ENGLISH_WORDS='.practices/foreign-words'
+ENGLISH_EXCLUDE=':(exclude,glob).practices/bin/** :(exclude,glob).practices/hooks/** :(exclude,glob).practices/docs/** :(exclude,glob)**/package-lock.json :(exclude,glob)**/*.lock'
+ENGLISH_TRANSLATIONS=':(glob)**/*.xcstrings :(glob)**/*.lproj/*.strings :(glob)**/res/values*/strings.xml :(glob)**/i18n/** :(glob)**/locales/** :(glob)**/l10n/** :(glob)**/*.arb :(glob)**/*.po :(glob)**/*.ftl'
+ENGLISH_BASELINE='.practices/english-baseline'
+ENGLISH_OFF=''
+# The simplicity gate (check-simple, common/simple-code.md): the ceilings per
+# function, main code and tests alike (complexity, nesting, lines of code,
+# parameters), the code files read (git pathspecs; generated code and the
+# kit's own folders left out: add to it, SIMPLE_EXCLUDE="$SIMPLE_EXCLUDE
+# :!legacy"), the ratchet of functions not simple yet, and a reason, three
+# words or more, that turns the whole check off (empty: on).
+SIMPLE_CCN=10
+SIMPLE_NESTING=3
+SIMPLE_LINES=60
+SIMPLE_PARAMS=4
+SIMPLE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/generated/** :(exclude,glob)**/build/** :(exclude,glob)**/target/** :(exclude,glob)**/*.min.js :(exclude,glob)**/*.generated.* :(exclude,glob)**/vendor/**'
+SIMPLE_BASELINE='.practices/simple-baseline'
+SIMPLE_OFF=''
+# The contracts gate (check-contracts, common/simple-code.md): the model it
+# asks (empty: the claude CLI's default), its time per call in seconds, how
+# many files it asks about at once, how many lines a call judges, the
+# project's specifications (git pathspecs), and a reason that turns it off.
+# The verdicts are cached by content in the git directory.
+CONTRACTS_MODEL=''
+CONTRACTS_TIMEOUT=300
+CONTRACTS_JOBS=4
+CONTRACTS_PART=25
+CONTRACTS_SPECS=':(icase,glob)**/spec*.md :(exclude,glob).practices/** :(exclude,glob)**/node_modules/**'
+CONTRACTS_BASELINE='.practices/contracts-baseline'
+CONTRACTS_OFF=''
 
 if [ -f .practices/config ]; then
     # shellcheck source=/dev/null
@@ -236,19 +278,76 @@ xcode_projects() {
         ':!**/node_modules/**' ${spec[@]+"${spec[@]}"} | sed 's|/project\.pbxproj$||'
 }
 
-# The proposal and review pages check-page reads: tracked or new,
+# The drawn files a gate renders: tracked, new, and git-ignored. A board is
+# shown to someone whether or not git keeps it. Until 2026-11-29 an ignored
+# design folder (the kit adopted privately, in someone else's repository)
+# was "nothing to measure", and passed.
+drawn_files() { # PATHSPEC...
+    git ls-files --cached --others --exclude-standard -- "$@"
+    git ls-files --others --ignored --exclude-standard -- "$@" ':(exclude,glob)**/node_modules/**'
+}
+
+# The proposal and review pages check-page reads: tracked, new or ignored,
 # matching UI_PAGES.
 ui_pages() {
     local spec
     [ -n "$UI_PAGES" ] || return 0
     read -r -a spec <<<"$UI_PAGES $EXCLUDE"
-    git ls-files --cached --others --exclude-standard -- "${spec[@]}"
+    drawn_files "${spec[@]}"
 }
 
-# The design boards check-ui renders: tracked or new, matching UI_BOARDS.
+# The design boards check-ui renders: tracked, new or ignored, matching UI_BOARDS.
 ui_boards() {
     local spec
     [ -n "$UI_BOARDS" ] || return 0
     read -r -a spec <<<"$UI_BOARDS $EXCLUDE"
-    git ls-files --cached --others --exclude-standard -- "${spec[@]}"
+    drawn_files "${spec[@]}"
+}
+
+# The files check-english reads: every tracked or new file, its path and,
+# in code, its names; without ENGLISH_EXCLUDE and EXCLUDE. Paths as they
+# are: git quotes a name with a letter outside ASCII ("Noc\304\215..."),
+# and the very names this check looks for would be missed.
+english_files() {
+    local spec
+    read -r -a spec <<<"$ENGLISH_EXCLUDE $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- . ${spec[@]+"${spec[@]}"}
+}
+
+# The code files check-simple and check-contracts read: tracked or new, in
+# a language code_scan.py reads, without SIMPLE_EXCLUDE and EXCLUDE.
+simple_files() {
+    local spec
+    read -r -a spec <<<"$SIMPLE_EXCLUDE $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        '*.java' '*.kt' '*.kts' '*.swift' '*.rs' '*.go' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' '*.py' \
+        ${spec[@]+"${spec[@]}"}
+}
+
+# The specifications check-contracts shows the model (CONTRACTS_SPECS).
+contract_specs() {
+    local spec
+    read -r -a spec <<<"$CONTRACTS_SPECS $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- ${spec[@]+"${spec[@]}"}
+}
+
+# The website files check-site reads: each page with JSON-LD, each
+# robots.txt and llms.txt, without SITE_EXCLUDE and EXCLUDE.
+site_files() {
+    local spec f
+    read -r -a spec <<<"$SITE_EXCLUDE $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        ':(glob)**/robots.txt' ':(glob)**/llms.txt' ${spec[@]+"${spec[@]}"} || return 1
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        '*.html' '*.htm' ${spec[@]+"${spec[@]}"} | while IFS= read -r f; do
+        if [ -f "$f" ] && LC_ALL=C grep -aqi 'application/ld+json' "$f"; then printf '%s\n' "$f"; fi
+    done
+}
+
+# The translation files: their values are the product's copy (check-english).
+english_translations() {
+    local spec
+    [ -n "$ENGLISH_TRANSLATIONS" ] || return 0
+    read -r -a spec <<<"$ENGLISH_TRANSLATIONS $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- "${spec[@]}"
 }

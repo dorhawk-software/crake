@@ -60,6 +60,12 @@ improve:
 .practices/bin/install-hooks
 ```
 
+Run `bin/install` once more: its end lists each gate that is still off.
+Tell the person that list, also when they asked for the skills alone: "the
+rules are read, nothing checks them". In someone else's repository, keep
+the kit out of it (common/outside-projects.md) with `.git/info/exclude`;
+claude-hook still runs from an ignored `.claude/settings.json`.
+
 `.github/workflows/ci.yml` calls
 `dorhawk-software/practices/.github/workflows/rust-ci.yml@v1` (the example
 in examples/rust-workspace/.github/workflows/). Add the schedule-driven

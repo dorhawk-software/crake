@@ -3,6 +3,145 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## 1.23.1 (2026-11-30)
+
+### Fixed
+
+- **A block's pieces round only its outer corners** (`ui/visual-craft.md`).
+  `check-ui` (corner) finds a surface rounded where it meets a square one
+  with the same span, under 4 px away: a notch in the block's side. A
+  board drew a fold with its own radius under a square row, and every
+  check passed. A board with such a notch fails after this update: square
+  the shared edge, or mark it `data-allow="corner: …"` with a reason.
+
+## 1.23.0 (2026-11-29)
+
+### New
+
+- **Working in someone else's project** (`common/outside-projects.md`).
+  The identity is the maintainer's. Faults come first, then two drawn
+  options. The account, the commit email and the fork's owner are agreed
+  before the push, and the kit stays out of their repository.
+- **Icons come from the drawn family.** `check-ui` (family) finds an icon
+  font's glyph and a drawing that names its stock set. On a board that
+  declares its family (`data-family`), it finds a glyph from anywhere
+  else. A board that uses an icon font fails after this update.
+- **Adoption says what is off** (`common/gates.md`). `bin/install` ends
+  with each gate that isn't wired and how to turn it on.
+- **Keeping an identity is a list** (`ui/identity-pass.md`): each item
+  kept, redrawn or replaced, and an unnamed one is a question.
+- **Quieter is never less readable at a glance**, and **the longest value
+  the code accepts** (`ui/visual-craft.md`).
+- **A review's brief holds the owner's goals, not the author's choices**
+  (`ui/design-before-build.md`).
+
+### Fixed
+
+- **A git-ignored board is measured.** `check-ui` and `check-page` called
+  an ignored design folder "nothing to measure", and passed. A folder is
+  left out with an exclude in `UI_BOARDS` or `UI_PAGES`.
+- **An icon class that draws nothing is no icon.** `check-ui` (icon) took
+  `<i class="icon-plus">` without its font for one.
+
+## 1.22.0 (2026-11-29)
+
+### New
+
+- **The app loads it by itself** (`common/it-just-works.md`). No button
+  asks the person to load what the screen is for. `check-ui` (load) finds
+  one on a design board, `check-views` (load) in Swift, by its words (each
+  language's `loadButtons`) or as the only caller of a `load…()`. Both run
+  in claude-hook, Stop and pre-commit.
+
+### Better
+
+- **`check-contracts` finds what it missed**. Each line that could hold a
+  guard gets its own verdict, with the project's specification in view
+  (`CONTRACTS_SPECS`). Sonnet went from 20 of 47 guards Opus found to 44,
+  and 29 of 32 on files the prompt wasn't written against.
+- **`check-contracts` judges only the functions that changed** when the
+  hooks name files, so a small change in a big file asks little.
+- **The contracts baseline holds each guard by its line**. A model's miss
+  no longer lowers it. `--write-baseline` writes the new form; a baseline
+  with counts per file still works.
+
+## 1.21.0 (2026-11-29)
+
+### New
+
+- **A product's website states its facts** (`common/product-site.md`).
+  The new `check-site` reads each page with JSON-LD: a price or a system
+  version it claims must be in the text the page serves, not drawn by a
+  script. It also compares the prices with the `llms.txt` beside the
+  page. And it finds a `robots.txt` that shuts out a search or answer
+  crawler. It runs in lint, pre-commit and claude-hook. A project with
+  no such files isn't touched; a site that draws its prices with a
+  script fails its gate after this update.
+- **A way back is a button you can see** (`ui/visual-craft.md`). A
+  gesture, such as a swipe from the edge, is never the only way back or
+  out of a screen. `check-views` finds in Swift files a swipe from the
+  screen's edge that calls what no `Button` in the project calls.
+  It runs in lint, claude-hook, Stop and pre-commit.
+
+## 1.20.0 (2026-11-28)
+
+### New
+
+- **Simple code: KISS first, SOLID so it never turns to spaghetti**
+  (`common/simple-code.md`), in main code and tests alike. The new
+  `check-simple` holds each function under its ceilings: complexity 10,
+  nesting 3, 60 lines of code and 4 parameters. It finds a body wrapped
+  in one `if` where an early return belongs. It also finds a parameter
+  taken whole and read for one member only: the function takes that
+  value instead. It reads Java, Kotlin, Swift, JavaScript, TypeScript,
+  Rust, Go and Python.
+- **Trust the contract.** The new `check-contracts` fails on a guard
+  against what the called code already rules out. First, it checks each
+  language's own rule against a condition its types settle is on as an
+  error: ESLint's `no-unnecessary-condition`, Kotlin's and Swift's
+  warnings as errors, Java's Error Prone with NullAway. Then it gives
+  the claude CLI each file with the contracts its calls lead to: the
+  OpenAPI schemas and operations it names, and the docs and bodies of
+  the functions it calls. The model names each guard a quoted contract
+  rules out. Verdicts are cached by content, and the check fails closed.
+- Both run in pre-commit and claude-hook; `check-contracts` asks the
+  model only before the turn ends, never after each edit. Expect a
+  project with long functions or a language rule off to fail its gate
+  after this update. Record today's code with
+  `check-simple --write-baseline` and `check-contracts --write-baseline`,
+  and turn the language rules on.
+
+## 1.19.0 (2026-11-28)
+
+### New
+
+- **Code is in English, even when the product isn't**
+  (`common/english-code.md`). Identifiers, files and folders, events,
+  screens, design boards, stories, assets, keys and test names are
+  English; the translations and the copy stay in the product's language.
+  The new `check-english` fails on a name or a path with a letter outside
+  ASCII. With a word list of the product's language in
+  `.practices/foreign-words`, it also fails on a listed word in a name, a
+  path or a key-shaped string (`NocJemne.dc.html`, `akce.title`,
+  `zacatekNarozeni`). A string with spaces, or one equal to a
+  translation's value, is copy. It runs in lint, claude-hook and
+  pre-commit. To turn on the word list, copy the Czech starter,
+  `.practices/docs/templates/foreign-words.cs.example`. A project with
+  names to rename runs `check-english --write-baseline` once and lowers
+  the baseline as it renames. Expect a project with names in another
+  language to fail its gate after this update until it does one or the
+  other.
+
+## 1.18.0 (2026-11-27)
+
+### Changed
+
+- **Committing straight to the shared branch: the full run gates the push,
+  not each commit** (common/gates.md, "A subset iterates; only the full
+  run gates"). Each commit lands after the subset it touches passes; the
+  full set runs once before `git push`. Scops ran a 10-minute full set on
+  every screen's commit.
+
 ## 1.17.1 (2026-11-27)
 
 ### Fixed

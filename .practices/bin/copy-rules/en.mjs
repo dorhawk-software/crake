@@ -36,3 +36,8 @@ export const rules = [
 // Buttons whose whole label names no outcome (check-ui outcome, ui/visual-craft.md, "Every button
 // names its outcome").
 export const vagueButtons = ["cancel", "ok", "okay", "yes", "no", "confirm", "submit", "accept", "decline", "proceed", "abort", "dismiss"];
+
+// A button that starts with one of these asks the person to fetch what the screen is for
+// (common/it-just-works.md, "The app loads it by itself"); with one of the second list it is a retry after a failure.
+export const loadButtons = ["load", "fetch", "get data", "show data", "retrieve"];
+export const retryWords = ["again", "retry"];

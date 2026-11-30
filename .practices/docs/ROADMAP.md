@@ -188,6 +188,17 @@ is the source of everything Rust here; its commit links are in each doc.
     a row partly covered
     by a drawing; one stroke cap and width per icon family; grain where
     the identity declares texture.
+  - [x] family: an icon font's glyph, a stock set's drawing by its name,
+    and a glyph outside the family a board declares; git-ignored boards
+    and pages measured too (Unreleased).
+  - [ ] family, the rest: a stock drawing pasted as bare paths, found by
+    its path data against the common sets' own.
+  - [ ] The longest value: `data-max="512"` fills an element with that many
+    characters before contain, clip and gap are measured
+    (ui/visual-craft.md, "The longest value the code accepts").
+  - [ ] Glance: elements marked `data-state="KEY=VALUE"` whose values
+    differ are drawn with two differences, one not colour
+    (ui/visual-craft.md, "Quieter is never less readable at a glance").
   - [ ] `actions/check-ui`: the gate in a project's CI, on macOS (boards
     that use the system's fonts render the same as on the designer's Mac).
   - [ ] `ui/frames/`: verified phone frames (iOS status bar and Dynamic
@@ -233,6 +244,12 @@ rows are this list's source; the most valuable first.
   - [ ] Coverage floors: a crate missing from `coverage-floors` is never
     measured, and deleting a crate's line gets past "never lowered".
   - [ ] `lint` skips a `lint.d` file that isn't executable, silently.
+  - [ ] The file lists in lib.sh and the pre-commit hook's staged list
+    take git's quoted paths: a Swift file named with a letter outside
+    ASCII (`Noční.swift`) is refused by check-permission-words as
+    unreadable ("No such file"), not checked. check-english reads paths
+    unquoted (`core.quotePath=false`); the others should too (found
+    2026-11-28).
   - [ ] `disk-guard` does nothing without a Cargo.toml: Xcode and Gradle
     builds have no disk floor.
   - [ ] `rust-ci.yml` never re-checks pushed commit messages
@@ -241,6 +258,13 @@ rows are this list's source; the most valuable first.
     environment of the step that runs clippy ("Secrets reach only the
     steps that need them").
 - **Common:**
+  - [x] `bin/install` ends with what is off and how to turn it on
+    (Unreleased).
+  - [ ] `bin/install --private`, for someone else's repository: the kit's
+    paths go to `.git/info/exclude`, claude-hook is wired all the same,
+    and a pre-push check refuses a branch that holds any of them.
+  - [ ] A push to a fork checked against the agreed fork owner, commit
+    email and `gh` account (common/outside-projects.md).
   - [ ] check-commit-msg: the Co-Authored-By trailer parses
     (`git interpret-trailers --parse`), subjects stay under 72 characters,
     no `feat:`/`fix:` prefixes.
@@ -274,6 +298,33 @@ rows are this list's source; the most valuable first.
     (1.7.3).
   - [ ] check-voice knows more languages' we-words than English and
     Czech.
+  - [x] Code is in English: `check-english` reads names, paths and
+    key-shaped strings, with the project's word list (Unreleased).
+  - [ ] check-english reads comments and developer docs: a comment's
+    words against the word list, its quoted copy left out.
+  - [ ] check-english reads Android `strings.xml` names, Objective-C and
+    Dart, and ships word lists for more languages than Czech.
+  - [x] Simple code: `check-simple` holds the ceilings, early returns
+    and "take what you use"; `check-contracts` asks the claude CLI which
+    guards the callees' docs and the OpenAPI specification rule out, and
+    checks each language's redundant-condition rule is on (Unreleased).
+  - [x] A product's website: `check-site` reads the prices and system
+    versions of a page's JSON-LD against its served text and its
+    `llms.txt`, and `robots.txt` (Unreleased).
+  - [ ] check-site reads a site built outside git (the deployed URL, or
+    a build folder), dates and statuses, and a page without JSON-LD.
+  - [ ] check-contracts' first layer for Python (mypy `warn_unreachable`)
+    and Go (staticcheck's SA4 checks).
+  - [ ] check-contracts on CI: the model layer needs a key in CI; until
+    then it runs in pre-commit and claude-hook only.
+  - [ ] check-simple counts findings per file: a new finding beside a
+    fixed one keeps the count, and slips past the ratchet. Key them by
+    function (check-contracts keys them by line since 1.22.0).
+  - [ ] check-simple reads an early return only at the body's end: a
+    loop whose body is one big `if`, and `if … else continue`, pass.
+  - [ ] The kit's own scripts meet check-simple (`english-audit.py`'s
+    `main` is over the ceilings): run it on scripts/ and fix or record
+    them.
   - [x] A check is proven by breaking it once, while it is added, and
     the commit says so: `check-proven` asks for a `Proven:` line
     (Unreleased). Until 2026-11-18 this item asked tests/mutate to keep
@@ -329,6 +380,9 @@ rows are this list's source; the most valuable first.
     same (two names for one look), and a pair split across two views.
   - [ ] check-views menu reads Kotlin and Compose (`DropdownMenu` over a
     range or a list) and a long `Menu` of literal choices.
+  - [ ] check-views load reads Kotlin, Compose and the web.
+  - [ ] check-views back reads a sheet's drag down, VoiceOver's escape,
+        Kotlin, Compose and the web.
   - [ ] check-views follows a string to its Text: a `tr("a · b")` or
     `String(localized:)` assigned to a name and shown with `Text(name)`,
     and a catalogue translation that adds a separator its source lacks;

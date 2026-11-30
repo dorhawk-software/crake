@@ -1,0 +1,42 @@
+# Czech words that must not appear in a name (check-english, common/english-code.md).
+# Copy it to .practices/foreign-words and add the project's own words.
+# One lowercase word per line, diacritics optional ("nastavení" is "nastaveni").
+# A word matches whole words of a name only: "den" finds "denView" and
+# "den_start", never "hidden". A trailing * makes a stem: "narozen*" finds
+# "narozeni" and "narozeniny". Keep a stem long enough to be no English word.
+# "cas" also spells compare-and-swap: drop it in a project that has one.
+noc
+den
+tyden
+zacatek
+konec
+nastaveni
+akce
+spanek
+rano
+vecer
+tmavy
+svetly
+jemne
+deti
+rodina
+rodic
+povoleni
+upozorneni
+souhlas
+jmeno
+vek
+narozeni
+cas
+pokus
+uspat
+ulozit
+plac
+klid
+navsteva
+plavani
+hoste
+vylet
+jine
+postylka
+houpani

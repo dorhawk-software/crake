@@ -107,6 +107,8 @@ git clone https://github.com/dorhawk-software/practices ~/src/practices
 - `bin/install` also gives agents the rules (`.practices/rules.md`), the
   docs (`.practices/docs/`) and the skills (`.claude/skills/`). Restart
   the agent session afterwards: a running one doesn't load them.
+- Its last lines name each gate that is off here and how to turn it on
+  ([Adoption says what is off](../common/gates.md#adoption-says-what-is-off)).
 - `.github/workflows/practices.yml` pulls new releases weekly as a pull
   request. Allow GitHub Actions to create pull requests in the
   repository's settings (Settings, Actions, General).

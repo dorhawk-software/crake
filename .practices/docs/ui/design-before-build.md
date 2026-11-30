@@ -368,6 +368,26 @@ Show before and after side by side.
 quotes the spec line any option changes. Each mock records its
 critique ([below](#every-mock-is-critiqued-before-its-shown-and-again-after-it-changes)).
 
+## A review's brief holds the owner's goals, not the author's choices
+
+**What.** A reviewer is told what the owner asked for, in the owner's
+words, what can't change and who it is for. The author's own decisions
+aren't in the brief as goals. They are what is being reviewed.
+
+**Why.** On 2026-11-29 a design reviewer's brief listed "IcoMoon icons"
+among the identity to keep. That was the author's choice, not the owner's.
+The reviewer, asked for anything that looked wrong or generic, had no
+reason to doubt them. The owner called them ugly within minutes.
+
+**Apply.**
+1. Quote the owner for each goal. A line you can't quote is a choice of
+   yours: leave it out.
+2. Give the rules' files and the boards, never your reasons for a drawing.
+3. Say what to report, not what you expect to hear.
+
+**Check.** Each goal in the brief has the owner's words or a spec line
+behind it.
+
 ## Every mock is critiqued before it's shown, and again after it changes
 
 **What.** Every screen mock on a proposal or review page is critiqued in

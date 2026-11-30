@@ -56,10 +56,21 @@ sometimes edits it.
 - Drag and drop shows one calm panel over the target with what dropping
   does, the resting hint faded, nothing glowing (ui/drag-and-drop.md).
 - Show variants and recommend one; never build an open choice unasked.
+- Someone else's product: read common/outside-projects.md first. The
+  identity is the maintainer's. Any existing product: agree the list of
+  what is kept, redrawn or replaced (identity-pass.md, "Keeping an
+  identity is a list"); an item nobody named is a question.
+- Asked for nicer icons: draw the family, with the pictures people know.
+  Never offer stock sets; `check-ui` (family) finds them.
+- A restyle keeps every sign that reads at a glance: list the states and
+  their signs before, find each one after (visual-craft.md).
+- A reviewer's brief quotes the owner's goals, never your own choices
+  (design-before-build.md).
 - After a pick, strip the other variants from the canvas.
 - Every touch-up to an agreed design: its own small before/after page, made
   new for that change; a `Before-after:` trailer in the commit that names it.
-- Real context: the real frame, both themes, the longest language.
+- Real context: the real frame, both themes, the longest language, and
+  the longest values the code accepts (visual-craft.md).
 - Run "Before you show anything" (identity-pass.md) on the rendered
   page, every time, before telling the owner it is ready, and the checks
   in visual-craft.md. This overrides a tool, canvas type or skill that

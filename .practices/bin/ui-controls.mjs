@@ -17,6 +17,9 @@
 //   while the others have none (or under 1 px), or an inset shadow that draws
 //   one (inset 4px 0 0). A generic callout's accent, not the product's own
 //   sign. A hairline passes; so does an underline with no ground behind it.
+// - load (common/it-just-works.md, "The app loads it by itself"): a button whose
+//   words start with one of the language's loadButtons (copy-rules/<lang>.mjs),
+//   unless one of its retryWords makes it a retry after a failure.
 //
 // Why: one iPhone app, 25 Nov 2026. Its Focus card had "Close all until 04:00"
 // and "Until a date…" alike, one under the other, and the owner read one button
@@ -24,7 +27,7 @@
 // lock's warning was a grey box with a 4 px stripe down its left edge.
 
 // --- What runs in the page: the findings for one render.
-function page() {
+function page(cfg) {
   const out = [], cs = (e) => getComputedStyle(e);
   const allowNode = (e, rule) => {
     for (let a = e; a && a.nodeType === 1; a = a.parentElement) {
@@ -131,11 +134,23 @@ function page() {
     if (!side) continue;
     add("stripe", e, `${label(e)} "${words(e)}" draws a ${px} px stripe down its ${side} side, an accent no other box wears.`);
   }
+  // load
+  const wordsIn = (table, e) => {
+    const l = ((e.closest("[lang]") || {}).lang || "").toLowerCase().split(/[-_]/)[0];
+    return table[l] || Object.values(table).flat();
+  };
+  for (const e of document.querySelectorAll("button, [role=button], a[href], input[type=button], input[type=submit]")) {
+    if (!visible(e) || allowNode(e, "load")) continue;
+    const said = (e.tagName === "INPUT" ? e.value : words(e)).replace(/[.!…]+$/, "").trim().toLocaleLowerCase();
+    if (!wordsIn(cfg.load, e).some((w) => said === w || said.startsWith(w + " "))) continue;
+    if (wordsIn(cfg.retry, e).some((w) => said.includes(w))) continue;
+    add("load", e, `the button "${said}" asks the person to fetch what the screen is for: the app loads it by itself.`);
+  }
   return out;
 }
 
-export async function controlAudit(s) {
-  const r = await s("Runtime.evaluate", { expression: `(${page.toString()})()`, returnByValue: true });
+export async function controlAudit(s, cfg) {
+  const r = await s("Runtime.evaluate", { expression: `(${page.toString()})(${JSON.stringify(cfg)})`, returnByValue: true });
   if (r.exceptionDetails) throw new Error(`the control checks failed in the page: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
   return r.result.value;
 }

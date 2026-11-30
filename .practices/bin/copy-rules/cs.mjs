@@ -83,3 +83,8 @@ export const rules = [
 // names its outcome"): zrušit and storno (cancel), ano (yes), ne (no), potvrdit (confirm), přijmout
 // (accept), odmítnout (decline), přerušit (abort). 1.6.1: a Czech board's bare "Zrušit" passed.
 export const vagueButtons = ["ok", "okay", "zrušit", "storno", "ano", "ne", "potvrdit", "přijmout", "odmítnout", "přerušit"];
+
+// A button that starts with one of these asks the person to fetch what the screen is for
+// (common/it-just-works.md, "The app loads it by itself"); with one of the second list it is a retry after a failure.
+export const loadButtons = ["načíst", "stáhnout data", "zobrazit data", "získat data"];
+export const retryWords = ["znovu"];

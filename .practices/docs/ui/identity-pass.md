@@ -369,6 +369,31 @@ canvas had drifted from the code.
 **Check.** The proposal states the rating and lists every screen that
 was reviewed, with a verdict for each.
 
+## Keeping an identity is a list
+
+**What.** "Keep the identity" is agreed item by item before drawing: the
+logo, the colours, the type, the menu, the icons, the buttons, the words,
+the page order. Each item is kept as it is, redrawn with the same picture,
+or replaced. An item nobody named is a question, not a guess.
+
+**Why.** On 2026-11-29 the owner sent back a redesign for changing
+"colours, shit, logo". The agent then kept everything, its 32 drawn icons
+gone and a mixed icon font back. The owner had never spoken for that font:
+"i would like to keep the identity of the icons but make them more
+modern". Redrawn with the same pictures, they did both. Too
+much and then too little came from the same thing: one word for eight
+decisions.
+
+**Apply.**
+1. Inventory the identity from the running product, with a crop per item.
+2. Propose keep, redraw or replace for each, with one reason.
+3. Ask for the ones that could go either way, in a questionnaire.
+4. Write the answers where the drawing starts. A reply that names some
+   items changes those; ask before it changes the others.
+
+**Check.** The list is on the proposal, each item with its decision and
+who made it. A reviewer compares it with the boards.
+
 ## Iteration 2: a few parts, shown, iterated, agreed
 
 **What.** Apply the identity to a few parts first: the logo and the

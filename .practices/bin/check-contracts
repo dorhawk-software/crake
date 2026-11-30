@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# The contracts gate: never guard against what the called code already
+# rules out (common/simple-code.md, "Trust the contract"), in main code
+# and tests alike. Two layers, in contracts-audit.py beside this script:
+# - each language's own rule against a condition its types settle is on,
+#   as an error (ESLint's no-unnecessary-condition, Kotlin's and Swift's
+#   warnings as errors, Java's Error Prone with NullAway and -Werror);
+# - for each code file, the contracts its calls lead to (the OpenAPI
+#   specification's schemas and operations it names; the doc comments and
+#   bodies of the functions it calls elsewhere in the repository) go to
+#   the claude CLI, which may read further with Read, Grep and Glob, and
+#   names each guard those contracts rule out, quoting the contract. The
+#   project's specification (CONTRACTS_SPECS) is shown where it names what
+#   the file names. Each line that could hold a guard gets its own verdict,
+#   CONTRACTS_PART lines a call; one left out is asked again, then fails.
+# Named files: only their functions that differ from HEAD are judged.
+#
+#   .practices/bin/check-contracts                   # every function of every file (simple_files)
+#   .practices/bin/check-contracts FILE...           # the functions changed in these
+#   .practices/bin/check-contracts --write-baseline  # the ratchet, from today's code
+#
+# The verdicts are cached by content in the git directory: the same file
+# with the same contracts is asked once. The model is CONTRACTS_MODEL
+# (empty: the CLI's default), CONTRACTS_JOBS files at a time, each within
+# CONTRACTS_TIMEOUT seconds. It fails closed: no CLI, a timeout or an
+# answer that isn't the findings fails the check, never passes it. On
+# GitHub Actions, outside a git hook, it runs only the first layer (CI has
+# no model); pre-commit and claude-hook always run both.
+# The baseline holds each known guard by its line: a guard that isn't
+# there fails, a line its file no longer has must go, and a guard the
+# model misses stays known.
+# A deliberate exception: practices-allow contracts: <the reason>, on the
+# function's line or one of the three above. CONTRACTS_OFF='<reason>'
+# turns it off.
+#
+# Why: a payment lookup filtered a search by source and ID, which the
+# API's specification calls the primary key ("at most one record"), then
+# paged it, stopped on repeated cursors and deduplicated the IDs
+# (2026-11-28). The specification was in the same repository.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if [ -n "$CONTRACTS_OFF" ]; then
+    if [ "$(printf '%s\n' "$CONTRACTS_OFF" | wc -w | tr -d ' ')" -lt 3 ]; then
+        echo "check-contracts: CONTRACTS_OFF='$CONTRACTS_OFF' turns it off without its reason: say why in three words or more, or remove it."
+        exit 1
+    fi
+    echo "check-contracts: off ($CONTRACTS_OFF)."
+    exit 0
+fi
+write=
+if [ "${1:-}" = --write-baseline ]; then
+    write=--write-baseline
+    shift
+fi
+if ! command -v python3 >/dev/null; then
+    echo "check-contracts: needs python3, which isn't installed; the contracts are unread." >&2
+    exit 2
+fi
+only=
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${PRACTICES_HOOK:-}" != 1 ]; then
+    only=--settings-only
+    echo "check-contracts: on CI, only the languages' own rules; the model reads the contracts in pre-commit and claude-hook."
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+simple_files >"$work/code"
+git -c core.quotePath=false ls-files --cached --others --exclude-standard >"$work/all"
+whole=
+if [ $# -gt 0 ] && [ -z "$write" ]; then
+    printf '%s\n' "$@" | sed 's|^\./||' | grep -Fx -f "$work/code" >"$work/files" || true
+else
+    cp "$work/code" "$work/files"
+    whole=--whole
+fi
+while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done <"$work/files" >"$work/here"
+contract_specs >"$work/specs"
+cache=$(git rev-parse --absolute-git-dir 2>/dev/null)/practices-contracts-cache
+CONTRACTS_MODEL=$CONTRACTS_MODEL CONTRACTS_JOBS=$CONTRACTS_JOBS CONTRACTS_TIMEOUT=$CONTRACTS_TIMEOUT CONTRACTS_PART=$CONTRACTS_PART \
+    python3 "$PRACTICES_BIN/contracts-audit.py" --files "$work/here" --all "$work/all" --specs "$work/specs" \
+    --baseline "$CONTRACTS_BASELINE" --cache "$cache" ${whole:+"$whole"} ${write:+"$write"} ${only:+"$only"}

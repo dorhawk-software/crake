@@ -42,6 +42,45 @@ success with no choices beyond what the operating system demands.
 Count the steps and choices on each release; the number never grows
 unnoticed.
 
+## The app loads it by itself
+
+**What.** When a screen or a flow comes to a point where loading is the
+only thing left to do, the app does it. No button asks the person to
+load, fetch or show what the screen is for. A process takes as few taps
+as it can, and the app does the rest by itself.
+
+**Why.** An app's plan for a child's day depends on its age. The spec
+had each new age band wait behind "Načíst" (Load). The owner,
+2026-11-29: "if you enter some screen/flow and you get to a point where
+načíst is the only available action to get data and when you click it it
+gets loaded, the button should not be there and it must load
+automatically, reducing the total count of interactions. Processes must
+be simple and the app itself must do most of the leg lifting itself."
+
+**Apply.**
+1. For each button, ask what else the person could do there. When the
+   answer is nothing, or "not yet", the app does it.
+2. Load when the screen opens, or before. Show the work, and end it
+   ([ui/feedback.md](../ui/feedback.md), "Work shows it's happening").
+3. Never overwrite what the person entered: what they set stays, and the
+   loaded values go under it.
+4. A button stays for a real choice: which file to load, a load that
+   costs them (roaming data), a retry after a failure that says so.
+
+**Check.** The words are each language's `loadButtons` in
+`copy-rules/<lang>.mjs`; one of its `retryWords` makes the button a
+retry.
+- `check-ui` (load) finds a design board's button that starts with one.
+  `data-allow="load: <the reason>"` marks a real choice.
+- `check-views` (load) finds it in Swift: a `Button`'s own words, or its
+  key's in a String Catalog. It also finds a `load…()` or `fetch…()` that
+  only a `Button` calls. `// practices-allow load: <the reason>` marks a
+  real choice, with a reason of three words or more.
+
+They run in claude-hook after an edit and on Stop, and in pre-commit;
+`check-views` in lint too. Not read yet (ROADMAP.md): Kotlin, Compose and
+the web's code. Any other step the app could take by itself is review.
+
 ## Settings are preferences, not workarounds
 
 **What.** A setting earns its place only where people genuinely differ:

@@ -9,7 +9,7 @@
 # its pixels at 2x; the doctype and the charset are there; the text names
 # its language. The measuring is in page-audit.mjs, beside this script.
 #
-#   .practices/bin/check-page            # every page (UI_PAGES)
+#   .practices/bin/check-page            # every page (UI_PAGES), git-ignored ones too
 #   .practices/bin/check-page FILE...    # just these
 #
 # The rest of the checklist (each question beside its own images, options
@@ -34,7 +34,7 @@ else
     pages=$(ui_pages)
 fi
 if [ -z "$pages" ]; then
-    echo "check-page: no pages (UI_PAGES matches no file): nothing to read"
+    echo "check-page: no pages (UI_PAGES matches no file, ignored ones included): nothing to read"
     exit 0
 fi
 

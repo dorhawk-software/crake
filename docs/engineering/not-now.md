@@ -434,6 +434,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   its wording. Also as before: the filters without their drawings, the
   day's summary without "ACME gone for 42 s", "Show in ACME" as underlined
   words where the canvas has a small box.
+- **The practices' baselines (2026-11-30).** 1.23.1 was adopted with what
+  it found that day as the baseline: 504 simple-code findings in 175 files
+  (`.practices/simple-baseline`) and 968 rows of known guards
+  (`.practices/contracts-baseline`). Both only shrink. Nothing was removed
+  from the code because of them; each guard needs a look of its own.
 - **Sign-in's six boxes: not captured (2026-11-30).** Built as the user
   chose (boxes where the gateway's words say six digits, one field
   otherwise; "Don't ask on this computer for 12 hours" and "From your

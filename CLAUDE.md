@@ -309,6 +309,7 @@ one line each:
   New tunnel without the keyboard, two notifications past "Say nothing",
   nothing said when the service is out of reach…): not fixed yet.
 - Sign-in's six boxes for a code: built, not yet compared with the board.
+- The practices' baselines: 504 simple-code findings, 968 known guards.
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - Untried on real systems: the checklist below.
@@ -373,6 +374,12 @@ check, the magic numbers). Read .practices/README.md.
   after edits and when a turn ends, with the page, copy and voice checks.
   Since 1.17.1 (2026-11-27) a turn may not end on a question asked in
   prose: feedback goes through the question dialog (`check-asked`).
+- Since practices 1.23.1 (2026-11-30) the gate also keeps functions simple
+  (`check-simple`) and asks the `claude` CLI for guards a contract already
+  rules out (`check-contracts`). What was there that day is the baseline
+  (`.practices/simple-baseline`, `contracts-baseline`), which only shrinks;
+  how it runs, what it costs and the writer's bug:
+  docs/engineering/testing.md, "The contracts check".
 - The design and copy gates' settings are Crake's (`.practices/config`):
   check-ui measures `design/screens/`; check-page reads proposal pages
   written from 2026-11-27 on (the 68 older ones are listed in

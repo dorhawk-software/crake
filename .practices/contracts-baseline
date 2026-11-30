@@ -1,0 +1,971 @@
+# Guards the contracts already rule out (common/simple-code.md): "path<tab>function<tab>the line".
+# check-contracts fails on a guard that isn't here, and on a line here that its file no longer has.
+# Written by check-contracts --write-baseline; a line goes when its guard goes; empty, delete the file.
+crates/crake-os/src/linux.rs	open	addr.nl_family = libc::sa_family_t::try_from(libc::AF_NETLINK).unwrap_or_default();
+crates/crake-os/src/linux.rs	open_tun	flags: libc::c_short::try_from(libc::IFF_TUN | libc::IFF_NO_PI).unwrap_or_default(),
+crates/crake-os/src/linux.rs	open_tun	if name.len() >= libc::IFNAMSIZ {
+crates/crake-os/src/macos.rs	active_displays	ids.truncate(usize::try_from(count).unwrap_or_default());
+crates/crake-os/src/macos.rs	active_displays	u32::try_from(max).unwrap_or(u32::MAX),
+crates/crake-os/src/macos.rs	link_bytes	|| ifa.ifa_data.is_null()
+crates/crake-os/src/macos.rs	link_bytes	|| ifa.ifa_name.is_null()
+crates/crake-os/src/macos.rs	open_utun	let mut len = libc::socklen_t::try_from(name.len()).unwrap_or_default();
+crates/crake-os/src/macos.rs	open_utun	sc_family: u8::try_from(libc::AF_SYSTEM).unwrap_or_default(),
+crates/crake-os/src/macos.rs	open_utun	sc_len: u8::try_from(size_of::<libc::sockaddr_ctl>()).unwrap_or(u8::MAX),
+crates/crake-os/src/macos.rs	open_utun	ss_sysaddr: u16::try_from(libc::AF_SYS_CONTROL).unwrap_or_default(),
+crates/crake-os/src/unix.rs	each_address	if !ifa.ifa_addr.is_null() && !ifa.ifa_netmask.is_null() && !ifa.ifa_name.is_null() {
+crates/crake-os/src/unix.rs	interfaces6	u8::try_from(prefix).unwrap_or(u8::MAX),
+crates/crake-os/src/unix.rs	signal	let pid = libc::pid_t::try_from(pid)
+crates/crake-os/src/unix.rs	signalling_nobody_says_so	assert!(signal(u32::MAX, libc::SIGTERM).is_err());
+crates/crake-os/src/unix.rs	socklen	libc::socklen_t::try_from(size_of::<T>()).unwrap_or(libc::socklen_t::MAX)
+crates/crake-os/src/windows/credentials.rs	read	usize::try_from(c.CredentialBlobSize).unwrap_or(0),
+crates/crake-os/src/windows/credentials.rs	write	cred.CredentialBlobSize = u32::try_from(blob.len()).unwrap_or(0);
+crates/crake-os/src/windows/credentials.rs	write	if blob.len() > MAX_BLOB {
+crates/crake-os/src/windows/host.rs	adapters	.unwrap_or(0)
+crates/crake-os/src/windows/host.rs	interface_bytes	usize::try_from((*table).NumEntries).unwrap_or(0),
+crates/crake-os/src/windows/host.rs	unicast_index	i32::try_from(size_of::<u32>()).unwrap_or(i32::MAX),
+crates/crake-os/src/windows/registry.rs	dword	let mut size = u32::try_from(size_of::<u32>()).unwrap_or(0);
+crates/crake-os/src/windows/registry.rs	multi_sz	data.truncate(usize::try_from(size).unwrap_or(0) / 2);
+crates/crake-os/src/windows/registry.rs	multi_sz	let mut data = vec![0u16; usize::try_from(size).unwrap_or(0).div_ceil(2)];
+crates/crake-os/src/windows/registry.rs	set	u32::try_from(data.len()).unwrap_or(u32::MAX),
+crates/crake-os/src/windows/registry.rs	set_value	u32::try_from(data.len()).unwrap_or(u32::MAX),
+crates/crake-os/src/windows/registry.rs	subkeys	let len = usize::try_from(len).unwrap_or(0).min(name.len());
+crates/crake-os/src/windows/registry.rs	subkeys	let mut len = u32::try_from(name.len()).unwrap_or(0);
+crates/crake-os/src/windows/services.rs	pid	u32::try_from(size_of::<SERVICE_STATUS_PROCESS>()).unwrap_or(0),
+crates/crake-os/src/windows/tcp.rs	data_bytes	u32::try_from(size_of::<TCP_ESTATS_DATA_ROD_v0>()).unwrap_or(0),
+crates/crake-os/src/windows/tcp.rs	raw_table	.unwrap_or(0)
+crates/crake-os/src/windows/tcp.rs	raw_table	i32::try_from(err).unwrap_or(i32::MAX),
+crates/crake-os/src/windows/tcp.rs	raw_table	size += ROOM_ROWS * u32::try_from(row).unwrap_or(u32::MAX);
+crates/crake-os/src/windows/tcp.rs	rows_v4	usize::try_from(table.dwNumEntries).unwrap_or(0),
+crates/crake-os/src/windows/tcp.rs	set_entry	i32::try_from(e).unwrap_or(i32::MAX),
+crates/crake-os/src/windows/tcp.rs	statistics	u32::try_from(size_of::<TCP_ESTATS_DATA_RW_v0>()).unwrap_or(0),
+crates/crake-os/src/windows/tcp.rs	table_v6	usize::try_from(table.dwNumEntries).unwrap_or(0),
+crates/crake-os/src/windows/ui.rs	each_monitor	info.cbSize = u32::try_from(size_of::<MONITORINFO>()).unwrap_or(0);
+crates/crake-os/src/windows/ui.rs	set_frame	u32::try_from(DWMWA_BORDER_COLOR).unwrap_or_default(),
+crates/crake-os/src/windows/ui.rs	set_frame	u32::try_from(DWMWA_WINDOW_CORNER_PREFERENCE).unwrap_or_default(),
+crates/crake-os/src/windows/ui.rs	set_frame	u32::try_from(size_of::<u32>()).unwrap_or_default(),
+crates/crake-os/src/windows/ui.rs	set_frame	u32::try_from(size_of_val(&corners)).unwrap_or_default(),
+crates/crake-proto/src/lib.rs	(top level)	#[default]
+crates/crake-proto/src/lib.rs	(top level)	#[serde(default)]
+crates/crake-proto/src/lib.rs	(top level)	#[serde(default)]
+crates/crake-proto/src/lib.rs	(top level)	#[serde(default, skip_serializing_if = "Option::is_none")]
+crates/crake-proto/src/lib.rs	(top level)	#[serde(default, skip_serializing_if = "Option::is_none")]
+crates/crake-proto/src/lib.rs	(top level)	#[serde(default, skip_serializing_if = "Option::is_none")]
+crates/crake-proto/src/lib.rs	a_tunnel_that_stopped_by_itself_is_told_apart	assert!(!entry(needs_sign_in("Initech"), None).is_sign_in_needed());
+crates/crake-proto/src/lib.rs	a_tunnel_that_stopped_by_itself_is_told_apart	assert!(!entry(stopped_unexpectedly("Initech"), None).is_unexpected_stop());
+crates/crake-proto/src/lib.rs	is_left_running	self.kind == LogKind::System && self.message == LEFT_RUNNING
+crates/crake-proto/src/lib.rs	is_sign_in_needed	&& self.tunnel.is_some()
+crates/crake-proto/src/lib.rs	is_unexpected_stop	self.kind == LogKind::System && self.tunnel.is_some() && self.message.ends_with(STOPPED)
+crates/crake-proto/src/lib.rs	parse	.filter(|u| !u.is_empty() && !u.starts_with('-'))
+crates/crake-proto/src/lib.rs	parse	.or_else(|| get("HOST"))
+crates/crake-proto/src/lib.rs	parse	fingerprint: get("FINGERPRINT").filter(|v| !v.is_empty()),
+crates/crake-proto/src/live.rs	(top level)	#[serde(default)]
+crates/crake-proto/src/live.rs	(top level)	#[serde(default)]
+crates/crake-proto/src/live.rs	(top level)	#[serde(default)]
+crates/crake-proto/src/live.rs	(top level)	#[serde(default)]
+crates/crake-proto/src/live.rs	(top level)	#[serde(default)]
+crates/crake-proto/src/live.rs	it_travels_as_json	let bare: Live = serde_json::from_str(r#"{"physical": 1}"#).unwrap();
+crates/crake-proto/src/openvpn_profile.rs	(top level)	"auth-user-pass",
+crates/crake-proto/src/openvpn_profile.rs	check	if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
+crates/crake-proto/src/openvpn_profile.rs	check_connection	let name = w.first().map_or("", String::as_str);
+crates/crake-proto/src/report.rs	new	while kept.first().is_some_and(|l| l.trim().is_empty()) {
+crates/crake-proto/src/report.rs	new	while kept.last().is_some_and(|l| l.trim().is_empty()) {
+crates/crake/src/browser_dns.rs	and_list	match names {
+crates/crake/src/browser_dns.rs	firefox_uses_its_own	.is_some_and(|v| v == "2" || v == "3")
+crates/crake/src/chart.rs	bar	let w = (width * scale).round().max(1.);
+crates/crake/src/client.rs	socket	SOCKET.lock().ok().and_then(|s| s.clone())
+crates/crake/src/client.rs	spawn	if let Ok(mut s) = SOCKET.lock() {
+crates/crake/src/detect.rs	ask	if let Some(mut err) = child.stderr.take() {
+crates/crake/src/e2e_ipsec.rs	a_wrong_key_then_the_right_one	crake_proto::trouble::label(why.split_once(": ").map_or(why.as_str(), |(_, w)| w)),
+crates/crake/src/e2e_ipsec.rs	why	format!("{:?}: {}", s.state, s.why.unwrap_or_default())
+crates/crake/src/e2e_openvpn.rs	a_browser_sign_in_then_the_gateways_token	assert!(left.trim().is_empty(), "openvpn stopped: {left}");
+crates/crake/src/e2e_openvpn.rs	a_night_of_restarts_then_a_token_turned_down	assert!(left.trim().is_empty(), "openvpn stopped: {left}");
+crates/crake/src/e2e_openvpn.rs	a_night_of_restarts_then_a_token_turned_down	let why = mgr.get(&name).unwrap().why.unwrap_or_default();
+crates/crake/src/e2e_protocols.rs	configure	code.len() >= 3 && code[code.len() - 3..].starts_with('2'),
+crates/crake/src/e2e_protocols.rs	url	let gateway = gateway().unwrap_or_default();
+crates/crake/src/e2e_tests.rs	transport	.unwrap_or_default()
+crates/crake/src/engines.rs	(top level)	const PROGRAM: &str = if cfg!(windows) {
+crates/crake/src/engines.rs	browser_sign_in_needs_openconnect_9	assert_eq!(version("OpenConnect verze v9.12-3.3"), Some((9, 12)));
+crates/crake/src/engines.rs	extra_dirs	.and_then(|exe| Some(vec![exe.parent()?.join("openconnect")]))
+crates/crake/src/engines.rs	missing	"" => None,
+crates/crake/src/engines.rs	missing	"openvpn3" if !self.openvpn3 => Some(
+crates/crake/src/engines.rs	strongswan_installed	&& CHARONS.iter().any(|(charon, plugins)| {
+crates/crake/src/full_name.rs	render	.text_size(px(self.size.min(CARD_NAME_SIZE)))
+crates/crake/src/gateway_cert.rs	expiry	let _ = tcp.flush();
+crates/crake/src/gateway_cert.rs	expiry	let _ = tcp.read(&mut []);
+crates/crake/src/gateway_cert.rs	host_and_port	.trim()
+crates/crake/src/gateway_cert.rs	reads_where_the_gateway_is	assert_eq!(host_and_port(""), None);
+crates/crake/src/gateway_tests/mod.rs	start	m.reachable == Some(true) && !m.settings.is_empty()
+crates/crake/src/gateway_tests/mod.rs	the_internet_survives_crakeds_end	.unwrap_or_default()
+crates/crake/src/gateway_tests/mod.rs	the_internet_survives_crakeds_end	let reached = |m: &crate::model::Model| m.reachable == Some(true) && !m.settings.is_empty();
+crates/crake/src/gateway_tests/sso.rs	openvpn_browser_sign_in_through_cloudflare	if !enabled() {
+crates/crake/src/gateway_tests/sso.rs	openvpn_browser_sign_in_through_cloudflare	let url = ask.get("url").cloned().unwrap_or_default();
+crates/crake/src/journey_ipsec.rs	an_ipsec_gateway_with_a_certificate_trusted_in_the_sign_in_window	if !enabled() || std::env::var_os("CRAKE_E2E_IPSEC").is_none() || !certificate_gateway_here() {
+crates/crake/src/journey_ipsec.rs	an_ipsec_tunnel_added_and_signed_in	if !enabled() || std::env::var_os("CRAKE_E2E_IPSEC").is_none() {
+crates/crake/src/journey_ipsec.rs	an_ipsec_tunnel_with_the_users_own_certificate	if !enabled() || std::env::var_os("CRAKE_E2E_IPSEC").is_none() || !certificate_gateway_here() {
+crates/crake/src/journey_kit.rs	look_up	.unwrap_or_default()
+crates/crake/src/journey_kit.rs	look_up	std::thread::spawn(move || {
+crates/crake/src/journey_kit.rs	settle	for _ in 0..3 {
+crates/crake/src/journey_kit.rs	settle	if let Some(size) = asked {
+crates/crake/src/journey_kit.rs	short_name	.is_some_and(|rows| rows.iter().any(|r| r.kind == "short" && r.target == "git"))
+crates/crake/src/journey_kit.rs	show_in	.filter(|d| d.title == "Today")
+crates/crake/src/journey_kit.rs	sign_in_of	let view = w.downcast::<signin_view::SignIn>()?.root(cx).ok()?;
+crates/crake/src/journey_kit.rs	state	.unwrap_or_default()
+crates/crake/src/journey_kit.rs	window	Some((w, typed.root(cx).ok()?))
+crates/crake/src/journey_tests.rs	a_day_with_crake	&& d.mgr.get("acme").is_some()
+crates/crake/src/journey_tests.rs	daemon	let _ = std::fs::remove_file(&socket);
+crates/crake/src/journey_tests.rs	kill_openconnect	let openconnect = args.first()?.ends_with(b"openconnect");
+crates/crake/src/journey_tests.rs	stopped_and_dismissed	if !kept {
+crates/crake/src/log_view/day_chart.rs	day_chart	a + (b - a) * ((f32::from(e.position.x) - left) / width).clamp(0., 1.);
+crates/crake/src/log_view/day_chart.rs	day_chart	if width <= 2. * crate::chart::INSET {
+crates/crake/src/log_view/day_chart.rs	day_chart	if width <= 2. * crate::chart::INSET {
+crates/crake/src/log_view/day_chart.rs	hm	let m = minutes.max(0.).round() as u32;
+crates/crake/src/log_view/day_chart.rs	merged_counts	.left(gpui_kit::relative(((m - from) / span).clamp(0., 1.)))
+crates/crake/src/log_view/day_chart.rs	zoom	let from = (at - (at - a) * span / (b - a)).clamp(0., (now - span).max(0.));
+crates/crake/src/log_view/mod.rs	render	days.next().map(|d| d.rows).unwrap_or_default()
+crates/crake/src/log_view/mod.rs	render	if i + 1 == count && more && !self.earlier_days {
+crates/crake/src/log_view/rows.rs	row	if let Some(q) = r.question.filter(|q| !q.tags.is_empty()) {
+crates/crake/src/log_view/rows.rs	rows	if rows.is_empty() && !empty.is_empty() {
+crates/crake/src/log_view/rows.rs	rows	let last = rows.len().saturating_sub(1);
+crates/crake/src/log_view/tests.rs	click	window.render_frame(cx);
+crates/crake/src/log_view/tests.rs	earlier_days_on_request	for days in [4, 3] {
+crates/crake/src/log_view/tests.rs	earlier_days_on_request	window.render_frame(cx);
+crates/crake/src/log_view/tests.rs	one_tunnel_and_a_search	assert!(
+crates/crake/src/log_view/tests.rs	one_tunnel_and_a_search	window.render_frame(cx);
+crates/crake/src/log_view/tests.rs	with_the_systems_window_buttons	window.refresh();
+crates/crake/src/macos_journey.rs	a_day_with_crake_on_macos	m.reachable == Some(true) && m.tunnels.iter().any(|t| t.name == "acme")
+crates/crake/src/macos_journey.rs	a_day_with_crake_on_macos	m.reachable == Some(true) && m.tunnels.iter().any(|t| t.name == "globex")
+crates/crake/src/macos_journey.rs	fresh	if app.state(name).is_some() {
+crates/crake/src/macos_journey.rs	fresh	m.reachable == Some(true) && !m.settings.is_empty()
+crates/crake/src/macos_packaging_tests.rs	strings	&value[..value.find("</string>").map_or(0, |e| e + "</string>".len())]
+crates/crake/src/main.rs	main	if let Some(name) = std::env::var("CRAKE_SHOW")
+crates/crake/src/main.rs	main	if let Some(t) = tunnels.last_mut() {
+crates/crake/src/main.rs	main	if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "log" || v.starts_with("log@")) {
+crates/crake/src/main.rs	main	if std::env::var_os("CRAKE_DEMO").is_some()
+crates/crake/src/model/days.rs	today_traffic	.unwrap_or(0);
+crates/crake/src/model/demo.rs	demo	.unwrap_or(now)
+crates/crake/src/model/demo.rs	demo_detail	.unwrap_or_else(|_| jiff::Timestamp::now())
+crates/crake/src/model/demo.rs	demo_detail	if let Some(acme) = m.tunnels.iter_mut().find(|t| t.name == "acme") {
+crates/crake/src/model/demo.rs	demo_expired	if let Some(nord) = m.tunnels.iter_mut().find(|t| t.name == "nord") {
+crates/crake/src/model/demo.rs	demo_long_names	let Some(mut newest) = m.log.last().cloned() else {
+crates/crake/src/model/demo.rs	demo_openvpn3	if let Some(nord) = m.tunnels.iter_mut().find(|t| t.name == "nord") {
+crates/crake/src/model/demo.rs	demo_openvpn3	nord.since = jiff::Timestamp::now().as_second().max(0).unsigned_abs() - 72 * 60;
+crates/crake/src/model/demo.rs	log_until	.unwrap_or(0);
+crates/crake/src/model/demo.rs	log_until	.unwrap_or_default()
+crates/crake/src/model/demo.rs	log_until	log.retain(|e| e.ts.parse::<jiff::Timestamp>().is_ok_and(|t| t <= until));
+crates/crake/src/model/kept.rs	names_the_tunnels_that_keep_theirs_differently	let (a, b) = (names[0].as_str(), names[1].as_str());
+crates/crake/src/model/live.rs	open_for	.get(&c.key())
+crates/crake/src/model/live.rs	standing	self.standing.get(&c.key()).copied().unwrap_or(0.)
+crates/crake/src/model/mod.rs	crakes_decisions_wear_the_tick_also_when_pinned	assert!(
+crates/crake/src/model/mod.rs	decisions	LogKind::Routed if !e.message.starts_with("Pinned") => Some(Action::Undo),
+crates/crake/src/model/mod.rs	from_map	kind: m.get("kind").cloned().unwrap_or_default(),
+crates/crake/src/model/mod.rs	from_map	target: m.get("target").cloned().unwrap_or_default(),
+crates/crake/src/model/mod.rs	mark_text	if parts.len() != entries.len() || (routed && labels.len() > 1) {
+crates/crake/src/model/mod.rs	mark_text	let host = m.strip_prefix("Left ")?.strip_suffix(" alone")?;
+crates/crake/src/model/mod.rs	mark_text	return if routed {
+crates/crake/src/model/mod.rs	mark_text	} else {
+crates/crake/src/model/mod.rs	marks_within	time: last.map(|e| local_time(&e.ts)).unwrap_or_default(),
+crates/crake/src/model/mod.rs	marks_within	ts: last.map(|e| e.ts.clone()).unwrap_or_default(),
+crates/crake/src/model/mod.rs	marks_within	undone: routed && standing.is_empty(),
+crates/crake/src/model/mod.rs	red_trouble_wins_over_amber_needs_you	m.routed_at = None;
+crates/crake/src/model/mod.rs	setting_list	.filter(|l| !l.is_empty())
+crates/crake/src/model/mod.rs	shape	if self.reachable != Some(true) {
+crates/crake/src/model/mod.rs	shape_untroubled	if self.reachable != Some(true) {
+crates/crake/src/model/mod.rs	shorten	let shortest = split.iter().map(Vec::len).min().unwrap_or(0);
+crates/crake/src/model/moments.rs	also_answered	e.kind == LogKind::System
+crates/crake/src/model/moments.rs	demo_moment	if let Some(acme) = m.tunnels.iter_mut().find(|t| t.name == "acme") {
+crates/crake/src/model/moments.rs	demo_moment	if let Some(mut asked) = m.log.iter().find(|e| routed(e)).cloned() {
+crates/crake/src/model/moments.rs	demo_moment	m.log.retain(|e| e.kind == LogKind::System || keep(e));
+crates/crake/src/model/scrub.rs	domains_from	let key = key.split('[').next().unwrap_or_default().trim();
+crates/crake/src/model/scrub.rs	hidden	&& !host.is_empty()
+crates/crake/src/model/scrub.rs	is_host	return !(keep.kept.contains(&n) || addr.is_some_and(never_a_host));
+crates/crake/src/model/scrub.rs	is_name	let Some(last) = labels.last() else {
+crates/crake/src/model/scrub.rs	never_a_host	|| a.is_broadcast()
+crates/crake/src/model/scrub.rs	normal	let a: IpAddr = a.split('%').next().unwrap_or(a).parse().ok()?;
+crates/crake/src/model/scrub.rs	normal	let word = word.split('%').next().unwrap_or(word);
+crates/crake/src/model/scrub.rs	split_port	&& !port.is_empty()
+crates/crake/src/model/scrub.rs	with_names_in	if first.chars().count() >= SHORT_NAME_LEN && !self.words.contains(&first) {
+crates/crake/src/model/scrub.rs	with_names_in	if normal(host).is_none() && is_name(host) && host.split('.').count() >= HOST_LABELS {
+crates/crake/src/model/scrub.rs	with_names_in	let first = host.split('.').next().unwrap_or_default().to_lowercase();
+crates/crake/src/model/waiting.rs	answerable	.find(|w| w.entry.ts == e.ts && w.name == question_name(e).unwrap_or_default())
+crates/crake/src/model/waiting.rs	question_name	(e.kind == LogKind::Asked && s.step == ShortStep::Asked).then_some(s.name.as_str())
+crates/crake/src/model/waiting.rs	questions	.short
+crates/crake/src/model/waiting.rs	questions	let since = now.checked_sub(within).unwrap_or(now);
+crates/crake/src/new_tunnel/import.rs	a_name_from_the_file	assert_eq!(super::title_case(""), "");
+crates/crake/src/new_tunnel/import.rs	import_ovpn	.unwrap_or_default();
+crates/crake/src/new_tunnel/import.rs	import_ovpn	let dir = path.parent().map(PathBuf::from).unwrap_or_default();
+crates/crake/src/new_tunnel/import.rs	title_case	.unwrap_or_default()
+crates/crake/src/new_tunnel/ipsec.rs	domain_list	.split([' ', ',', '\n'])
+crates/crake/src/new_tunnel/ipsec.rs	ipsec_sign_in	let asks = if name.is_empty() {
+crates/crake/src/new_tunnel/ipsec.rs	ipsec_sign_in	let identity_help = if self.ipsec.certificate && !gateway.is_empty() {
+crates/crake/src/new_tunnel/mod.rs	gateway_changed	&& this.group.is_none()
+crates/crake/src/new_tunnel/mod.rs	groups	_ => self.group.iter().cloned().collect(),
+crates/crake/src/new_tunnel/mod.rs	new	&& this.ovpn.is_none()
+crates/crake/src/new_tunnel/mod.rs	new	.filter(|g| !g.is_empty()),
+crates/crake/src/new_tunnel/mod.rs	new	.filter(|l| !l.trim().is_empty())
+crates/crake/src/new_tunnel/mod.rs	new	key: field("protocol") == "ipsec" && field("gateway_proof") != "certificate",
+crates/crake/src/new_tunnel/mod.rs	new	ovpn: (demo && shown_protocol == Some("openvpn")).then(|| import::Chosen {
+crates/crake/src/new_tunnel/mod.rs	new	pending_name: (demo && shown_protocol == Some("openvpn")).then(|| "Initech".into()),
+crates/crake/src/new_tunnel/mod.rs	new	profile_note: (demo && shown_protocol == Some("openvpn")).then(|| {
+crates/crake/src/new_tunnel/mod.rs	new	} else if editing.is_some() {
+crates/crake/src/new_tunnel/routing.rs	summary	"openvpn3" => "OpenVPN 3",
+crates/crake/src/new_tunnel/routing.rs	summary	_ if self.protocol.starts_with("openvpn") => "ask what the profile needs",
+crates/crake/src/new_tunnel/server.rs	beta	!protocol.is_empty() && protocol != "auto" && !TRIED.contains(&protocol)
+crates/crake/src/new_tunnel/server.rs	group_row	self.group.clone().unwrap_or_default(),
+crates/crake/src/new_tunnel/server.rs	protocol_list	.map_or(shown.len(), |f| f + 1);
+crates/crake/src/new_tunnel/server.rs	protocol_list	.unwrap_or((0, PROTOCOLS[0]));
+crates/crake/src/new_tunnel/server.rs	protocol_list	.unwrap_or((0, PROTOCOLS[0]));
+crates/crake/src/new_tunnel/server.rs	protocol_list	if (answered || picked) && !imported {
+crates/crake/src/new_tunnel/server.rs	protocol_list	shown.len().checked_sub(1)
+crates/crake/src/new_tunnel/steps.rs	choose_certificate	.unwrap_or_default();
+crates/crake/src/new_tunnel/tests.rs	a_ovpn_file_picks_openvpn_by_itself	cx.executor().allow_parking();
+crates/crake/src/new_tunnel/tests.rs	an_import_says_what_went_wrong	cx.executor().allow_parking();
+crates/crake/src/new_tunnel/tests.rs	an_openvpn3_profile_is_taken_over	cx.executor().allow_parking();
+crates/crake/src/new_tunnel/tests.rs	an_openvpn3_profile_is_taken_over	cx.run_until_parked();
+crates/crake/src/new_tunnel/tests.rs	click	window.render_frame(cx);
+crates/crake/src/new_tunnel/tests.rs	on_a_small_screen_continue_stays_in_view	window.render_frame(cx);
+crates/crake/src/new_tunnel/tests.rs	open	cx.run_until_parked();
+crates/crake/src/new_tunnel/tests.rs	type_into	window.render_frame(cx);
+crates/crake/src/new_tunnel/tests.rs	with_the_systems_window_buttons	window.refresh();
+crates/crake/src/new_tunnel/tests_ipsec.rs	(top level)	#[cfg(target_os = "linux")]
+crates/crake/src/new_tunnel/tests_ipsec.rs	(top level)	#[cfg(target_os = "linux")]
+crates/crake/src/new_tunnel/tests_ipsec.rs	(top level)	#[cfg(target_os = "linux")]
+crates/crake/src/new_tunnel/tests_ipsec.rs	(top level)	#[cfg(target_os = "linux")]
+crates/crake/src/new_tunnel/view.rs	render	let want = (f32::from(bounds.size.height) + 2.).min(max_height);
+crates/crake/src/new_tunnel/view.rs	steps	if n <= this.step || ok {
+crates/crake/src/no_tray_view.rs	chip	if let Ok(mut at) = COPIED.lock() {
+crates/crake/src/no_tray_view.rs	copied	COPIED
+crates/crake/src/notify.rs	also_answered	let (Some(from), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
+crates/crake/src/notify.rs	asked	let (Some(tunnel), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
+crates/crake/src/notify.rs	crakes	SET.call_once(|| {
+crates/crake/src/notify.rs	crex	if let Some(d) = path.parent() {
+crates/crake/src/notify.rs	no_tray	pub fn no_tray(remedy: &crate::no_tray::Remedy, _requests: async_channel::Sender<Request>) {
+crates/crake/src/notify.rs	routed	let (Some(tunnel), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
+crates/crake/src/notify.rs	short_name	if let Some((tunnel, full)) = chosen.and_then(|i| short.full.get(i)).cloned() {
+crates/crake/src/notify.rs	short_name	let Some(short) = entry.short.clone() else {
+crates/crake/src/notify.rs	stopped	let Some(tunnel) = entry.tunnel.clone() else {
+crates/crake/src/notify.rs	worth_telling	&& !entry.reason.as_deref().unwrap_or("").starts_with("You ")
+crates/crake/src/openvpn/mod.rs	a_kept_username_and_password_ask_nothing_until_refused	assert!(
+crates/crake/src/openvpn/mod.rs	a_kept_username_and_password_ask_nothing_until_refused	while kept::read(tunnel, crate::keyring::Kind::Password).is_some() {
+crates/crake/src/openvpn/mod.rs	answer	.filter(|w| !w.events.is_closed())
+crates/crake/src/openvpn/mod.rs	answer	.get(tunnel)
+crates/crake/src/openvpn/mod.rs	answer	if let Some(shell) = cx.try_global::<crate::Shell>() {
+crates/crake/src/openvpn/mod.rs	answer	match window {
+crates/crake/src/openvpn/mod.rs	asked	async move { if demo { None } else { kept::certificate(&t) } }
+crates/crake/src/openvpn/mod.rs	asked	if ask.get("retry").map(String::as_str) == Some("true") {
+crates/crake/src/openvpn/mod.rs	asked	if let Some(k) = kept::kind(kind).filter(|_| !demo) {
+crates/crake/src/openvpn/mod.rs	asked	let Some(id) = ask.get("id").and_then(|i| i.parse::<u32>().ok()) else {
+crates/crake/src/openvpn/mod.rs	asked	let demo = cx.try_global::<crate::Shell>().is_some_and(|s| s.demo);
+crates/crake/src/openvpn/mod.rs	asked	let kind = ask.get("kind").map(String::as_str).unwrap_or("");
+crates/crake/src/openvpn/mod.rs	move_from_openvpn3	.filter(|t| t.state == "off" && !m.signing_in.contains(&t.name))
+crates/crake/src/openvpn/mod.rs	moved	if !m.staying.iter().any(|s| s.tunnel == t.name) {
+crates/crake/src/openvpn/mod.rs	prompt	let about = some("for").map(|name| match some("issuer") {
+crates/crake/src/openvpn/mod.rs	prompt	let get = |k: &str| ask.get(k).map(String::as_str).unwrap_or("");
+crates/crake/src/openvpn/mod.rs	show	if fresh && (url.starts_with("https://") || url.starts_with("http://")) {
+crates/crake/src/openvpn/mod.rs	show	let kind = ask.get("kind").map(String::as_str).unwrap_or("");
+crates/crake/src/openvpn/mod.rs	show	let url = ask.get("url").cloned().unwrap_or_default();
+crates/crake/src/openvpn/mod.rs	up	if shell.demo {
+crates/crake/src/openvpn/mod.rs	up	let Some(shell) = cx.try_global::<crate::Shell>() else {
+crates/crake/src/ovpn3/attached.rs	attached	if let Ok(device_path) = property::<String>(conn, SESSIONS, path, SESSIONS, "device_path").await
+crates/crake/src/ovpn3/attached.rs	attached	if let Ok(dns) =
+crates/crake/src/ovpn3/attached.rs	attached	if let Ok(domains) =
+crates/crake/src/ovpn3/leftover.rs	the_start_time_is_read_past_a_name_with_spaces	assert_eq!(stat_started("garbage"), None);
+crates/crake/src/ovpn3/mod.rs	drive	disconnect(conn, path).await;
+crates/crake/src/ovpn_file.rs	inline	let path: PathBuf = if relative {
+crates/crake/src/ovpn_file.rs	inline	} else {
+crates/crake/src/ovpn_file.rs	profile_name	.filter(|s| !s.is_empty())
+crates/crake/src/ovpn_file.rs	profile_name	.unwrap_or_else(|| "imported".to_owned())
+crates/crake/src/panel/decisions.rs	decision	if let (Some(action), Some(tunnel)) = (d.action.clone(), d.entry.tunnel.clone())
+crates/crake/src/panel/decisions.rs	decision	if let Some(r) = request(&action, &entry, 0) {
+crates/crake/src/panel/decisions.rs	request	(Action::Use, None) => return None,
+crates/crake/src/panel/decisions.rs	request	let (t, full) = s.full.get(choice)?.clone();
+crates/crake/src/panel/decisions.rs	request	let tunnel = entry.tunnel.clone()?;
+crates/crake/src/panel/decisions.rs	short_choices	.unwrap_or_default();
+crates/crake/src/panel/decisions.rs	short_choices	if let Some(r) = request(&Action::Use, &entry, j) {
+crates/crake/src/panel/first_run.rs	peek	|from: f32, to: f32| crate::motion::ease_out(((f - from) / (to - from)).clamp(0., 1.));
+crates/crake/src/panel/leftover.rs	leftover_notices	.filter(|l| !dismissed.contains(&l.dismiss_key()))
+crates/crake/src/panel/mod.rs	fit_window	.unwrap_or(height);
+crates/crake/src/panel/mod.rs	height	let tunnels = model.tunnels.len().max(1) as f32;
+crates/crake/src/panel/mod.rs	switch	let p = phase.clamp(0. ..=1.);
+crates/crake/src/panel/moments.rs	also_answered	let from = d.entry.tunnel.clone().unwrap_or_default();
+crates/crake/src/panel/moments.rs	first_route_notice	let host = host.or(d.entry.hosts.first().map(String::as_str))?;
+crates/crake/src/panel/question.rs	question_notice	let why = w.entry.reason.clone().unwrap_or_default();
+crates/crake/src/panel/tests.rs	a_leftover_process_says_how_to_stop_it	assert!(!w.shows_element(("leftover", 0usize), cx), "seen: hidden");
+crates/crake/src/panel/tests.rs	a_new_version_is_downloaded_until_not_now	assert!(!w.shows("version", cx), "switched off");
+crates/crake/src/panel/tests.rs	after_an_update_the_panel_offers_whats_new	assert!(!w.shows("What's new", cx), "a fresh install: nothing");
+crates/crake/src/panel/tests.rs	an_updated_service_asks_for_a_restart	assert!(!w.shows("version", cx), "nothing to say yet");
+crates/crake/src/panel/tests.rs	click	window.render_frame(cx);
+crates/crake/src/panel/tests.rs	copy_for_helpdesk	window.render_frame(cx);
+crates/crake/src/panel/tests.rs	each_switch_turns_its_own_tunnel	let on = matches!(t.state.as_str(), "connected" | "connecting");
+crates/crake/src/panel/tests.rs	many_tunnels_keep_the_panel_on_its_screen	assert!(Panel::height(&m) <= crate::place::max_window_height() + 1.);
+crates/crake/src/panel/tests.rs	the_anyconnect_notice_can_be_dismissed	.find(|(_, t)| !t.gateway.is_empty())
+crates/crake/src/panel/tests.rs	what_crake_did_explains_itself	window.render_frame(cx);
+crates/crake/src/panel/tunnels.rs	state_line	let alarm = tunnel.state == "trouble" || (tunnel.state == "connected" && tunnel.dns_down);
+crates/crake/src/place.rs	a_work_area_not_believed_keeps_room_for_bars	for w in [spanning, tiny, HD] {
+crates/crake/src/place.rs	area	&& w.x + w.w <= monitor.x + monitor.w
+crates/crake/src/place.rs	area	&& w.y + w.h <= monitor.y + monitor.h
+crates/crake/src/place.rs	area	&& w.y >= monitor.y
+crates/crake/src/place.rs	centered	y: s.y + ((s.h - size.1) / 2.).max(GAP),
+crates/crake/src/prefs.rs	(top level)	#[serde(default)]
+crates/crake/src/prefs.rs	(top level)	#[serde(default)]
+crates/crake/src/prefs.rs	save	if let Ok(json) = serde_json::to_vec_pretty(self) {
+crates/crake/src/prefs.rs	save	if let Some(dir) = p.parent() {
+crates/crake/src/profile_editor/mod.rs	edited	let Some(original) = &self.original else {
+crates/crake/src/profile_editor/mod.rs	mute_folded	if let Some(at) = value.find(&block.shown) {
+crates/crake/src/profile_editor/mod.rs	mute_folded	let Some(original) = &self.original else {
+crates/crake/src/profile_editor/mod.rs	render	.when(system, crate::chrome::on_buttons_line)
+crates/crake/src/profile_editor/mod.rs	save	let Some(original) = &self.original else {
+crates/crake/src/profile_editor/tests.rs	click	window.render_frame(cx);
+crates/crake/src/profile_editor/tests.rs	open	..Default::default()
+crates/crake/src/profile_editor/tests.rs	open	view: made.expect("the view"),
+crates/crake/src/report.rs	crakes_own_lines_are_filtered_too	.push("Initech: off, profile /var/lib/crake/profiles/initech.ovpn".into());
+crates/crake/src/report.rs	default_folder	.unwrap_or_default();
+crates/crake/src/report.rs	text	.unwrap_or_default();
+crates/crake/src/requests.rs	keep_certificate	if cx.global::<Shell>().demo {
+crates/crake/src/requests.rs	on_request	if !cx.global::<Shell>().demo {
+crates/crake/src/requests.rs	on_request	if let Some(at) = now.checked_sub(DEMO_OPEN_FOR[i % DEMO_OPEN_FOR.len()]) {
+crates/crake/src/requests.rs	on_request	keyring::forget(&n, keyring::Kind::CertificatePassword).await;
+crates/crake/src/requests.rs	remember_on	if cx.global::<Shell>().demo {
+crates/crake/src/requests.rs	show_bird	if on && shell.tray.is_none() {
+crates/crake/src/requests.rs	sign_in_to_open	let t = entry.tunnel.as_deref()?;
+crates/crake/src/requests.rs	start_left_on	if model.reachable != Some(true) || model.tunnels.is_empty() {
+crates/crake/src/said.rs	is_host	let last = labels.last().copied().unwrap_or_default();
+crates/crake/src/said.rs	render	runs.retain(|r| r.len > 0);
+crates/crake/src/scenarios/checks.rs	names_are_kept_private_while_off	let since = after.strip_prefix(before.as_str()).unwrap_or(&after);
+crates/crake/src/scenarios/checks.rs	nothing_is_routed_up_front	.unwrap_or_default();
+crates/crake/src/scenarios/checks.rs	stopping_craked_leaves_nothing	if left.trim().is_empty() {
+crates/crake/src/scenarios/checks.rs	switching_off_leaves_nothing	assert!(left.trim().is_empty(), "left behind:\n{left}");
+crates/crake/src/scenarios/gateway.rs	fields	platform::anyconnect_browser_gateway().unwrap_or_default(),
+crates/crake/src/scenarios/gateway.rs	fields	platform::anyconnect_groups_gateway().unwrap_or_default(),
+crates/crake/src/scenarios/gateway.rs	fields	platform::anyconnect_only_gateway().unwrap_or_default(),
+crates/crake/src/scenarios/hosts.rs	a_name_added_by_hand_goes_through	until_way(up, at, true).await;
+crates/crake/src/scenarios/hosts.rs	a_short_name_means_the_tunnels_once_chosen	until_way(up, GIT, true).await;
+crates/crake/src/scenarios/hosts.rs	learn_git	until_way(up, GIT, true).await;
+crates/crake/src/scenarios/hosts.rs	tunnel_detail_lists_what_was_learned	until_way(up, at, true).await;
+crates/crake/src/scenarios/managed.rs	it_s_tunnel_keeps_to_its_scope	.unwrap_or_default();
+crates/crake/src/scenarios/mod.rs	sign_in	user: if tunnel.user.is_empty() {
+crates/crake/src/scenarios/mod.rs	start_from	m.reachable == Some(true) && !m.settings.is_empty()
+crates/crake/src/scenarios/modes.rs	set_mode	&& t.own.get("list").map(String::as_str).unwrap_or("") == list
+crates/crake/src/scenarios/names.rs	another_clients_names_are_left_to_it	let after = platform::public_questions().unwrap_or_default();
+crates/crake/src/scenarios/names.rs	another_clients_names_are_left_to_it	let before = platform::public_questions().unwrap_or_default();
+crates/crake/src/scenarios/names.rs	another_clients_names_are_left_to_it	let since = after.strip_prefix(before.as_str()).unwrap_or(&after);
+crates/crake/src/scenarios/platform/linux.rs	network_has_ipv6	.any(|l| !l.contains("crake-") && !l.contains("table"))
+crates/crake/src/scenarios/platform/linux.rs	public_questions	let log = std::fs::read_to_string(PUBLIC_DNS_LOG).unwrap_or_default();
+crates/crake/src/scenarios/platform/linux.rs	way	.unwrap_or_default()
+crates/crake/src/scenarios/platform/macos.rs	config	race_first_syn: false,
+crates/crake/src/scenarios/platform/macos.rs	left_after_stop	let primary = dns.split("resolver #2").next().unwrap_or_default();
+crates/crake/src/scenarios/platform/macos.rs	nat_left	if nat.contains("nat on") {
+crates/crake/src/scenarios/platform/macos.rs	nat_left	} else {
+crates/crake/src/scenarios/platform/mod.rs	a_records	if kind == 1 && len == 4 && data + 4 <= answer.len() {
+crates/crake/src/scenarios/platform/mod.rs	start_with	cfg.managed_dir = dir.path().join("managed.d");
+crates/crake/src/scenarios/platform/mod.rs	start_with	sh("if ((Get-Service craked).Status -ne 'Running') { Start-Service craked }");
+crates/crake/src/scenarios/platform/mod.rs	upgrade	let setup = std::env::var("CRAKE_INSTALLER").ok()?;
+crates/crake/src/scenarios/settings.rs	names_not_kept_private_go_to_public_dns	let since = after.strip_prefix(before.as_str()).unwrap_or(&after);
+crates/crake/src/scenarios/sign_in.rs	switching_on_again_uses_what_was_kept	m.tunnels.iter().any(|t| t.name == name && t.signed_in)
+crates/crake/src/settings_view/diagnostics.rs	save_report	Report::None | Report::Saving(_) => {}
+crates/crake/src/settings_view/diagnostics.rs	saved_said	match (file, folder) {
+crates/crake/src/settings_view/mod.rs	help	"Try tunnels in this order" => {
+crates/crake/src/settings_view/mod.rs	position	.unwrap_or_default()
+crates/crake/src/settings_view/tests.rs	click	window.render_frame(cx);
+crates/crake/src/settings_view/tests.rs	learning	input.update(cx, |f, cx| f.focus(window, cx));
+crates/crake/src/settings_view/tests.rs	learning	window.render_frame(cx);
+crates/crake/src/settings_view/tests.rs	tunnels	matches!(t.state.as_str(), "connected" | "connecting"),
+crates/crake/src/settings_view/tests.rs	with_the_systems_window_buttons	window.refresh();
+crates/crake/src/signin/mod.rs	a_certificate_password_asked_again_says_the_last_one_failed	for text in ["wrong", "right"] {
+crates/crake/src/signin/mod.rs	attempt	let mut stdin = child.stdin.take().ok_or("no stdin")?;
+crates/crake/src/signin/mod.rs	attempt	let stdout = out.join().unwrap_or_default();
+crates/crake/src/signin/trust.rs	a_certificate_other_than_the_trusted_one_is_asked_about	if let Ok(Event::Prompt(p)) = shown.recv_blocking() {
+crates/crake/src/signin/trust.rs	a_certificate_other_than_the_trusted_one_is_asked_about	let asked = std::thread::spawn(move || {
+crates/crake/src/signin/trust.rs	trusted_on	crate::openvpn::said_day(&spec.trusted.as_ref()?.on)
+crates/crake/src/signin_view/checks.rs	check_why	..Checks::default()
+crates/crake/src/signin_view/checks.rs	check_why	if let Some(c) = this.checks.as_mut().filter(|c| c.run == run) {
+crates/crake/src/signin_view/checks.rs	check_why	let run = self.checks.as_ref().map_or(0, |c| c.run) + 1;
+crates/crake/src/signin_view/checks.rs	host_port	let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+crates/crake/src/signin_view/explain.rs	explain	if r.contains("couldn't start openconnect") || r.contains("couldn\u{2019}t start openconnect") {
+crates/crake/src/signin_view/explain.rs	explain_openvpn3	row: if at >= 2 {
+crates/crake/src/signin_view/mod.rs	copy_for_helpdesk	let reason = match &self.stage {
+crates/crake/src/signin_view/mod.rs	new	.unwrap_or_default();
+crates/crake/src/signin_view/mod.rs	new	Some("trouble") if openvpn => {
+crates/crake/src/signin_view/mod.rs	on_event	&& self.spec.program() == "openconnect"
+crates/crake/src/signin_view/mod.rs	on_event	if reason == "Cancelled." {
+crates/crake/src/signin_view/mod.rs	on_event	let at = self.stage.step().min(2);
+crates/crake/src/signin_view/tests.rs	a_gateway_that_didnt_answer_is_checked	.unwrap_or_default();
+crates/crake/src/signin_view/tests.rs	a_gateway_that_didnt_answer_is_checked	assert!(Instant::now() < end, "the internet never checked");
+crates/crake/src/signin_view/tests.rs	a_gateway_that_didnt_answer_is_checked	while w.view.read_with(cx, |s, _| {
+crates/crake/src/signin_view/tests.rs	a_group_and_a_password_give_a_session	if let Some(t) = m.tunnels.iter_mut().find(|t| t.name == "acme") {
+crates/crake/src/signin_view/tests.rs	a_refused_key_offers_to_change_it	assert!(Instant::now() < end, "Edit was never asked for");
+crates/crake/src/signin_view/tests.rs	a_refused_key_offers_to_change_it	if let Some(t) = m.tunnels.iter_mut().find(|t| t.name == "acme") {
+crates/crake/src/signin_view/tests.rs	a_refused_key_offers_to_change_it	match w.requests.try_recv() {
+crates/crake/src/signin_view/tests.rs	a_wrong_password_can_be_tried_again	.unwrap_or_default();
+crates/crake/src/signin_view/tests.rs	ipsecs_trust_question_comes_from_craked	Ok(_) => {}
+crates/crake/src/signin_view/tests.rs	openvpns_questions_come_from_craked	Ok(_) => {}
+crates/crake/src/signin_view/tests.rs	openvpns_questions_come_from_craked	if let Some(t) = m.tunnels.iter_mut().find(|t| t.name == "acme") {
+crates/crake/src/signin_view/tests.rs	openvpns_questions_come_from_craked	match w.requests.try_recv() {
+crates/crake/src/signin_view/widgets.rs	asks_for	let l = label.trim().trim_end_matches(':').to_ascii_lowercase();
+crates/crake/src/signin_view/widgets.rs	steps	.when(i > at && failed.is_none(), |r| r.text_color(t.muted))
+crates/crake/src/signin_view/widgets.rs	steps	div().child(failed_row.clone().unwrap_or_default()),
+crates/crake/src/sys/linux/autostart.rs	set	if let Some(dir) = p.parent() {
+crates/crake/src/sys/linux/gnome_tray.rs	gnome	user_extensions: bool::try_from(user_extensions).unwrap_or(true),
+crates/crake/src/sys/linux/gnome_tray.rs	known_of	let state = f64::try_from(info.get("state")?.try_clone().ok()?).ok()?;
+crates/crake/src/sys/linux/gnome_tray.rs	parse_list	text.trim()
+crates/crake/src/sys/linux/host.rs	anchored_bottom	let Ok(mut anchor) = ANCHOR.lock() else {
+crates/crake/src/sys/linux/host.rs	keep_root_cursor	if cfg!(test) {
+crates/crake/src/sys/linux/host.rs	monitors	if cfg!(test) {
+crates/crake/src/sys/linux/host.rs	monitors	let Some(root) = conn.setup().roots.get(screen).map(|s| s.root) else {
+crates/crake/src/sys/linux/host.rs	resize_upward	RawWindowHandle::Xlib(h) => match u32::try_from(h.window) {
+crates/crake/src/sys/linux/host.rs	resize_upward	let Some(root) = conn.setup().roots.get(screen).map(|s| s.root) else {
+crates/crake/src/sys/linux/host.rs	work_area	if cfg!(test) {
+crates/crake/src/sys/linux/host.rs	work_area	let root = conn.setup().roots.get(screen)?.root;
+crates/crake/src/sys/linux/root_cursor.rs	follow	if e.window != root || e.atom != u32::from(AtomEnum::RESOURCE_MANAGER) {
+crates/crake/src/sys/macos/autostart.rs	set	if let Some(p) = older().filter(|p| p.exists()) {
+crates/crake/src/sys/macos/host.rs	displays	found.sort_by_key(|(main, ..)| !main);
+crates/crake/src/sys/macos/host.rs	monitors	if cfg!(test) {
+crates/crake/src/sys/macos/host.rs	set_tray_image	let Some(mtm) = objc2::MainThreadMarker::new() else {
+crates/crake/src/sys/macos/host.rs	work_area	if cfg!(test) {
+crates/crake/src/sys/menu_tray.rs	drawn_at	.min_by_key(|(s, _)| *s)
+crates/crake/src/sys/menu_tray.rs	show	Some(t) if template => t,
+crates/crake/src/sys/windows/host.rs	in_logical	let scale = dpi.max(1) as f32 / BASE_DPI as f32;
+crates/crake/src/sys/windows/host.rs	logical	let scale = f64::from(dpi.max(1)) / f64::from(BASE_DPI);
+crates/crake/src/sys/windows/host.rs	resize_upward	let new_height = (height * window.scale_factor()).round().max(1.) as u32;
+crates/crake/src/sys/windows/host.rs	rounded_frame	let channel = |c: f32| (c.clamp(0., 1.) * f32::from(u8::MAX)).round() as u8;
+crates/crake/src/test_app.rs	sign_in_with	let Some(password) = passwords.next() else {
+crates/crake/src/timeline.rs	element	if width <= 2. * INSET {
+crates/crake/src/timeline.rs	element	max: self.bars.iter().map(|b| b.1).max().unwrap_or(0).max(1) as f32,
+crates/crake/src/timeline.rs	pointed	let max = self.bars.iter().map(|b| b.1).max().unwrap_or(0).max(1) as f32;
+crates/crake/src/traffic_view/graph.rs	at	let f = if b > a { (d - a) / (b - a) } else { 0. };
+crates/crake/src/traffic_view/graph.rs	busiest	fn busiest(by_dest: HashMap<String, (f64, f64)>) -> Vec<Dest> {
+crates/crake/src/traffic_view/graph.rs	dots	self.dots.get(key).map_or(&[], |(_, d)| d.as_slice())
+crates/crake/src/traffic_view/graph.rs	dots_start_move_along_and_leave_at_the_end	assert!(f.dots("p").is_empty());
+crates/crake/src/traffic_view/graph.rs	drawn	self.appeared.get(key).map_or(1., |at| {
+crates/crake/src/traffic_view/graph.rs	length	self.lengths().last().copied().unwrap_or(0.)
+crates/crake/src/traffic_view/graph.rs	paint	if still {
+crates/crake/src/traffic_view/graph.rs	step	while *owed >= 1. {
+crates/crake/src/traffic_view/graph.rs	stroke	let end = (STEPS as f32 * part.clamp(0., 1.)).round() as usize;
+crates/crake/src/traffic_view/graph.rs	the_busiest_come_first_and_the_rest_is_one_line	]
+crates/crake/src/traffic_view/graph.rs	ways	host.learned = !host.more && learned.contains(&host.label);
+crates/crake/src/traffic_view/mod.rs	new	if requests.send(Request::Live).await.is_err() {
+crates/crake/src/traffic_view/strip.rs	a_tick_stands_where_crake_routed	mark(6., true, false),
+crates/crake/src/traffic_view/strip.rs	ticks	*t = Some(t.unwrap_or(true) && m.undone);
+crates/crake/src/traffic_view/tables.rs	right_now	model.live.open_for(c, now).map(since).unwrap_or_default(),
+crates/crake/src/traffic_view/tables.rs	table	let right_cols = heads.len().saturating_sub(2);
+crates/crake/src/traffic_view/tests.rs	click	window.render_frame(cx);
+crates/crake/src/traffic_view/tests.rs	shows	window.render_frame(cx);
+crates/crake/src/traffic_view/tests.rs	the_title_is_level_with_the_systems_buttons	window.refresh();
+crates/crake/src/tray/art.rs	bang	let margin = (across / 8.).round().max(1.);
+crates/crake/src/tray/art.rs	bang	let space = (across / 8.).round().max(1.);
+crates/crake/src/tray/art.rs	parts_look	let dim = ((self.sleep - 0.5) * 2.).clamp(0., 1.);
+crates/crake/src/tray/art.rs	parts_look	let side = (EYE_SIDE * s).round().max(2.);
+crates/crake/src/tray/art.rs	parts_look	let slit = (SLIT.1 * s).round().max(1.);
+crates/crake/src/tray/art.rs	shape	let (width, space) = (whole(across / 8., across), (across / 10.).round().max(1.));
+crates/crake/src/tray/art.rs	shape	let across = (2. * r).round().max(4.);
+crates/crake/src/tray/art.rs	shape	let gap = (1.2 * s).round().max(1.);
+crates/crake/src/tray/art.rs	shape	let height = (across * 0.3).round().max(2.);
+crates/crake/src/tray/art.rs	whole	w.max(if odd { 1. } else { 2. })
+crates/crake/src/tray/mod.rs	light_bar_pixel	let v = u32::from_str_radix(&h[1..], 16).unwrap_or(0);
+crates/crake/src/tray/mod.rs	rest_unbadged	Shape::Trouble
+crates/crake/src/tray/mod.rs	template	.all(|&[a, r, g, b]| a == 0 || (r == g && g == b))
+crates/crake/src/tray/mod.rs	template	.then(|| pixels.iter().flat_map(|&[a, ..]| [0, 0, 0, a]).collect())
+crates/crake/src/tray/mod.rs	with	match (badge, self.badged().0) {
+crates/crake/src/tray/tests.rs	asleep_is_plain_at_a_glance	assert!(x0 > 0 && y0 > 0 && x1 < 64, "drawn from {x0},{y0} to {x1}");
+crates/crake/src/tray/tests.rs	motion_ends_where_the_state_rests	.filter(|(x, y)| x.abs_diff(**y) > 40)
+crates/crake/src/tray/tests.rs	the_plain_bird_is_a_template_on_a_mac_and_a_coloured_one_isnt	.any(|&[a, r, g, b]| a > 0 && !(r == g && g == b));
+crates/crake/src/tray/tests.rs	the_warning_triangle_ends_on_a_whole_row	let is_amber = |p: &[u8]| p[0] > 0 && p[1..] == amber[1..];
+crates/crake/src/tunnel_detail/chart.rs	chart	if middle >= AXIS_CLEAR && now - middle >= AXIS_CLEAR {
+crates/crake/src/tunnel_detail/chart.rs	chart	let middle = ((now / HOUR / 2.).floor() * HOUR).max(0.);
+crates/crake/src/tunnel_detail/facts.rs	facts	(p, how) if up => format!("{p} \u{b7} {how}"),
+crates/crake/src/tunnel_detail/facts.rs	policy	.filter(|x| !x.is_empty())
+crates/crake/src/tunnel_detail/hosts.rs	hosts	o.first().unwrap_or(&"10"),
+crates/crake/src/tunnel_detail/hosts.rs	learned_how	.unwrap_or_else(|| "Learned earlier".to_owned());
+crates/crake/src/tunnel_detail/hosts.rs	learned_how	if why.is_empty() {
+crates/crake/src/tunnel_detail/hosts.rs	learned_how	let when = jiff::Timestamp::from_second(*at as i64)
+crates/crake/src/tunnel_detail/hosts.rs	learned_how	let why = match how.as_str() {
+crates/crake/src/tunnel_detail/hosts.rs	rows_in_view	let first = (view_top / ROW_HEIGHT).floor().max(0.) as usize;
+crates/crake/src/tunnel_detail/hosts.rs	rows_in_view	let last = ((view_top + view_height) / ROW_HEIGHT).ceil().max(0.) as usize;
+crates/crake/src/tunnel_detail/hosts.rs	rows_list	body.set_offset(gpui_kit::point(px(0.), px(-to.max(0.))));
+crates/crake/src/tunnel_detail/mod.rs	render	(f32::from(bounds.size.height) + crate::chrome::CARD_BORDERS).min(max_height);
+crates/crake/src/tunnel_detail/short_names.rs	short_row	let full = r.name.clone().unwrap_or_default();
+crates/crake/src/tunnel_detail/tests.rs	a_hosts_whole_name_is_copied	let name = shown[i].name.clone().unwrap_or_default().into();
+crates/crake/src/tunnel_detail/tests.rs	an_openvpn3_profile_can_be_edited	while w.next().is_some() {}
+crates/crake/src/tunnel_detail/tests.rs	learned	.filter(|r| r.kind == "learned" || (r.kind == "pinned" && r.learned.is_some()))
+crates/crake/src/tunnel_detail/tests.rs	learned	l.sort_by_key(|r| std::cmp::Reverse(r.learned.as_ref().map_or(0, |l| l.0)));
+crates/crake/src/tunnel_detail/tests.rs	the_header	.any(|t| t.name == "acme" && t.state == "connected")
+crates/crake/src/tunnel_detail/tests.rs	the_keyboard_reaches_the_controls	while w.next().is_some() {}
+crates/crake/src/units.rs	midnight_minute	.unwrap_or(0)
+crates/crake/src/updates.rs	animate_tray	if !looping || frames.is_empty() {
+crates/crake/src/updates.rs	watch_openvpn3	|| shell.adopting.contains(&tunnel)
+crates/crake/src/updates.rs	watch_service	if !cfg!(target_os = "macos") || cx.global::<Shell>().demo {
+crates/crake/src/updates.rs	watch_stopped	if !cfg!(windows) || cx.global::<Shell>().demo {
+crates/crake/src/updates.rs	watch_versions	if cx.global::<Shell>().demo {
+crates/crake/src/versions.rs	fetch	let mut cmd = std::process::Command::new(if cfg!(windows) { "curl.exe" } else { "curl" });
+crates/crake/src/versions.rs	newer	(0..a.len().max(b.len()))
+crates/crake/src/versions.rs	newer	a.get(i).copied().unwrap_or(0),
+crates/crake/src/versions.rs	newer	b.get(i).copied().unwrap_or(0),
+crates/crake/src/whats_new/changelog.rs	end	if let Some(g) = r.groups.last_mut() {
+crates/crake/src/whats_new/changelog.rs	end	let (Some(b), Some(r)) = (block.take(), releases.last_mut()) else {
+crates/crake/src/whats_new/changelog.rs	parse	if let Some(r) = releases.last_mut() {
+crates/crake/src/whats_new/changelog.rs	the_built_in_changelog_reads_whole	.any(|r| r.version == this || r.version == UNRELEASED),
+crates/crake/src/whats_new/mod.rs	first_start	} else if !prefs.existed && prefs.seen_version.is_none() {
+crates/crake/src/whats_new/mod.rs	newer	match (a == UNRELEASED, b == UNRELEASED) {
+crates/crake/src/whats_new/mod.rs	notice	if prefs.seen_version.is_none() && !prefs.existed {
+crates/crake/src/whats_new/mod.rs	shown_in	let n = new.clamp(1, IN_FULL).min(all.len());
+crates/crake/src/whats_new/mod.rs	upto	.filter(|r| r.version == UNRELEASED || !versions::newer(&r.version, this))
+crates/crake/src/whats_new/tests.rs	click	window.render_frame(cx);
+crates/crake/src/whats_new/tests.rs	command_w_closes_it_on_a_mac	window.render_frame(cx);
+crates/crake/src/whats_new/tests.rs	pointing_at_the_versions_moves_nothing	window.render_frame(cx);
+crates/crake/src/whats_new/tests.rs	shows	window.render_frame(cx);
+crates/crake/src/whats_new/tests.rs	the_scrollbar_follows_the_pointer_over_what_scrolls	window.render_frame(cx);
+crates/crake/src/whats_new/tests.rs	the_window_shows_what_changed_since_the_version_you_had	window.render_frame(cx);
+crates/crake/src/whats_new/view.rs	render	} else if !shown.earlier.is_empty() {
+crates/crake/src/windows.rs	open_panel	.or_else(|| place::centered(panel_size, &screens))
+crates/crake/src/windows.rs	open_panel	let motion = match &shell.panel_motion {
+crates/crake/src/windows.rs	open_panel	place::near_top(panel_size, &screens).or_else(|| place::centered(panel_size, &screens))
+crates/crake/src/windows.rs	refresh_browsers	if cx.try_global::<prefs::Prefs>().is_none_or(|p| p.scratch) {
+crates/crake/src/windows.rs	show_host	if let (Some(host), Some(detail)) = (host, handle.downcast::<tunnel_detail::TunnelDetail>()) {
+crates/crake/src/windows/dock.rs	application	if cfg!(target_os = "macos") {
+crates/crake/src/windows/dock.rs	set	if cfg!(target_os = "macos") {
+crates/crake/src/windows/dock.rs	set	if cx.try_global::<InDock>().is_some_and(|d| d.0 == in_dock) {
+crates/crake/src/windows_journey.rs	a_day_with_crake_on_windows	.unwrap_or_default();
+crates/crake/src/windows_journey.rs	a_day_with_crake_on_windows	m.reachable == Some(true) && m.tunnels.iter().any(|t| t.name == "acme")
+crates/crake/src/windows_journey.rs	a_day_with_crake_on_windows	m.reachable == Some(true) && m.tunnels.iter().any(|t| t.name == "globex")
+crates/crake/src/windows_journey.rs	fresh	m.reachable == Some(true) && !m.settings.is_empty()
+crates/crake/src/windows_tests.rs	added	m.reachable == Some(true) && !m.settings.is_empty()
+crates/crake/src/windows_tests.rs	an_openvpn_tunnel	m.reachable == Some(true) && !m.settings.is_empty()
+crates/crake/src/windows_tests.rs	the_installed_service_end_to_end	.filter(|l| l.contains("ERROR") || l.contains("panicked"))
+crates/crake/src/windows_tests.rs	the_installed_service_end_to_end	.unwrap_or_default(),
+crates/crake/src/windows_tests.rs	the_installed_service_end_to_end	log.get(usize::try_from(log_from).unwrap()..)
+crates/crake/src/wire_tests.rs	short_name	m.host_rows.get("initech").is_some_and(|rows| {
+crates/crake/src/wire_tests.rs	the_app_and_craked_work_together_over_dbus	.get("initech")
+crates/crake/src/wire_tests.rs	the_app_and_craked_work_together_over_dbus	assert!(app.logged("Sent 10.81.1.4 through Initech."));
+crates/crake/tests/x11_scale.rs	x_size	let g = conn.get_geometry(w).ok()?.reply().ok()?;
+crates/crake/tests/x11_scale.rs	x_size	let tree = conn.query_tree(root).ok()?.reply().ok()?;
+crates/craked/src/bin/crake-hook.rs	main	let context = std::env::var("script_context").unwrap_or_default();
+crates/craked/src/bin/crake-hook.rs	run	Err(reply.error.unwrap_or_else(|| "refused".into()))
+crates/craked/src/bin/crake-hook.rs	run	let socket = std::env::var(ENV_SOCKET).unwrap_or_else(|_| DEFAULT_HOOK_SOCKET.to_owned());
+crates/craked/src/config.rs	(top level)	#[serde(default)]
+crates/craked/src/config.rs	default_openconnect	&& let Some(dir) = exe.parent()
+crates/craked/src/config.rs	default_openconnect	if cfg!(windows)
+crates/craked/src/config.rs	default_openvpn	&& let Some(dir) = exe.parent()
+crates/craked/src/config.rs	validate	if t.protocol == Protocol::Ipsec && t.own.is_none() && t.gateway_key_file.is_none() {
+crates/craked/src/dbus/guard.rs	check	.ok_or_else(|| fdo::Error::AccessDenied("no sender".into()))?;
+crates/craked/src/dbus/mod.rs	live	serde_json::to_string(&self.mgr.live().await).map_err(|e| fdo::Error::Failed(e.to_string()))
+crates/craked/src/dbus/mod.rs	recent_log	.filter_map(|e| serde_json::to_string(e).ok())
+crates/craked/src/dbus/mod.rs	report	serde_json::to_string(&self.mgr.report().await)
+crates/craked/src/dbus/serve.rs	relay	Err(RecvError::Closed) => return,
+crates/craked/src/dbus/serve.rs	relay	Err(RecvError::Closed) => return,
+crates/craked/src/dbus/serve.rs	relay	Ok(entry) => match serde_json::to_string(&entry) {
+crates/craked/src/dns.rs	dns_payload6	None => tcp_dns(packet::V6::parse(packet, packet::TCP)?.payload()?),
+crates/craked/src/dns.rs	dns_payload6	Some(ip) => udp_dns(ip.payload()?),
+crates/craked/src/dns.rs	domains	assert!(in_domains("git.corp.internal", &d));
+crates/craked/src/dns.rs	in_domains	!d.is_empty() && (name == d || name.ends_with(&format!(".{d}")))
+crates/craked/src/dns.rs	in_domains	let d = normalize(d);
+crates/craked/src/dns.rs	public_answer	if msg.metadata.response_code != ResponseCode::NoError {
+crates/craked/src/dns.rs	reads_a_records	assert!(parse_packet(&udp_packet(5353, &response("x.y", &[ip]))).is_none());
+crates/craked/src/dns.rs	reads_answers_from_a_server_reached_over_ipv6	assert!(parse_packet(&ipv6(packet::UDP, other)).is_none());
+crates/craked/src/dns.rs	reads_whole_answers_over_tcp	assert!(parse_packet(&tcp_packet(5353, &whole)).is_none());
+crates/craked/src/dns.rs	replace_payload	dns_payload(packet)?;
+crates/craked/src/dns.rs	replace_payload	udp_dns(ip.payload()?)?;
+crates/craked/src/dns.rs	set_system_suffixes	.filter(|s| !s.is_empty())
+crates/craked/src/dns.rs	tcp_dns	if tcp.len() < packet::TCP_MIN || packet::source_port(tcp)? != PORT {
+crates/craked/src/dns.rs	udp_dns	if udp.len() < packet::UDP_HEADER || packet::source_port(udp)? != PORT {
+crates/craked/src/dns.rs	valid_domain	&& d.len() <= MAX_NAME
+crates/craked/src/dns.rs	windows_completes_a_short_name_with_the_systems_own_suffix	set_system_suffixes(vec!["Office.LAN.example.".into(), String::new()]);
+crates/craked/src/dns_ask.rs	first_answer	None if waiting.len() == 0 => return None,
+crates/craked/src/dns_tcp.rs	from_dns_server	if sport != crate::dns::PORT {
+crates/craked/src/dns_tcp.rs	segment	let next = seq.wrapping_add(u32::try_from(data.len()).unwrap_or(u32::MAX));
+crates/craked/src/hosts.rs	(top level)	#[serde(default)]
+crates/craked/src/hosts.rs	(top level)	#[serde(default)]
+crates/craked/src/hosts.rs	(top level)	#[serde(default)]
+crates/craked/src/hosts.rs	remember	if let Some(old) = self
+crates/craked/src/hosts.rs	save	let Some(path) = &self.path else { return };
+crates/craked/src/hush.rs	reply_code	out.truncate(i.min(out.len()));
+crates/craked/src/hush.rs	reply_code	out[dns::CODES] = dns::RA | (rcode & dns::RCODE);
+crates/craked/src/info.rs	from_env	.chain(get("INTERNAL_IP6_DNS").unwrap_or("").split_whitespace())
+crates/craked/src/ipsec/certificate.rs	alt_names	Some(std::net::Ipv4Addr::from(<[u8; IPV4]>::try_from(body).ok()?).to_string())
+crates/craked/src/ipsec/certificate.rs	alt_names	Some(std::net::Ipv6Addr::from(<[u8; IPV6]>::try_from(body).ok()?).to_string())
+crates/craked/src/ipsec/certificate.rs	date	(century + yy % CENTURY, text.get(2..)?)
+crates/craked/src/ipsec/certificate.rs	dumps	.take(ROW)
+crates/craked/src/ipsec/certificate.rs	dumps	let hex = hex.split("  ").next().unwrap_or("");
+crates/craked/src/ipsec/certificate.rs	parse	let spki = whole.get(SPKI)?.2.to_vec();
+crates/craked/src/ipsec/charon.rs	spawn	if let Some(err) = child.stderr.take() {
+crates/craked/src/ipsec/credential.rs	anything_else_isnt_a_certificate	assert!(matches!(open(&[], None), Opened::Unusable(_)));
+crates/craked/src/ipsec/credential.rs	open	let Some(cert) = chain.certs().first() else {
+crates/craked/src/ipsec/env.rs	info	for k in [
+crates/craked/src/ipsec/env.rs	info	if !sources.contains(&a) {
+crates/craked/src/ipsec/env.rs	info	let address = sources.iter().find_map(|a| match a {
+crates/craked/src/ipsec/env.rs	info	let address6 = sources.iter().find_map(|a| match a {
+crates/craked/src/ipsec/mod.rs	(top level)	#[serde(default)]
+crates/craked/src/ipsec/mod.rs	(top level)	#[serde(default)]
+crates/craked/src/ipsec/mod.rs	(top level)	#[serde(default)]
+crates/craked/src/ipsec/mod.rs	if_id	u32::try_from(index).map_or(u32::MAX, |i| i.saturating_add(1))
+crates/craked/src/ipsec/mod.rs	key_from_file	Secret::from_fields(text.trim(), gateway_id).with_context(|| path.display().to_string())
+crates/craked/src/ipsec/unit.rs	state	self.manager().await?.call("GetUnit", &(&self.name,)),
+crates/craked/src/ipsec/unit.rs	stop	if let Ok(m) = self.manager().await {
+crates/craked/src/ipsec/vici.rs	(top level)	#[serde(default)]
+crates/craked/src/ipsec/vici.rs	(top level)	#[serde(default)]
+crates/craked/src/ipsec/vici.rs	(top level)	#[serde(default)]
+crates/craked/src/ipsec/vici.rs	up	.get(name)
+crates/craked/src/keep.rs	answer	out.extend_from_slice(&u16::try_from(data.len()).ok()?.to_be_bytes());
+crates/craked/src/log.rs	append	let mut line = match serde_json::to_string(&entry) {
+crates/craked/src/log.rs	append	tracing::error!("encoding log entry: {e}");
+crates/craked/src/log.rs	now	.unwrap_or_else(|_| "unknown".into())
+crates/craked/src/log.rs	prune	.and_then(|e| e.ts.get(..TO_THE_SECOND).map(|t| t >= cutoff.as_str()))
+crates/craked/src/log.rs	prune	.unwrap_or_default();
+crates/craked/src/log.rs	prune	let cutoff = cutoff.get(..TO_THE_SECOND).unwrap_or_default().to_owned();
+crates/craked/src/main.rs	command	_ => String::new(),
+crates/craked/src/main.rs	serve	let tx = Mutex::new(Some(tx));
+crates/craked/src/manager/app_tunnels.rs	add_tunnel	let index = (0..).find(|i| !used.contains(i)).unwrap_or(0);
+crates/craked/src/manager/app_tunnels.rs	keep_private	if let Some(dir) = path.parent() {
+crates/craked/src/manager/attached.rs	attach	if let Some(how) = fields.get("transport").filter(|t| !t.is_empty()) {
+crates/craked/src/manager/attached.rs	attach	v.split([',', '\n', ' '])
+crates/craked/src/manager/attached.rs	check_devices	if !self.cfg.apply_network {
+crates/craked/src/manager/attached.rs	check_devices	let device = fields.get("device").cloned().unwrap_or_default();
+crates/craked/src/manager/clash.rs	own_net	let (addr, len) = (info.address?, info.prefix?);
+crates/craked/src/manager/handover.rs	(top level)	#[serde(default)]
+crates/craked/src/manager/handover.rs	(top level)	#[serde(default)]
+crates/craked/src/manager/handover.rs	resume_after_update	let Some(path) = self.runtime_file(RESUME) else {
+crates/craked/src/manager/handover.rs	run_dir	|| self.cfg.state_path.with_file_name("run"),
+crates/craked/src/manager/handover.rs	stop_all	if let Some(f) = &flag {
+crates/craked/src/manager/handover.rs	stop_all	if let Some(path) = self.runtime_file(RESUME)
+crates/craked/src/manager/handover.rs	stop_all	let handover = flag.as_deref().is_some_and(|f| recent(f, FLAG_FRESH));
+crates/craked/src/manager/handover.rs	write_private	if let Some(dir) = path.parent().filter(|d| !d.exists()) {
+crates/craked/src/manager/hook.rs	handle_hook	info.prefix.unwrap_or(crate::hosts::V4_BITS),
+crates/craked/src/manager/host_ops.rs	add_host	guard(&label, t, gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/host_ops.rs	add_host	let input = input.trim();
+crates/craked/src/manager/host_ops.rs	add_name	guard(&label, Target::host(*a), gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/host_ops.rs	forget	if input.parse::<Target>().is_err()
+crates/craked/src/manager/host_ops.rs	guard	if t.is_ipv6() && !ipv6_ok {
+crates/craked/src/manager/host_ops.rs	move_hosts	guard(&to_label, Target::host(*a), gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/host_ops.rs	pin	guard(&label, t, gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/host_ops.rs	redo	guard(&label, Target::host(*a), gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/ipsec.rs	charon_socket	|| self.cfg.state_path.with_file_name("ipsec"),
+crates/craked/src/manager/ipsec.rs	sign_in_ipsec	let Looked::Ask(cert) = looked else {
+crates/craked/src/manager/ipsec.rs	supervise_ipsec	self.asked(&name);
+crates/craked/src/manager/ipsec_credential.rs	ipsec_credential	.decode(file.trim())
+crates/craked/src/manager/ipsec_credential.rs	ipsec_credential	retry = retry || password.is_some();
+crates/craked/src/manager/ipsec_trust.rs	keep_pin	if let Some(dir) = path.parent() {
+crates/craked/src/manager/live.rs	shown	&& !f.dst.is_unspecified()
+crates/craked/src/manager/mod.rs	and_list	match items {
+crates/craked/src/manager/mod.rs	prepare	Ok((label, gw.or(saved)))
+crates/craked/src/manager/naming.rs	learn_answer	if let Err(e) = guard(&label, Target::host(*addr), gw, self.routing.routes_ipv6()) {
+crates/craked/src/manager/naming.rs	learn_answer	let addrs: Vec<IpAddr> = sent.iter().filter_map(|a| a.parse().ok()).collect();
+crates/craked/src/manager/naming.rs	other_family	match qtype {
+crates/craked/src/manager/naming.rs	rescue_answer	&& let Some(other) = other_family(failure.qtype)
+crates/craked/src/manager/naming.rs	split_horizon	let Some(other) = other_family(question.qtype) else {
+crates/craked/src/manager/openvpn/listen.rs	try_connect	if owner.is_none() || owner != child.id() {
+crates/craked/src/manager/openvpn/run.rs	run_openvpn	if let Some(err) = child.stderr.take() {
+crates/craked/src/manager/openvpn/run.rs	run_openvpn	if let Some(out) = child.stdout.take() {
+crates/craked/src/manager/openvpn/run.rs	send	let verb = cmd.split_whitespace().next().unwrap_or("");
+crates/craked/src/manager/openvpn/sign_in.rs	answered	match self.collecting.take() {
+crates/craked/src/manager/openvpn/sign_in.rs	answered	}) => match (user, password, challenge) {
+crates/craked/src/manager/openvpn/sign_in.rs	next_auth	else {
+crates/craked/src/manager/openvpn/sign_in.rs	said	self.collecting = None;
+crates/craked/src/manager/outage.rs	apply_keep	if !(self.cfg.apply_network && self.cfg.use_resolved) {
+crates/craked/src/manager/probing.rs	pick	.min_by_key(|(_, t)| *t)
+crates/craked/src/manager/probing.rs	probe_candidacy	if Target::host(dst).check_routable().is_err()
+crates/craked/src/manager/probing.rs	probe_candidates	let t = store.tunnels.get(&e.config.name);
+crates/craked/src/manager/probing.rs	sync_syn_race	.filter_map(|n| n.parse::<Target>().ok()),
+crates/craked/src/manager/probing.rs	sync_syn_race	if !self.routing.is_real() || !self.cfg.probing {
+crates/craked/src/manager/probing.rs	try_tunnels	&& results
+crates/craked/src/manager/probing.rs	try_tunnels	.filter(|r| matches!(r, Some(Some(_))))
+crates/craked/src/manager/probing.rs	try_tunnels	None => break pick(&results, both),
+crates/craked/src/manager/probing.rs	try_tunnels	if both == crate::settings::Both::Faster
+crates/craked/src/manager/probing.rs	try_tunnels	let took = results[i].flatten().unwrap_or_default();
+crates/craked/src/manager/probing.rs	which_tunnels_answer_counts	assert_eq!(pick(&[ms(90), ms(40)], Both::Faster), Some(1));
+crates/craked/src/manager/recheck.rs	recheck_public	if !self.cfg.apply_network {
+crates/craked/src/manager/report.rs	first_address	word.split('/').next()?.parse().ok()
+crates/craked/src/manager/report.rs	network	.checked_shl(V4_BITS - u32::from(prefix).min(V4_BITS))
+crates/craked/src/manager/report.rs	network	.checked_shl(V6_BITS - u32::from(prefix).min(V6_BITS))
+crates/craked/src/manager/report.rs	network_ends	.checked_shl(V4_BITS - u32::from(prefix).min(V4_BITS))
+crates/craked/src/manager/report.rs	plumbing	let prefix = u8::try_from(prefix).unwrap_or(u8::MAX);
+crates/craked/src/manager/report.rs	routers	let w = w.split('%').next().unwrap_or(w);
+crates/craked/src/manager/routes.rs	apply_routing	if self.is_routed(name) {
+crates/craked/src/manager/routes.rs	apply_routing	let ok = |x: Target| guard(label, x, t.gateway, self.routing.routes_ipv6()).is_ok();
+crates/craked/src/manager/routes.rs	remove_routing	.get(name)
+crates/craked/src/manager/routes.rs	sync_learned	let exp = if expires > 0 {
+crates/craked/src/manager/routes.rs	sync_learned	old.get(&addr).copied().unwrap_or(now)
+crates/craked/src/manager/routes.rs	sync_learned	} else {
+crates/craked/src/manager/settings.rs	apply_hush	if let Err(e) = crate::hush::serve(sock, me).await {
+crates/craked/src/manager/settings.rs	not_served	let d = d.trim_end_matches('.').to_ascii_lowercase();
+crates/craked/src/manager/settings.rs	refresh_hush	if !(self.cfg.apply_network && self.cfg.use_resolved) {
+crates/craked/src/manager/settings.rs	update_hush	if !(self.cfg.apply_network && self.cfg.use_resolved) {
+crates/craked/src/manager/tunnels.rs	forward_output	if let Some(err) = child.stderr.take() {
+crates/craked/src/manager/tunnels.rs	forward_output	if let Some(out) = child.stdout.take() {
+crates/craked/src/manager/tunnels.rs	pump	} else if failed || line.contains("using HTTPS instead") {
+crates/craked/src/manager/tunnels.rs	shutdown	if self.cfg.apply_network && self.cfg.use_resolved {
+crates/craked/src/manager/tunnels.rs	spawn_openconnect	if let (Some(pw), Some(mut stdin)) = (stdin_line, child.stdin.take()) {
+crates/craked/src/networks.rs	(top level)	#[serde(default)]
+crates/craked/src/networks.rs	of	(f.first()?.parse::<Ipv4Addr>().ok()? == gateway)
+crates/craked/src/networks.rs	save	if let Ok(json) = serde_json::to_string_pretty(&self.saved) {
+crates/craked/src/networks.rs	save	let Some(path) = &self.path else { return };
+crates/craked/src/openvpn/env.rs	info	.filter(|b| *b <= crate::hosts::V6_BITS)
+crates/craked/src/openvpn/env.rs	info	.unwrap_or(crate::hosts::V6_BITS),
+crates/craked/src/openvpn/env.rs	info	if net.split('/').nth(1).is_some_and(|l| l != "0") {
+crates/craked/src/openvpn/env.rs	without_port	return rest.split(']').next().unwrap_or(rest);
+crates/craked/src/openvpn/mgmt.rs	crv1	let text = parts.next().unwrap_or("").to_owned();
+crates/craked/src/openvpn/mgmt.rs	parse	.unwrap_or(0);
+crates/craked/src/openvpn/mgmt.rs	parse	let (flags, text) = cr.split_once(':').unwrap_or(("", cr));
+crates/craked/src/openvpn/mgmt.rs	parse	let line = line.trim_end_matches(['\r', '\n']);
+crates/craked/src/openvpn/mgmt.rs	parse	name: parts.next().unwrap_or("").to_owned(),
+crates/craked/src/openvpn/mgmt.rs	parse	return Said::WebAuth(url.split_once(':').map_or(url, |(_, u)| u).to_owned());
+crates/craked/src/openvpn/mgmt.rs	password	let (what, after) = need.split_once('\'').unwrap_or((need, ""));
+crates/craked/src/openvpn/mgmt.rs	password	let (what, after) = what.split_once('\'').unwrap_or((what, ""));
+crates/craked/src/own.rs	(top level)	#[serde(default)]
+crates/craked/src/own.rs	(top level)	#[serde(default)]
+crates/craked/src/own.rs	(top level)	#[serde(default)]
+crates/craked/src/own.rs	(top level)	#[serde(default)]
+crates/craked/src/own.rs	from_map	let d = crate::dns::normalize(d.trim());
+crates/craked/src/own.rs	save	if let Ok(json) = serde_json::to_string_pretty(tunnels) {
+crates/craked/src/packet.rs	first_syn	segment.len() >= TCP_MIN && segment[FLAGS] & (SYN | ACK) == SYN
+crates/craked/src/packet.rs	payload	self.bytes.get(IPV6_HEADER..)
+crates/craked/src/packet.rs	tcp_seq	.ok()
+crates/craked/src/packet.rs	unreachable_of	if *icmp.get(ICMP_TYPE)? != kind || !codes.contains(icmp.get(ICMP_CODE)?) {
+crates/craked/src/packet.rs	with_udp_data	out.extend_from_slice(packet.bytes.get(..ip + UDP_HEADER)?);
+crates/craked/src/packet.rs	with_udp_data6	out.extend_from_slice(packet.bytes.get(..IPV6_HEADER + UDP_HEADER)?);
+crates/craked/src/plan.rs	outermost	.any(|(j, p)| j != i && p.covers_target(*t) && (*p != *t || j < i));
+crates/craked/src/plan.rs	outermost_drops_what_another_pin_covers	assert_eq!(outermost(&[t("10.40.0.0/16"), t("10.40.0.0/16")]).len(), 1);
+crates/craked/src/plan.rs	uncovered6	if let Some(from) = next {
+crates/craked/src/plan.rs	uncovered6	let kept = KEPT6.iter().filter_map(|k| k.parse::<Target>().ok());
+crates/craked/src/policy.rs	gateway_of	Ok((f.gateway.clone().unwrap_or(checked.remote), Some(profile)))
+crates/craked/src/policy.rs	gateway_of	let profile = path.parent().unwrap_or(Path::new(".")).join(profile);
+crates/craked/src/policy.rs	ipsec_key_of	let file = path.parent().unwrap_or(Path::new(".")).join(file);
+crates/craked/src/policy.rs	name_matches	let name = name.trim_end_matches('.').to_ascii_lowercase();
+crates/craked/src/policy.rs	name_matches	let pattern = pattern.trim_end_matches('.').to_ascii_lowercase();
+crates/craked/src/policy.rs	scope	[] => "nothing".into(),
+crates/craked/src/policy.rs	scope	_ => String::new(),
+crates/craked/src/policy.rs	the_scope_decides_what_may_go_through	assert!(l.allows(Some("GIT.acme.com."), ip("172.16.0.9")));
+crates/craked/src/probe.rs	networks6	.filter_map(|(a, p)| {
+crates/craked/src/probe.rs	reads_ipv6_syns_and_unreachables	assert_eq!(unreachable(&icmp6(4, &syn6())), None, "port: not TCP's");
+crates/craked/src/probe.rs	reads_the_connection_an_unreachable_is_about	assert!(
+crates/craked/src/probe.rs	reads_the_connection_an_unreachable_is_about	assert!(
+crates/craked/src/probe.rs	syn_flow	packet::first_syn(flow.1).then_some(flow.0)
+crates/craked/src/probe.rs	tcp_flow	(ip.src().into(), ip.dst().into(), ip.payload()?)
+crates/craked/src/probe.rs	udp_first	(ip.src().into(), ip.dst().into(), ip.payload()?)
+crates/craked/src/probe.rs	unreachable	Some(ip) => packet::unreachable_about(ip.payload()?, &CODES)?,
+crates/craked/src/probe.rs	unreachable	packet::unreachable6_about(ip.payload()?, &CODES6)?
+crates/craked/src/service_log.rs	kept_where_the_system_keeps_nothing	if cfg!(target_os = "linux") {
+crates/craked/src/service_log.rs	kept_where_the_system_keeps_nothing	} else {
+crates/craked/src/service_log.rs	lock_folder	path.parent().map_or(Ok(()), crate::sys::create_private_dir)
+crates/craked/src/service_log.rs	open	if let Some(dir) = path.parent() {
+crates/craked/src/service_log.rs	path	if cfg!(any(windows, target_os = "macos")) {
+crates/craked/src/service_log.rs	path	} else {
+crates/craked/src/settings.rs	(top level)	#[default]
+crates/craked/src/settings.rs	(top level)	#[serde(default)]
+crates/craked/src/settings.rs	(top level)	#[serde(default)]
+crates/craked/src/settings.rs	(top level)	#[serde(default)]
+crates/craked/src/settings.rs	covers	let n = crate::dns::normalize(n);
+crates/craked/src/settings.rs	never	match Never::parse_one(item) {
+crates/craked/src/settings.rs	save	if let Ok(json) = serde_json::to_string_pretty(self) {
+crates/craked/src/settings.rs	set	match v {
+crates/craked/src/settings.rs	settings_change_from_their_text_form	assert!(n.covers(Some("www.MyBank.example."), ip("20.0.0.1")));
+crates/craked/src/stand_in.rs	retry	if due {
+crates/craked/src/stand_in.rs	unanswered_questions_give_the_system_its_dns_back	assert!(!w.retry(t0 + RETRY / 2), "not yet");
+crates/craked/src/sys/dns_links.rs	owner	.map(|d| d.len() + 1)
+crates/craked/src/sys/dns_server.rs	answer	return mgr.answer_short(query).await;
+crates/craked/src/sys/dns_server.rs	give_the_system_its_dns_back	if let Err(e) = super::resolved::refresh_public() {
+crates/craked/src/sys/dns_server.rs	give_the_system_its_dns_back	if watch().retry(std::time::Instant::now()) {
+crates/craked/src/sys/linux/conntrack.rs	delete	&& err != 0
+crates/craked/src/sys/linux/conntrack.rs	dump	&& err != 0
+crates/craked/src/sys/linux/conntrack.rs	dump	if done || n == 0 {
+crates/craked/src/sys/linux/conntrack.rs	parse_dump	v.get(..size_of::<u64>())?.try_into().ok()?,
+crates/craked/src/sys/linux/conntrack.rs	parse_event	.and_then(|s| s.get(..size_of::<u32>())?.try_into().ok())
+crates/craked/src/sys/linux/conntrack.rs	parse_event	v.get(..size_of::<Ipv4Addr>())?.try_into().ok()?;
+crates/craked/src/sys/linux/conntrack.rs	parse_event	v.get(..size_of::<Ipv6Addr>())?.try_into().ok()?;
+crates/craked/src/sys/linux/conntrack.rs	parses_events	assert!(parse_messages(b"short").is_empty());
+crates/craked/src/sys/linux/net.rs	assign	let Self::Ip = self else { return Ok(()) };
+crates/craked/src/sys/linux/net.rs	dummy	let Self::Ip = self else { return Ok(()) };
+crates/craked/src/sys/linux/net.rs	left_xfrm	.map(|name| name.split('@').next().unwrap_or(name))
+crates/craked/src/sys/linux/netlink.rs	ack_code	let code = msg.get(ERROR_CODE..ERROR_CODE + size_of::<i32>())?;
+crates/craked/src/sys/linux/netlink.rs	messages	.get(LENGTH..LENGTH + size_of::<u32>())
+crates/craked/src/sys/linux/netlink.rs	messages	else {
+crates/craked/src/sys/linux/netlink.rs	messages	let len = usize::try_from(len).unwrap_or(usize::MAX);
+crates/craked/src/sys/linux/netlink.rs	put_attr	buf.extend_from_slice(&u16::try_from(len).unwrap_or(u16::MAX).to_ne_bytes());
+crates/craked/src/sys/linux/netlink.rs	request	msg.extend_from_slice(&u32::try_from(len).unwrap_or(u32::MAX).to_ne_bytes());
+crates/craked/src/sys/linux/resolved.rs	as_set	.map(|d| (plain(d), routing_only(d)))
+crates/craked/src/sys/linux/resolved.rs	link_as_set	else {
+crates/craked/src/sys/linux/resolved.rs	routing_only	.trim_end_matches('.')
+crates/craked/src/sys/linux/routing.rs	nft	if let Some(mut stdin) = child.stdin.take() {
+crates/craked/src/sys/linux/routing.rs	race_down	let Self::Real = self else { return Ok(()) };
+crates/craked/src/sys/linux/routing.rs	race_up	let Self::Real = self else { return Ok(()) };
+crates/craked/src/sys/linux/routing.rs	reset_all	let Self::Real = self else { return Ok(()) };
+crates/craked/src/sys/linux/routing.rs	up_script	.filter(|(a, t)| *t > 0 && a.is_ipv6() == v6)
+crates/craked/src/sys/linux/routing.rs	up_script_lists_elements	assert!(!s.contains("10.33.1.2"), "expired hosts are not loaded");
+crates/craked/src/sys/linux/routing.rs	up_script_lists_elements	ipv6: false,
+crates/craked/src/sys/macos/cmd.rs	pf_rules	if let Some(mut stdin) = child.stdin.take() {
+crates/craked/src/sys/macos/cmd.rs	pf_token	.filter(|t| !t.is_empty())
+crates/craked/src/sys/macos/conntrack.rs	parse	.filter_map(|(flow, state, _)| Some((flow, state?)))
+crates/craked/src/sys/macos/conntrack.rs	records	&& let (Some(dport), Some(sport)) =
+crates/craked/src/sys/macos/conntrack.rs	records	buf.get(at..at + 2)
+crates/craked/src/sys/macos/conntrack.rs	records	let (Some(len), Some(kind)) = (u32_at(at), u32_at(at + RECORD_KIND)) else {
+crates/craked/src/sys/macos/primary_dns.rs	apply	if let Some(was) = displaced.remove(&key) {
+crates/craked/src/sys/macos/primary_dns.rs	keep	if let Ok(text) = serde_json::to_string(displaced)
+crates/craked/src/sys/macos/primary_dns.rs	keep	if let Some(dir) = std::path::Path::new(SAVED).parent() {
+crates/craked/src/sys/macos/report.rs	written_out	let short = (1..OCTETS).contains(&octets.len())
+crates/craked/src/sys/macos/resolved.rs	a_file_points_at_crakes_server_and_says_whose_it_is	assert!(!super::file_name("../hosts"));
+crates/craked/src/sys/macos/resolved.rs	a_file_points_at_crakes_server_and_says_whose_it_is	assert!(!super::file_name(".acme.internal"));
+crates/craked/src/sys/macos/resolved.rs	file_name	!domain.is_empty() && !domain.starts_with('.') && !domain.contains('/')
+crates/craked/src/sys/macos/resolved.rs	link_as_set	.filter(|d| file_name(d))
+crates/craked/src/sys/macos/resolved.rs	link_as_set	if matches!(self, Self::Noop) || !super::super::dns_links::registered(device) {
+crates/craked/src/sys/macos/resolved.rs	served_elsewhere	match self {
+crates/craked/src/sys/macos/resolved.rs	set_link	for domain in domains.iter().filter(|d| file_name(d)) {
+crates/craked/src/sys/macos/resolved.rs	set_link	if owner == device && !domain.is_some_and(|d| domains.contains(&d)) {
+crates/craked/src/sys/macos/routing.rs	add	.get(name)
+crates/craked/src/sys/macos/routing.rs	add	else {
+crates/craked/src/sys/macos/routing.rs	add	if let Some(r) = self.tunnels.lock().unwrap().get_mut(name) {
+crates/craked/src/sys/macos/routing.rs	down	let Some(routes) = self.tunnels.lock().unwrap().remove(name) else {
+crates/craked/src/sys/macos/routing.rs	nat	.map_or(Ok(()), std::fs::create_dir_all)
+crates/craked/src/sys/macos/routing.rs	remove	.is_some_and(|r| r.targets.remove(&t));
+crates/craked/src/sys/macos/routing.rs	reset_all	.map(|t| t.trim().to_owned())
+crates/craked/src/sys/macos/routing.rs	up	if let Some(r) = self.tunnels.lock().unwrap().get_mut(plan.name) {
+crates/craked/src/sys/unix.rs	stop	if let Some(pid) = child.id() {
+crates/craked/src/sys/windows/conntrack.rs	connections_idle	&& let Some((_, on)) = counting.take()
+crates/craked/src/sys/windows/conntrack.rs	row	_ => None,
+crates/craked/src/sys/windows/conntrack.rs	state	s if s == MIB_TCP_STATE_LISTEN || s == MIB_TCP_STATE_SYN_RCVD => TcpState::Other,
+crates/craked/src/sys/windows/firewall.rs	block6	if let Some(dir) = std::path::Path::new(MARKER).parent() {
+crates/craked/src/sys/windows/host.rs	counters	if name.starts_with("crake-") || devices.contains_key(&name) {
+crates/craked/src/sys/windows/host.rs	stop	if let Some(pid) = child.id() {
+crates/craked/src/sys/windows/host.rs	system_dns	if addr.is_ipv4() && !addr.is_loopback() && !found.contains(&addr) {
+crates/craked/src/sys/windows/resolved.rs	link_as_set	if matches!(self, Self::Noop) || !super::super::dns_links::registered(device) {
+crates/craked/src/sys/windows/resolved.rs	served_elsewhere	if let Self::Noop = self {
+crates/craked/src/sys/windows/resolved.rs	set_link	if let Self::Noop = self {
+crates/craked/src/sys/windows/routing.rs	add	let Some(routes) = map.get_mut(name) else {
+crates/craked/src/sys/windows/routing.rs	down	let Some(routes) = self.tunnels.lock().unwrap().remove(name) else {
+crates/craked/src/sys/windows/routing.rs	remove	let Some(routes) = map.get_mut(name) else {
+crates/craked/src/traffic.rs	(top level)	#[serde(default)]
+crates/craked/src/traffic.rs	(top level)	#[serde(default)]
+crates/craked/src/traffic.rs	save	if let Ok(json) = serde_json::to_vec(&saved) {
+crates/craked/tests/dns_netns.rs	ask_public_for	.unwrap_or_default();
+crates/craked/tests/dns_netns.rs	ask_public_for	let first_through_tunnel = match addrs.first() {
+crates/craked/tests/dns_netns.rs	ask_split	.unwrap_or_default();
+crates/craked/tests/dns_netns.rs	ask_split	let first_through_tunnel = match addrs.first() {
+crates/craked/tests/dns_netns.rs	ask_split_aaaa	.unwrap_or_default(),
+crates/craked/tests/dns_netns.rs	first_packet_through_tunnel	IpAddr::V4(a) => n >= 20 && buf[0] >> 4 == 4 && buf[16..20] == a.octets(),
+crates/craked/tests/dns_netns.rs	first_packet_through_tunnel	IpAddr::V6(a) => n >= 40 && buf[0] >> 4 == 6 && buf[24..40] == a.octets(),
+crates/craked/tests/dns_netns.rs	read_query6	Ok(n) if n > 48 && buf[0] >> 4 == 6 && buf[6] == 17 && buf[42..44] == [0, 53] => {
+crates/craked/tests/dns_netns.rs	read_tcp	Ok(n) if n >= 40 && buf[0] >> 4 == 4 && buf[9] == 6 && want(&buf[..n]) => {
+crates/craked/tests/dns_netns/wire.rs	tcp_synack	.map(|c| u32::from(u16::from_be_bytes([c[0], c.get(1).copied().unwrap_or(0)])))
+crates/craked/tests/lifecycle.rs	(top level)	trap 'exit 0' TERM
+crates/craked/tests/lifecycle.rs	a_kept_sign_in_that_ran_out_asks_for_a_new_one	let why = mgr.get("acme").unwrap().why.unwrap_or_default();
+crates/craked/tests/lifecycle.rs	a_kept_sign_in_that_ran_out_asks_for_a_new_one	let why = t.why.unwrap_or_default();
+crates/craked/tests/lifecycle.rs	a_kept_sign_in_that_ran_out_asks_for_a_new_one	trap 'exit 0' TERM HUP
+crates/craked/tests/lifecycle.rs	a_session_the_gateway_ended_says_so	let why = mgr.get("acme").unwrap().why.unwrap_or_default();
+crates/craked/tests/lifecycle.rs	an_upgrade_hands_the_tunnels_to_the_new_craked	for _ in 0..50 {
+crates/craked/tests/lifecycle.rs	an_upgrade_hands_the_tunnels_to_the_new_craked	if termed {
+crates/craked/tests/lifecycle.rs	an_upgrade_hands_the_tunnels_to_the_new_craked	wait_for(&new, &initech, TunnelState::Connected).await;
+crates/craked/tests/lifecycle.rs	forgetting_all_a_tunnel_learned_keeps_what_was_pinned	assert!(rows.iter().all(|r| r.pinned && !r.direct), "{left:?}");
+crates/craked/tests/lifecycle.rs	tunnels_added_in_the_app_can_be_changed_and_removed	assert!(mgr.hosts("home-lab").await.unwrap_or_default().is_empty());
+crates/craked/tests/macos_openvpn.rs	an_openvpn_tunnel_on_this_mac	charon: "charon".into(),
+crates/craked/tests/macos_openvpn.rs	an_openvpn_tunnel_on_this_mac	let _ = tracing_subscriber::fmt()
+crates/craked/tests/macos_openvpn.rs	an_openvpn_tunnel_on_this_mac	race_first_syn: false,
+crates/craked/tests/macos_openvpn.rs	until	let server = std::fs::read_to_string(dir.join("server.log")).unwrap_or_default();
+crates/craked/tests/netns.rs	goes_through_tunnel6	let Ok(sock) = std::net::UdpSocket::bind("[::]:0") else {
+crates/craked/tests/netns.rs	routes_only_what_it_is_told	!links.contains("crake-hush") && !links.contains("crake-keep"),
+crates/craked/tests/netns.rs	tcp_to	match std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(500)) {
+crates/craked/tests/probe_netns.rs	a_public_host_isnt_learned_while_the_network_is_in_trouble	let log = || std::fs::read_to_string(&path).unwrap_or_default();
+crates/craked/tests/probe_netns.rs	a_public_host_that_answers_directly_on_a_second_try_isnt_learned	let log = || std::fs::read_to_string(&path).unwrap_or_default();
+crates/craked/tests/probe_netns.rs	connections_that_fail_directly_are_tried_through_the_tunnel	std::fs::read_to_string(dir.path().join("log")).unwrap_or_default()
+crates/craked/tests/probe_netns.rs	connections_that_fail_directly_are_tried_through_the_tunnel	std::fs::read_to_string(dir.path().join("log")).unwrap_or_default()
+crates/craked/tests/probe_netns.rs	sum16	.map(|c| u32::from(u16::from_be_bytes([c[0], c.get(1).copied().unwrap_or(0)])))
+crates/craked/tests/probe_netns.rs	syn_of	(src.into(), dst.into(), p.get(ihl..)?)
+crates/craked/tests/probe_netns.rs	syn_of	(t.len() >= 20 && t[13] & 0x12 == 0x02).then(|| (src, dst, u16::from_be_bytes([t[2], t[3]])))
+crates/craked/tests/probe_netns.rs	syn_of	4 if p.len() >= 40 && p[9] == 6 => {
+crates/craked/tests/probe_netns.rs	syn_of	6 if p.len() >= 60 && p[6] == 6 => {
+crates/craked/tests/probe_netns.rs	syn_of	let (src, dst, t): (IpAddr, IpAddr, &[u8]) = match p.first()? >> 4 {
+crates/craked/tests/probe_netns.rs	syn_of	let src: [u8; 16] = p[8..24].try_into().ok()?;
+crates/craked/tests/probe_netns.rs	syn_of	let src: [u8; 4] = p[12..16].try_into().ok()?;
+crates/craked/tests/probe_netns.rs	the_first_connection_is_routed_when_the_syn_is_held	std::fs::read_to_string(dir.path().join("log")).unwrap_or_default()
+crates/craked/tests/probe_netns.rs	the_traffic_window_sees_each_connection_and_its_way	tokio::task::spawn_blocking(|| connect("10.70.0.5", 5433, Duration::from_secs(4)).0)
+crates/craked/tests/probe_netns.rs	udp_of	if p.len() < 28 || p[0] >> 4 != 4 || p[9] != 17 {
+crates/craked/tests/probe_netns.rs	udp_of	let src: [u8; 4] = p[12..16].try_into().ok()?;
+crates/craked/tests/probe_netns.rs	udp_that_only_the_tunnel_answers_is_learned	let log = std::fs::read_to_string(dir.path().join("log")).unwrap_or_default();
+crates/craked/tests/probe_netns.rs	udp_that_only_the_tunnel_answers_is_learned	let log = std::fs::read_to_string(dir.path().join("log")).unwrap_or_default();
+crates/lint-literals/src/check.rs	item_explained	(start.saturating_sub(1)..head).any(|line| {
+crates/lint-literals/src/check.rs	literal	if self.constant > 0 || layout || value.is_some_and(|v| PLAIN.contains(&v)) {
+crates/lint-literals/src/check.rs	reason_above	let above = line.saturating_sub(1);
+crates/lint-literals/src/check.rs	visit_expr_call	.unwrap_or_default(),
+crates/lint-literals/src/check.rs	visit_macro	.unwrap_or_default();
+crates/lint-literals/src/main.rs	roots	.filter_map(|f| Some((f.clone(), f.parent()?.to_path_buf())))
+design/proposals/reference-pass/screens/support.js	(anonymous)	DCLogic.prototype.forceUpdate = function () { if (render) render(); };
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (!mounted) {
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (a.name === 'value' && (tag === 'input' || tag === 'textarea')) valueProp = v;
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (a.name.indexOf('hint-') === 0) return;
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (inst.componentDidMount) inst.componentDidMount();
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (k.charAt(0) !== '$' && defs[k] && 'default' in defs[k]) props[k] = defs[k].default;
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (render) render();
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (typeof fn === 'function') el.addEventListener(eventName(a.name, el), fn);
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (typeof patch === 'function') patch = patch(this.state, this.props);
+design/proposals/reference-pass/screens/support.js	(anonymous)	if (vm && lookup(vm[1], scopes)) node.childNodes.forEach(function (c) { build(c, scopes, parent); });
+design/proposals/reference-pass/screens/support.js	(anonymous)	return v == null ? '' : String(v);
+design/proposals/reference-pass/screens/support.js	(anonymous)	try { if (selStart !== null) again.setSelectionRange(selStart, selEnd); } catch (e) { /* ignore */ }
+design/proposals/reference-pass/screens/support.js	(anonymous)	try { selStart = active.selectionStart; selEnd = active.selectionEnd; } catch (e) { /* not a text field */ }
+design/proposals/reference-pass/screens/support.js	(anonymous)	var focusId = active && active.id;
+design/proposals/reference-pass/screens/support.js	(anonymous)	var vals = inst.renderVals ? inst.renderVals() : {};
+design/proposals/reference-pass/screens/support.js	(top level)	else boot();
+design/proposals/reference-pass/screens/support.js	(top level)	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+design/proposals/reference-pass/screens/support.js	DCLogic	this.props = props || {};
+design/proposals/reference-pass/screens/support.js	boot	if (!host || !script) return;
+design/proposals/reference-pass/screens/support.js	boot	if (!inst.state) inst.state = {};
+design/proposals/reference-pass/screens/support.js	boot	if (helmet) {
+design/proposals/reference-pass/screens/support.js	boot	try { defs = JSON.parse(script.getAttribute('data-props') || '{}'); } catch (e) { /* no props */ }
+design/proposals/reference-pass/screens/support.js	build	if (node.nodeType !== 1) return;
+design/proposals/reference-pass/screens/support.js	build	var as = node.getAttribute('as') || 'item';
+design/proposals/reference-pass/screens/support.js	build	var list = (lm && lookup(lm[1], scopes)) || [];
+design/proposals/reference-pass/screens/support.js	build	var lm = (node.getAttribute('list') || '').match(WHOLE);
+design/proposals/reference-pass/screens/support.js	build	var vm = (node.getAttribute('value') || '').match(WHOLE);
+design/proposals/reference-pass/screens/support.js	eventName	if (name === 'change' && el.localName === 'input' && !/^(checkbox|radio)$/.test(el.type)) return 'input';
+design/proposals/reference-pass/screens/support.js	eventName	var name = attr.slice(2).toLowerCase();
+design/proposals/reference-pass/screens/support.js	lookup	if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+design/proposals/reference-pass/screens/support.js	lookup	if (path === 'false') return false;
+design/proposals/reference-pass/screens/support.js	lookup	if (path === 'null') return null;
+design/proposals/reference-pass/screens/support.js	lookup	if (path === 'true') return true;
+design/proposals/reference-pass/screens/support.js	lookup	if (s != null && Object.prototype.hasOwnProperty.call(s, parts[0])) {
+design/proposals/reference-pass/screens/support.js	lookup	if (v == null) return undefined;
+design/proposals/reference-pass/screens/support.js	lookup	path = path.trim();
+design/screens/support.js	(anonymous)	DCLogic.prototype.forceUpdate = function () { if (render) render(); };
+design/screens/support.js	(anonymous)	if (!mounted) {
+design/screens/support.js	(anonymous)	if (/^on[a-z]+$/i.test(a.name) && m) {
+design/screens/support.js	(anonymous)	if (a.name === 'value' && (tag === 'input' || tag === 'textarea')) valueProp = v;
+design/screens/support.js	(anonymous)	if (a.name.indexOf('hint-') === 0) return;
+design/screens/support.js	(anonymous)	if (inst.componentDidMount) inst.componentDidMount();
+design/screens/support.js	(anonymous)	if (k.charAt(0) !== '$' && defs[k] && 'default' in defs[k]) props[k] = defs[k].default;
+design/screens/support.js	(anonymous)	if (render) render();
+design/screens/support.js	(anonymous)	if (typeof patch === 'function') patch = patch(this.state, this.props);
+design/screens/support.js	(anonymous)	if (vm && lookup(vm[1], scopes)) node.childNodes.forEach(function (c) { build(c, scopes, parent); });
+design/screens/support.js	(anonymous)	return v == null ? '' : String(v);
+design/screens/support.js	(anonymous)	try { selStart = active.selectionStart; selEnd = active.selectionEnd; } catch (e) { /* not a text field */ }
+design/screens/support.js	(anonymous)	var focusId = active && active.id;
+design/screens/support.js	(anonymous)	var vals = inst.renderVals ? inst.renderVals() : {};
+design/screens/support.js	(top level)	else boot();
+design/screens/support.js	(top level)	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+design/screens/support.js	DCLogic	this.props = props || {};
+design/screens/support.js	boot	if (!host || !script) return;
+design/screens/support.js	boot	if (!inst.state) inst.state = {};
+design/screens/support.js	boot	if (helmet) {
+design/screens/support.js	boot	try { defs = JSON.parse(script.getAttribute('data-props') || '{}'); } catch (e) { /* no props */ }
+design/screens/support.js	build	if (valueProp !== null) el.value = valueProp;
+design/screens/support.js	build	var as = node.getAttribute('as') || 'item';
+design/screens/support.js	build	var list = (lm && lookup(lm[1], scopes)) || [];
+design/screens/support.js	build	var lm = (node.getAttribute('list') || '').match(WHOLE);
+design/screens/support.js	build	var vm = (node.getAttribute('value') || '').match(WHOLE);
+design/screens/support.js	eventName	if (name === 'change' && el.localName === 'input' && !/^(checkbox|radio)$/.test(el.type)) return 'input';
+design/screens/support.js	eventName	var name = attr.slice(2).toLowerCase();
+design/screens/support.js	lookup	if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+design/screens/support.js	lookup	if (path === 'false') return false;
+design/screens/support.js	lookup	if (path === 'null') return null;
+design/screens/support.js	lookup	if (path === 'true') return true;
+design/screens/support.js	lookup	if (s != null && Object.prototype.hasOwnProperty.call(s, parts[0])) {
+design/screens/support.js	lookup	if (v == null) return undefined;
+scripts/e2e/cisco_sso.py	client	except (OSError, ssl.SSLError, RuntimeError) as e:
+scripts/e2e/cisco_sso.py	client	host = header(head, "host") or f"{addr}:{port}"
+scripts/e2e/cisco_sso.py	client	kept = [l for l in lines[1:] if not l.lower().startswith(("content-length", "connection", "transfer-encoding"))]
+scripts/e2e/cisco_sso.py	client	waiting["token"] = base64.b32encode(os.urandom(15)).decode().rstrip("=")
+scripts/e2e/cisco_sso.py	splice	ready = [s for s in other if s.pending()]
+scripts/e2e/picky.py	anyconnect	if name.strip().lower() == "user-agent":
+scripts/e2e/picky.py	client	conn.close()
+scripts/e2e/picky.py	client	except (OSError, ssl.SSLError):
+scripts/e2e/picky.py	splice	ready = [s for s in other if s.pending()]
+scripts/e2e/sso.py	(top level)	code = base64.b64decode(answer).decode(errors="replace")
+scripts/e2e/sso.py	(top level)	elif kind == "REAUTH" or state.startswith("Authenticated"):
+scripts/e2e/sso.py	(top level)	if env.get("password") == "hunter2":
+scripts/e2e/sso.py	(top level)	if env.get("password") == "hunter2":
+scripts/e2e/sso.py	(top level)	state = env.get("session_state", "")
+scripts/spikes/ipsec-certificate/dumps.py	dumps	body = line.split("] ", 1)[-1] if "] " in line else line
+scripts/spikes/ipsec-certificate/dumps.py	dumps	if r and len(cur[2]) < want:

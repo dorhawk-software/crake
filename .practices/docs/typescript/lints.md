@@ -25,6 +25,10 @@ about 11 s (tsc 3 s, ESLint 8 s, measured 2026-11-12 on a laptop).
 3. Add the type-aware rules you rely on, for example
    `@typescript-eslint/no-deprecated` (Obálka found a deprecated option
    by hand before adding it).
+4. Turn on `@typescript-eslint/no-unnecessary-condition` as an error: a
+   check of what the types already settle is a guard the contract rules
+   out ([common/simple-code.md](../common/simple-code.md#trust-the-contract);
+   check-contracts fails without it).
 
 **Check.** `npx tsc --noEmit && npx eslint . --max-warnings 0` passes.
 

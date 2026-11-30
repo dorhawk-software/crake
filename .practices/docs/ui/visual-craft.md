@@ -173,6 +173,14 @@ asks, and used system symbols everywhere else. The owner's verdict: "Where
 are some icons? That adds identity to the app." With the mark held back,
 the icons are the part of the identity the user sees on every screen.
 
+On 2026-11-29 a tool's screens were drawn with its own icon font, two
+stock sets mixed, "to keep the identity". The owner called the icons ugly.
+The agent offered swaps within the font, then three stock families, all
+with this rule already read. The owner: "bruv, design your own icons (:".
+The 42 icons were then drawn as one family, with the logo's rounded
+corners and the pictures people knew. `check-ui` had passed every version: it asked only
+whether a button had an icon, never whose it was.
+
 **Apply.**
 1. Facts first: collect the product's existing drawings and note their
    line weight, caps, corners and colour. Keep what identifies them.
@@ -199,13 +207,19 @@ the icons are the part of the identity the user sees on every screen.
    month and year grids, day grids, quick times, method cards. It is the
    right meaning for a screen reader, and `check-ui` treats the group as
    one control, not as many main buttons without icons.
+9. Declare the family on the board: `data-family="NAME"` on its sprite.
+   An existing product's pictures can stay while the drawing changes: a
+   house stays a house. Swapping one stock set for another isn't a pass.
 
 **Check.** No icon on any screen is a system or stock symbol unless the
 design doc says why. Each icon of the family, side by side at 24 and at
 48, reads as one hand. The weight is in the families list above. A
 list row or button without an icon has a written reason. `check-ui` (icon)
-flags every button with words and no icon, unless it is marked
-`data-allow="icon: …"`. The options of a segmented control
+flags every button with words and no icon that draws anything, unless it
+is marked `data-allow="icon: …"`. `check-ui` (family) flags an icon font's
+glyph, a drawing that names its stock set (`class="lucide …"`), and, on a
+board that declares its family, a glyph from anywhere else. **Known gap:**
+a stock drawing pasted as bare paths names no set. Reviewers look for it. The options of a segmented control
 (`role="tablist"` or `role="radiogroup"`) are no main buttons and aren't
 flagged.
 
@@ -482,6 +496,41 @@ between, not part of a run of three. Marked `practices-allow stack:` or
 `data-allow="stack: …"` with a reason. Whether three alike rows are a
 list or a muddle is review.
 
+## A block's pieces round only its outer corners
+
+**What.** Two surfaces that touch along a whole edge are pieces of one
+block. Each piece is square where it meets the next. Only the block's
+outer corners are round. A rounded corner on a shared edge leaves a notch
+in the block's side.
+
+**Why.** On 30 Nov 2026 a desktop app's "New tunnel" board showed the
+chosen protocol's row with a fold under it, 2 px apart. The row was
+square. The fold kept its own 8 px radius on all four corners. The owner:
+"the Choose the protocol itself has a rounded edge which does not connect
+to the OpenVPN above, this is a design problem, i dont know how this
+slipped the automated checks and audit". The fold was one component drawn
+two ways: alone, and as a block's last row. `check-ui` measured contrast,
+gaps and sizes, and nothing looked at where two surfaces meet.
+
+**Apply.**
+1. Let the block round and clip: `border-radius` and `overflow: hidden`
+   on the parent, `border-radius: 0` on every piece.
+2. Or let each piece round only its free corners: the first at the top,
+   the last at the bottom.
+3. A component used both alone and inside a block takes its radius from
+   where it sits, never a fixed one.
+4. Two separate things sit 8 px apart or more, each with its own corners.
+5. In GPUI, where a parent's clip is square, the first and last piece
+   round the block's corners themselves (rust/gpui.md, "Rounded corners
+   don't clip").
+
+**Check.** `check-ui` (corner) measures boards at every width: two
+painted boxes with the same span, under 4 px apart, one square on the
+edge they share and the other rounded there by 3 px or more. Two tiles
+both rounded where they meet (a grid of day cells) aren't read. Marked `data-allow="corner: …"` with a
+reason, for two separate things that only happen to touch. Code (SwiftUI,
+GPUI, Compose) isn't read: review, and the screenshot comparison.
+
 ## A box has no stripe down one side
 
 **What.** A box never wears a thick stripe down one edge, the accent of a
@@ -727,6 +776,33 @@ shows when is chosen with care (obalka 556e19e).
 shortened fact, show where the full one is: the tap, the next screen, the
 spoken label.
 
+## Quieter is never less readable at a glance
+
+**What.** A restyle keeps every sign that lets a person read the screen
+without reading its words: the mark, the colour and the weight that tell
+True from False, plugged in from not, one kind from another. A value from
+a fixed set is drawn as one, never as free text.
+
+**Why.** On 2026-11-29 a tool's settings were drawn so evenly that True
+and False looked alike. The owner asked for them apart. A quieter version two
+rounds later took the marks out again, as decoration. The owner: "i dont
+like that the glance value has been lost again". The same screens drew
+"Smart card" and "Without restrictions", two values of fixed sets, like
+words someone had typed.
+
+**Apply.**
+1. Before a restyle, list each state and each fixed-set value on the
+   screen, and the signs that carry it today: mark, colour, weight, place.
+2. Each keeps at least two signs, one of them not colour.
+3. Take out colour that carries nothing first: strips, rings, tints,
+   second main buttons.
+4. After it, go down the list and find each sign again.
+5. A fixed set has one drawing for all its values (a tag, a mark and a
+   word), and free text never wears it.
+
+**Check.** The list, before and after, stands beside the proposal. Squint,
+or blur the picture: states that differ still look different.
+
 ## A shortcut view says it is a shortcut
 
 **What.** A view that shows only part of a range names the part ("next
@@ -948,6 +1024,33 @@ and the drawing misled the review.
 **Check.** Every proposal shows its frame and both themes. The board
 names where its frame came from.
 
+## The longest value the code accepts
+
+**What.** Each board with someone's data is also drawn with the longest
+values the code lets in. The limits are read from its validation, not
+guessed.
+
+**Why.** On 2026-11-29 a row of four cards fitted every sample. The owner,
+looking at it: "I feel like this is a risk of not fitting onto the single
+row if more text is present". The server took a label and a description of
+512 characters and a serial of 64. The row's fixed widths held only at
+about 1440 px. Later, a long
+certificate subject squeezed a title to nothing on another board, and only
+an independent review found it: that board had no long case. The
+longest language ([Show it in real context](#show-it-in-real-context))
+covers the product's words, not the person's.
+
+**Apply.**
+1. For each value on the board, find its limit in the code: a validation
+   attribute, a column's length, a schema. Write it on the board.
+2. Draw the board again with every value at its limit, without a space to
+   break at, at the narrowest width it renders.
+3. Say which value gives way first, and where the full one is read.
+4. Draw the empty and the duplicate cases too: no label, two with the same.
+
+**Check.** The long board is among the boards, so `check-ui` measures it
+(contain, clip, gap). A reviewer reads its limits against the code.
+
 ## Both safe areas belong to the frame
 
 **What.** The phone frame reserves the system's areas at the top and at
@@ -1080,6 +1183,36 @@ sleepy again?".
 
 **Check.** Walk each flow and ask "what now?" after every action. The
 screen answers it.
+
+## A way back is a button you can see
+
+**What.** Every way back, and every way out of a screen, is a visible
+control with words or a known sign. A gesture (a swipe from the edge, a
+shake, a pull) may add a shortcut to it. It is never the only way.
+
+**Why.** On 29 Nov 2026 an iPhone app's changed setting opened two
+onboarding screens again. Their only way back was a swipe from the left
+edge, and VoiceOver's escape. The owner: "Zpět button must be there, the
+design cannot hide its intent and must be understandable even by non
+power users". A person who doesn't know the gesture is stuck, and
+nothing on the screen says so.
+
+**Apply.**
+1. Draw the way back on the board, in its place: the same one on every
+   screen of the flow.
+2. Keep the swipe and the escape as shortcuts. They call the same
+   function as the button.
+3. A screen that closes by itself, or whose only way on is a decision
+   the app needs, says so with its buttons. Mark the line of a gesture
+   that needs no button: `// practices-allow back: <the reason>`.
+
+**Check.** `check-views` (back) reads the Swift files (`MOTION_FILES`).
+It finds a gesture that reads `startLocation.x <` and calls a function
+no `Button` in the project calls. A marked line needs a reason of three
+words or more. It runs in lint, in claude-hook after an edit and on
+Stop, and in pre-commit. Not read yet (ROADMAP.md): a sheet's drag
+down, VoiceOver's escape alone, Kotlin and Compose, and the web. Whether
+the button is easy to see is review.
 
 ## Motion with a reason
 

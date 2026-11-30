@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# The website gate: a product's site states its facts in the text it
+# serves (common/product-site.md). Search and answer crawlers read the
+# served HTML, and most AI ones run no scripts. The reading is in
+# site-audit.py, beside this script.
+#
+#   .practices/bin/check-site            # every file (site_files)
+#   .practices/bin/check-site FILE...    # just these
+#
+# Reads each tracked or new .html page with JSON-LD, each robots.txt and
+# each llms.txt. It finds:
+#   - a price or a minimum system version the page's JSON-LD claims and
+#     its served text doesn't say (drawn by a script, or out of date);
+#   - JSON-LD that doesn't parse;
+#   - a price of the page beside an llms.txt that the llms.txt doesn't say;
+#   - a robots.txt that shuts out a search or answer crawler.
+#
+# A deliberate exception names its fact, with a reason of three words or
+# more, anywhere on the page:
+#   <!-- practices-allow site 14.99: shown only after the region is chosen -->
+# in robots.txt, on the Disallow line or the line above:
+#   # practices-allow site: a private beta, not public yet
+# A path is left out with SITE_EXCLUDE, its reason in a comment beside it.
+#
+# Why: an iPhone app's home page drew every price with a script from an
+# attribute. Its served text read "$ /yr"; the prices were only in the
+# JSON-LD, in three languages (2026-11-01, found 2026-11-28).
+#
+# Needs python3; without it, it fails, never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if ! command -v python3 >/dev/null; then
+    echo "check-site: needs python3, which isn't installed; the site's facts are unchecked." >&2
+    exit 2
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+site_files >"$work/all" || { echo "check-site: git couldn't list the site's files." >&2; exit 2; }
+if [ $# -gt 0 ]; then
+    printf '%s\n' "$@" | sed 's|^\./||' | grep -Fx -f "$work/all" >"$work/files" || true
+else
+    cp "$work/all" "$work/files"
+fi
+# Gone from the disk (deleted, not yet staged): nothing to read.
+while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done <"$work/files" >"$work/here"
+python3 "$PRACTICES_BIN/site-audit.py" "$work/here"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for four of the craft
+"""check-views' reading half: SwiftUI views read for six of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -24,8 +24,21 @@ rules. Each finding names its rule.
   (.frame(width:) for a side, .frame(height:) for the top or bottom). A
   generic callout's accent, not the product's own sign, and a second
   shape whose corners fight the box's. A hairline (under 2) passes.
+- back (ui/visual-craft.md, "A way back is a button you can see"): a
+  swipe from the screen's edge (a gesture that reads startLocation.x <)
+  that calls what no Button in the project's Swift files calls. The
+  person who doesn't know the gesture has no way back.
 
-    view-audit.py FILE...
+- load (common/it-just-works.md, "The app loads it by itself"): a Button
+  whose words ("Load …", its own or its key's in a String Catalog) ask the
+  person to fetch, or the only caller of a load…() or fetch…() function.
+
+    view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
+
+--buttons LIST is a file of paths, one a line: the Swift files whose
+buttons count as ways back, the whole project's when only a few files
+are checked. --catalogs LIST: the String Catalogs (.xcstrings) whose
+values a Button's key stands for.
 
 A deliberate one is marked on its line or the line above, with a reason
 of three words or more:
@@ -33,6 +46,8 @@ of three words or more:
     // practices-allow stack: an alert's two answers, which iOS spaces
     // practices-allow menu: the flock's members, six at most
     // practices-allow stripe: a progress bar along the bottom
+    // practices-allow back: the screen closes by itself in two seconds
+    // practices-allow load: the person picks the file to load
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -43,7 +58,9 @@ day its lock's confirmation drew its warning as a grey box with a 4 pt
 stripe down its left edge, whose corners broke the box's ("Seems kinda ai
 sloppy and on top of that it contains rounding visual bug").
 """
+import glob
 import importlib.util
+import json
 import os
 import re
 import sys
@@ -54,7 +71,7 @@ _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
 strip, matching, line_of = _motion.strip, _motion.matching, _motion.line_of
 
-ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe")}
+ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load")}
 TEXT = re.compile(r"(?<![\w.])Text\s*\(")
 # A separator beside an ordinary space, where a line may break. Tied with no-break spaces
 # (U+00A0) on both sides, it can't: that passes, the fix for a dot inside a sentence.
@@ -346,10 +363,133 @@ def stripe_audit(text, code, lines):
     return out
 
 
-def audit(text):
+EDGE = re.compile(r"startLocation\.x\s*<")
+CALL = re.compile(r"(?<![\w.])((?:[A-Za-z_]\w*\.)*[A-Za-z_]\w*)\s*\(")
+NOT_CALLS = {"if", "guard", "switch", "while", "for", "return", "abs", "min", "max", "withAnimation", "DragGesture"}
+
+
+def calls(code):
+    """The functions the code calls, by their last name: app.leave() and leave() are one."""
+    return {m.group(1).split(".")[-1] for m in CALL.finditer(code)} - NOT_CALLS
+
+
+def button_calls(code):
+    """What the file's Buttons call: "action: back" and "{ back() }"."""
+    names = set()
+    for m in BUTTON.finditer(code):
+        _, end = button_end(code, m.start())
+        span = code[m.start():end]
+        names |= calls(span)
+        names |= {x.split(".")[-1] for x in re.findall(r"\baction\s*:\s*([A-Za-z_][\w.]*)", span)}
+    return names
+
+
+def swipe_body(code, at):
+    """The block of the closure that reads the edge: the { … } opened before `at`."""
+    depth = 0
+    for k in range(at, -1, -1):
+        if code[k] == "}":
+            depth += 1
+        elif code[k] == "{":
+            if depth == 0:
+                return k, matching(code, k, "{", "}")
+            depth -= 1
+    return 0, 0
+
+
+def back_audit(text, code, lines, buttons):
+    out = []
+    for m in EDGE.finditer(code):
+        start, end = swipe_body(code, m.start())
+        done = calls(code[start:end])
+        if not done or done & buttons:
+            continue
+        ln = line_of(code, m.start())
+        f = judged("back", lines, ln, f"a swipe from the edge calls {', '.join(sorted(done))}, and no Button does: the gesture is the only way back.")
+        if f:
+            out.append(f)
+    return out
+
+
+LOADS = re.compile(r"^(load|fetch)(?=[A-Z])|^(load|fetch)$")
+STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+
+
+def load_words():
+    """The load and retry words of every language in copy-rules/, as check-ui reads them."""
+    out = {"loadButtons": [], "retryWords": []}
+    for path in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "copy-rules", "*.mjs"))):
+        text = open(path, encoding="utf-8").read()
+        for name in out:
+            m = re.search(r"export const " + name + r" = (\[[^\]]*\])", text)
+            out[name] += json.loads(m.group(1)) if m else []
+    return out["loadButtons"], out["retryWords"]
+
+
+LOAD_WORDS, RETRY_WORDS = load_words()
+
+
+def asks_to_load(words):
+    said = re.sub(r"\s+", " ", words.replace("\u00a0", " ")).strip().lower()
+    return any(said == w or said.startswith(w + " ") for w in LOAD_WORDS) and not any(w in said for w in RETRY_WORDS)
+
+
+def load_audit(text, code, lines, project):
+    out = []
+    for m in BUTTON.finditer(code):
+        _, end = button_end(code, m.start())
+        ln = line_of(code, m.start())
+        said = [v for s in STRING.findall(text[m.start():end]) for v in project["catalog"].get(s, [s])]
+        word = next((v for v in said if asks_to_load(v)), None)
+        only = sorted(f for f in button_calls(code[m.start():end]) if LOADS.match(f) and f not in project["elsewhere"])
+        what = f"the Button \"{word}\" asks the person to load" if word else f"a tap is the only caller of {only[0]}()" if only else None
+        f = judged("load", lines, ln, f"{what}: the app loads it by itself.") if what else None
+        if f:
+            out.append(f)
+    return out
+
+
+def calls_elsewhere(code):
+    """What the file calls outside its Buttons (a .task, an init, another function), its own declarations left out."""
+    spans = [(m.start(), button_end(code, m.start())[1]) for m in BUTTON.finditer(code)]
+    return {m.group(1).split(".")[-1] for m in CALL.finditer(code)
+            if not code[:m.start()].rstrip().endswith("func") and not any(a <= m.start() < b for a, b in spans)}
+
+
+def catalog_values(listing):
+    """Each String Catalog key's words, in every language it has."""
+    out = {}
+    for path in open(listing, encoding="utf-8").read().split("\n") if listing else []:
+        if not path:
+            continue
+        for key, entry in json.load(open(path, encoding="utf-8")).get("strings", {}).items():
+            units = [loc.get("stringUnit", {}).get("value") for loc in entry.get("localizations", {}).values()]
+            out.setdefault(key, []).extend(u for u in units if u)
+    return out
+
+
+def audit(text, project):
     code = strip(text)
     lines = text.split("\n")
-    return join_audit(text, code, lines) + stack_audit(text, code, lines) + menu_audit(text, code, lines) + stripe_audit(text, code, lines)
+    return (join_audit(text, code, lines) + stack_audit(text, code, lines) + menu_audit(text, code, lines)
+            + stripe_audit(text, code, lines) + back_audit(text, code, lines, project["buttons"] | button_calls(code))
+            + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code))))
+
+
+def project_calls(listing):
+    """Every Button's calls in the listed files, and every call outside one; a file that can't be read counts for
+    nothing, and is checked on its own."""
+    names, elsewhere = set(), set()
+    for path in open(listing, encoding="utf-8").read().split("\n") if listing else []:
+        if not path:
+            continue
+        try:
+            code = strip(open(path, encoding="utf-8").read())
+        except (OSError, UnicodeDecodeError):
+            continue
+        names |= button_calls(code)
+        elsewhere |= calls_elsewhere(code)
+    return names, elsewhere
 
 
 RULES = {
@@ -365,18 +505,34 @@ RULES = {
     "stripe": ("A box has no stripe down one side", "ui/visual-craft.md",
                "drop the stripe: say it with the product's own sign (the chip or badge it already uses for that meaning, an icon at the line's start), or tint the whole box.",
                "an iPhone app's lock confirmation drew its warning as a grey box with a 4 pt stripe down its left edge (25 Nov 2026): a generic callout, and the stripe's corners broke the box's."),
+    "back": ("A way back is a button you can see", "ui/visual-craft.md",
+             "give the screen a labelled button (\"Back\", or its words) that calls the same function; the gesture stays as a shortcut.",
+             "an app's changed setting opened two screens with only the edge swipe as a way back (29 Nov 2026). The owner: \"the design cannot hide its intent and must be understandable even by non power users\"."),
+    "load": ("The app loads it by itself", "common/it-just-works.md",
+             "load it when the screen opens (.task, .onAppear) or with the model, show the work, and drop the button; keep one for a retry after a failure.",
+             "an app's plan would have offered \"Načíst\" each time a child's age moved it to a new band (29 Nov 2026). The owner: \"it must load automatically, reducing the total count of interactions\"."),
 }
 
 
 def main(argv):
     findings, broken = [], []
+    lists = {"--buttons": "", "--catalogs": ""}
+    while argv[:1] and argv[0] in lists:
+        lists[argv[0]], argv = argv[1], argv[2:]
+    try:
+        catalog = catalog_values(lists["--catalogs"])
+    except (OSError, ValueError) as e:
+        print(f"check-views could not read a String Catalog, so it can't say the buttons are clean: {e}")
+        return 2
+    buttons, elsewhere = project_calls(lists["--buttons"])
+    project = {"buttons": buttons, "elsewhere": elsewhere, "catalog": catalog}
     for path in argv:
         try:
             text = open(path, encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as e:
             broken.append(f"{path}: {e}")
             continue
-        findings += [(path, ln, rule, msg) for ln, rule, msg in sorted(audit(text))]
+        findings += [(path, ln, rule, msg) for ln, rule, msg in sorted(audit(text, project))]
     if broken:
         print("check-views could not read these, so it can't say they are clean:")
         for b in broken:
