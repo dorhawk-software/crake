@@ -40,12 +40,12 @@ button{font:inherit}
 <div role="status" style="margin: 0 18px 10px; padding: 10px 12px; border-radius: 8px; background: {{c.warningSoft}}; border: 1px solid {{c.warningLine}}; display: flex; gap: 10px; font-size: 13px; line-height: 20px">
 <span style="position: relative; width: 22px; height: 22px; flex: 0 0 auto"><svg width="22" height="22" style="display: block" viewBox="0 0 24 24" fill="none" stroke="{{c.ink}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="m-q4" maskUnits="userSpaceOnUse" x="-8" y="-8" width="40" height="40"><rect x="-8" y="-8" width="40" height="40" fill="#fff"/><rect x="10" y="4" width="2" height="2.00" fill="{{c.ink}}"/><path d="M5.25 15.00L6.75 15.00L11.25 24.00L9.75 24.00Z" fill="{{c.ink}}"/></mask><mask id="c-q4" maskUnits="userSpaceOnUse" x="-8" y="-8" width="40" height="40"><rect x="-8" y="-8" width="40" height="40" fill="#fff"/></mask></defs><g stroke="none" mask="url(#m-q4)" fill="{{c.ink}}" opacity="1.00"><path d="M4.82 15.30L3.09 12.73C1.16 7.45 2.73 4.08 6.61 2.67L9.78 1.52C11.19 1.00 12.77 1.63 13.52 3.03L19.35 2.58L15.00 4.89L15.25 5.59L19.81 4.73L15.32 7.96L14.81 9.42L14.94 12.41L14.62 16.88C14.62 19.88 19.50 21.38 21.75 24.00L1.50 24.00L3.38 16.50Z"/></g></svg><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M18.50 12.22L24.43 23.00H12.57Z" fill="{{c.warning}}" stroke="{{c.warningSoft}}" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/><rect x="18" y="17" width="1" height="3" fill="{{c.onWarning}}"/><rect x="18" y="21" width="1" height="1" fill="{{c.onWarning}}"/></svg></span>
 <div style="flex: 1 1 auto; min-width: 0">
-<div style="font-weight: 600">ACME and Nordbank know expert.</div>
-<div style="color: {{c.muted}}; margin-top: 3px">As expert.corp.acme.internal and expert.nordbank.internal. Until you choose, expert doesn’t open.</div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 8px; margin-top: 8px">
-<button type="button" style="padding: 6px 12px; border: 1px solid {{c.warningLine}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; line-height: 20px; font-weight: 600; cursor: pointer">Use ACME’s</button>
-<button type="button" style="padding: 6px 12px; border: 1px solid {{c.warningLine}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; line-height: 20px; font-weight: 600; cursor: pointer">Use Nordbank’s</button>
-<button type="button" style="padding: 0 4px; border: none; background: none; color: {{c.muted}}; font-size: 13px; font-weight: 600; cursor: pointer">Not now</button>
+<div style="font-size: 14px; font-weight: 600">ACME and Nordbank know expert.</div>
+<div style="color: {{c.muted}}; margin-top: 1px">As expert.corp.acme.internal and expert.nordbank.internal. Until you choose, expert doesn’t open.</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px">
+<button type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.warningLine}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Use ACME’s</button>
+<button type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.warningLine}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Use Nordbank’s</button>
+<button type="button" style="height: 30px; padding: 0 8px; border: none; background: none; color: {{c.muted}}; font-size: 13px; font-weight: 600; cursor: pointer">Not now</button>
 </div>
 </div>
 </div>
@@ -97,10 +97,11 @@ button{font:inherit}
 </div>
 </div>
 <sc-if value="{{l.notice}}" hint-placeholder-val="{{false}}">
-<div role="status" style="margin: 0 18px 10px; padding: 12px 14px; border-radius: 8px; background: {{c.surface}}">
+<div style="position: relative; margin: 0 18px; padding: 0 0 14px 46px"><span aria-hidden="true" style="position: absolute; left: 12px; top: 0; bottom: 0; width: 1.5px; background: {{c.lineStrong}}"></span><div role="status" style="padding: 12px 14px; border-radius: 8px; background: {{c.surface}}">
 <div style="font-size: 14px; font-weight: 600">Crake’s first route.</div>
 <div style="font-size: 13px; color: {{c.muted}}; margin-top: 2px">Only git.acme.internal goes through ACME. Everything else still goes direct. Each time Crake sends a host through a tunnel, it shows here, and Undo puts it back.</div>
-<div style="display: flex; margin-top: 10px"><button type="button" class="in-line" style="height: 30px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; cursor: pointer">Got it</button></div>
+<div style="display: flex; margin-top: 10px"><button type="button" class="in-line" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; cursor: pointer">Got it</button></div>
+</div>
 </div>
 </sc-if>
 </sc-for>

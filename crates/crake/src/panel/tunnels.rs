@@ -142,18 +142,7 @@ impl Panel {
                             "Crake introduces itself to {d} as Cisco AnyConnect, because {d}\u{2019}s gateway only lets AnyConnect in."
                         )))
                         .child(
-                            div()
-                                .id(("got-it", i))
-                                .flex_none()
-                                .px(px(12.))
-                                .py(px(6.))
-                                .rounded(px(6.))
-                                .border_1()
-                                .border_color(t.line)
-                                .bg(t.panel)
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .cursor_pointer()
-                                .child("Got it")
+                            crate::controls::notice_box(("got-it", i), "Got it", t.line, t)
                                 .keys()
                                 .on_click(cx.listener(move |this, _, _, _| {
                                     this.send(Request::Dismiss(key.clone()));
@@ -183,18 +172,7 @@ impl Panel {
                         .text_size(px(13.))
                         .child(div().flex_1().min_w_0().child(text.clone()))
                         .child(
-                            div()
-                                .id("browser-dns-got-it")
-                                .flex_none()
-                                .px(px(12.))
-                                .py(px(6.))
-                                .rounded(px(6.))
-                                .border_1()
-                                .border_color(t.line)
-                                .bg(t.panel)
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .cursor_pointer()
-                                .child("Got it")
+                            crate::controls::notice_box("browser-dns-got-it", "Got it", t.line, t)
                                 .keys()
                                 .on_click(cx.listener(move |this, _, _, _| {
                                     for key in &keys {

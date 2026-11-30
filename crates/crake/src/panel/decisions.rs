@@ -44,7 +44,29 @@ impl Panel {
                 });
             let row = self.decision(i, d, asked, i == last, t, cx);
             let row = match notice {
-                Some(notice) => div().child(row).child(notice).into_any_element(),
+                // Beside the line, never across it.
+                Some(notice) => div()
+                    .child(row)
+                    .child(
+                        div()
+                            .relative()
+                            .mx(px(18.))
+                            .pl(px(GUTTER))
+                            .pb(px(14.))
+                            .when(i != last, |d| {
+                                d.child(
+                                    div()
+                                        .absolute()
+                                        .left(px(LINE_X))
+                                        .top_0()
+                                        .bottom_0()
+                                        .w(px(LINE))
+                                        .bg(t.line_strong),
+                                )
+                            })
+                            .child(notice),
+                    )
+                    .into_any_element(),
                 None => row,
             };
             list = list.child(match arrived {

@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClipboardItem, FontWeight, TestSupportExt, div, px, svg};
+use gpui_kit::{AnyElement, ClipboardItem, FontWeight, TestSupportExt, div, px};
 
 use crate::Request;
 use crate::focus::Keys as _;
@@ -66,19 +66,7 @@ fn button(
     event: Event,
 ) -> impl IntoElement + use<> {
     let requests = requests.clone();
-    div()
-        .id(id)
-        .flex_none()
-        .px(px(12.))
-        .py(px(6.))
-        .rounded(px(6.))
-        .border_1()
-        .border_color(t.line_strong)
-        .text_size(px(13.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(t.ink)
-        .cursor_pointer()
-        .child(label)
+    crate::controls::notice_box(id, label, t.line, t)
         .keys()
         .on_click(move |_, _, _| {
             requests.send_blocking(Request::NoTray(event.clone())).ok();
@@ -96,7 +84,7 @@ fn chip(command: &str, t: &Theme) -> impl IntoElement + use<> {
         .flex()
         .text_size(px(13.))
         .border_1()
-        .border_color(t.line_strong)
+        .border_color(t.line)
         .rounded(px(6.))
         // practices-allow clip: a long command stays inside; no child paints a corner
         .overflow_hidden()
@@ -121,20 +109,10 @@ fn chip(command: &str, t: &Theme) -> impl IntoElement + use<> {
                 .gap(px(6.))
                 .px(px(10.))
                 .border_l_1()
-                .border_color(t.line_strong)
+                .border_color(t.line)
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(ink)
                 .cursor_pointer()
-                .child(
-                    svg()
-                        .path(if done {
-                            "crake/check.svg"
-                        } else {
-                            "crake/clipboard.svg"
-                        })
-                        .size(px(14.))
-                        .text_color(ink),
-                )
                 .child(if done { "Copied" } else { "Copy" })
                 .keys()
                 .on_click(move |_, _, cx| {

@@ -260,16 +260,6 @@ impl NewTunnel {
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(if copied { t.muted } else { t.ink })
                     .cursor_pointer()
-                    .child(
-                        svg()
-                            .path(if copied {
-                                "crake/check.svg"
-                            } else {
-                                "crake/clipboard.svg"
-                            })
-                            .size(px(14.))
-                            .text_color(if copied { t.muted } else { t.ink }),
-                    )
                     .child(if copied { "Copied" } else { "Copy" })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(command.clone()));

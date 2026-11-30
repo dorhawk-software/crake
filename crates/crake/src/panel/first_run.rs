@@ -13,7 +13,7 @@ use gpui_kit::{Task, Transformation, point, size};
 use super::*;
 
 /// The icon's size, and the drawing's (its viewBox, 24 units).
-const BIRD: f32 = 52.;
+const BIRD: f32 = 56.;
 const UNITS: f32 = 24.;
 /// One peek, as in the mockup.
 const PEEK: Duration = Duration::from_millis(2800);
@@ -79,9 +79,9 @@ impl Panel {
         div()
             .border_t_1()
             .border_color(t.line)
-            .pt(px(34.))
-            .pb(px(30.))
-            .px(px(32.))
+            .pt(px(30.))
+            .pb(px(32.))
+            .px(px(44.))
             .flex()
             .flex_col()
             .items_center()
@@ -102,7 +102,7 @@ impl Panel {
             .child(
                 div()
                     .mt(px(14.))
-                    .text_size(px(18.))
+                    .text_size(px(17.))
                     .line_height(px(24.))
                     .font_weight(FontWeight::BOLD)
                     .child("No tunnels yet"),
@@ -110,8 +110,8 @@ impl Panel {
             .child(
                 div()
                     .mt(px(6.))
-                    .max_w(px(300.))
                     .text_center()
+                    .line_height(px(21.))
                     .text_color(t.muted)
                     .child(
                         "Add the VPN your company gave you. Crake connects to it and sends through only what needs it.",
@@ -121,15 +121,15 @@ impl Panel {
                 div()
                     .id("add-tunnel")
                     .mt(px(18.))
-                    .w(px(220.))
-                    .h(px(40.))
+                    .px(px(28.))
+                    .h(px(36.))
                     .flex()
                     .items_center()
                     .justify_center()
                     .rounded(px(6.))
                     .bg(t.accent)
                     .text_color(t.accent_ink)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
                     .cursor_pointer()
                     .child("Add a tunnel\u{2026}")
                     .keys()

@@ -37,6 +37,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   connection has no mark, and the last five minutes stand taller.
 - **Questions stand where they were asked.** Forget all offers "Keep them" first, and
   the profile editor's way out says "Close", then "Don't save" once you changed a line.
+- **The panel's notices are quieter.** Crake's first route stands beside the
+  line, Copy is a word, and "Keep it" on a notification says "Keep ACME".
 
 ### Better
 

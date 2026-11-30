@@ -736,6 +736,16 @@ Built so far (the rest of the app still shows the old look):
   press, critique-2026-10-15, 1); a changed line's tint covers its text
   and the numbers sit close, both the editor component's.
 
+- 2026-11-30, the notices, first run and notifications: the first route
+  beside the line, answers as quiet boxes 30 px high and "Not now" as
+  muted words, every Copy a word (New tunnel's NixOS line and Settings'
+  tray command too), the first run's sizes, and the notification's "Keep
+  ACME". `tray-panel.html` changed with it. Kept: the first run's bird in
+  its grass, peeking (first-run-bird.html, B); the board draws it still.
+  Not taken: the two-answered notification's own sentences (the app shows
+  the log's). Seen while building, for the comparison: the boards set a
+  host's name in mono inside sentences, the panel doesn't.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

@@ -38,43 +38,29 @@ fn question_notice(
         .flex()
         .flex_wrap()
         .items_center()
-        .gap_x(px(10.))
+        .gap_x(px(8.))
         .gap_y(px(8.));
     for (j, (tunnel, full)) in w.choices.iter().enumerate() {
         let display = model.display_of(Some(tunnel));
         let request = Request::UseShortName(tunnel.clone(), w.name.clone(), full.clone());
         actions = actions.child(
-            div()
-                .id(("question-use", i * CHOICES + j))
-                .px(px(12.))
-                .py(px(6.))
-                .rounded(px(6.))
-                .bg(t.panel)
-                .border_1()
-                .border_color(t.warning_line)
-                .font_weight(FontWeight::SEMIBOLD)
-                .cursor_pointer()
-                .child(format!(
-                    "Use {}",
-                    crate::model::waiting::possessive(&display)
-                ))
-                .keys()
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.send(request.clone());
-                    cx.notify();
-                }))
-                .test_support(),
+            crate::controls::notice_box(
+                ("question-use", i * CHOICES + j),
+                format!("Use {}", crate::model::waiting::possessive(&display)),
+                t.warning_line,
+                t,
+            )
+            .keys()
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.send(request.clone());
+                cx.notify();
+            }))
+            .test_support(),
         );
     }
     let key = w.key.clone();
     actions = actions.child(
-        div()
-            .id(("question-not-now", i))
-            .px(px(4.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(t.muted)
-            .cursor_pointer()
-            .child("Not now")
+        crate::controls::not_now(("question-not-now", i), t)
             .keys()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.send(Request::Dismiss(key.clone()));
@@ -96,6 +82,7 @@ fn question_notice(
         .flex()
         .gap(px(10.))
         .text_size(px(13.))
+        .line_height(px(20.))
         .child(super::leftover::warning_icon(t))
         .child(
             div()
@@ -103,12 +90,13 @@ fn question_notice(
                 .min_w_0()
                 .child(
                     div()
+                        .text_size(px(14.))
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(crate::theme::breakable(&w.entry.message)),
                 )
                 .child(
                     div()
-                        .mt(px(3.))
+                        .mt(px(1.))
                         .text_color(t.muted)
                         .child(crate::theme::breakable(&why)),
                 )

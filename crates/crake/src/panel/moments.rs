@@ -36,8 +36,6 @@ impl Panel {
         Some(
             div()
                 .id("first-route")
-                .mx(px(18.))
-                .mb(px(10.))
                 .px(px(14.))
                 .py(px(12.))
                 .rounded(px(8.))
@@ -61,21 +59,7 @@ impl Panel {
                 )
                 .child(
                     div().flex().mt(px(10.)).child(
-                        div()
-                            .id("first-route-got-it")
-                            .h(px(30.))
-                            .px(px(12.))
-                            .flex()
-                            .items_center()
-                            .rounded(px(6.))
-                            .bg(t.panel)
-                            .border_1()
-                            .border_color(t.line_strong)
-                            .hover(|s| s.border_color(t.muted))
-                            .text_size(px(13.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .cursor_pointer()
-                            .child("Got it")
+                        crate::controls::notice_box("first-route-got-it", "Got it", t.line, t)
                             .keys()
                             .on_click(cx.listener(|this, _, _, _| {
                                 this.send(Request::Dismiss(FIRST_ROUTE.into()));

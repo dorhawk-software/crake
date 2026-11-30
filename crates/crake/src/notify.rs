@@ -133,7 +133,7 @@ pub fn also_answered(
     for (name, display) in &others {
         n.action(name, &format!("Use {display}"));
     }
-    n.action("keep", "Keep it");
+    n.action("keep", &keep(entry));
     std::thread::spawn(move || {
         let Ok(handle) = n.show() else { return };
         handle.wait_for_action(|action| {
@@ -148,6 +148,17 @@ pub fn also_answered(
             }
         });
     });
+}
+
+/// "Keep ACME": the answer that changes nothing names the tunnel kept, as
+/// the entry's sentence does ("Sent git.acme.internal through ACME.").
+#[cfg(any(not(target_os = "macos"), test))]
+fn keep(entry: &LogEntry) -> String {
+    let kept = entry
+        .message
+        .rsplit_once(" through ")
+        .map(|(_, tunnel)| tunnel.trim_end_matches('.'));
+    format!("Keep {}", kept.unwrap_or("it"))
 }
 
 /// "Ask me first": a host needs the tunnel; send it through, or leave it.
@@ -448,6 +459,24 @@ fn wav(samples: &[i16], rate: u32) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn keep_names_the_tunnel_kept() {
+        let entry = |message: &str| {
+            let mut e = crate::model::demo()
+                .log
+                .first()
+                .expect("a demo entry")
+                .clone();
+            e.message = message.into();
+            e
+        };
+        assert_eq!(
+            super::keep(&entry("Sent 10.62.0.18 through ACME.")),
+            "Keep ACME"
+        );
+        assert_eq!(super::keep(&entry("Something else.")), "Keep it");
+    }
+
     #[test]
     fn the_call_is_a_short_wav() {
         let wav = super::call_wav();

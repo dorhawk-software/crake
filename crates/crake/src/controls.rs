@@ -111,6 +111,50 @@ pub fn small_button(
         .child(label)
 }
 
+/// A notice's answer: a quiet box, its line the notice's.
+pub fn notice_box(
+    id: impl Into<gpui_kit::ElementId>,
+    label: impl Into<gpui_kit::SharedString>,
+    line: gpui_kit::Rgba,
+    t: &Theme,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .h(px(30.))
+        .px(px(12.))
+        .flex()
+        .flex_none()
+        .items_center()
+        .border_1()
+        .border_color(line)
+        .rounded(px(6.))
+        .bg(t.panel)
+        .text_color(t.ink)
+        .text_size(px(13.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .whitespace_nowrap()
+        .hover(|b| b.border_color(t.muted))
+        .cursor_pointer()
+        .child(label.into())
+}
+
+/// A notice's way out: muted words without a box.
+pub fn not_now(id: impl Into<gpui_kit::ElementId>, t: &Theme) -> Stateful<Div> {
+    div()
+        .id(id)
+        .h(px(30.))
+        .px(px(8.))
+        .flex()
+        .flex_none()
+        .items_center()
+        .text_color(t.muted)
+        .text_size(px(13.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .child("Not now")
+}
+
 /// "Copied", after what was copied: an acknowledgement, so muted, with the
 /// app's check (DESIGN.md: never teal).
 pub fn copied(t: &Theme) -> Div {

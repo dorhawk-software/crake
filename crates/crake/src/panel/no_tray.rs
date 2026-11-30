@@ -21,13 +21,7 @@ impl Panel {
         let action = crate::no_tray_view::remedy(remedy, &self.requests, t);
         // The command takes the whole line; "Not now" goes under it.
         let wide = remedy.command().is_some();
-        let later = div()
-            .id("no-tray-later")
-            .flex_none()
-            .text_color(t.muted)
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .child("Not now")
+        let later = crate::controls::not_now("no-tray-later", t)
             .keys()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.send(Request::NoTray(crate::tray_host::Event::Quiet));
@@ -39,6 +33,7 @@ impl Panel {
                 .mt(px(8.))
                 .flex()
                 .flex_col()
+                .items_start()
                 .gap(px(8.))
                 .children(action)
                 .child(later)
@@ -47,7 +42,7 @@ impl Panel {
                 .mt(px(8.))
                 .flex()
                 .items_center()
-                .gap(px(14.))
+                .gap(px(8.))
                 .children(action)
                 .child(later)
         };
