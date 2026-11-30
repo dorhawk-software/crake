@@ -26,130 +26,116 @@ impl Settings {
             cx,
             |this, value, _| this.set("log_days", value),
         );
-        let clear: AnyElement = if self.confirm_clear {
-            div()
-                .flex()
-                .gap(px(8.))
+        let clear = if self.confirm_clear {
+            asked(t)
                 .child(
-                    outline("cancel-clear", "Keep it", t.line_strong, t.ink, None, None)
-                        .keys()
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.confirm_clear = false;
-                            cx.notify();
-                        }))
-                        .test_support(),
+                    div()
+                        .text_size(px(15.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child("Clear the log?"),
                 )
+                .child(sub("Learned hosts stay. Only the history goes.", t))
                 .child(
-                    outline(
-                        "clear",
-                        "Clear log",
-                        t.danger,
-                        t.panel,
-                        None,
-                        Some("crake/broom.svg"),
-                    )
-                    .bg(t.danger)
-                    .keys()
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.requests.send_blocking(Request::ClearLog).ok();
-                        this.confirm_clear = false;
-                        cx.notify();
-                    }))
-                    .test_support(),
+                    div()
+                        .mt(px(12.))
+                        .flex()
+                        .gap(px(8.))
+                        .child(
+                            small_button("cancel-clear", "Keep it", t.ink, None, t)
+                                .keys()
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.confirm_clear = false;
+                                    cx.notify();
+                                }))
+                                .test_support(),
+                        )
+                        .child(
+                            small_button("clear", "Clear log", t.danger, None, t)
+                                .keys()
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.requests.send_blocking(Request::ClearLog).ok();
+                                    this.confirm_clear = false;
+                                    cx.notify();
+                                }))
+                                .test_support(),
+                        ),
                 )
                 .into_any_element()
         } else {
-            // Red only when it's armed: pointed at, or in the confirm step
-            // (design/proposals/audit-2026-10-17.html, 2).
-            outline(
-                "clear-log",
-                "Clear log\u{2026}",
-                t.line,
-                t.muted,
-                Some(t.danger),
-                Some("crake/broom.svg"),
+            row(
+                self.title("Clear the log", t, cx),
+                Some("Learned hosts stay. Only the history goes."),
+                // Red only when it's armed: pointed at, or in the question.
+                small_button("clear-log", "Clear log\u{2026}", t.ink, Some(t.danger), t)
+                    .keys()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.confirm_clear = true;
+                        cx.notify();
+                    }))
+                    .test_support(),
+                true,
+                t,
             )
-            .keys()
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.confirm_clear = true;
-                cx.notify();
-            }))
-            .test_support()
             .into_any_element()
         };
+        let keep_title = self.title("Keep the log for", t, cx);
         div()
             .child(
                 div()
-                    .mt(px(22.))
-                    .flex()
-                    .gap(px(12.))
-                    .items_start()
-                    .py(px(14.))
-                    .px(px(16.))
+                    .mt(px(14.))
+                    .py(px(12.))
+                    .px(px(14.))
                     .rounded(px(8.))
-                    // A statement, not a decision: surface, an ink shield.
+                    // A statement, not a decision: surface, no icon.
                     .bg(t.surface)
                     .child(
-                        svg()
-                            .path("crake/section-privacy.svg")
-                            .size(px(20.))
-                            .flex_none()
-                            .mt(px(1.))
-                            .text_color(t.ink),
-                    )
-                    .child(
                         div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .font_weight(FontWeight::BOLD)
-                                    .child("Everything Crake decides stays on this machine."),
-                            )
-                            .child(sub(
-                                "It sends nothing to anyone, including the people who make it. Your tunnels\u{2019} gateways see what passes through them, as with any VPN.",
-                                t,
-                            )),
-                    ),
+                            .text_size(px(15.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Everything Crake decides stays on this machine."),
+                    )
+                    .child(sub(
+                        "It sends nothing to anyone, including the people who make it. Your tunnels\u{2019} gateways see what passes through them, as with any VPN.",
+                        t,
+                    )),
             )
             .child(
-                group(t)
-                    .mt(px(16.))
+                group()
+                    .mt(px(4.))
                     .child(
                         div()
-                            .flex()
-                            .items_center()
-                            .gap(px(16.))
-                            .py(px(14.))
-                            .px(px(16.))
+                            .py(px(16.))
                             .child(
                                 div()
-                                    .flex_1()
-                                    .child(self.title("Keep the log for", t, cx))
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(16.))
                                     .child(
-                                        div()
-                                            .font_family(fonts::MONO)
-                                            .text_size(px(12.))
-                                            .text_color(t.muted)
-                                            .child(crake_proto::LOG_PATH),
-                                    ),
+                                        div().flex_1().child(keep_title.line).child(
+                                            div()
+                                                .mt(px(2.))
+                                                .font_family(fonts::MONO)
+                                                .text_size(px(13.))
+                                                .text_color(t.muted)
+                                                .child(crake_proto::LOG_PATH),
+                                        ),
+                                    )
+                                    .child(keep),
                             )
-                            .child(keep),
+                            .children(keep_title.card),
                     )
-                    .child(row(self.title("Hide names and addresses when sharing", t, cx),
+                    .child(row(
+                        self.title("Hide names and addresses when sharing", t, cx),
                         Some("Copy for helpdesk and reports leave out the hosts you reached."),
-                        toggle("hide-hosts", hide, t).on_click(cx.listener(move |_, _, _, cx| {
-                            Self::pref(cx, |p| p.hide_hosts = !hide);
-                        })).test_support(),
+                        toggle("hide-hosts", hide, t)
+                            .on_click(cx.listener(move |_, _, _, cx| {
+                                Self::pref(cx, |p| p.hide_hosts = !hide);
+                            }))
+                            .test_support(),
                         true,
                         t,
                     ))
-                    .child(row(self.title("Clear the log", t, cx),
-                        Some("Learned hosts stay. Only the history goes."),
-                        clear,
-                        true,
-                        t,
-                    )),
+                    .child(clear),
             )
     }
 }

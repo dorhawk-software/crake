@@ -32,7 +32,7 @@ mod tests;
 // What the sections share.
 use self::about::{about, bird};
 use self::managed::managed;
-use self::widgets::{group, outline, row, row_below, select, small_button, sub, toggle};
+use self::widgets::{Title, asked, group, row, row_below, select, small_button, sub, toggle};
 use crate::focus::Keys as _;
 
 pub const WIDTH: f32 = 1040.;
@@ -118,7 +118,8 @@ impl Section {
                 "About",
                 // Shown with the Latin name linked (see `render`).
                 "Named after the corncrake, Crex crex.",
-                "crake/section-about.svg",
+                // About is Crake itself.
+                "crake/bird.svg",
             ),
         }
     }
@@ -166,7 +167,7 @@ pub struct Settings {
     section: Section,
     /// The select whose options are showing.
     open_select: Option<&'static str>,
-    /// "+ Add" was pressed on the never list.
+    /// Add was pressed on the never list.
     adding_never: bool,
     never_input: Entity<InputState>,
     /// "Clear log…" was pressed once: ask before clearing.
@@ -450,22 +451,27 @@ impl Settings {
     }
 
     /// A setting's name, with a "?" that explains it in plain words and an
-    /// example (hover or click it).
-    fn title(&self, label: &'static str, t: &Theme, cx: &Context<Self>) -> Div {
+    /// example: pressed, it opens in the row (the identity pass; until
+    /// 2026-11-30 a floating card that covered the next setting).
+    fn title(&self, label: &'static str, t: &Theme, cx: &Context<Self>) -> Title {
         let row = div()
             .flex()
             .items_center()
             .gap(px(6.))
+            .text_size(px(15.))
             .font_weight(FontWeight::SEMIBOLD)
             .child(label)
             .when(label == tray_row::TITLE, |r| {
                 r.child(tray_row::title_badge())
             });
         let Some(text) = help(label) else {
-            return row;
+            return Title {
+                line: row,
+                card: None,
+            };
         };
         let open = self.hint == Some(label);
-        let mut q = div().relative().flex_none().child(
+        let q = div().flex_none().child(
             div()
                 .id(label)
                 .size(px(18.))
@@ -480,39 +486,23 @@ impl Settings {
                         .size(px(15.))
                         .text_color(if open { t.accent } else { t.muted }),
                 )
-                .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                    if *hovered {
-                        this.hint = Some(label);
-                    } else if this.hint == Some(label) {
-                        this.hint = None;
-                    }
-                    cx.notify();
-                }))
-                // A click lands after the hover that opened it: it keeps
-                // it open (moving away closes it), instead of closing it.
                 .keys()
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    this.hint = Some(label);
+                    this.hint = (this.hint != Some(label)).then_some(label);
                     cx.notify();
                 }))
                 .test_support(),
         );
-        if open {
+        let card = open.then(|| {
             let mut card = div()
-                .absolute()
-                .top(px(24.))
-                .left(px(-10.))
-                .w(px(340.))
-                .py(px(10.))
-                .px(px(12.))
+                .mt(px(12.))
+                .py(px(12.))
+                .px(px(14.))
                 .flex()
                 .flex_col()
                 .gap(px(8.))
-                .bg(t.panel)
-                .border_1()
-                .border_color(t.line_strong)
                 .rounded(px(8.))
-                .font_weight(FontWeight::NORMAL)
+                .bg(t.surface)
                 .text_size(px(13.))
                 .line_height(px(19.))
                 .text_color(t.ink);
@@ -523,9 +513,12 @@ impl Settings {
                     card = card.child(tray_row::legend(t));
                 }
             }
-            q = q.child(gpui_kit::deferred(card.occlude()).with_priority(2));
+            card
+        });
+        Title {
+            line: row.child(q),
+            card,
         }
-        row.child(q)
     }
 
     fn nav(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
@@ -547,8 +540,6 @@ impl Settings {
             // GPUI clips to a rectangle, not the card's rounded corners: the
             // nav rounds its own (the card's 12 px less its 1 px border).
             .when(!cfg!(windows), |nav| nav.rounded_l(px(11.)))
-            .border_r_1()
-            .border_color(t.line)
             .child(
                 div()
                     .id("nav-title")
@@ -577,14 +568,14 @@ impl Settings {
                 div()
                     .id(("section", i))
                     .w_full()
-                    .h(px(40.))
+                    .h(px(34.))
                     .px(px(10.))
                     .mb(px(2.))
                     .flex()
                     .items_center()
                     .gap(px(10.))
                     .rounded(px(6.))
-                    .when(current, |b| b.bg(t.panel).font_weight(FontWeight::BOLD))
+                    .when(current, |b| b.bg(t.panel).font_weight(FontWeight::SEMIBOLD))
                     .when(!current, |b| {
                         b.font_weight(FontWeight::MEDIUM)
                             .hover(|s| s.bg(t.nav_hover))

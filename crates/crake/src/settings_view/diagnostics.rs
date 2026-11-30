@@ -95,57 +95,45 @@ impl Settings {
             "It names the places you connected to; Privacy & log can leave them out."
         };
         let saving = matches!(self.report, Report::Saving(_));
-        let button = outline(
+        let button = small_button(
             "report",
             "Save a report\u{2026}",
-            t.line,
             if saving { t.muted } else { t.ink },
             None,
-            None,
+            t,
         )
         .when(saving, |b| b.cursor_default())
         .keys()
         .on_click(cx.listener(|this, _, _, cx| this.save_report(cx)))
         .test_support();
-        div()
+        group()
             .child(
-                group(t).mt(px(22.)).child(
-                    div()
-                        .py(px(14.))
-                        .px(px(16.))
-                        .child(
-                            div()
-                                .flex()
-                                .items_start()
-                                .gap(px(16.))
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .child(
-                                            div()
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .child("Save a report for someone helping you"),
-                                        )
-                                        .child(sub(
-                                            "A text file showing how this computer connects to networks (Crake\u{2019}s rules among it), whether the internet answers, and Crake\u{2019}s logs.",
-                                            t,
-                                        ))
-                                        .child(div().mt(px(4.)).child(sub(
-                                            &format!(
-                                                "Never passwords, sign-ins or keys. {hosts} It stays on this computer: open it and read it before you send it."
-                                            ),
-                                            t,
-                                        ))),
-                                )
-                                .child(div().flex_none().child(button)),
-                        )
-                        .children(self.report_status(t)),
-                ),
+                div()
+                    .py(px(16.))
+                    .border_b_1()
+                    .border_color(t.line)
+                    .child(
+                        div()
+                            .text_size(px(15.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Save a report for someone helping you"),
+                    )
+                    .child(sub(
+                        "A text file showing how this computer connects to networks (Crake\u{2019}s rules among it), whether the internet answers, and Crake\u{2019}s logs.",
+                        t,
+                    ))
+                    .child(div().mt(px(6.)).child(sub(
+                        &format!(
+                            "Never passwords, sign-ins or keys. {hosts} It stays on this computer: open it and read it before you send it."
+                        ),
+                        t,
+                    )))
+                    .child(div().mt(px(12.)).flex().child(button))
+                    .children(self.report_status(t)),
             )
             .child(
                 div()
-                    .mt(px(10.))
+                    .mt(px(14.))
                     .flex()
                     .flex_wrap()
                     .gap(px(6.))

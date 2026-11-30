@@ -602,7 +602,6 @@ pub(super) fn tag(text: &'static str, t: &Theme) -> impl IntoElement {
         .bg(t.surface)
         .text_size(px(12.))
         .line_height(px(17.))
-        .font_weight(FontWeight::SEMIBOLD)
         .text_color(t.muted)
         .child(text)
 }

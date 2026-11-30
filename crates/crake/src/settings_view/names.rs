@@ -10,22 +10,27 @@ impl Settings {
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let mut chips = div().flex().flex_wrap().gap(px(6.)).mt(px(10.));
+        let mut chips = div().flex().flex_wrap().gap(px(8.)).mt(px(10.));
         let mut any = false;
         for tunnel in &model.tunnels {
             for d in &tunnel.dns_domains {
                 any = true;
                 chips = chips.child(
                     div()
-                        .h(px(28.))
+                        .h(px(30.))
                         .px(px(10.))
                         .flex()
                         .items_center()
-                        .rounded(px(4.))
+                        .gap(px(8.))
+                        .rounded(px(6.))
                         .bg(t.surface)
-                        .font_family(fonts::MONO)
                         .text_size(px(13.))
-                        .child(format!("*.{d} \u{2192} {}", tunnel.display)),
+                        .child(div().font_family(fonts::MONO).child(format!("*.{d}")))
+                        // Whose DNS answers for it.
+                        .child(div().text_color(t.muted).child(format!(
+                            "{} DNS",
+                            crate::model::waiting::possessive(&tunnel.display)
+                        ))),
                 );
             }
         }
@@ -39,14 +44,14 @@ impl Settings {
         }
         let private = model.setting("keep_private") == "true";
         let ask = model.setting("ask_unknown") == "true";
-        group(t)
-            .mt(px(22.))
+        let pushed = self.title("Ask a tunnel\u{2019}s DNS for these names", t, cx);
+        group()
             .child(
                 div()
-                    .py(px(14.))
-                    .px(px(16.))
-                    .child(self.title("Ask a tunnel\u{2019}s DNS for these names", t, cx))
+                    .py(px(16.))
+                    .child(pushed.line)
                     .child(sub("Pushed by your gateways when they connect.", t))
+                    .children(pushed.card)
                     .child(chips),
             )
             .child(row_below(

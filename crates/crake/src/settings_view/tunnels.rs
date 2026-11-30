@@ -5,6 +5,9 @@ use super::*;
 
 /// An element id's number for a tunnel not in the try order.
 const UNPLACED: usize = 99;
+/// A row's grip and its number: their columns.
+const GRIP: f32 = 16.;
+const NUMBER: f32 = 10.;
 
 impl Settings {
     /// Settings → Tunnels (design/proposals/settings-tunnels.html): every
@@ -24,12 +27,11 @@ impl Settings {
             .cloned()
             .collect();
         let names: Vec<String> = tried.iter().map(|x| x.name.clone()).collect();
-        let mut list = group(t).mt(px(22.));
+        let mut list = group();
         if tried.is_empty() && full.is_empty() {
             list = list.child(
                 div()
-                    .py(px(14.))
-                    .px(px(16.))
+                    .py(px(16.))
                     .text_color(t.muted)
                     .child("No tunnels yet. Add the first one below."),
             );
@@ -37,6 +39,11 @@ impl Settings {
         for (i, tunnel) in tried.iter().enumerate() {
             let names = names.clone();
             let hover = t.accent_soft;
+            // Its question takes the row's place, keeping its number.
+            if let Some(question) = self.confirm_remove(tunnel, Some(i), t, cx) {
+                list = list.child(question);
+                continue;
+            }
             list = list.child(
                 self.tunnel_row(tunnel, Some(i), t, cx)
                     .when(i > 0, |r| r.border_t_1().border_color(t.line))
@@ -56,33 +63,34 @@ impl Settings {
                         this.set("order", names.join("\n"));
                     })),
             );
-            list = list.children(self.confirm_remove(tunnel, t, cx));
         }
         if !full.is_empty() {
             list = list.child(
                 div()
-                    .pt(px(10.))
-                    .pb(px(6.))
-                    .px(px(16.))
+                    .pt(px(14.))
                     .when(!tried.is_empty(), |d| d.border_t_1().border_color(t.line))
-                    .text_size(px(12.))
+                    .text_size(px(13.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(t.muted)
                     .child("Everything else goes through:"),
             );
             for tunnel in &full {
-                list = list.child(self.tunnel_row(tunnel, None, t, cx));
-                list = list.children(self.confirm_remove(tunnel, t, cx));
+                list = match self.confirm_remove(tunnel, None, t, cx) {
+                    Some(question) => list.child(question),
+                    None => list.child(self.tunnel_row(tunnel, None, t, cx)),
+                };
             }
         }
-        div()
-            .child(list)
-            .child(
-                div().flex().child(
+        div().child(list).child(
+            div()
+                .mt(px(16.))
+                .flex()
+                .items_center()
+                .gap(px(14.))
+                .child(
                     div()
                         .id("new-tunnel")
-                        .mt(px(16.))
-                        .h(px(38.))
+                        .h(px(36.))
                         .px(px(14.))
                         .flex()
                         .items_center()
@@ -91,17 +99,22 @@ impl Settings {
                         .text_color(t.accent_ink)
                         .font_weight(FontWeight::BOLD)
                         .cursor_pointer()
-                        .child("+ New tunnel")
+                        .child("New tunnel")
                         .keys()
                         .on_click(cx.listener(|this, _, _, _| {
                             this.requests.send_blocking(Request::NewTunnel(None)).ok();
                         }))
                         .test_support(),
-                ),
-            )
-            .when(tried.len() > 1, |d| {
-                d.child(div().mt(px(10.)).child(sub("Drag to change the order.", t)))
-            })
+                )
+                .when(tried.len() > 1, |d| {
+                    d.child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(t.muted)
+                            .child("Drag to change the order."),
+                    )
+                }),
+        )
     }
 
     /// One tunnel: grip and number (when it's tried in order), name, state,
@@ -140,8 +153,7 @@ impl Settings {
             .flex()
             .items_center()
             .gap(px(12.))
-            .py(px(12.))
-            .px(px(16.))
+            .py(px(14.))
             .when(position.is_some(), |r| r.cursor_grab())
             .child(match position {
                 Some(_) => svg()
@@ -150,14 +162,14 @@ impl Settings {
                     .flex_none()
                     .text_color(t.muted)
                     .into_any_element(),
-                None => div().w(px(16.)).flex_none().into_any_element(),
+                None => div().w(px(GRIP)).flex_none().into_any_element(),
             })
             .child(
                 div()
-                    .w(px(10.))
+                    .w(px(NUMBER))
                     .flex_none()
                     .font_family(fonts::MONO)
-                    .text_size(px(12.))
+                    .text_size(px(13.))
                     .text_color(t.muted)
                     .child(position.map(|i| (i + 1).to_string()).unwrap_or_default()),
             )
@@ -185,7 +197,7 @@ impl Settings {
                             .child(
                                 div()
                                     .text_size(px(15.))
-                                    .font_weight(FontWeight::BOLD)
+                                    .font_weight(FontWeight::SEMIBOLD)
                                     .child(tunnel.display.clone()),
                             )
                             .when(tunnel.managed, |d| {
@@ -215,10 +227,10 @@ impl Settings {
                     )
                     .child(
                         div()
-                            .mt(px(1.))
+                            .mt(px(2.))
                             .truncate()
                             .font_family(fonts::MONO)
-                            .text_size(px(12.))
+                            .text_size(px(13.))
                             .text_color(t.muted)
                             .child(meta),
                     )
@@ -309,8 +321,6 @@ impl Settings {
                         small_button(
                             ("edit", position.unwrap_or(UNPLACED)),
                             "Edit",
-                            None,
-                            t.line,
                             t.ink,
                             None,
                             t,
@@ -329,9 +339,7 @@ impl Settings {
                         small_button(
                             ("remove", position.unwrap_or(UNPLACED)),
                             "Remove\u{2026}",
-                            Some("crake/trash.svg"),
-                            t.line,
-                            t.muted,
+                            t.ink,
                             Some(t.danger),
                             t,
                         )
@@ -359,67 +367,70 @@ impl Settings {
         }
     }
 
-    /// "Remove Home lab?" under its row, after Remove… was pressed.
+    /// "Remove Home lab?" in its row's place, after Remove… was pressed.
     pub(super) fn confirm_remove(
         &self,
         tunnel: &crate::client::Tunnel,
+        position: Option<usize>,
         t: &Theme,
         cx: &mut Context<Self>,
-    ) -> Option<impl IntoElement> {
+    ) -> Option<impl IntoElement + use<>> {
         (self.removing.as_deref() == Some(tunnel.name.as_str())).then(|| {
             let name = tunnel.name.clone();
-            div()
+            asked(t)
                 .flex()
-                .items_center()
                 .gap(px(12.))
-                .py(px(12.))
-                .px(px(16.))
-                .border_t_1()
-                .border_color(t.line)
-                .bg(t.surface)
+                .child(div().w(px(GRIP)).flex_none())
+                .child(
+                    div()
+                        .w(px(NUMBER))
+                        .flex_none()
+                        .font_family(fonts::MONO)
+                        .text_size(px(13.))
+                        .text_color(t.muted)
+                        .child(position.map(|i| (i + 1).to_string()).unwrap_or_default()),
+                )
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .child(
                             div()
-                                .font_weight(FontWeight::BOLD)
+                                .text_size(px(15.))
+                                .font_weight(FontWeight::SEMIBOLD)
                                 .child(format!("Remove {}?", tunnel.display)),
                         )
                         .child(sub(
                             "What Crake learned for it and its saved sign-in go too.",
                             t,
-                        )),
-                )
-                .child(
-                    small_button("keep-tunnel", "Keep it", None, t.line, t.ink, None, t)
-                        .keys()
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.removing = None;
-                            cx.notify();
-                        }))
-                        .test_support(),
-                )
-                .child(
-                    small_button(
-                        "remove-tunnel",
-                        "Remove",
-                        Some("crake/trash.svg"),
-                        t.danger,
-                        t.panel,
-                        None,
-                        t,
-                    )
-                    .bg(t.danger)
-                    .keys()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.requests
-                            .send_blocking(Request::RemoveTunnel(name.clone()))
-                            .ok();
-                        this.removing = None;
-                        cx.notify();
-                    }))
-                    .test_support(),
+                        ))
+                        .child(
+                            div()
+                                .mt(px(12.))
+                                .flex()
+                                .gap(px(8.))
+                                .child(
+                                    small_button("keep-tunnel", "Keep it", t.ink, None, t)
+                                        .keys()
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.removing = None;
+                                            cx.notify();
+                                        }))
+                                        .test_support(),
+                                )
+                                .child(
+                                    small_button("remove-tunnel", "Remove", t.danger, None, t)
+                                        .keys()
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.requests
+                                                .send_blocking(Request::RemoveTunnel(name.clone()))
+                                                .ok();
+                                            this.removing = None;
+                                            cx.notify();
+                                        }))
+                                        .test_support(),
+                                ),
+                        ),
                 )
         })
     }

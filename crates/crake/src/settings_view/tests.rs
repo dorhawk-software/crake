@@ -201,6 +201,9 @@ fn general(cx: &mut TestAppContext) {
     assert!(!w.shown("bird-legend", cx));
     w.click(tray_row::TITLE, cx);
     assert!(w.shown("bird-legend", cx));
+    // It opens in the row, so it stays until it's pressed again.
+    w.click(tray_row::TITLE, cx);
+    assert!(!w.shown("bird-legend", cx));
     w.quiet();
 }
 

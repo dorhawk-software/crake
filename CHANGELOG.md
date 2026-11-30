@@ -25,6 +25,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   where it used to say "System".
 - **A tunnel’s window is calmer.** Its facts and its rule are no longer boxed, and its hosts stand
   without a line between each.
+- **Settings is calmer.** Its rows stand on hairlines without boxes, each section has an icon of its
+  own, a setting’s "?" opens its explanation in the row instead of over the next one, and Remove
+  and Clear log ask in the row itself.
 
 ### Better
 

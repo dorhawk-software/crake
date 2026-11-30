@@ -2,7 +2,6 @@
 
 use super::*;
 
-/// A row that doesn't apply yet.
 /// A row that doesn't apply right now: dimmed, still readable (at 0.45 its
 /// words fell to 2:1 against the panel; design/proposals/audit-2026-10-17.html, 9).
 const DIMMED: f32 = 0.6;
@@ -49,74 +48,69 @@ impl Settings {
                 cx.refresh_windows();
             },
         );
-        div()
-            .child(
-                group(t)
-                    .mt(px(22.))
-                    .child(row(
-                        self.title("Start when you log in", t, cx),
-                        Some("The bird is there when you need it."),
-                        toggle("startup", starts, t)
+        div().child(
+            group()
+                .child(row(
+                    self.title("Start when you log in", t, cx),
+                    Some("The bird is there when you need it."),
+                    toggle("startup", starts, t)
+                        .keys()
+                        .on_click(cx.listener(move |_, _, _, cx| {
+                            crate::autostart::set(!starts);
+                            cx.notify();
+                        }))
+                        .test_support(),
+                    false,
+                    t,
+                ))
+                // Only means something when Crake starts at login.
+                .child(
+                    div()
+                        .pl(px(24.))
+                        .border_t_1()
+                        .border_color(t.line)
+                        .when(!starts, |r| r.opacity(DIMMED))
+                        .child(row(
+                            self.title("Switch on the tunnels you left on", t, cx),
+                            Some("Some may ask you to sign in."),
+                            toggle("reconnect", starts && prefs.reconnect, t).when(starts, |sw| {
+                                sw.on_click(cx.listener(move |_, _, _, cx| {
+                                    Self::pref(cx, |p| p.reconnect = !prefs.reconnect);
+                                }))
+                            }),
+                            false,
+                            t,
+                        )),
+                )
+                .child(self.bird_row(prefs.show_bird, t, cx))
+                .child(row(
+                    self.title("When Crake routes a host", t, cx),
+                    Some("Undo stays in the panel either way."),
+                    notify,
+                    true,
+                    t,
+                ))
+                .when(asks, |g| {
+                    g.child(row(
+                        self.title("Tell me when there\u{2019}s a new version", t, cx),
+                        Some("Once a day Crake asks dorhawk.software which version is the newest."),
+                        toggle("versions", prefs.check_versions, t)
                             .keys()
                             .on_click(cx.listener(move |_, _, _, cx| {
-                                crate::autostart::set(!starts);
-                                cx.notify();
+                                Self::pref(cx, |p| p.check_versions = !prefs.check_versions);
                             }))
                             .test_support(),
-                        false,
-                        t,
-                    ))
-                    // Only means something when Crake starts at login.
-                    .child(
-                        div()
-                            .pl(px(24.))
-                            .border_t_1()
-                            .border_color(t.line)
-                            .when(!starts, |r| r.opacity(DIMMED))
-                            .child(row(
-                                self.title("Switch on the tunnels you left on", t, cx),
-                                Some("Some may ask you to sign in."),
-                                toggle("reconnect", starts && prefs.reconnect, t).when(
-                                    starts,
-                                    |sw| {
-                                        sw.on_click(cx.listener(move |_, _, _, cx| {
-                                            Self::pref(cx, |p| p.reconnect = !prefs.reconnect);
-                                        }))
-                                    },
-                                ),
-                                false,
-                                t,
-                            )),
-                    )
-                    .child(self.bird_row(prefs.show_bird, t, cx))
-                    .child(row(
-                        self.title("When Crake routes a host", t, cx),
-                        Some("Undo stays in the panel either way."),
-                        notify,
                         true,
                         t,
                     ))
-                    .when(asks, |g| {
-                        g.child(row(
-                            self.title("Tell me when there\u{2019}s a new version", t, cx),
-                            Some("Once a day Crake asks dorhawk.software which version is the newest."),
-                            toggle("versions", prefs.check_versions, t)
-                                .keys()
-                                .on_click(cx.listener(move |_, _, _, cx| {
-                                    Self::pref(cx, |p| p.check_versions = !prefs.check_versions);
-                                }))
-                                .test_support(),
-                            true,
-                            t,
-                        ))
-                    }),
-            )
-            .child(group(t).mt(px(16.)).child(row(
-                self.title("Appearance", t, cx),
-                None,
-                appearance,
-                false,
-                t,
-            )))
+                })
+                .child(row(
+                    self.title("Appearance", t, cx),
+                    None,
+                    appearance,
+                    true,
+                    t,
+                )),
+        )
     }
 }

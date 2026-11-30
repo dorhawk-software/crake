@@ -26,6 +26,7 @@ pub(super) fn about(t: &Theme, cx: &mut Context<Settings>) -> impl IntoElement {
             .id(id)
             // A link to the web looks as every small action does (DESIGN.md).
             .text_color(t.ink)
+            .text_size(px(13.))
             .font_weight(FontWeight::SEMIBOLD)
             .underline()
             .cursor_pointer()
@@ -35,13 +36,7 @@ pub(super) fn about(t: &Theme, cx: &mut Context<Settings>) -> impl IntoElement {
     };
     // The only link that opens a window, not the web
     // (design/proposals/whats-new.html, 3): first.
-    let whats_new = div()
-        .id("whats-new")
-        .text_color(t.ink)
-        .font_weight(FontWeight::SEMIBOLD)
-        .underline()
-        .cursor_pointer()
-        .child("What's new")
+    let whats_new = small_button("whats-new", "What's new", t.ink, None, t)
         .keys()
         .on_click(cx.listener(|this, _, _, _| {
             this.requests.send_blocking(Request::WhatsNew).ok();
@@ -59,10 +54,19 @@ pub(super) fn about(t: &Theme, cx: &mut Context<Settings>) -> impl IntoElement {
                     div()
                         .child(
                             div()
+                                .flex()
+                                .items_baseline()
+                                .gap(px(8.))
                                 .text_size(px(20.))
                                 .line_height(px(28.))
                                 .font_weight(FontWeight::BOLD)
-                                .child(format!("Crake {}", env!("CARGO_PKG_VERSION"))),
+                                .child("Crake")
+                                .child(
+                                    div()
+                                        .font_family(fonts::MONO)
+                                        .font_weight(FontWeight::NORMAL)
+                                        .child(env!("CARGO_PKG_VERSION")),
+                                ),
                         )
                         .child(
                             div()
@@ -81,11 +85,10 @@ pub(super) fn about(t: &Theme, cx: &mut Context<Settings>) -> impl IntoElement {
                 .mt(px(18.))
                 .flex()
                 .flex_wrap()
-                .gap(px(10.))
+                .items_center()
+                .gap(px(18.))
                 .child(whats_new)
-                .child(div().text_color(t.muted).child("\u{b7}"))
                 .child(link("github", "Source on GitHub", "https://github.com/dorhawk-software"))
-                .child(div().text_color(t.muted).child("\u{b7}"))
                 .child(link("site", "dorhawk.software", "https://dorhawk.software/")),
         )
         .child(safe(t))
@@ -126,13 +129,17 @@ fn safe(t: &Theme) -> impl IntoElement {
                 .font_weight(FontWeight::BOLD)
                 .child("Is it safe?"),
         )
-        .children(SAFE.iter().map(|(q, a)| {
+        .children(SAFE.iter().enumerate().map(|(i, (q, a))| {
             div()
-                .py(px(11.))
-                .border_b_1()
-                .border_color(t.line)
-                .child(div().font_weight(FontWeight::SEMIBOLD).child(*q))
-                .child(div().mt(px(2.)).text_color(t.muted).child(*a))
+                .py(px(12.))
+                .when(i + 1 < SAFE.len(), |d| d.border_b_1().border_color(t.line))
+                .child(
+                    div()
+                        .text_size(px(15.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(*q),
+                )
+                .child(sub(a, t))
         }))
 }
 
@@ -145,15 +152,15 @@ const COFFEE: &str = "https://buymeacoffee.com/software.dorhawk";
 fn coffee(t: &Theme) -> impl IntoElement {
     div()
         .mt(px(22.))
-        .py(px(14.))
-        .px(px(16.))
-        .rounded(px(10.))
+        .py(px(12.))
+        .px(px(14.))
+        .rounded(px(8.))
         .bg(t.surface)
         // The button as wide as its words.
         .flex()
         .flex_col()
         .items_start()
-        .child(div().text_color(t.muted).child({
+        .child(div().text_size(px(13.)).line_height(px(19.)).text_color(t.muted).child({
             // "Crake is free and stays free:" in the ink colour, bold.
             let free = "Crake is free and stays free:";
             gpui_kit::StyledText::new(format!(

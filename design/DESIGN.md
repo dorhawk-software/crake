@@ -680,6 +680,16 @@ Built so far (the rest of the app still shows the old look):
   hairline, the policy plain beside its shield, hosts without hairlines,
   Add a host under one. `tunnel-detail.html` changed with it.
 
+- 2026-11-30, Settings: every section on hairlines, the drawn section
+  icons (About is the bird), the lock with its keyhole everywhere, the
+  help card in its row (pressed, no longer on pointing: a row that grows
+  under the pointer would move what is below it), the two questions in
+  place, words-only buttons. `settings.html` changed with it. Kept though
+  the board doesn't draw them: a tunnel row's grip and chevron (how it is
+  dragged and opened). Not taken from the board: "Nordbank and ACME both
+  answer for a host." under "When two tunnels answer" (it reads as
+  something that happened).
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

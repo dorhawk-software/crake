@@ -50,7 +50,7 @@ impl Settings {
         let forget = select(
             self,
             "forget",
-            px(92.),
+            px(120.),
             &[
                 ("1", "1 day"),
                 ("7", "7 days"),
@@ -63,9 +63,9 @@ impl Settings {
             |this, value, _| this.set("forget_after_days", value),
         );
 
-        // Never send through a tunnel: chips, "+ Add".
+        // Never send through a tunnel: chips, Add.
         let never = model.setting_list("never");
-        let mut chips = div().flex().flex_wrap().gap(px(6.)).mt(px(10.));
+        let mut chips = div().flex().flex_wrap().gap(px(8.)).mt(px(12.));
         for (i, item) in never.iter().enumerate() {
             let rest: Vec<String> = never
                 .iter()
@@ -81,9 +81,8 @@ impl Settings {
                     .flex()
                     .items_center()
                     .gap(px(6.))
-                    .border_1()
-                    .border_color(t.line)
-                    .rounded(px(4.))
+                    .bg(t.surface)
+                    .rounded(px(6.))
                     .font_family(fonts::MONO)
                     .text_size(px(13.))
                     .child(item.clone())
@@ -96,7 +95,7 @@ impl Settings {
                             .items_center()
                             .justify_center()
                             .cursor_pointer()
-                            .hover(|s| s.bg(t.surface))
+                            .hover(|s| s.bg(t.line))
                             .child(
                                 svg()
                                     .path("crake/close.svg")
@@ -121,26 +120,15 @@ impl Settings {
                     .items_center()
                     .border_1()
                     .border_color(t.accent)
-                    .rounded(px(4.))
+                    .rounded(px(6.))
                     .font_family(fonts::MONO)
                     .text_size(px(13.))
                     .child(Input::new(&self.never_input).appearance(false)),
             );
         } else {
             chips = chips.child(
-                div()
-                    .id("add-never")
+                small_button("add-never", "Add", t.ink, None, t)
                     .h(px(30.))
-                    .px(px(10.))
-                    .flex()
-                    .items_center()
-                    .border_1()
-                    .border_dashed()
-                    .border_color(t.line_strong)
-                    .rounded(px(4.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .cursor_pointer()
-                    .child("+ Add")
                     .keys()
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.adding_never = true;
@@ -151,30 +139,40 @@ impl Settings {
             );
         }
 
-        div()
+        let wait_title = self.title("Wait for a direct answer", t, cx);
+        let never_title = self.title("Never send through a tunnel", t, cx);
+        group()
             .child(
-                group(t)
-                    .mt(px(22.))
-                    .child(
-                        div()
-                            .py(px(14.))
-                            .px(px(16.))
-                            .child(self.title("Wait for a direct answer", t, cx))
-                            .child(sub(
-                                "Shorter feels faster. Longer avoids routing slow but public servers.",
-                                t,
-                            ))
-                            .child(div().flex().child(waits)),
-                    )
-                    .child(row(self.title("When two tunnels answer", t, cx), None, both, true, t))
-                    .child(row(self.title("Forget hosts unused for", t, cx), None, forget, true, t)),
+                div()
+                    .py(px(16.))
+                    .child(wait_title.line)
+                    .child(sub(
+                        "Shorter feels faster. Longer avoids routing slow but public servers.",
+                        t,
+                    ))
+                    .children(wait_title.card)
+                    .child(div().flex().child(waits)),
             )
+            .child(row(
+                self.title("When two tunnels answer", t, cx),
+                None,
+                both,
+                true,
+                t,
+            ))
+            .child(row(
+                self.title("Forget hosts unused for", t, cx),
+                Some("Pinned hosts are kept until you forget them."),
+                forget,
+                true,
+                t,
+            ))
             .child(
-                group(t)
-                    .mt(px(16.))
-                    .py(px(14.))
-                    .px(px(16.))
-                    .child(self.title("Never send through a tunnel", t, cx))
+                div()
+                    .py(px(16.))
+                    .border_t_1()
+                    .border_color(t.line)
+                    .child(never_title.line)
                     .child(sub(
                         "Personal banking, home devices. Crake leaves these alone even if they don\u{2019}t answer.",
                         t,

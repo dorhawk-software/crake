@@ -10,17 +10,16 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
             .text_size(px(13.))
             .child(s.to_owned())
     };
-    let mut list = group(t).mt(px(22.));
+    let mut list = group();
     if managed.is_empty() {
         list = list.child(
             div()
-                .py(px(14.))
-                .px(px(16.))
+                .py(px(16.))
                 .text_color(t.muted)
                 .child("Your organisation hasn\u{2019}t set up any tunnels here."),
         );
     }
-    for (i, tunnel) in managed.into_iter().enumerate() {
+    for tunnel in managed {
         // "Learning allowed for *.acme.internal and 10.40.0.0/16."
         let what: AnyElement = if tunnel.full_tunnel {
             div()
@@ -55,8 +54,8 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
         list = list.child(
             div()
                 .py(px(14.))
-                .px(px(16.))
-                .when(i > 0, |b| b.border_t_1().border_color(t.line))
+                .border_b_1()
+                .border_color(t.line)
                 .child(
                     div()
                         .flex()
@@ -65,7 +64,7 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
                         .child(
                             div()
                                 .text_size(px(15.))
-                                .font_weight(FontWeight::BOLD)
+                                .font_weight(FontWeight::SEMIBOLD)
                                 .child(tunnel.display.clone()),
                         )
                         .child(
@@ -85,7 +84,7 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
                     div()
                         .mt(px(4.))
                         .font_family(fonts::MONO)
-                        .text_size(px(12.))
+                        .text_size(px(13.))
                         .text_color(t.muted)
                         .child(tunnel.managed_file.clone()),
                 ),
@@ -93,7 +92,9 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
     }
     div().child(list).child(
         div()
-            .mt(px(16.))
+            .mt(px(14.))
+            .text_size(px(13.))
+            .line_height(px(19.))
             .text_color(t.muted)
             .child("You can switch managed tunnels on and off, but not change them. Your organisation gets nothing from Crake itself."),
     )

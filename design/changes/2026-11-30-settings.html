@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings on hairlines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body data-allow="reviewed: the pictures are captures of the running app, not drawn mocks; the design they follow was reviewed on the canvas">
+<main>
+<h1>Settings on hairlines</h1>
+<p class="lede">The identity pass's fourth build, 2026-11-30. Captures of the running app in demo mode on macOS, light. The design is the canvas's two Settings boards.</p>
+
+<section>
+<h2>Tunnels</h2>
+<p class="where">Settings, Tunnels (settings_view/tunnels.rs)</p>
+<div class="pair">
+<div><div class="tag">Before: a bordered card, an icon on Remove…</div><img src="2026-11-30-settings/tunnels-before.png" alt="Tunnels in a bordered card"></div>
+<div><div class="tag">After: rows on hairlines, words only</div><img src="2026-11-30-settings/tunnels-after.png" alt="Tunnels as rows on hairlines"></div>
+</div>
+</section>
+<section>
+<h2>The sections and their icons</h2>
+<p class="where">Settings, Learning (settings_view/, assets/icons/section-*.svg)</p>
+<div class="pair">
+<div><div class="tag">Before: two cards, stock icons</div><img src="2026-11-30-settings/learning-before.png" alt="Learning in two bordered cards"></div>
+<div><div class="tag">After: one list, icons drawn from the rail and the line</div><img src="2026-11-30-settings/learning-after.png" alt="Learning as one list on hairlines"></div>
+</div>
+</section>
+<section>
+<h2>The help card</h2>
+<p class="where">Settings, a setting's "?"</p>
+<div class="pair">
+<div><div class="tag">Before: it floats over the next setting</div><img src="2026-11-30-settings/help-before.png" alt="The help card covering the settings under it"></div>
+<div><div class="tag">After: it opens in its row</div><img src="2026-11-30-settings/help-after.png" alt="The help card inside its row, tinted"></div>
+</div>
+</section>
+</main>
+</body>
+</html>

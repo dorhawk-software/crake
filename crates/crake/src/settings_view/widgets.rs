@@ -2,165 +2,141 @@
 
 use super::*;
 
-/// A bordered group of rows.
-pub(super) fn group(t: &Theme) -> Div {
-    div().border_1().border_color(t.line).rounded(px(8.))
+/// A setting's name, and what its "?" opened (the row shows it under it).
+pub(super) struct Title {
+    pub line: Div,
+    pub card: Option<Div>,
+}
+
+/// Rows on hairlines (tone, not outlines: until 2026-11-30 a bordered card).
+pub(super) fn group() -> Div {
+    div().mt(px(12.))
 }
 
 pub(super) fn sub(text: &str, t: &Theme) -> impl IntoElement {
     div()
+        .mt(px(2.))
         .text_size(px(13.))
         .line_height(px(19.))
         .text_color(t.muted)
         .child(text.to_owned())
 }
 
-/// A setting: its label and explanation on the left, the control on the right.
+/// A setting: its label and explanation on the left, the control on the
+/// right, what its "?" opened under both.
 pub(super) fn row(
-    label: impl IntoElement,
+    title: Title,
     explain: Option<&str>,
     control: impl IntoElement,
     divided: bool,
     t: &Theme,
 ) -> impl IntoElement {
     div()
-        .flex()
-        .items_center()
-        .gap(px(16.))
-        .py(px(14.))
-        .px(px(16.))
+        .py(px(16.))
         .when(divided, |r| r.border_t_1().border_color(t.line))
         .child(
             div()
-                .flex_1()
-                .min_w_0()
-                .child(div().font_weight(FontWeight::SEMIBOLD).child(label))
-                .when_some(explain, |c, e| c.child(sub(e, t))),
+                .flex()
+                .items_center()
+                .gap(px(16.))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(title.line)
+                        .when_some(explain, |c, e| c.child(sub(e, t))),
+                )
+                .child(div().flex_none().child(control)),
         )
-        .child(div().flex_none().child(control))
+        .children(title.card)
 }
 
 /// A setting with something to do under its explanation (`no_tray_view`):
 /// the control at the title's height, the thing below across the row.
 pub(super) fn row_below(
-    label: impl IntoElement,
+    title: Title,
     explain: &str,
     control: impl IntoElement,
     below: Option<AnyElement>,
     t: &Theme,
 ) -> impl IntoElement {
     div()
-        .py(px(14.))
-        .px(px(16.))
+        .py(px(16.))
         .border_t_1()
         .border_color(t.line)
         .child(
             div()
                 .flex()
-                .items_start()
+                // Level with the title once something hangs below.
+                .map(|r| match below {
+                    Some(_) => r.items_start(),
+                    None => r.items_center(),
+                })
                 .gap(px(16.))
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child(label))
+                        .child(title.line)
                         .child(sub(explain, t)),
                 )
                 .child(div().flex_none().child(control)),
         )
+        .children(title.card)
         .when_some(below, |r, b| r.child(div().mt(px(10.)).flex().child(b)))
+}
+
+/// A question asked where it was raised (DESIGN.md, "Asked in place"): a
+/// tinted block a little wider than the rows, over the row that asked.
+pub(super) fn asked(t: &Theme) -> Div {
+    div()
+        .mx(px(-16.))
+        .my(px(10.))
+        .py(px(14.))
+        .px(px(16.))
+        .rounded(px(8.))
+        .bg(t.surface)
 }
 
 pub(super) fn toggle(id: &'static str, on: bool, t: &Theme) -> Stateful<Div> {
     crate::panel::switch(id, on, t)
 }
 
-/// A button with a coloured outline. `armed`: the colour it takes when
-/// pointed at (a destructive action is quiet until then).
-pub(super) fn outline(
-    id: &'static str,
-    label: &'static str,
-    border: gpui_kit::Rgba,
-    ink: gpui_kit::Rgba,
-    armed: Option<gpui_kit::Rgba>,
-    icon: Option<&'static str>,
-) -> Stateful<Div> {
-    div()
-        .id(id)
-        .group(label)
-        .when_some(armed, |b, c| {
-            b.hover(move |b| b.border_color(c).text_color(c))
-        })
-        .h(px(38.))
-        .px(px(14.))
-        .flex()
-        .items_center()
-        .gap(px(8.))
-        .when_some(icon, |b, path| {
-            b.child(
-                svg()
-                    .path(path)
-                    .size(px(16.))
-                    .text_color(ink)
-                    .when_some(armed, |s, c| s.group_hover(label, move |s| s.text_color(c))),
-            )
-        })
-        .border_1()
-        .border_color(border)
-        .rounded(px(6.))
-        .text_color(ink)
-        .font_weight(FontWeight::SEMIBOLD)
-        .cursor_pointer()
-        .child(label)
-}
-
-/// A 32 px button with an outline (Edit, Remove…), maybe with an icon.
-/// `armed`: the colour it takes when pointed at (a destructive action is
-/// quiet until then; design/proposals/audit-2026-10-17.html, 2).
+/// A quiet box (Edit, Remove…, Clear log…): words only. `armed`: the colour
+/// it takes when pointed at (a destructive action is quiet until then;
+/// design/proposals/audit-2026-10-17.html, 2).
 pub(super) fn small_button(
     id: impl Into<gpui_kit::ElementId>,
     label: &'static str,
-    icon: Option<&'static str>,
-    border: gpui_kit::Rgba,
     ink: gpui_kit::Rgba,
     armed: Option<gpui_kit::Rgba>,
     t: &Theme,
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .group(label)
         .when_some(armed, |b, c| {
             b.hover(move |b| b.border_color(c).text_color(c))
         })
-        .h(px(32.))
+        .h(px(34.))
         .px(px(12.))
         .flex()
         .items_center()
-        .gap(px(6.))
         .border_1()
-        .border_color(border)
+        .border_color(t.line)
         .rounded(px(6.))
         .bg(t.panel)
         .text_color(ink)
         .text_size(px(13.))
         .font_weight(FontWeight::SEMIBOLD)
+        .whitespace_nowrap()
         .cursor_pointer()
         .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
             cx.stop_propagation()
         })
-        .when_some(icon, |b, path| {
-            b.child(
-                svg()
-                    .path(path)
-                    .size(px(14.))
-                    .text_color(ink)
-                    .when_some(armed, |s, c| s.group_hover(label, move |s| s.text_color(c))),
-            )
-        })
         .child(label)
 }
 
-/// A drop-down like the design's `<select>`: 38 px, its options below.
+/// A drop-down like the design's `<select>`: 34 px, its options below.
 #[allow(clippy::too_many_arguments)] // one control's whole description
 pub(super) fn select(
     this: &Settings,
@@ -181,24 +157,25 @@ pub(super) fn select(
         div()
             .id(id)
             .w(width)
-            .h(px(38.))
-            .pl(px(14.))
-            .pr(px(10.))
+            .h(px(34.))
+            .px(px(10.))
             .flex()
             .items_center()
             .justify_between()
-            .gap(px(8.))
+            .gap(px(10.))
             .border_1()
             .border_color(t.line_strong)
             .rounded(px(6.))
             .bg(t.panel)
+            .text_size(px(13.))
+            .font_weight(FontWeight::SEMIBOLD)
             .cursor_pointer()
             .child(chosen)
             .child(
                 svg()
                     .path("crake/chevron-down.svg")
-                    .size(px(14.))
-                    .text_color(t.ink),
+                    .size(px(12.))
+                    .text_color(t.muted),
             )
             .keys()
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -210,7 +187,7 @@ pub(super) fn select(
     if open {
         let mut menu = div()
             .absolute()
-            .top(px(42.))
+            .top(px(38.))
             .right_0()
             .min_w(px(180.))
             .py(px(4.))
