@@ -15,8 +15,13 @@ pub struct AlsoAnswered {
 
 impl Model {
     /// Crake's first route, while it's the only one the log knows of
-    /// (pinning is the user's, not Crake's).
+    /// (pinning is the user's, not Crake's) and no tunnel holds more
+    /// than that one host: the log here is a window, and until 2026-11-30
+    /// each day's first route said so again, after weeks of routes.
     pub fn first_route(&self) -> Option<&LogEntry> {
+        if self.tunnels.iter().map(|t| t.hosts).sum::<u32>() > 1 {
+            return None;
+        }
         let mut routed = self
             .log
             .iter()
@@ -87,7 +92,8 @@ pub fn demo_moment(mut m: Model, moment: &str) -> Model {
                 match t.name.as_str() {
                     "acme" => t.hosts = 1,
                     "nord" => (t.state, t.hosts) = ("off".into(), 0),
-                    _ => {}
+                    // The first route: no tunnel holds another host.
+                    _ => t.hosts = 0,
                 }
             }
         }
@@ -169,6 +175,27 @@ mod tests {
     }
 
     const ROUTED: &str = "Sent git.acme.internal through ACME.";
+
+    /// Seen 2026-11-30 on the user's Mac, 0.18.2: after weeks of routes
+    /// (13 hosts on one tunnel), the day's first route said "Crake's
+    /// first route." The log the app holds is a window, not all of time.
+    #[test]
+    fn a_route_is_not_the_first_while_tunnels_already_hold_hosts() {
+        let routed = entry(
+            "2026-11-30T05:24:00Z",
+            LogKind::Routed,
+            "acme",
+            ROUTED,
+            "10.40.1.2",
+        );
+        let mut m = model(vec![routed]);
+        assert!(m.first_route().is_some());
+        m.tunnels[0].hosts = THIRTEEN;
+        assert!(m.first_route().is_none());
+    }
+
+    /// The hosts the user's tunnel held when the notice was wrong.
+    const THIRTEEN: u32 = 13;
 
     #[test]
     fn the_first_route_is_the_only_one_crake_made() {

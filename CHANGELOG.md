@@ -33,6 +33,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **A crash in a library Crake is built on can no longer be set off by a web address.** `url`,
   which reads web addresses for Crake's windows and its service, is updated to 2.5.9: an address
   made of many nested `blob:` parts could stop the program that read it (RUSTSEC-2026-0592).
+- **"Crake’s first route." is said once, not every day.** After weeks of use the panel could say it
+  again under the day’s first route, because Crake looked only at the part of the log it had
+  open. Now it also looks at the hosts your tunnels already hold.
 
 ## 0.18.2 (2026-11-10)
 
