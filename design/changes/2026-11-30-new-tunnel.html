@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New tunnel in blocks of rows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body data-allow="reviewed: the pictures are captures of the running app, not drawn mocks; the design they follow was reviewed on the canvas">
+<main>
+<h1>New tunnel in blocks of rows</h1>
+<p class="lede">The identity pass's fifth build, 2026-11-30. Captures of the running app in demo mode on macOS, light. The design is the canvas's three New tunnel boards.</p>
+
+<section>
+<h2>Server</h2>
+<p class="where">New tunnel, step 1 (new_tunnel/server.rs)</p>
+<div class="pair">
+<div><div class="tag">Before: numbered circles, a bordered list</div><img src="2026-11-30-new-tunnel/step1-before.png" alt="Step 1 with circles for steps and a bordered protocol list"></div>
+<div><div class="tag">After: numbered tabs, one tinted block</div><img src="2026-11-30-new-tunnel/step1-after.png" alt="Step 1 with numbered tabs and the protocol block"></div>
+</div>
+</section>
+<section>
+<h2>Sign-in</h2>
+<p class="where">New tunnel, step 2 (new_tunnel/sign_in.rs)</p>
+<div class="pair">
+<div><div class="tag">Before: three bordered cards</div><img src="2026-11-30-new-tunnel/step2-before.png" alt="Three outlined cards for the ways to sign in"></div>
+<div><div class="tag">After: one block, Advanced a row that opens</div><img src="2026-11-30-new-tunnel/step2-after.png" alt="One block of three rows and the Advanced row"></div>
+</div>
+</section>
+<section>
+<h2>Routing</h2>
+<p class="where">New tunnel, step 3 (new_tunnel/routing.rs)</p>
+<div class="pair">
+<div><div class="tag">Before: four cards, two by two</div><img src="2026-11-30-new-tunnel/step3-before.png" alt="Four outlined cards in a grid"></div>
+<div><div class="tag">After: one block of four rows</div><img src="2026-11-30-new-tunnel/step3-after.png" alt="One block of four rows"></div>
+</div>
+</section>
+</main>
+</body>
+</html>

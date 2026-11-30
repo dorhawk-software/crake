@@ -28,11 +28,15 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **Settings is calmer.** Its rows stand on hairlines without boxes, each section has an icon of its
   own, a setting’s "?" opens its explanation in the row instead of over the next one, and Remove
   and Clear log ask in the row itself.
+- **New tunnel is calmer.** Its steps are tabs, a finished one wears a check, and each question’s
+  answers are one block of rows. While you edit a tunnel, the way out says "Don’t save".
 
 ### Better
 
 - **Pin and Forget sit a little further apart.** In a tunnel's list of hosts, one is no longer
   pressed for the other. The log's "Show earlier days" is as tall as the buttons beside it.
+- **Staying signed in can be switched off for every way of signing in.** New tunnel showed the
+  choice only for the browser, though Crake keeps the session with a password or a certificate too.
 
 ### Fixed
 

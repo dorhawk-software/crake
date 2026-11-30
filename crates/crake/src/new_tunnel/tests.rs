@@ -181,17 +181,43 @@ fn a_gateway_with_a_password_and_ask_me_first(cx: &mut TestAppContext) {
 
     w.click(("method", 1usize), cx);
     w.type_into(|t| t.user.clone(), "jane", cx);
+    // Staying signed in is every method's, not only the browser's
+    // (craked keeps the session whichever it was).
+    w.click("keep-signed-in", cx);
     w.click("next", cx);
     w.click(("mode", 1usize), cx);
     w.click("next", cx);
 
     let fields = w.added();
+    assert_eq!(fields["keep_signed_in"], "false");
     assert_eq!(fields["display_name"], "ACME");
     assert_eq!(fields["protocol"], "anyconnect");
     assert_eq!(fields["gateway"], "vpn.acme.example");
     assert_eq!(fields["sign_in"], "password");
     assert_eq!(fields["user"], "jane");
     assert_eq!(fields["mode"], "ask");
+}
+
+/// Where the certificate comes from is a part pressed, not a list opened;
+/// a file has to be chosen before going on.
+#[gpui_kit::test]
+fn a_certificate_from_a_smart_card(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.type_into(|t| t.name.clone(), "ACME", cx);
+    w.click(("protocol", ANYCONNECT), cx);
+    w.type_into(|t| t.gateway.clone(), "vpn.acme.example", cx);
+    w.click("next", cx);
+    w.click(("method", 2usize), cx);
+    w.click(("cert", 2usize), cx);
+    w.click("next", cx);
+    assert_eq!(w.read(cx, |t| t.step), 2, "a file has to be chosen");
+    w.click(("cert", 0usize), cx);
+    w.click("next", cx);
+    w.click("next", cx);
+
+    let fields = w.added();
+    assert_eq!(fields["sign_in"], "certificate");
+    assert_eq!(fields["certificate"], "pkcs11:");
 }
 
 /// Without Crake's service the window stays and says why, instead of

@@ -52,7 +52,7 @@ const DETECT_TIMEOUT: Duration = Duration::from_secs(12);
 
 // What the steps share, and what the rest of the app uses.
 pub use self::server::{beta, beta_tag};
-use self::widgets::{card, checkbox, field, heading, label, radio};
+use self::widgets::{Place, block, checkbox, choice, field, fold, heading, label, quiet};
 
 pub const WIDTH: f32 = 720.;
 
@@ -380,7 +380,7 @@ impl NewTunnel {
         if demo {
             name.update(cx, |f, cx| f.set_value("Nordbank", window, cx));
             gateway.update(cx, |f, cx| f.set_value("gw.nordbank.example", window, cx));
-            user.update(cx, |f, cx| f.set_value("ondrej.simon", window, cx));
+            user.update(cx, |f, cx| f.set_value("jane.novak", window, cx));
         }
         let step = shown
             .as_deref()
@@ -395,6 +395,7 @@ impl NewTunnel {
             .map(|p| static_of(&PROTOCOLS, p, |p| p.0));
         let demo_cert =
             ipsec_proof::demo(shown.as_deref().filter(|_| demo), &mut ipsec, window, cx);
+        let variant = ipsec_proof::variant(shown.as_deref().filter(|_| demo));
         // openvpn3's profiles and the installed engines, without holding the
         // window up.
         cx.spawn(async move |this, cx| {
@@ -456,7 +457,7 @@ impl NewTunnel {
             } else {
                 Some(field("group")).filter(|g| !g.is_empty())
             },
-            method: static_of(&METHODS, &field("sign_in"), |m| m.0),
+            method: static_of(&METHODS, variant.unwrap_or(&field("sign_in")), |m| m.0),
             cert_source: match certificate.as_str() {
                 c if c.starts_with("pkcs11:") => "pkcs11",
                 "keyring" => "keyring",
@@ -466,10 +467,10 @@ impl NewTunnel {
             cert_file: demo_cert,
             keep_signed_in: field("keep_signed_in") != "false",
             advanced: false,
-            protocols_open: false,
+            protocols_open: variant == Some("open"),
             client_version: field("client_version") == "true",
             weak_ciphers: field("weak_ciphers") == "true",
-            mode: static_of(&MODES, &field("mode"), |m| m.0),
+            mode: static_of(&MODES, variant.unwrap_or(&field("mode")), |m| m.0),
             list: field("list")
                 .lines()
                 .filter(|l| !l.trim().is_empty())

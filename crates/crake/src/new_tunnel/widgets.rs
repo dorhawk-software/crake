@@ -25,9 +25,8 @@ impl NewTunnel {
                 .id(id)
                 .when_some(width, |d, w| d.w(w))
                 .when(width.is_none(), |d| d.w_full())
-                .h(px(42.))
-                .pl(px(12.))
-                .pr(px(10.))
+                .h(px(40.))
+                .px(px(12.))
                 .flex()
                 .items_center()
                 .justify_between()
@@ -40,8 +39,8 @@ impl NewTunnel {
                 .child(
                     svg()
                         .path("crake/chevron-down.svg")
-                        .size(px(14.))
-                        .text_color(t.ink),
+                        .size(px(12.))
+                        .text_color(t.muted),
                 )
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.open_select = if open { None } else { Some(id) };
@@ -84,7 +83,7 @@ impl NewTunnel {
             // Its scrollbar over the list, on a frame that holds still.
             let menu = crate::controls::over_shown(menu, &self.menu_scroll)
                 .absolute()
-                .top(px(46.))
+                .top(px(44.))
                 .left_0()
                 .min_w(px(180.))
                 .bg(t.panel)
@@ -113,14 +112,16 @@ pub(super) fn heading(text: &'static str) -> impl IntoElement {
 pub(super) fn label(text: &'static str) -> impl IntoElement {
     div()
         .mb(px(6.))
+        .text_size(px(13.))
         .font_weight(FontWeight::SEMIBOLD)
         .child(text)
 }
 
-/// A 42 px text field.
+/// A 40 px text field.
 pub(super) fn field(input: &Entity<InputState>, mono: bool, t: &Theme) -> Div {
     div()
-        .h(px(42.))
+        .h(px(40.))
+        .text_size(px(14.))
         // The input pads itself; together they make the design's 12 px.
         .px(px(1.))
         .flex()
@@ -129,7 +130,7 @@ pub(super) fn field(input: &Entity<InputState>, mono: bool, t: &Theme) -> Div {
         .border_color(t.line_strong)
         .rounded(px(6.))
         .bg(t.panel)
-        .when(mono, |d| d.font_family(fonts::MONO).text_size(px(14.)))
+        .when(mono, |d| d.font_family(fonts::MONO))
         .child(Input::new(input).appearance(false))
 }
 
@@ -138,68 +139,156 @@ pub(super) fn radio(on: bool, t: &Theme) -> impl IntoElement {
         .size(px(18.))
         .flex_none()
         .rounded_full()
-        .border(px(1.5))
-        .border_color(if on { t.accent } else { t.line_strong })
+        .border(px(1.6))
+        .border_color(if on { t.accent } else { t.muted })
         .flex()
         .items_center()
         .justify_center()
         .when(on, |d| {
-            d.child(div().size(px(8.)).rounded_full().bg(t.accent))
+            d.child(div().size(px(7.2)).rounded_full().bg(t.accent))
         })
 }
 
-/// A choice as a card: radio, name (and tag), explanation.
-pub(super) fn card(
+/// A step's choices: one block of rows, 2 px between them, rounded where
+/// the block's own corners are (the user, 2026-11-30).
+pub(super) fn block() -> Div {
+    div().flex().flex_col().gap(px(2.))
+}
+
+/// Which of its block's corners a row lies in: it rounds those itself,
+/// since GPUI clips children square.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Place {
+    Top,
+    Middle,
+    Bottom,
+}
+
+impl Place {
+    /// The row at `i` of `count` (a block has two rows or more).
+    pub(super) fn of(i: usize, count: usize) -> Self {
+        match i {
+            0 => Self::Top,
+            _ if i + 1 == count => Self::Bottom,
+            _ => Self::Middle,
+        }
+    }
+
+    pub(super) fn round<E: gpui_kit::Styled>(self, row: E) -> E {
+        match self {
+            Self::Top => row.rounded_t(px(8.)),
+            Self::Middle => row,
+            Self::Bottom => row.rounded_b(px(8.)),
+        }
+    }
+}
+
+/// A choice as a block's row: radio, name (and tag), explanation; the
+/// chosen one on the accent's tint.
+pub(super) fn choice(
     id: impl Into<gpui_kit::ElementId>,
     on: bool,
+    place: Place,
     name: &'static str,
     sub: impl Into<gpui_kit::SharedString>,
     tag: Option<&'static str>,
     t: &Theme,
 ) -> Stateful<Div> {
-    let sub = sub.into();
+    place.round(
+        div()
+            .id(id)
+            .py(px(11.))
+            .px(px(14.))
+            .flex()
+            .items_center()
+            .gap(px(12.))
+            .bg(if on { t.accent_soft } else { t.surface })
+            .cursor_pointer()
+            .child(radio(on, t))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(
+                        div()
+                            .flex()
+                            .items_baseline()
+                            .gap(px(8.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(name)
+                            .when_some(tag, |d, tag| {
+                                d.child(div().text_size(px(12.)).text_color(t.accent).child(tag))
+                            }),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(13.))
+                            .line_height(px(19.))
+                            .text_color(t.muted)
+                            .child(sub.into()),
+                    ),
+            ),
+    )
+}
+
+/// The row that opens what is folded away (the protocols, Advanced), and
+/// how much there is.
+pub(super) fn fold(
+    id: &'static str,
+    open: bool,
+    text: &'static str,
+    count: String,
+    t: &Theme,
+) -> Stateful<Div> {
     div()
         .id(id)
-        .min_w_0()
+        .h(px(44.))
+        .pl(px(17.))
+        .pr(px(14.))
         .flex()
-        .items_start()
+        .items_center()
         .gap(px(12.))
-        // The chosen card's 2 px edge takes a pixel from its padding.
-        .when(on, |c| {
-            c.py(px(13.)).px(px(15.)).border_2().border_color(t.accent)
-        })
-        .when(!on, |c| {
-            c.py(px(14.)).px(px(16.)).border_1().border_color(t.line)
-        })
-        .rounded(px(8.))
-        .bg(t.panel)
+        .bg(t.surface)
         .cursor_pointer()
-        .child(div().mt(px(2.)).child(radio(on, t)))
         .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .child(
-                    div()
-                        .flex()
-                        .items_baseline()
-                        .gap(px(8.))
-                        .text_size(px(15.))
-                        .line_height(px(22.))
-                        .font_weight(FontWeight::BOLD)
-                        .child(name)
-                        .when_some(tag, |d, tag| {
-                            d.child(
-                                div()
-                                    .text_size(px(12.))
-                                    .font_weight(FontWeight::NORMAL)
-                                    .text_color(t.accent)
-                                    .child(tag),
-                            )
-                        }),
-                )
-                .child(div().text_color(t.muted).child(sub)),
+            svg()
+                .path(if open {
+                    "crake/chevron-up.svg"
+                } else {
+                    "crake/chevron-down.svg"
+                })
+                .size(px(12.))
+                .text_color(t.muted),
         )
+        .child(div().flex_1().child(text))
+        .child(div().text_size(px(13.)).text_color(t.muted).child(count))
+}
+
+/// A quiet box, words only: "Back", "Choose a file…".
+pub(super) fn quiet(
+    id: &'static str,
+    text: impl Into<gpui_kit::SharedString>,
+    height: Pixels,
+    t: &Theme,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex_none()
+        .h(height)
+        .px(px(12.))
+        .flex()
+        .items_center()
+        .border_1()
+        .border_color(t.line)
+        .rounded(px(6.))
+        .bg(t.panel)
+        .text_color(t.ink)
+        .text_size(px(13.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .hover(|s| s.bg(t.surface))
+        .child(text.into())
 }
 
 /// A checkbox with its label.

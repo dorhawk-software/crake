@@ -65,7 +65,7 @@ impl NewTunnel {
         }
     }
 
-    /// The two cards, and what the chosen one checks.
+    /// The two choices, and what the chosen one checks.
     pub(super) fn ipsec_proof(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
         let name = self.display_name(cx);
         let title = if name.is_empty() {
@@ -75,23 +75,26 @@ impl NewTunnel {
         };
         let certificate = self.ipsec.certificate;
         div()
-            .mt(px(22.))
-            .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
+            .mt(px(18.))
             .child(
                 div()
-                    .mt(px(8.))
-                    .flex()
-                    .gap(px(10.))
+                    .mb(px(6.))
+                    .text_size(px(13.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(title),
+            )
+            .child(
+                block()
                     .child(
-                        card(
+                        choice(
                             "ipsec-key",
                             !certificate,
+                            Place::Top,
                             "A key",
                             "From your IT team, who may call it the pre-shared key.",
                             None,
                             t,
                         )
-                        .flex_1()
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.ipsec.certificate = false;
                             this.problem = None;
@@ -100,15 +103,15 @@ impl NewTunnel {
                         .test_support(),
                     )
                     .child(
-                        card(
+                        choice(
                             "ipsec-certificate",
                             certificate,
+                            Place::Bottom,
                             "Its certificate",
                             "As a website does. If IT gave you no key, it\u{2019}s this.",
                             None,
                             t,
                         )
-                        .flex_1()
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.ipsec.certificate = true;
                             this.problem = None;
@@ -135,24 +138,18 @@ impl NewTunnel {
         let name = self.display_name(cx);
         let chosen = ipsec.ca.as_ref().map(|(n, _)| n.clone());
         let kept = ipsec.ca_kept && chosen.is_none();
-        let button = div()
-            .id("ipsec-choose-ca")
-            .h(px(36.))
-            .px(px(12.))
-            .flex()
-            .items_center()
-            .border_1()
-            .border_color(t.line)
-            .rounded(px(6.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .child(if chosen.is_some() || kept {
+        let button = quiet(
+            "ipsec-choose-ca",
+            if chosen.is_some() || kept {
                 "Choose another\u{2026}"
             } else {
                 "Choose a file\u{2026}"
-            })
-            .on_click(cx.listener(|this, _, _, cx| this.choose_authority(cx)))
-            .test_support();
+            },
+            px(36.),
+            t,
+        )
+        .on_click(cx.listener(|this, _, _, cx| this.choose_authority(cx)))
+        .test_support();
         let help = if name.is_empty() {
             "Only if your IT team gave one. Crake then trusts it for this gateway alone, and doesn\u{2019}t ask.".to_owned()
         } else {
@@ -280,25 +277,18 @@ impl NewTunnel {
                 .items_center()
                 .gap(px(10.))
                 .child(
-                    div()
-                        .id("ipsec-choose-cert")
-                        .h(px(36.))
-                        .px(px(12.))
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .border_1()
-                        .border_color(t.line)
-                        .rounded(px(6.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .cursor_pointer()
-                        .child(if chosen.is_some() || kept {
+                    quiet(
+                        "ipsec-choose-cert",
+                        if chosen.is_some() || kept {
                             "Choose another\u{2026}"
                         } else {
                             "Choose a file\u{2026}"
-                        })
-                        .on_click(cx.listener(|this, _, _, cx| this.choose_certificate(cx)))
-                        .test_support(),
+                        },
+                        px(36.),
+                        t,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.choose_certificate(cx)))
+                    .test_support(),
                 )
                 .children(
                     chosen
@@ -323,6 +313,13 @@ impl NewTunnel {
 /// protocol.
 const VARIANT: usize = 3;
 
+/// CRAKE_SHOW's variant in demo mode (development):
+/// "newtunnel:1:fortinet:open", the list opened; "newtunnel:2:auto:password"
+/// or "newtunnel:3:auto:list", a method or a mode chosen.
+pub(super) fn variant(shown: Option<&str>) -> Option<&str> {
+    shown?.split(':').nth(VARIANT)
+}
+
 /// CRAKE_SHOW's IPsec variants in demo mode (development), as the
 /// proposal drew them: "newtunnel:1:ipsec:certificate", the gateway with
 /// its certificate and IT's authority picked; "…:certificate-password",
@@ -333,7 +330,7 @@ pub(super) fn demo(
     window: &mut Window,
     cx: &mut Context<NewTunnel>,
 ) -> Option<(String, Vec<u8>)> {
-    let variant = shown?.split(':').nth(VARIANT)?;
+    let variant = variant(shown)?;
     if !variant.starts_with("certificate") {
         return None;
     }
@@ -344,7 +341,7 @@ pub(super) fn demo(
     });
     (variant == "certificate-password").then(|| {
         ipsec.method = "certificate-password";
-        ("nordbank-ondrej.p12".to_owned(), Vec::new())
+        ("nordbank-jane.p12".to_owned(), Vec::new())
     })
 }
 

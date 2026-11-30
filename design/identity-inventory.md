@@ -31,7 +31,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   screen) · windows.rs:257, view settings_view/mod.rs:190
 - [x] built 2026-11-30 (captured, macOS, demo, light and dark): facts and policy unboxed, hosts without hairlines; the counts over the bars are still not on the canvas; its failure sentence and other states not captured · Tunnel detail ("Crake tunnel", 900 wide, one at a time, re-used for another
   tunnel) · windows.rs:316, view tunnel_detail/mod.rs:85
-- [x] drawn on the canvas 2026-11-27, not built (the app captured 2026-11-27, step 1, light and dark): no board on the canvas · New tunnel / Edit tunnel ("Crake new tunnel", 720 × 860, shrinks per step, one at
+- [x] built 2026-11-30 (captured, macOS, demo: steps 1 to 3 light and dark; the protocol list opened, OpenVPN, Fortinet, IPsec, password, certificate and "Only what I list" light; Edit not captured) · New tunnel / Edit tunnel ("Crake new tunnel", 720 × 860, shrinks per step, one at
   a time) · windows.rs:381, view new_tunnel/view.rs:123
 - [x] drawn on the canvas 2026-11-27, not built (the app captured 2026-11-27: the "Couldn't reach" stage only): no board on the canvas · Sign-in ("Sign in to <tunnel>", 340 wide, fits its card, minimizable, one per
   tunnel) · windows.rs:444 (options :672), view signin_view/mod.rs:138

@@ -690,6 +690,21 @@ Built so far (the rest of the app still shows the old look):
   answer for a host." under "When two tunnels answer" (it reads as
   something that happened).
 
+- 2026-11-30, New tunnel: the steps as tabs (a done one wears the check),
+  every choice one block of rows, the folds and the quiet boxes, "8 more"
+  with a protocol picked by hand, "Certificate from" as the segmented
+  control, "Stay signed in" under every way of signing in (craked keeps
+  the session whichever it was; it was shown for the browser only), and
+  the way out of editing a tunnel is "Don't save" (it said "Don't add
+  it"). `new-tunnel.html` changed with it. Otherwise than the boards, to
+  settle with the user: "Import .ovpn…" stays hidden once another
+  protocol is picked (chosen earlier, ipsec-tunnel.html, 1; the IPsec and
+  Fortinet boards draw it); "Only what I list" keeps its chips and Add
+  (the board draws a text box) and its "Forget hosts unused for" (a
+  listed host is still learned and forgotten).
+- The same day, the Settings build's Beta tag lost its semibold weight
+  (its commit doesn't say so).
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;
@@ -705,7 +720,7 @@ until someone grades it from a picture. Then the redraws, and the build
 | `tray-menu.html` | The desktop's own menu, the fallback and the Mac's: the summary line, tunnels with checks, Open Crake, New tunnel…, Settings…, Quit |
 | `helpdesk-copy.html` | What Copy for helpdesk puts on the clipboard |
 | `new-tunnel.html` | Three steps: server and protocol (auto-detect, AnyConnect/ocserv, GlobalProtect, Ivanti/Pulse, Juniper NC, Fortinet, F5, Array), sign-in method, routing mode |
-| `settings.html` | General, Learning, Names (DNS), Privacy & log, Managed by IT, Diagnostics (the report), About; plus Tunnels, first (`proposals/settings-tunnels.html`): the tunnels in traffic order, Edit / Remove…, + New tunnel |
+| `settings.html` | General, Learning, Names (DNS), Privacy & log, Managed by IT, Diagnostics (the report), About; plus Tunnels, first (`proposals/settings-tunnels.html`): the tunnels in traffic order, Edit / Remove…, New tunnel |
 | `log.html` | Day chart and decisions as sentences (craked's own), filters, search, Copy for helpdesk. `?pointed=13:21`: the routed row pointed at, with Show in ACME |
 | `tunnel-detail.html` | Facts, policy, today's chart, learned / pinned / gateway hosts with how long each is kept, short names chosen for the tunnel (their tab once there are any: the pin, "expert.corp.acme.internal · chosen at 13:02", Forget), add a host |
 | `sign-in.html` | Browser sign-on waiting, one-time code, couldn't reach gateway |

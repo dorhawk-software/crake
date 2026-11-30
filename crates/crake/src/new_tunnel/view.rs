@@ -3,17 +3,37 @@
 use super::*;
 
 impl NewTunnel {
+    /// The steps as tabs: a done one wears the check in place of its
+    /// number, the current one its underline.
     pub(super) fn steps(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut bar = div().flex().px(px(32.)).border_b_1().border_color(t.line);
+        let mut bar = div()
+            .flex()
+            .gap(px(34.))
+            .mx(px(28.))
+            .border_b_1()
+            .border_color(t.line);
         for (i, label) in ["Server", "Sign-in", "Routing"].into_iter().enumerate() {
             let n = i + 1;
             let (cur, done) = (self.step == n, self.step > n);
-            let ring = if cur || done { t.accent } else { t.line_strong };
+            let sign = if done {
+                svg()
+                    .path("crake/check.svg")
+                    .size(px(14.))
+                    .text_color(t.ink)
+                    .into_any_element()
+            } else {
+                div()
+                    .font_family(fonts::MONO)
+                    .font_weight(FontWeight::NORMAL)
+                    .text_size(px(13.))
+                    .text_color(t.muted)
+                    .child(n.to_string())
+                    .into_any_element()
+            };
             bar = bar.child(
                 div()
                     .id(("step", i))
-                    .flex_1()
-                    .h(px(50.))
+                    .py(px(13.))
                     .flex()
                     .items_center()
                     .gap(px(8.))
@@ -25,37 +45,13 @@ impl NewTunnel {
                         gpui_kit::transparent_black().into()
                     })
                     .text_color(if cur || done { t.ink } else { t.muted })
-                    .font_weight(if cur {
-                        FontWeight::BOLD
+                    .font_weight(if done {
+                        FontWeight::NORMAL
                     } else {
-                        FontWeight::MEDIUM
+                        FontWeight::SEMIBOLD
                     })
                     .cursor_pointer()
-                    .child(
-                        div()
-                            .size(px(20.))
-                            .rounded_full()
-                            .border(px(1.5))
-                            .border_color(ring)
-                            .when(done, |d| d.bg(t.accent))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .text_size(px(12.))
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(if done {
-                                t.accent_ink
-                            } else if cur {
-                                t.accent
-                            } else {
-                                t.muted
-                            })
-                            .child(if done {
-                                "\u{2713}".to_owned()
-                            } else {
-                                n.to_string()
-                            }),
-                    )
+                    .child(sign)
                     .child(label)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         // Forward only past steps that are complete.
@@ -71,52 +67,60 @@ impl NewTunnel {
         bar
     }
 
-    /// Header: Cancel, the title, close. With macOS's own window buttons
-    /// (top left; `chrome`): no close of Crake's, and Cancel on the right.
+    /// Header: the title, the way out, close. With macOS's own window
+    /// buttons (top left; `chrome`): the title after them, no close of
+    /// Crake's.
     fn header(&self, t: &Theme, title: String, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let system = crate::chrome::system_buttons(cx);
-        let cancel = div()
-            .id("cancel")
-            .h(px(36.))
-            .px(px(12.))
-            .flex()
-            .items_center()
-            .rounded(px(6.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .cursor_pointer()
-            .hover(|s| s.bg(t.surface))
-            .child("Don\u{2019}t add it")
-            .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
-                cx.stop_propagation()
-            })
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(Close)))
-            .test_support();
-        let close = crate::chrome::close_button(t)
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(Close)))
-            .test_support();
-        let (left, right) = if system {
-            (None, cancel.into_any_element())
+        // The way out names what stays.
+        let way_out = if self.editing.is_some() {
+            "Don\u{2019}t save"
         } else {
-            (Some(cancel), close.into_any_element())
+            "Don\u{2019}t add it"
         };
         div()
             .flex()
             .items_center()
+            .gap(px(12.))
             .py(px(10.))
-            .px(px(12.))
+            .pl(px(if system {
+                crate::chrome::BUTTONS_WIDTH
+            } else {
+                20.
+            }))
+            .pr(px(14.))
+            .when(system, crate::chrome::on_buttons_line)
             .border_b_1()
             .border_color(t.line)
             .on_mouse_down(gpui_kit::MouseButton::Left, |_, window, _| {
                 window.start_window_move()
             })
-            .child(div().flex_1().flex().children(left))
             .child(
                 div()
-                    .text_size(px(15.))
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(px(17.))
+                    .line_height(px(24.))
                     .font_weight(FontWeight::BOLD)
                     .child(title),
             )
-            .child(div().flex_1().flex().justify_end().child(right))
+            .child(
+                quiet("cancel", way_out, px(36.), t)
+                    .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                        cx.stop_propagation()
+                    })
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(Close)))
+                    .test_support(),
+            )
+            .when(!system, |header| {
+                header.child(
+                    crate::chrome::close_button(t)
+                        .ml(px(8.))
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(Close)))
+                        .test_support(),
+                )
+            })
     }
 }
 
@@ -208,9 +212,9 @@ impl Render for NewTunnel {
                     .flex_none()
                     .max_h(px(max_height - 190.))
                     .overflow_y_scroll()
-                    .pt(px(26.))
-                    .px(px(32.))
-                    .pb(px(8.))
+                    .pt(px(22.))
+                    .px(px(28.))
+                    .pb(px(20.))
                     .child(body)
                     .when_some(self.problem.clone(), |b, p| {
                         b.child(
@@ -232,28 +236,15 @@ impl Render for NewTunnel {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(10.))
-                    .pt(px(16.))
-                    .px(px(32.))
-                    .pb(px(22.))
+                    .gap(px(14.))
+                    .py(px(14.))
+                    .px(px(28.))
                     // What scrolls passes under it (critique-2026-10-15, 3).
                     .border_t_1()
                     .border_color(t.line)
                     .when(self.step > 1, |f| {
                         f.child(
-                            div()
-                                .id("back")
-                                .h(px(42.))
-                                .px(px(16.))
-                                .flex()
-                                .items_center()
-                                .border_1()
-                                .border_color(t.line)
-                                .rounded(px(6.))
-                                .bg(t.panel)
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .cursor_pointer()
-                                .child("Back")
+                            quiet("back", "Back", px(36.), &t)
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.step -= 1;
                                     this.problem = None;
@@ -272,8 +263,8 @@ impl Render for NewTunnel {
                     .child(
                         div()
                             .id("next")
-                            .h(px(42.))
-                            .px(px(20.))
+                            .h(px(36.))
+                            .px(px(16.))
                             .flex()
                             .items_center()
                             .rounded(px(6.))

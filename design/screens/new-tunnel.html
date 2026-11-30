@@ -19,135 +19,102 @@ button,input,select{font:inherit}
 <div data-allow="icon: Crake's buttons are words only, as DESIGN.md's Buttons says (the user, 2026-11-16)" style="min-height: 1000px; box-sizing: border-box; padding: 40px 16px; background: {{c.desk}}; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; color: {{c.ink}}; font-size: 14px; line-height: 1.45">
 <div style="max-width: 720px; margin: 0 auto; background: {{c.panel}}; border: 1px solid {{c.line}}; border-radius: 12px; box-shadow: 0 30px 60px -30px rgba(0,0,0,0.35); overflow: hidden">
 
-<div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 12px; border-bottom: 1px solid {{c.line}}">
-<div><button type="button" class="bar" style="height: 36px; padding: 0 12px; border: none; border-radius: 6px; background: transparent; color: {{c.ink}}; font-weight: 600; cursor: pointer">Don’t add it</button></div>
-<span style="font-size: 15px; font-weight: 700">New tunnel</span>
-<div style="display: flex; justify-content: flex-end"><button type="button" aria-label="Close" style="width: 32px; height: 32px; border: none; border-radius: 50%; background: {{c.surface}}; color: {{c.ink}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg></button></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 20px; border-bottom: 1px solid {{c.line}}">
+<span style="flex: 1; font-size: 17px; font-weight: 700">New tunnel</span>
+<button type="button" class="bar" style="height: 36px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Don’t add it</button>
+<button type="button" aria-label="Close" style="margin-left: 8px; width: 32px; height: 32px; border: none; border-radius: 50%; background: {{c.surface}}; color: {{c.ink}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg></button>
 </div>
 
-<div data-allow="gap: the three steps are one tab bar; same-look: the current step is bold, the rest medium" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 32px; border-bottom: 1px solid {{c.line}}">
+<div data-allow="gap: the three steps are one tab bar; same-look: the current step is semibold, a done one regular" style="display: flex; gap: 34px; margin: 0 28px; border-bottom: 1px solid {{c.line}}">
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
-<button type="button" onClick="{{s.go}}" style="display: flex; align-items: center; gap: 8px; height: 50px; padding: 0; border: none; border-bottom: 2px solid {{s.bar}}; margin-bottom: -1px; background: transparent; color: {{s.fg}}; font-weight: {{s.weight}}; cursor: pointer">
-<span style="width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid {{s.ring}}; background: {{s.dotBg}}; color: {{s.dotFg}}; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{s.mark}}</span>{{s.label}}
+<button type="button" onClick="{{s.go}}" style="display: flex; align-items: center; gap: 8px; padding: 13px 0; border: none; border-bottom: 2px solid {{s.bar}}; margin-bottom: -1px; background: transparent; color: {{s.fg}}; font-weight: {{s.weight}}; cursor: pointer">
+<sc-if value="{{s.done}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.2 3.2L14 6" stroke="{{c.ink}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{true}}"><span class="mono" style="font-size: 13px; font-weight: 400; color: {{c.muted}}">{{s.mark}}</span></sc-if>{{s.label}}
 </button>
 </sc-for>
 </div>
 
-<div style="padding: 26px 32px 8px">
+<div style="padding: 22px 28px 20px">
 
 <sc-if value="{{is1}}" hint-placeholder-val="{{true}}">
-<h2 style="margin: 0; font-size: 22px; font-weight: 700">Where does it connect?</h2>
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 30px"><h2 style="margin: 0; font-size: 22px; font-weight: 700">Where does it connect?</h2><button class="b-box-small" type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Import .ovpn…</button></div>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; margin-top: 18px">
-<div>
-<label for="tname" style="display: block; font-weight: 600; margin-bottom: 6px">Name</label>
-<input id="tname" type="text" value="Nordbank" style="width: 100%; box-sizing: border-box; height: 42px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 15px">
+<div><label for="tname" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Name</label><input class="b-field" id="tname" type="text" value="Nordbank" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"></div>
+<div><label for="tgw" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Gateway</label><input id="tgw" type="text" value="gw.nordbank.example" class="mono b-field" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"></div>
 </div>
-<div>
-<label for="tgw" style="display: block; font-weight: 600; margin-bottom: 6px">Gateway</label>
-<input id="tgw" type="text" value="gw.nordbank.example" class="mono" style="width: 100%; box-sizing: border-box; height: 42px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px">
-</div>
-</div>
-<div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: {{c.muted}}">
-<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.2 3.2L14 6" stroke="{{c.ink}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
-<span>Found a Cisco AnyConnect gateway. Its certificate is valid until March 2027.</span>
-</div>
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: {{c.muted}}"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.2 3.2L14 6" stroke="{{c.muted}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg><span>Found a Cisco AnyConnect gateway. Its certificate is valid until March 2027.</span></div>
 
-<div style="margin-top: 24px; font-weight: 600">Protocol</div>
-<div role="radiogroup" aria-label="Protocol" data-allow="same-look: one row, a pixel taller where its words are" style="margin-top: 8px; border: 1px solid {{c.line}}; border-radius: 8px; overflow: hidden">
-<sc-for list="{{protocols}}" as="p" hint-placeholder-count="8">
-<button type="button" role="radio" aria-checked="{{p.aria}}" onClick="{{p.pick}}" style="width: 100%; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 46px; padding: 8px 14px; border: none; border-top: {{p.border}}; background: {{p.bg}}; color: {{c.ink}}; text-align: left; cursor: pointer">
-<span style="width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid {{p.ring}}; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{p.dot}}"></span></span>
-<span style="min-width: 0">
-<span style="display: block; font-weight: 600">{{p.name}}<span style="margin-left: 8px; font-size: 12px; font-weight: 600; color: {{c.accent}}">{{p.tag}}</span></span>
-<span style="display: block; font-size: 13px; color: {{c.muted}}">{{p.sub}}</span>
-</span>
+<div style="margin: 18px 0 -10px; font-size: 13px; font-weight: 600">Protocol</div>
+<div role="radiogroup" aria-label="Protocol" data-allow="gap: the choices are one block of rows" style="display: flex; flex-direction: column; gap: 2px; border-radius: 8px; overflow: hidden; margin-top: 16px">
+<sc-for list="{{protocols}}" as="p" hint-placeholder-count="3">
+<button class="b-choice" type="button" role="radio" aria-checked="{{p.aria}}" onClick="{{p.pick}}" style="width: 100%; display: flex; gap: 12px; align-items: center; padding: 11px 14px; border: none; background: {{p.bg}}; color: {{c.ink}}; text-align: left; cursor: pointer">
+<span style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1.6px solid {{p.ring}}; display: flex; align-items: center; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{p.dot}}"></span></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; line-height: 20px; font-weight: 600">{{p.name}}<span style="margin-left: 8px; font-size: 12px; color: {{c.accent}}">{{p.tag}}</span></span><span style="display: block; font-size: 13px; line-height: 19px; color: {{c.muted}}">{{p.sub}}</span></span>
 <span class="mono" style="font-size: 12px; color: {{c.muted}}">{{p.code}}</span>
 </button>
 </sc-for>
+<button class="b-fold" type="button" onClick="{{more}}" style="width: 100%; height: 44px; border: none; background: {{c.surface}}; color: {{c.ink}}; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 17px; cursor: pointer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg><span style="flex: 1; text-align: left">Choose the protocol yourself</span><span style="font-size: 13px; color: {{c.muted}}">9 more</span></button>
 </div>
 
-<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 18px">
-<div>
-<label for="grp" style="display: block; font-weight: 600; margin-bottom: 6px">Group</label>
-<select id="grp" style="width: 100%; height: 42px; padding: 0 10px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}"><option>Employees</option><option>Contractors</option></select>
-</div>
-<div style="font-size: 13px; color: {{c.muted}}; align-self: end; padding-bottom: 4px">The gateway offers two groups. Ask your IT team if you’re not sure.</div>
-</div>
+<div style="margin-top: 18px"><label for="grp" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Group</label>
+<div style="display: flex; align-items: center; gap: 14px"><select id="grp" style="width: 240px; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"><option>Employees</option><option>Contractors</option></select><span style="flex: 1; font-size: 13px; line-height: 19px; color: {{c.muted}}">The gateway offers two groups. Ask your IT team if you’re not sure.</span></div></div>
 </sc-if>
 
 <sc-if value="{{is2}}" hint-placeholder-val="{{false}}">
 <h2 style="margin: 0; font-size: 22px; font-weight: 700">How do you sign in?</h2>
-<div role="radiogroup" aria-label="Sign-in method" style="display: flex; flex-direction: column; gap: 8px; margin-top: 18px">
+<div role="radiogroup" aria-label="Sign-in method" data-allow="gap: the choices are one block of rows" style="display: flex; flex-direction: column; gap: 2px; border-radius: 8px; overflow: hidden; margin-top: 16px">
 <sc-for list="{{methods}}" as="m" hint-placeholder-count="3">
-<button type="button" role="radio" aria-checked="{{m.aria}}" onClick="{{m.pick}}" style="display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border: 1px solid {{m.border}}; box-shadow: {{m.ring}}; border-radius: 8px; background: {{c.panel}}; color: {{c.ink}}; text-align: left; cursor: pointer">
-<span style="width: 18px; height: 18px; margin-top: 2px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid {{m.radio}}; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{m.dot}}"></span></span>
-<span><span style="display: block; font-size: 15px; font-weight: 700">{{m.name}}</span><span style="display: block; color: {{c.muted}}">{{m.sub}}</span></span>
+<button class="b-choice" type="button" role="radio" aria-checked="{{m.aria}}" onClick="{{m.pick}}" style="width: 100%; display: flex; gap: 12px; align-items: center; padding: 11px 14px; border: none; background: {{m.bg}}; color: {{c.ink}}; text-align: left; cursor: pointer">
+<span style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1.6px solid {{m.ring}}; display: flex; align-items: center; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{m.dot}}"></span></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; line-height: 20px; font-weight: 600">{{m.name}}<span style="margin-left: 8px; font-size: 12px; color: {{c.accent}}">{{m.tag}}</span></span><span style="display: block; font-size: 13px; line-height: 19px; color: {{c.muted}}">{{m.sub}}</span></span>
+<span class="mono" style="font-size: 12px; color: {{c.muted}}">{{m.code}}</span>
 </button>
 </sc-for>
 </div>
-
 <sc-if value="{{mPassword}}" hint-placeholder-val="{{false}}">
-<div style="margin-top: 18px">
-<label for="uname" style="display: block; font-weight: 600; margin-bottom: 6px">Username</label>
-<input id="uname" type="text" value="ondrej.simon" style="width: 100%; max-width: 320px; box-sizing: border-box; height: 42px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 15px">
-<div style="margin-top: 8px; font-size: 13px; color: {{c.muted}}">Your password goes to the system keyring, never into Crake’s files.</div>
-</div>
+<div style="margin-top: 16px"><label for="uname" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Username</label><input class="b-field" id="uname" type="text" value="jane.novak" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px; max-width: 320px"><div style="margin-top: 8px; font-size: 13px; line-height: 19px; color: {{c.muted}}">Your password goes to the system keyring, never into Crake’s files.</div></div>
 </sc-if>
 <sc-if value="{{mCert}}" hint-placeholder-val="{{false}}">
-<div style="margin-top: 18px">
-<label for="csrc" style="display: block; font-weight: 600; margin-bottom: 6px">Certificate from</label>
-<select id="csrc" style="width: 100%; max-width: 320px; height: 42px; padding: 0 10px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}"><option>Smart card (PKCS#11)</option><option>System keyring</option><option>A file…</option></select>
-</div>
+<div style="margin-top: 16px"><div style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Certificate from</div>
+<div role="radiogroup" aria-label="Certificate from" data-allow="gap: one segmented control" style="display: inline-flex; border: 1px solid {{c.lineStrong}}; border-radius: 6px; overflow: hidden"><button class="b-seg" type="button" role="radio" aria-checked="false" style="height: 34px; padding: 0 14px; border: none; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px">Smart card (PKCS#11)</button><button class="b-seg" type="button" role="radio" aria-checked="false" style="height: 34px; padding: 0 14px; border: none; border-left: 1px solid {{c.lineStrong}}; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px">System keyring</button><button class="b-seg" type="button" role="radio" aria-checked="true" style="height: 34px; padding: 0 14px; border: none; border-left: 1px solid {{c.lineStrong}}; background: {{c.accent}}; color: {{c.accentInk}}; font-size: 13px">A file</button></div>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 10px"><button class="b-box" type="button" style="height: 36px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Choose another…</button><span class="mono" style="font-size: 13px; color: {{c.muted}}">nordbank-jane.p12</span></div>
+<div style="margin-top: 8px; font-size: 13px; line-height: 19px; color: {{c.muted}}">Crake keeps a copy in the system keyring, so you can delete the file.</div></div>
 </sc-if>
-<sc-if value="{{mBrowser}}" hint-placeholder-val="{{true}}">
-<label style="display: flex; align-items: center; gap: 10px; margin-top: 18px; cursor: pointer"><input type="checkbox" checked="checked" style="width: 18px; height: 18px; accent-color: {{c.accent}}">Stay signed in for 12 hours, if the gateway allows it</label>
-<div style="margin-top: 6px; margin-left: 28px; font-size: 13px; color: {{c.muted}}">Opens in Firefox, your default browser.</div>
-</sc-if>
-
-<details style="margin-top: 22px; border-top: 1px solid {{c.line}}; padding-top: 14px">
-<summary style="cursor: pointer; font-weight: 600">Advanced</summary>
-<label style="display: flex; align-items: center; gap: 10px; margin-top: 12px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{c.accent}}">Report a different client version</label>
-<label style="display: flex; align-items: center; gap: 10px; margin-top: 10px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{c.accent}}">Allow weak ciphers <span style="color: {{c.muted}}">(only if your gateway is very old)</span></label>
-</details>
+<label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-top: 16px"><input class="b-check" type="checkbox" checked="checked" style="width: 18px; height: 18px; margin: 0; accent-color: {{c.accent}}">Stay signed in for 12 hours, if the gateway allows it</label>
+<button class="b-fold" type="button" aria-expanded="false" style="width: 100%; height: 44px; border: none; background: {{c.surface}}; color: {{c.ink}}; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 17px; cursor: pointer; margin-top: 16px; border-radius: 8px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg><span style="flex: 1; text-align: left">Advanced</span><span style="font-size: 13px; color: {{c.muted}}">2 settings</span></button>
 </sc-if>
 
 <sc-if value="{{is3}}" hint-placeholder-val="{{false}}">
 <h2 style="margin: 0; font-size: 22px; font-weight: 700">What should go through it?</h2>
-<div role="radiogroup" aria-label="Routing" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 18px">
-<sc-for list="{{modes}}" as="m" hint-placeholder-count="4">
-<button type="button" role="radio" aria-checked="{{m.aria}}" onClick="{{m.pick}}" style="display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px 16px; border: 1px solid {{m.border}}; box-shadow: {{m.ring}}; border-radius: 8px; background: {{c.panel}}; color: {{c.ink}}; text-align: left; cursor: pointer">
-<span style="width: 18px; height: 18px; margin-top: 2px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid {{m.radio}}; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{m.dot}}"></span></span>
-<span><span style="display: block; font-size: 15px; font-weight: 700">{{m.name}}<span style="margin-left: 8px; font-size: 12px; color: {{c.accent}}">{{m.tag}}</span></span><span style="display: block; color: {{c.muted}}">{{m.sub}}</span></span>
+<div role="radiogroup" aria-label="Routing" data-allow="gap: the choices are one block of rows" style="display: flex; flex-direction: column; gap: 2px; border-radius: 8px; overflow: hidden; margin-top: 16px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+<button class="b-choice" type="button" role="radio" aria-checked="{{m.aria}}" onClick="{{m.pick}}" style="width: 100%; display: flex; gap: 12px; align-items: center; padding: 11px 14px; border: none; background: {{m.bg}}; color: {{c.ink}}; text-align: left; cursor: pointer">
+<span style="flex: none; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1.6px solid {{m.ring}}; display: flex; align-items: center; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{m.dot}}"></span></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; line-height: 20px; font-weight: 600">{{m.name}}<span style="margin-left: 8px; font-size: 12px; color: {{c.accent}}">{{m.tag}}</span></span><span style="display: block; font-size: 13px; line-height: 19px; color: {{c.muted}}">{{m.sub}}</span></span>
+<span class="mono" style="font-size: 12px; color: {{c.muted}}">{{m.code}}</span>
 </button>
 </sc-for>
 </div>
-
-<div style="margin-top: 18px; padding: 14px 16px; border-radius: 8px; background: {{c.surface}}">
+<sc-if value="{{mList}}" hint-placeholder-val="{{false}}">
+<div style="margin-top: 16px"><div style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Send these through</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="mono" style="height: 30px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px">*.nordbank.internal</span><span class="mono" style="height: 30px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px">10.20.0.0/16</span><button class="b-box-small" type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Add</button></div>
+<div style="margin-top: 6px; font-size: 13px; line-height: 19px; color: {{c.muted}}">Names (*.example.internal) and networks (10.40.0.0/16). Nothing else goes through it.</div></div>
+</sc-if>
+<div style="margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: {{c.surface}}">
 <div style="font-weight: 600">The gateway suggests</div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px">
-<span class="mono" style="font-size: 13px; padding: 3px 8px; border-radius: 4px; background: {{c.panel}}; border: 1px solid {{c.line}}">*.nordbank.example</span>
-<span class="mono" style="font-size: 13px; padding: 3px 8px; border-radius: 4px; background: {{c.panel}}; border: 1px solid {{c.line}}">172.22.0.0/16</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><span class="mono" style="font-size: 13px; padding: 3px 8px; border-radius: 6px; background: {{c.panel}}">*.nordbank.example</span><span class="mono" style="font-size: 13px; padding: 3px 8px; border-radius: 6px; background: {{c.panel}}">172.22.0.0/16</span></div>
+<label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-top: 12px"><input class="b-check" type="checkbox" style="width: 18px; height: 18px; margin: 0; accent-color: {{c.accent}}">Send these through from the start, without waiting</label>
 </div>
-<label style="display: flex; align-items: center; gap: 10px; margin-top: 12px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{c.accent}}">Send these through from the start, without waiting</label>
-</div>
-
-<div style="display: flex; align-items: center; gap: 12px; margin-top: 18px">
-<label for="forget" style="font-weight: 600">Forget hosts unused for</label>
-<select id="forget" style="height: 40px; padding: 0 10px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}"><option>1 day</option><option selected="selected">7 days</option><option>30 days</option><option>Never</option></select>
-</div>
-
-<p style="margin: 22px 0 0; padding-top: 16px; border-top: 1px solid {{c.line}}; font-size: 15px">{{summary}}</p>
+<div style="display: flex; align-items: center; gap: 14px; margin-top: 16px"><label for="forget" style="font-weight: 600">Forget hosts unused for</label><select id="forget" style="width: 140px; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"><option>1 day</option><option selected="selected">7 days</option><option>30 days</option><option>Never</option></select></div>
+<p style="margin: 16px 0 0; padding-top: 14px; border-top: 1px solid {{c.line}}; line-height: 21px">{{summary}}</p>
 </sc-if>
 
 </div>
 
-<div style="display: flex; align-items: center; gap: 10px; padding: 16px 32px 22px">
-<sc-if value="{{notFirst}}" hint-placeholder-val="{{false}}">
-<button type="button" onClick="{{back}}" style="height: 42px; padding: 0 16px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-weight: 600; cursor: pointer">Back</button>
-</sc-if>
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 28px; border-top: 1px solid {{c.line}}">
+<sc-if value="{{notFirst}}" hint-placeholder-val="{{false}}"><button class="b-box" type="button" onClick="{{back}}" style="height: 36px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Back</button></sc-if>
 <span style="flex: 1 1 auto"></span>
 <span style="font-size: 13px; color: {{c.muted}}">{{stepOf}}</span>
-<button type="button" class="primary" onClick="{{next}}" style="height: 42px; padding: 0 20px; border: none; border-radius: 6px; background: {{c.accent}}; color: {{c.accentInk}}; font-weight: 700; cursor: pointer">{{nextLabel}}</button>
+<button type="button" class="primary" onClick="{{next}}" style="height: 36px; padding: 0 16px; border: none; border-radius: 6px; background: {{c.accent}}; color: {{c.accentInk}}; font-weight: 700; cursor: pointer">{{nextLabel}}</button>
 </div>
 
 </div>
@@ -157,7 +124,7 @@ button,input,select{font:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { step: 1, proto: 'auto', method: 'browser', mode: 'learn' };
+    this.state = { step: 1, method: 'browser', mode: 'learn' };
   }
   renderVals() {
     const dark = this.props.dark ?? false;
@@ -172,52 +139,38 @@ class Component extends DCLogic {
     const steps = [['Server', 1], ['Sign-in', 2], ['Routing', 3]].map(([label, n]) => {
       const cur = st.step === n, done = st.step > n;
       return {
-        label, mark: done ? '✓' : String(n),
-        bar: cur ? c.accent : 'transparent', fg: cur || done ? c.ink : c.muted, weight: cur ? 700 : 500,
-        ring: cur || done ? c.accent : c.lineStrong, dotBg: done ? c.accent : 'transparent', dotFg: done ? c.accentInk : (cur ? c.accent : c.muted),
+        label, mark: String(n), done, todo: !done,
+        bar: cur ? c.accent : 'transparent', fg: cur || done ? c.ink : c.muted, weight: done ? 400 : 600,
         go: () => this.setState({ step: n })
       };
     });
-    const radioRow = (on) => ({ ring: on ? c.accent : c.lineStrong, dot: on ? c.accent : 'transparent', aria: on ? 'true' : 'false' });
-    const protocols = [
-      ['auto', 'Detect automatically', 'Crake asks the gateway. It answered: AnyConnect.', '', 'Recommended'],
-      ['anyconnect', 'Cisco AnyConnect / ocserv', 'Most corporate gateways', 'anyconnect', ''],
-      ['gp', 'Palo Alto GlobalProtect', 'Portal and gateway', 'gp', ''],
-      ['pulse', 'Ivanti Connect Secure (Pulse)', 'Newer Pulse servers', 'pulse', ''],
-      ['nc', 'Juniper Network Connect', 'Older Juniper servers', 'nc', ''],
-      ['fortinet', 'Fortinet SSL VPN', 'FortiGate', 'fortinet', ''],
-      ['f5', 'F5 BIG-IP', 'Access Policy Manager', 'f5', ''],
-      ['array', 'Array Networks', 'AG / vxAG', 'array', '']
-    ].map(([id, name, sub, code, tag], i) => {
-      const on = st.proto === id;
-      return Object.assign(radioRow(on), {
-        name, sub, code, tag,
-        bg: on ? c.accentSoft : c.panel, border: i === 0 ? 'none' : '1px solid ' + c.line,
-        pick: () => this.setState({ proto: id })
-      });
+    const row = (on) => ({
+      aria: on ? 'true' : 'false', ring: on ? c.accent : c.muted, dot: on ? c.accent : 'transparent',
+      bg: on ? c.accentSoft : c.surface, tag: '', code: ''
     });
-    const cardRow = (on) => ({
-      aria: on ? 'true' : 'false', radio: on ? c.accent : c.lineStrong, dot: on ? c.accent : 'transparent',
-      border: on ? c.accent : c.line, ring: on ? 'inset 0 0 0 1px ' + c.accent : 'none'
-    });
+    // The gateway answered, so the nine protocols are folded away. Opened:
+    // two groups in the same block (canvas, New tunnel: the protocols).
+    const protocols = [Object.assign(row(true), {
+      name: 'Detect automatically', sub: 'Crake asks the gateway. It answered: AnyConnect.', tag: 'Recommended'
+    })];
     const methods = [
       ['browser', 'In your browser', 'Single sign-on, passkeys and MFA. Crake opens your browser and waits.'],
       ['password', 'Username and password', 'Crake asks for a code if the gateway wants one.'],
       ['cert', 'Certificate', 'From a smart card, your keyring or a file.']
-    ].map(([id, name, sub]) => Object.assign(cardRow(st.method === id), { name, sub, pick: () => this.setState({ method: id }) }));
+    ].map(([id, name, sub]) => Object.assign(row(st.method === id), { name, sub, pick: () => this.setState({ method: id }) }));
     const modes = [
       ['learn', 'Learn as it goes', 'Only hosts that don’t answer directly.', 'Recommended'],
       ['ask', 'Ask me first', 'A notification for each new host.', ''],
       ['list', 'Only what I list', 'Names and networks you add, nothing else.', ''],
       ['full', 'Everything', 'Full tunnel. Crake won’t learn anything.', '']
-    ].map(([id, name, sub, tag]) => Object.assign(cardRow(st.mode === id), { name, sub, tag, pick: () => this.setState({ mode: id }) }));
-    const protoName = { auto: 'AnyConnect', anyconnect: 'AnyConnect', gp: 'GlobalProtect', pulse: 'Ivanti Connect Secure', nc: 'Network Connect', fortinet: 'Fortinet SSL VPN', f5: 'F5 BIG-IP', array: 'Array Networks' }[st.proto];
+    ].map(([id, name, sub, tag]) => Object.assign(row(st.mode === id), { name, sub, tag, pick: () => this.setState({ mode: id }) }));
+    const protoName = 'AnyConnect';
     const signIn = { browser: 'sign you in through your browser', password: 'ask for your password', cert: 'use your certificate' }[st.method];
-    const route = { learn: 'learn which hosts need it as it goes', ask: 'ask you before sending any host through', list: 'only send what you listed', full: 'send everything through it' }[st.mode];
+    const route = { learn: 'learn which hosts need it as it goes', ask: 'ask you before sending any host through', list: 'send only what you list', full: 'send everything through it' }[st.mode];
     return {
       c, steps, protocols, methods, modes,
       is1: st.step === 1, is2: st.step === 2, is3: st.step === 3,
-      mBrowser: st.method === 'browser', mPassword: st.method === 'password', mCert: st.method === 'cert',
+      mList: st.mode === 'list', mPassword: st.method === 'password', mCert: st.method === 'cert',
       notFirst: st.step > 1,
       stepOf: 'Step ' + st.step + ' of 3',
       nextLabel: st.step === 3 ? 'Add and connect' : 'Continue',

@@ -310,13 +310,11 @@ impl NewTunnel {
         };
         let key_field = if ipsec.kept {
             div()
-                .h(px(42.))
+                .h(px(40.))
                 .px(px(12.))
                 .flex()
                 .items_center()
                 .rounded(px(6.))
-                .border_1()
-                .border_color(t.line)
                 .bg(t.surface)
                 .text_color(t.muted)
                 .child("Kept by Crake\u{2019}s service")
@@ -424,7 +422,7 @@ impl NewTunnel {
         } else {
             format!("{name}\u{2019}s gateway asks for them when you switch it on.")
         };
-        let mut ways = div().flex().flex_col().gap(px(8.)).mt(px(18.));
+        let mut ways = block().mt(px(16.));
         for (i, (id, title, sub)) in METHODS.into_iter().enumerate() {
             let sub = if sub.is_empty() {
                 asks.clone()
@@ -432,9 +430,10 @@ impl NewTunnel {
                 sub.to_owned()
             };
             ways = ways.child(
-                card(
+                choice(
                     ("ipsec-method", i),
                     self.ipsec.method == id,
+                    Place::of(i, METHODS.len()),
                     title,
                     sub,
                     None,
@@ -461,7 +460,7 @@ impl NewTunnel {
                     .when(needs_password(method), |d| {
                         d.child(
                             div().w(px(320.)).child(label("Username")).child(
-                                field(&self.user, false, t).text_size(px(15.)),
+                                field(&self.user, false, t),
                             ),
                         )
                     }),
@@ -481,29 +480,10 @@ impl NewTunnel {
             .when(!self.ipsec.kept, |d| {
                 d.child(
                     div()
-                        .mt(px(22.))
-                        .pt(px(14.))
-                        .border_t_1()
-                        .border_color(t.line)
+                        .mt(px(16.))
                         .child(
-                            div()
-                                .id("advanced")
-                                .flex()
-                                .items_center()
-                                .gap(px(6.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .cursor_pointer()
-                                .child(
-                                    svg()
-                                        .path(if self.advanced {
-                                            "crake/disclose-down.svg"
-                                        } else {
-                                            "crake/disclose-right.svg"
-                                        })
-                                        .size(px(10.))
-                                        .text_color(t.ink),
-                                )
-                                .child("Advanced")
+                            fold("advanced", self.advanced, "Advanced", "1 setting".into(), t)
+                                .rounded(px(8.))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.advanced = !this.advanced;
                                     cx.notify();

@@ -7,29 +7,16 @@ use super::*;
 pub(super) const WIDE_COLUMN: f32 = 1.4;
 
 impl NewTunnel {
-    /// OpenVPN's Profile: OpenVPN 3's profiles to take over, with "Import
-    /// .ovpn…" in its label's row; with none, the import button in its
+    /// OpenVPN's Profile: OpenVPN 3's profiles to take over, with none, the import button in its
     /// place (design/proposals/openvpn-tunnel.html, 2).
     fn profile_field(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
         if self.profiles.is_empty() {
             return div().child(label("Profile")).child(
-                div()
-                    .id("import-ovpn")
-                    .h(px(42.))
-                    .px(px(14.))
-                    .flex()
-                    .items_center()
-                    .gap(px(8.))
-                    .border_1()
-                    .border_color(t.line_strong)
-                    .rounded(px(6.))
-                    .bg(t.panel)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .cursor_pointer()
-                    .child(svg().path("crake/plus.svg").size(px(16.)).text_color(t.ink))
-                    .child("Import a .ovpn file\u{2026}")
-                    .on_click(cx.listener(|this, _, _, cx| this.choose_ovpn(cx)))
-                    .test_support(),
+                div().flex().child(
+                    quiet("import-ovpn", "Import a .ovpn file\u{2026}", px(40.), t)
+                        .on_click(cx.listener(|this, _, _, cx| this.choose_ovpn(cx)))
+                        .test_support(),
+                ),
             );
         }
         let options: Vec<(String, String)> = self
@@ -44,32 +31,19 @@ impl NewTunnel {
                 (p.clone(), shown)
             })
             .collect();
-        div()
-            .child(
-                div()
-                    .flex()
-                    .items_baseline()
-                    .justify_between()
-                    .child(label("Profile"))
-                    .child(
-                        crate::controls::action("import-ovpn", "Import .ovpn\u{2026}", t)
-                            .on_click(cx.listener(|this, _, _, cx| this.choose_ovpn(cx)))
-                            .test_support(),
-                    ),
-            )
-            .child(
-                self.dropdown(
-                    "profile",
-                    options,
-                    self.profile
-                        .clone()
-                        .unwrap_or_else(|| "Choose\u{2026}".into()),
-                    None,
-                    t,
-                    cx,
-                    |this, v, cx| this.take_over(v, cx),
-                ),
-            )
+        div().child(label("Profile")).child(
+            self.dropdown(
+                "profile",
+                options,
+                self.profile
+                    .clone()
+                    .unwrap_or_else(|| "Choose\u{2026}".into()),
+                None,
+                t,
+                cx,
+                |this, v, cx| this.take_over(v, cx),
+            ),
+        )
     }
 
     /// Under OpenVPN's fields: how an import went, or, with no profiles to
@@ -91,7 +65,7 @@ impl NewTunnel {
                     .child(
                         svg()
                             .path("crake/check.svg")
-                            .size(px(16.))
+                            .size(px(14.))
                             .text_color(t.muted),
                     )
                     .child(said.clone()),
@@ -139,7 +113,21 @@ impl NewTunnel {
         let protocols = self.protocol_list(t, cx);
         let group_row = self.group_row(t, cx);
         div()
-            .child(heading("Where does it connect?"))
+            .child(
+                div()
+                    .min_h(px(30.))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(heading("Where does it connect?"))
+                    .when(self.imports_in_heading(), |d| {
+                        d.child(
+                            quiet("import-ovpn", "Import .ovpn\u{2026}", px(30.), t)
+                                .on_click(cx.listener(|this, _, _, cx| this.choose_ovpn(cx)))
+                                .test_support(),
+                        )
+                    }),
+            )
             .child(
                 div()
                     .flex()
@@ -151,24 +139,16 @@ impl NewTunnel {
                             .flex_grow(1.)
                             .min_w_0()
                             .child(label("Name"))
-                            .child(field(&self.name, false, t).text_size(px(15.))),
+                            .child(field(&self.name, false, t)),
                     )
                     .child(
                         // 1 : 1.4, as the design's grid.
                         div().flex_basis(px(0.)).flex_grow(WIDE_COLUMN).min_w_0().child(
                             match self.protocol {
                                 "openvpn" if self.shows_gateway() => {
-                                    self.kept_gateway(t, cx).into_any_element()
+                                    self.kept_gateway(t).into_any_element()
                                 }
                                 "openvpn" => self.profile_field(t, cx).into_any_element(),
-                                // The import only while nothing else is
-                                // chosen (ipsec-tunnel.html, 1): with
-                                // another protocol picked it pointed at a
-                                // file that has nothing to do with it.
-                                "auto" => div()
-                                    .child(self.import_row("Gateway", t, cx))
-                                    .child(field(&self.gateway, true, t))
-                                    .into_any_element(),
                                 _ => div()
                                     .child(label("Gateway"))
                                     .child(field(&self.gateway, true, t))
@@ -191,7 +171,7 @@ impl NewTunnel {
                             d.child(
                                 svg()
                                     .path("crake/check.svg")
-                                    .size(px(16.))
+                                    .size(px(14.))
                                     .text_color(t.muted),
                             )
                         })
@@ -201,9 +181,8 @@ impl NewTunnel {
             })
             .child(
                 div()
-                    .mt(px(24.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child("Protocol"),
+                    .mt(px(18.))
+                    .child(label("Protocol")),
             )
             .child(protocols)
             .when_some(self.missing(self.protocol), |d, why| {
@@ -273,11 +252,7 @@ impl NewTunnel {
         // what the protocol needs sits under the gateway (ipsec-tunnel.html, 1).
         let picked = self.protocol != "auto" && !imported;
         let folded = (answered || imported || picked) && !self.protocols_open;
-        let mut protocols = div()
-            .mt(px(8.))
-            .border_1()
-            .border_color(t.line)
-            .rounded(px(8.));
+        let mut protocols = block();
         if imported {
             let (i, p) = PROTOCOLS
                 .into_iter()
@@ -285,7 +260,7 @@ impl NewTunnel {
                 .find(|(_, p)| p.0 == "openvpn")
                 .unwrap_or((0, PROTOCOLS[0]));
             protocols = protocols
-                .child(self.protocol_card(i, p, "From the profile you imported", Fills::Top, t, cx))
+                .child(self.protocol_card(i, p, "From the profile you imported", Place::Top, t, cx))
                 .child(self.choose_yourself(folded, t, cx));
             if folded {
                 return protocols;
@@ -297,11 +272,11 @@ impl NewTunnel {
                 .find(|(_, p)| p.0 == self.protocol)
                 .unwrap_or((0, PROTOCOLS[0]));
             return protocols
-                .child(self.protocol_card(i, p, p.2, Fills::Top, t, cx))
+                .child(self.protocol_card(i, p, p.2, Place::Top, t, cx))
                 .child(self.choose_yourself(folded, t, cx));
         } else {
             protocols =
-                protocols.child(self.protocol_card(0, PROTOCOLS[0], auto_sub, Fills::Top, t, cx));
+                protocols.child(self.protocol_card(0, PROTOCOLS[0], auto_sub, Place::Top, t, cx));
         }
         if (answered || picked) && !imported {
             protocols = protocols.child(self.choose_yourself(folded, t, cx));
@@ -315,12 +290,13 @@ impl NewTunnel {
         ] {
             protocols = protocols.child(
                 div()
-                    .px(px(14.))
+                    .pl(px(17.))
+                    .pr(px(14.))
                     .pt(px(10.))
                     .pb(px(4.))
-                    .border_t_1()
-                    .border_color(t.line)
-                    .text_size(px(13.))
+                    .bg(t.surface)
+                    .text_size(px(12.))
+                    .font_weight(FontWeight::SEMIBOLD)
                     .text_color(t.muted)
                     .child(heading),
             );
@@ -346,12 +322,12 @@ impl NewTunnel {
                 shown.len().checked_sub(1)
             };
             for (at, (i, p)) in shown.into_iter().enumerate() {
-                let fills = if last == Some(at) {
-                    Fills::Bottom
+                let place = if last == Some(at) {
+                    Place::Bottom
                 } else {
-                    Fills::Neither
+                    Place::Middle
                 };
-                protocols = protocols.child(self.protocol_card(i, p, p.2, fills, t, cx));
+                protocols = protocols.child(self.protocol_card(i, p, p.2, place, t, cx));
             }
         }
         protocols
@@ -359,114 +335,66 @@ impl NewTunnel {
 
     /// The quiet row that opens (or folds) the list after the gateway answered.
     fn choose_yourself(&self, folded: bool, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .id("protocols-more")
-            .min_h(px(46.))
-            .px(px(14.))
-            .flex()
-            .items_center()
-            .gap(px(12.))
-            .border_t_1()
-            .border_color(t.line)
-            .cursor_pointer()
-            .child(
-                svg()
-                    .path(if folded {
-                        "crake/chevron-down.svg"
-                    } else {
-                        "crake/chevron-up.svg"
-                    })
-                    .size(px(16.))
-                    .text_color(t.muted),
-            )
-            .child(div().flex_1().child("Choose the protocol yourself"))
-            .when(folded, |d| {
-                d.child(
-                    div()
-                        .text_size(px(13.))
-                        .text_color(t.muted)
-                        .child(format!("{} more", PROTOCOLS.len() - 1)),
-                )
-            })
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.protocols_open = !this.protocols_open;
-                cx.notify();
-            }))
-            .test_support()
+        // "More" than the rows shown: "Detect automatically" isn't a
+        // protocol, one picked by hand is above.
+        let shown = if folded && self.protocol != "auto" {
+            2
+        } else {
+            1
+        };
+        let row = fold(
+            "protocols-more",
+            !folded,
+            "Choose the protocol yourself",
+            format!("{} more", PROTOCOLS.len() - shown),
+            t,
+        );
+        if folded {
+            Place::Bottom.round(row)
+        } else {
+            row
+        }
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.protocols_open = !this.protocols_open;
+            cx.notify();
+        }))
+        .test_support()
     }
 
     /// One protocol's card. Its id is its place in PROTOCOLS, whatever the
-    /// order shown. `fills`: the list's corners it lies in.
+    /// order shown. `place`: the block's corners it lies in.
     fn protocol_card(
         &self,
         i: usize,
         (id, name, _, code): (&'static str, &'static str, &'static str, &'static str),
         sub: &'static str,
-        fills: Fills,
+        place: Place,
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let on = self.protocol == id;
-        div()
-            .id(("protocol", i))
-            .min_h(px(46.))
-            .py(px(8.))
-            .px(px(14.))
-            .flex()
-            .items_center()
-            .gap(px(12.))
-            .when(i > 0, |r| r.border_t_1().border_color(t.line))
-            .bg(if on { t.accent_soft } else { t.panel })
-            // The list's radius less its border: GPUI clips children
-            // square, so a chosen card's tint showed past the corners.
-            .when(fills == Fills::Top, |r| r.rounded_t(px(7.)))
-            .when(fills == Fills::Bottom, |r| r.rounded_b(px(7.)))
-            .cursor_pointer()
-            .child(radio(on, t))
+        // An engine that is missing says so beside the code.
+        let missing = (id != "auto" && self.missing(id).is_some()).then(|| {
+            if id == "ipsec" && !cfg!(target_os = "linux") {
+                "Not available"
+            } else {
+                "Not installed"
+            }
+        });
+        let recommended = (id == "auto").then_some("Recommended");
+        choice(("protocol", i), on, place, name, sub, recommended, t)
+            .when_some(missing, |r, said| {
+                r.child(
+                    div()
+                        .flex_none()
+                        .text_size(px(12.))
+                        .text_color(t.muted)
+                        .child(said),
+                )
+            })
             .child(
                 div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(
-                        div()
-                            .flex()
-                            .items_baseline()
-                            .gap(px(8.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(name)
-                            .when(id == "auto", |d| {
-                                d.child(
-                                    div()
-                                        .text_size(px(12.))
-                                        .text_color(t.accent)
-                                        .child("Recommended"),
-                                )
-                            })
-                            .when(id != "auto" && self.missing(id).is_some(), |d| {
-                                d.child(tag(
-                                    if id == "ipsec" && !cfg!(target_os = "linux") {
-                                        "Not available"
-                                    } else {
-                                        "Not installed"
-                                    },
-                                    t,
-                                ))
-                            })
-                            // Folded, the chosen row has no Beta heading above it.
-                            .when(on && beta(id) && !self.protocols_open, |d| {
-                                d.child(beta_tag(t))
-                            }),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .line_height(px(19.))
-                            .text_color(t.muted)
-                            .child(sub),
-                    ),
-            )
-            .child(
-                div()
+                    .flex_none()
                     .font_family(fonts::MONO)
                     .text_size(px(12.))
                     .text_color(t.muted)
@@ -481,19 +409,16 @@ impl NewTunnel {
             .test_support()
     }
 
-    /// A field's label with "Import .ovpn…" in its row (ovpn-import.html,
-    /// A): beside Gateway it picks OpenVPN by itself.
-    fn import_row(&self, name: &'static str, t: &Theme, cx: &mut Context<Self>) -> Div {
-        div()
-            .flex()
-            .items_baseline()
-            .justify_between()
-            .child(label(name))
-            .child(
-                crate::controls::action("import-ovpn", "Import .ovpn\u{2026}", t)
-                    .on_click(cx.listener(|this, _, _, cx| this.choose_ovpn(cx)))
-                    .test_support(),
-            )
+    /// "Import .ovpn…" beside the question: only while nothing else is
+    /// chosen (ipsec-tunnel.html, 1: with another protocol picked it
+    /// pointed at a file that has nothing to do with it), and not where
+    /// the Profile field is the import itself.
+    fn imports_in_heading(&self) -> bool {
+        match self.protocol {
+            "auto" => true,
+            "openvpn" => self.shows_gateway() || !self.profiles.is_empty(),
+            _ => false,
+        }
     }
 
     /// OpenVPN shows the gateway its profile names: imported from a file,
@@ -507,20 +432,18 @@ impl NewTunnel {
 
     /// The profile's gateway: shown, not typed (a surface fill, not an
     /// input); a new .ovpn replaces the profile.
-    fn kept_gateway(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
+    fn kept_gateway(&self, t: &Theme) -> Div {
         let gateway = self
             .ovpn
             .as_ref()
             .map_or_else(|| self.kept_gateway.clone(), |o| o.remote.clone());
-        div().child(self.import_row("Gateway", t, cx)).child(
+        div().child(label("Gateway")).child(
             div()
                 .id("ovpn-gateway")
-                .h(px(42.))
+                .h(px(40.))
                 .px(px(12.))
                 .flex()
                 .items_center()
-                .border_1()
-                .border_color(t.line)
                 .rounded(px(6.))
                 .bg(t.surface)
                 .font_family(fonts::MONO)
@@ -541,35 +464,26 @@ impl NewTunnel {
         (groups.len() > 1 && !matches!(self.protocol, "openvpn" | "ipsec")).then(|| {
             let options: Vec<(String, String)> =
                 groups.iter().map(|g| (g.clone(), g.clone())).collect();
-            div()
-                .flex()
-                .gap(px(14.))
-                .mt(px(18.))
-                .child(
-                    div()
+            div().mt(px(18.)).child(label("Group")).child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(14.))
+                    .child(self.dropdown(
+                        "group",
+                        options,
+                        self.group.clone().unwrap_or_default(),
+                        Some(px(240.)),
+                        t,
+                        cx,
+                        |this, v, _| this.group = Some(v),
+                    ))
+                    .child(
+                        div()
                         .flex_1()
                         .min_w_0()
-                        .child(label("Group"))
-                        .child(self.dropdown(
-                            "group",
-                            options,
-                            self.group.clone().unwrap_or_default(),
-                            None,
-                            t,
-                            cx,
-                            |this, v, _| this.group = Some(v),
-                        )),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        // A column, so the sentence wraps.
-                        .flex()
-                        .flex_col()
-                        .justify_end()
-                        .pb(px(4.))
                         .text_size(px(13.))
+                        .line_height(px(19.))
                         .text_color(t.muted)
                         .child(format!(
                             "The gateway offers {} groups. Ask your IT team if you\u{2019}re not sure.",
@@ -579,7 +493,8 @@ impl NewTunnel {
                                 n => n.to_string(),
                             }
                         )),
-                )
+                    ),
+            )
         })
     }
 }
@@ -620,13 +535,4 @@ pub(super) fn asking_said(asked: std::time::Duration) -> String {
             crate::head::second_counted(asked)
         )
     }
-}
-
-/// Which of the protocol list's rounded corners a card lies in: it rounds
-/// those itself.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Fills {
-    Top,
-    Bottom,
-    Neither,
 }

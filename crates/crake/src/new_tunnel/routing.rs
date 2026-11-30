@@ -5,48 +5,39 @@ use super::*;
 
 impl NewTunnel {
     pub(super) fn routing(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        // Two by two, as the design's grid.
-        let mut modes = div().flex().flex_col().gap(px(8.)).mt(px(18.));
-        for pair in [0, 2] {
-            let mut row = div().flex().gap(px(8.));
-            for (i, (id, name, sub, tag)) in MODES.into_iter().enumerate().skip(pair).take(2) {
-                let on = self.mode == id;
-                row = row.child(
-                    card(
-                        ("mode", i),
-                        on,
-                        name,
-                        sub,
-                        Some(tag).filter(|t| !t.is_empty()),
-                        t,
-                    )
-                    .flex_basis(px(0.))
-                    .flex_grow(1.)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.mode = id;
-                        cx.notify();
-                    }))
-                    .test_support(),
-                );
-            }
-            modes = modes.child(row);
+        let mut modes = block().mt(px(16.));
+        for (i, (id, name, sub, tag)) in MODES.into_iter().enumerate() {
+            modes = modes.child(
+                choice(
+                    ("mode", i),
+                    self.mode == id,
+                    Place::of(i, MODES.len()),
+                    name,
+                    sub,
+                    Some(tag).filter(|t| !t.is_empty()),
+                    t,
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.mode = id;
+                    cx.notify();
+                }))
+                .test_support(),
+            );
         }
         // "Only what I list": what goes through.
         let list_box = (self.mode == "list").then(|| {
-            let mut chips = div().flex().flex_wrap().gap(px(6.)).mt(px(8.));
+            let mut chips = div().flex().flex_wrap().gap(px(8.));
             for (i, item) in self.list.iter().enumerate() {
                 chips = chips.child(
                     div()
-                        .h(px(28.))
-                        .pl(px(8.))
-                        .pr(px(4.))
+                        .h(px(30.))
+                        .pl(px(10.))
+                        .pr(px(6.))
                         .flex()
                         .items_center()
-                        .gap(px(4.))
-                        .rounded(px(4.))
-                        .bg(t.panel)
-                        .border_1()
-                        .border_color(t.line)
+                        .gap(px(6.))
+                        .rounded(px(6.))
+                        .bg(t.surface)
                         .font_family(fonts::MONO)
                         .text_size(px(13.))
                         .child(item.clone())
@@ -69,32 +60,20 @@ impl NewTunnel {
             chips = chips.child(if self.adding_list {
                 div()
                     .w(px(260.))
-                    .h(px(28.))
+                    .h(px(30.))
                     .px(px(8.))
                     .flex()
                     .items_center()
                     .border_1()
                     .border_color(t.accent)
-                    .rounded(px(4.))
+                    .rounded(px(6.))
                     .bg(t.panel)
                     .font_family(fonts::MONO)
                     .text_size(px(13.))
                     .child(Input::new(&self.list_input).appearance(false))
                     .into_any_element()
             } else {
-                div()
-                    .id("add-listed")
-                    .h(px(28.))
-                    .px(px(10.))
-                    .flex()
-                    .items_center()
-                    .border_1()
-                    .border_dashed()
-                    .border_color(t.line_strong)
-                    .rounded(px(4.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .cursor_pointer()
-                    .child("+ Add")
+                quiet("add-listed", "Add", px(30.), t)
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.adding_list = true;
                         this.list_input.update(cx, |f, cx| f.focus(window, cx));
@@ -104,19 +83,17 @@ impl NewTunnel {
                     .into_any_element()
             });
             div()
-                .mt(px(18.))
-                .py(px(14.))
-                .px(px(16.))
-                .rounded(px(8.))
-                .bg(t.surface)
-                .child(div().font_weight(FontWeight::SEMIBOLD).child("Send these through"))
+                .mt(px(16.))
+                .child(label("Send these through"))
+                .child(chips)
                 .child(
                     div()
+                        .mt(px(6.))
                         .text_size(px(13.))
+                        .line_height(px(19.))
                         .text_color(t.muted)
                         .child("Names (*.example.internal) and networks (10.40.0.0/16). Nothing else goes through it."),
                 )
-                .child(chips)
         });
         // What the gateway pushed when it last connected.
         let suggests = (!self.suggested.is_empty()).then(|| {
@@ -126,19 +103,17 @@ impl NewTunnel {
                     div()
                         .py(px(3.))
                         .px(px(8.))
-                        .rounded(px(4.))
+                        .rounded(px(6.))
                         .bg(t.panel)
-                        .border_1()
-                        .border_color(t.line)
                         .font_family(fonts::MONO)
                         .text_size(px(13.))
                         .child(s.clone()),
                 );
             }
             div()
-                .mt(px(18.))
-                .py(px(14.))
-                .px(px(16.))
+                .mt(px(16.))
+                .py(px(12.))
+                .px(px(14.))
                 .rounded(px(8.))
                 .bg(t.surface)
                 .child(
@@ -171,8 +146,8 @@ impl NewTunnel {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(12.))
-                    .mt(px(18.))
+                    .gap(px(14.))
+                    .mt(px(16.))
                     .child(
                         div()
                             .font_weight(FontWeight::SEMIBOLD)
@@ -187,7 +162,7 @@ impl NewTunnel {
                             ("never".into(), "Never".into()),
                         ],
                         self.forget.clone(),
-                        Some(px(92.)),
+                        Some(px(140.)),
                         t,
                         cx,
                         |this, v, _| this.forget = v,
@@ -195,12 +170,12 @@ impl NewTunnel {
             )
             .child(
                 div()
-                    .mt(px(22.))
-                    .pt(px(16.))
+                    .mt(px(16.))
+                    .pt(px(14.))
                     .border_t_1()
                     .border_color(t.line)
-                    .text_size(px(15.))
-                    .line_height(px(22.))
+                    .text_size(px(14.))
+                    .line_height(px(21.))
                     .child(summary),
             )
     }
@@ -233,7 +208,7 @@ impl NewTunnel {
         };
         let route = match self.mode {
             "ask" => "ask you before sending any host through",
-            "list" => "only send what you listed",
+            "list" => "send only what you list",
             "full" => "send everything through it",
             _ => "learn which hosts need it as it goes",
         };
