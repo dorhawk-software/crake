@@ -16,11 +16,8 @@ impl Panel {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let rows = model.decisions(DECISIONS);
-        let mut list = div()
-            .mt(px(14.))
-            .border_t_1()
-            .border_color(t.line)
-            .child(self.decisions_heading(model, t, cx));
+        let mut list = div().pb(px(2.)).child(self.decisions_heading(model, t, cx));
+        let last = rows.len().saturating_sub(1);
         if rows.is_empty() {
             list = list.child(
                 div()
@@ -45,7 +42,7 @@ impl Panel {
                         .dismissed
                         .contains(&a.keep_key)
                 });
-            let row = self.decision(i, d, asked, t, cx);
+            let row = self.decision(i, d, asked, i == last, t, cx);
             let row = match notice {
                 Some(notice) => div().child(row).child(notice).into_any_element(),
                 None => row,
@@ -128,8 +125,8 @@ impl Panel {
             q = q.child(gpui_kit::deferred(card.occlude().test_support()).with_priority(2));
         }
         div()
-            .pt(px(12.))
-            .pb(px(4.))
+            .pt(px(14.))
+            .pb(px(10.))
             .px(px(18.))
             .flex()
             .items_center()
@@ -145,39 +142,40 @@ impl Panel {
         i: usize,
         d: Decision,
         asked: Option<crate::model::AlsoAnswered>,
+        last: bool,
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let asked = asked.map(|a| self.also_answered(i, &d, a, t, cx));
         use crake_proto::LogKind;
         let step = d.entry.short.as_ref().map(|s| s.step);
-        let (mark, color) = match d.entry.kind {
+        // What happened, drawn on the line (DESIGN.md, "The identity
+        // pass"): a routed host branches off with the tick, one left alone
+        // is a bar across, an undone one returns. A pin and a question are
+        // signs beside the line.
+        let (mark, color, on_line) = match d.entry.kind {
             // A short name chosen is kept until forgotten, as a pin is.
-            _ if step == Some(crake_proto::ShortStep::Chosen) => ("crake/mark-pinned.svg", t.ink),
+            _ if step == Some(crake_proto::ShortStep::Chosen) => {
+                ("crake/mark-pinned.svg", t.ink, false)
+            }
             _ if step == Some(crake_proto::ShortStep::Forgotten) => {
-                ("crake/mark-undone.svg", t.muted)
+                ("crake/line-undone.svg", t.muted, true)
             }
             LogKind::Routed if d.entry.message.starts_with("Pinned") => {
-                ("crake/mark-pinned.svg", t.ink)
+                ("crake/mark-pinned.svg", t.ink, false)
             }
-            LogKind::Routed => ("crake/mark-routed.svg", t.accent),
-            LogKind::Undone => ("crake/mark-undone.svg", t.muted),
-            LogKind::Asked => ("crake/help.svg", t.accent),
-            _ => ("crake/mark-left-alone.svg", t.muted),
+            LogKind::Routed => ("crake/line-routed.svg", t.accent, true),
+            LogKind::Undone => ("crake/line-undone.svg", t.muted, true),
+            LogKind::Asked => ("crake/help.svg", t.accent, false),
+            _ => ("crake/line-left-alone.svg", t.muted, true),
         };
-        let mut right = div()
-            .flex()
-            .flex_col()
-            .items_end()
-            .gap(px(4.))
+        let time = div()
             .flex_none()
-            .child(
-                div()
-                    .font_family(fonts::MONO)
-                    .text_size(px(12.))
-                    .text_color(t.muted)
-                    .child(d.time.clone()),
-            );
+            .font_family(fonts::MONO)
+            .text_size(px(13.))
+            .text_color(t.muted)
+            .child(d.time.clone());
+        let mut act = None;
         // A short name two tunnels know: which one, under the reason.
         let choices = d.entry.short.as_ref().map_or(0, |s| s.full.len());
         let choose = (d.action == Some(Action::Use) && choices > 1)
@@ -200,9 +198,10 @@ impl Panel {
                 ),
             };
             let entry = d.entry.clone();
-            right = right.child(
+            act = Some(
                 button(("act", i), label, t)
-                    .px(px(10.))
+                    .flex_none()
+                    .px(px(11.))
                     .h(px(30.))
                     .keys()
                     .on_click(cx.listener(move |this, _, _, _| {
@@ -213,47 +212,96 @@ impl Panel {
                     .test_support(),
             );
         }
+        // The day's line runs down the rows; the last one lets it fade.
+        let line = div().absolute().left(px(LINE_X)).top_0().w(px(LINE));
+        let line = if last {
+            line.h(px(LINE_FADES)).bg(gpui_kit::linear_gradient(
+                DOWN,
+                gpui_kit::linear_color_stop(t.line_strong, 0.),
+                gpui_kit::linear_color_stop(gpui_kit::transparent_black(), 1.),
+            ))
+        } else {
+            line.bottom_0().bg(t.line_strong)
+        };
+        let mark = if on_line {
+            svg()
+                .path(mark)
+                .absolute()
+                .left_0()
+                .top_0()
+                .w(px(GUTTER))
+                .h(px(MARK))
+                .text_color(color)
+        } else {
+            svg()
+                .path(mark)
+                .absolute()
+                .left(px(SIGN_X))
+                .top(px(1.))
+                .size(px(18.))
+                .text_color(color)
+        };
         div()
-            .flex()
-            .items_start()
-            .gap(px(10.))
-            .pt(px(8.))
-            .pb(px(10.))
-            .px(px(18.))
+            .relative()
+            .mx(px(18.))
+            .pl(px(GUTTER))
+            .pb(px(if last { 6. } else { 14. }))
+            .child(line)
+            .child(mark)
             .child(
-                svg()
-                    .path(mark)
-                    .size(px(18.))
-                    .flex_none()
-                    .mt(px(2.))
-                    .text_color(color),
+                div()
+                    .flex()
+                    .items_baseline()
+                    .gap(px(12.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_size(px(14.))
+                            .line_height(px(20.))
+                            .child(crate::theme::breakable(&d.entry.message)),
+                    )
+                    .child(time),
             )
             .child(
                 div()
-                    .flex_1()
-                    .min_w_0()
+                    .flex()
+                    .items_start()
+                    .gap(px(12.))
+                    .mt(px(2.))
                     .child(
                         div()
-                            .text_size(px(14.))
-                            .child(crate::theme::breakable(&d.entry.message)),
-                    )
-                    .child(
-                        div()
-                            .mt(px(2.))
-                            .text_size(px(12.5))
-                            .line_height(px(17.))
+                            .flex_1()
+                            .min_w_0()
+                            .text_size(px(13.))
+                            .line_height(px(19.))
                             .text_color(t.muted)
                             .child(crate::theme::breakable(
                                 d.entry.reason.as_deref().unwrap_or_default(),
                             )),
                     )
-                    .children(asked)
-                    .children(choose),
+                    .children(act),
             )
-            .child(right)
+            .children(asked)
+            .children(choose)
             .into_any_element()
     }
 }
+
+/// The row's gutter, where the line and what leaves it are drawn.
+const GUTTER: f32 = 46.;
+/// The line: its left edge in the gutter and its weight (the identity's
+/// 1.5 px, centred on 12.75).
+const LINE_X: f32 = 12.;
+const LINE: f32 = 1.5;
+/// How far the line runs under the last row before it has faded.
+const LINE_FADES: f32 = 56.;
+/// A gradient's angle that runs top to bottom.
+const DOWN: f32 = 180.;
+/// The height of a drawing on the line.
+const MARK: f32 = 20.;
+/// Where a sign that isn't on the line sits (the pin, the question).
+const SIGN_X: f32 = 20.;
 
 impl Panel {
     /// "Use ACME's", "Use Nordbank's": one for each tunnel that knows a

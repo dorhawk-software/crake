@@ -48,7 +48,9 @@ const CHART: f32 = 128.;
 const SECTION: f32 = 44.;
 const DECISION: f32 = 66.;
 const TUNNEL: f32 = 62.;
-const FOOTER: f32 = 72.;
+const FOOTER: f32 = 48.;
+/// The panel's corner (not on Windows, which rounds the window itself).
+const CORNER: f32 = 10.;
 /// The scrolling middle's least height, however small the screen.
 const MIDDLE_LEAST: f32 = 240.;
 /// No tunnel yet: the bird, a sentence and the button.
@@ -178,7 +180,7 @@ impl Render for Panel {
             // shadow bands through XWayland's transparency. Windows rounds the
             // panel and draws its hairline itself (`sys::rounded_frame`).
             .when(!cfg!(windows), |d| {
-                d.border_1().border_color(t.line).rounded(px(10.))
+                d.border_1().border_color(t.line).rounded(px(CORNER))
             })
             .text_color(t.ink)
             .font_family(fonts::UI)
@@ -599,35 +601,49 @@ impl Panel {
             .copied_at
             .is_some_and(|at| at.elapsed() < Duration::from_secs(2));
         let model = self.model.clone();
+        // One tinted bar in three parts, a short hairline between (the
+        // identity pass, 2026-11-27): Traffic, Full log, Copy for helpdesk.
+        // The part pointed at takes navHover to the bar's own edges, so
+        // the outer two round the panel's corner themselves (GPUI clips
+        // square).
+        let part = |id: &'static str, label: &'static str, t: &Theme| {
+            div()
+                .id(id)
+                .flex_1()
+                .h(px(FOOTER))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_color(t.ink)
+                .text_size(px(14.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .cursor_pointer()
+                .hover(|s| s.bg(t.nav_hover))
+                .child(label)
+        };
+        let between = |t: &Theme| div().flex_none().w(px(1.)).my(px(12.)).bg(t.line);
+        let corner = px(if cfg!(windows) { 0. } else { CORNER - 1. });
         div()
             .flex()
-            .gap(px(8.))
-            .pt(px(12.))
-            .pb(px(14.))
-            .px(px(14.))
-            .mt(px(6.))
-            .border_t_1()
-            .border_color(t.line)
-            // As in tray-panel.html: Full log, then Copy for helpdesk; the
-            // Traffic window first (design/proposals/traffic-window.html).
+            .bg(t.surface)
+            .rounded_b(corner)
             .child(
-                button("traffic", "Traffic", t)
-                    .flex_1()
-                    .h(px(40.))
+                part("traffic", "Traffic", t)
+                    .rounded_bl(corner)
                     .keys()
                     .on_click(cx.listener(|this, _, _, _| this.send(Request::Traffic)))
                     .test_support(),
             )
+            .child(between(t))
             .child(
-                button("full-log", "Full log", t)
-                    .flex_1()
-                    .h(px(40.))
+                part("full-log", "Full log", t)
                     .keys()
                     .on_click(cx.listener(|this, _, _, _| this.send(Request::Log)))
                     .test_support(),
             )
+            .child(between(t))
             .child(
-                button(
+                part(
                     "helpdesk",
                     if copied {
                         "Copied"
@@ -636,8 +652,7 @@ impl Panel {
                     },
                     t,
                 )
-                .flex_1()
-                .h(px(40.))
+                .rounded_br(corner)
                 .keys()
                 .on_click(cx.listener(move |_, _, _, cx| {
                     let hide = cx.global::<crate::prefs::Prefs>().hide_hosts;

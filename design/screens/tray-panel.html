@@ -67,14 +67,20 @@ button{font:inherit}
 </svg>
 </div>
 
-<div style="margin-top: 14px; border-top: 1px solid {{c.line}}">
-<div style="padding: 12px 18px 4px; font-size: 13px; font-weight: 600">What Crake did</div>
+<div style="padding-bottom: 2px">
+<div style="padding: 14px 18px 10px; font-size: 13px; font-weight: 600">What Crake did</div>
 <sc-for list="{{log}}" as="l" hint-placeholder-count="3">
-<div style="display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px 18px 10px">
-<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="margin-top: 2px"><path d="{{l.icon}}" stroke="{{l.iconColor}}" stroke-width="{{l.stroke}}" stroke-linecap="round" fill="none"></path></svg>
+<!-- The day's line (DESIGN.md, "The identity pass"): 1.5 px down the rows, fading under the last;
+     a routed host branches off with the tick, one left alone is a bar across, an undone one returns. -->
+<div data-allow="clip: the line is drawn longer than any row and ends where the row does" style="position: relative; margin: 0 18px; padding: 0 0 {{l.below}} 46px; overflow: hidden">
+<svg width="46" height="200" viewBox="0 0 46 200" aria-hidden="true" style="position: absolute; left: 0; top: 0; overflow: visible"><defs><linearGradient id="{{l.fade}}" x1="0" y1="0" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{{c.lineStrong}}"></stop><stop offset="1" stop-color="{{c.lineStrong}}" stop-opacity="0"></stop></linearGradient></defs><path d="{{l.line}}" stroke="{{l.lineInk}}" stroke-width="1.5"></path><path d="{{l.branch}}" stroke="{{l.iconColor}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><path d="{{l.mark}}" transform="{{l.shift}}" stroke="{{l.iconColor}}" stroke-width="{{l.stroke}}" stroke-linecap="round" fill="none"></path></svg>
+<div style="display: flex; gap: 12px; align-items: baseline"><span style="flex: 1; min-width: 0; font-size: 14px; line-height: 20px">{{l.text}}</span><span class="mono" style="font-size: 13px; color: {{c.muted}}">{{l.t}}</span></div>
+<div style="display: flex; gap: 12px; align-items: flex-start; margin-top: 2px"><span style="flex: 1; min-width: 0; font-size: 13px; line-height: 19px; color: {{c.muted}}">{{l.why}}</span>
+<sc-if value="{{l.canUndo}}" hint-placeholder-val="{{false}}">
+<button type="button" class="in-line" onClick="{{l.undo}}" style="flex: 0 0 auto; height: 30px; padding: 0 11px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; cursor: pointer">{{l.undoLabel}}</button>
+</sc-if>
+</div>
 <div style="min-width: 0">
-<div style="font-size: 14px; line-height: 1.4">{{l.text}}</div>
-<div style="font-size: 13px; color: {{c.muted}}; margin-top: 2px">{{l.why}}</div>
 <sc-if value="{{l.ask}}" hint-placeholder-val="{{false}}">
 <div style="font-size: 13px; margin-top: 6px">Nordbank answers for it too.</div>
 <div style="display: flex; align-items: center; gap: 16px; margin-top: 4px">
@@ -87,12 +93,6 @@ button{font:inherit}
 <button type="button" style="padding: 0; border: none; background: none; color: {{c.ink}}; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer">Use ACME’s</button>
 <button type="button" style="padding: 0; border: none; background: none; color: {{c.ink}}; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer">Use Nordbank’s</button>
 </div>
-</sc-if>
-</div>
-<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
-<span class="mono" style="font-size: 12px; color: {{c.muted}}">{{l.t}}</span>
-<sc-if value="{{l.canUndo}}" hint-placeholder-val="{{false}}">
-<button type="button" class="in-line" onClick="{{l.undo}}" style="height: 30px; padding: 0 10px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; cursor: pointer">{{l.undoLabel}}</button>
 </sc-if>
 </div>
 </div>
@@ -128,9 +128,13 @@ button{font:inherit}
 </sc-for>
 </div>
 
-<div style="display: flex; gap: 8px; padding: 12px 14px 14px; margin-top: 6px; border-top: 1px solid {{c.line}}">
-<button type="button" style="flex: 1 1 0; height: 40px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px; font-weight: 600; cursor: pointer">Full log</button>
-<button type="button" style="flex: 1 1 0; height: 40px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px; font-weight: 600; cursor: pointer">Copy for helpdesk</button>
+<!-- One tinted bar in three parts, a short hairline between (the identity pass, 2026-11-27). -->
+<div data-allow="gap: the parts of the panel's footer, one bar with a hairline between" style="display: flex; background: {{c.surface}}">
+<button type="button" class="foot" style="flex: 1 1 0; height: 48px; border: none; background: transparent; color: {{c.ink}}; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer">Traffic</button>
+<span style="width: 1px; margin: 12px 0; background: {{c.line}}"></span>
+<button type="button" class="foot" style="flex: 1 1 0; height: 48px; border: none; background: transparent; color: {{c.ink}}; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer">Full log</button>
+<span style="width: 1px; margin: 12px 0; background: {{c.line}}"></span>
+<button type="button" class="foot" style="flex: 1 1 0; height: 48px; border: none; background: transparent; color: {{c.ink}}; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer">Copy for helpdesk</button>
 </div>
 </div>
 
@@ -170,14 +174,17 @@ class Component extends DCLogic {
     const bar = (x, top, base, w) => 'M' + (x - w / 2).toFixed(2) + ' ' + base + 'V' + (top + w / 2).toFixed(2) + 'a' + (w / 2) + ' ' + (w / 2) + ' 0 0 1 ' + w + ' 0V' + base + 'Z';
     const evA = { d: bar(X(57), 30, 72, 3.2) + bar(X(57) + 5, 40, 72, 3.2), color: u ? c.muted : c.accent };
     const evB = { x: X(38).toFixed(1) };
-    const tick = 'M6 15V4M12 15V8';
-    const dash = 'M4 9.5h10';
+    // On the line (46 x 20, the line at 12.75): the tick past its branch, the bar across, the return.
+    const tick = 'M26.5 14V4.5M32 14V8';
+    const dash = 'M7 9h11.5';
+    const back = 'M12.75 1.5a7 7 0 0 0 7 7h5a3.6 3.6 0 0 1 0 7.2h-9M19.3 12.8 16.5 15.7l2.8 2.9';
+    const branch = 'M12.75 2V5a8 8 0 0 0 8 8h1.2';
     // ?moment=first: Crake's first route (its notice); back: a tunnel that lost its gateway;
     // ask: two tunnels answered, with "When two tunnels answer: Ask me";
     // short: a short name ("expert", typed on its own) two tunnels' DNS know.
     const m = this.props.moment || 'none';
     let log = [
-      u ? { t: '13:21', icon: dash, iconColor: c.muted, text: 'git.acme.internal goes direct again.', why: 'You undid the route. Crake won’t learn this host again on its own.', canUndo: true, undoLabel: 'Redo', undo: () => this.setState({ undone: false }) }
+      u ? { t: '13:21', icon: back, stroke: 1.5, iconColor: c.muted, text: 'git.acme.internal goes direct again.', why: 'You undid the route. Crake won’t learn this host again on its own.', canUndo: true, undoLabel: 'Redo', undo: () => this.setState({ undone: false }) }
         : { t: '13:21', icon: tick, iconColor: c.accent, text: 'Sent git.acme.internal through ACME.', why: 'It didn’t answer directly. Through ACME it answered in 38 ms.', canUndo: true, undoLabel: 'Undo', undo: () => this.setState({ undone: true }) },
       { t: '13:02', icon: dash, iconColor: c.muted, text: 'Left 10.62.0.77 alone.', why: 'No answer just then, directly or through ACME. Nothing was changed.', canUndo: false, undoLabel: '', undo: null },
       { t: '11:04', icon: tick, iconColor: c.accent, text: 'Sent sftp.nordbank.example through Nordbank.', why: 'Refused directly. Through Nordbank it answered in 61 ms.', canUndo: false, undoLabel: '', undo: null }
@@ -193,6 +200,18 @@ class Component extends DCLogic {
       log[0].notice = true;
     }
     if (m === 'ask' && !u) log[0].ask = true;
+    // Each row's part of the line: whole through the row, fading under the last; what leaves it.
+    log.forEach((l, i) => {
+      const last = i === log.length - 1, sign = l.icon === help;
+      l.below = last ? '6px' : '14px';
+      l.fade = 'fades' + i;
+      l.line = last ? 'M12.75 0V56' : 'M12.75 0V200';
+      l.lineInk = last ? 'url(#fades' + i + ')' : c.lineStrong;
+      l.branch = l.icon === tick ? branch : '';
+      l.mark = l.icon;
+      l.shift = sign ? 'translate(20 1)' : '';
+      if (sign) l.stroke = 1.5;
+    });
     const on = this.state.on;
     const shield = 'M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z';
     const block = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM5.6 5.6l12.8 12.8';

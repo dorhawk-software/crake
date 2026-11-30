@@ -625,9 +625,50 @@ Decided on the canvas so far (the owner, 2026-11-27):
 - Found by the round's reviewer, not fixed: in dark, a box on a tinted
   block is darker than the block (it reads as a hole where light reads
   raised); the map is the whole canvas's, so it waits for the build.
-- Still to draw: New tunnel's steps 2 and 3 and its other protocols,
-  sign-in by password and by certificate, the profile editor, and the
-  system notifications.
+- The last windows, drawn 2026-11-30 (the user picked each; drawn, not
+  built): New tunnel's steps 2 and 3 and its protocols, sign-in's other
+  questions, the profile editor, the notifications.
+  - **A step that is done wears the check** in place of its number, in
+    regular weight; the current step keeps its number and the accent's
+    underline. Rejected: every step keeping its number (nothing said a
+    step was done).
+  - **Every choice is one block of rows** (sign-in methods, the four
+    routing modes, the protocols, how an IPsec gateway proves itself):
+    the chosen row on the accent's tint, 2 px between rows, the block
+    rounding its outer corners and every piece square where it meets the
+    next. Rejected: step 3's four cards two by two (a second anatomy for
+    the same job). The fold "Choose the protocol yourself" is the block's
+    last row; drawn first with its own radius under a square row, a notch
+    the user found (2026-11-30), now a check of the kit's (check-ui,
+    corner, practices 1.23.1).
+  - The opened protocol list is two groups, "Used with real gateways" and
+    "Beta: not yet tried with a real gateway": the group says Beta once,
+    no row wears a chip. With a protocol picked by hand the fold says
+    "8 more" (the app says 9, counting the one above it).
+  - **The profile editor's way out is "Close", then "Don't save"** once a
+    line changed. Rejected: "Cancel"; "Don't save" in both states.
+  - **The two-answered notification keeps by name: "Keep ACME"** beside
+    "Use Nordbank". Rejected: "Keep it". A notification is the system's
+    drawing: Crake's part is the bird, the log's sentence, the reason and
+    at most two answers, the one that changes something first.
+  - In a window's footer the step's outcome is last, at the right edge
+    (New tunnel, the profile editor); in a sign-in card the main action
+    is first. Both as drawn.
+  - "Certificate from" keeps Settings' segmented control, its chosen
+    segment filled. The reviewer would tint it instead (two filled things
+    with Continue); left as the agreed control is, to settle with the
+    build.
+- Found on the way, for the build: "Nordbank didn't accept that username
+  or password." shows on a card with no username on it.
+
+Built so far (the rest of the app still shows the old look):
+
+- 2026-11-30, the panel: "What Crake did" on the line (the branch with
+  the tick, the bar across, the return; the line fades under the last
+  row; a pin and a question stay signs beside it), and the foot as one
+  tinted bar of three parts. `tray-panel.html` changed with it. Compared
+  by eye with the canvas's Panel board from a capture of the running app,
+  light and dark; not yet the pixel comparison.
 
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,

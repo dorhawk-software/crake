@@ -17,6 +17,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   window's is "Don’t connect", the word its certificate question already used.
 - **Settings → Privacy & log says who it means.** "It sends nothing to anyone, including the
   people who make it": Crake speaks as itself, not in its makers' voice.
+- **The panel keeps to the line.** "What Crake did" is now drawn down one thin line, the day:
+  a host Crake routed branches off it with the tick, one it left alone is a bar across, and one
+  you undid returns. Traffic, Full log and Copy for helpdesk are one bar at the panel’s foot.
 
 ### Better
 
