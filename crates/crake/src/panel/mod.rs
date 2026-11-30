@@ -584,7 +584,7 @@ impl Panel {
                     .hover(|s| s.bg(t.surface))
                     .child(
                         svg()
-                            .path("crake/sliders.svg")
+                            .path("crake/section-general.svg")
                             .size(px(20.))
                             .text_color(t.muted),
                     )

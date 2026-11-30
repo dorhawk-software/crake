@@ -39,6 +39,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   the profile editor's way out says "Close", then "Don't save" once you changed a line.
 - **The panel's notices are quieter.** Crake's first route stands beside the
   line, Copy is a word, and "Keep it" on a notification says "Keep ACME".
+- **Icons are one family.** Settings, a tunnel's policy, a pin, a host set by the
+  gateway and the search lens are drawn like the tick.
 
 ### Better
 

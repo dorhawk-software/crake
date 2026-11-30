@@ -74,7 +74,7 @@ impl Panel {
                                     let icon = if tunnel.full_tunnel {
                                         "crake/block.svg"
                                     } else {
-                                        "crake/shield.svg"
+                                        "crake/shield-small.svg"
                                     };
                                     let color = if tunnel.full_tunnel { t.ink } else { t.muted };
                                     (icon, tunnel.policy.clone(), color)
@@ -101,7 +101,7 @@ impl Panel {
                                     .child(
                                         svg()
                                             .path(icon)
-                                            .size(px(14.))
+                                            .size(px(15.))
                                             .flex_none()
                                             .text_color(color),
                                     )

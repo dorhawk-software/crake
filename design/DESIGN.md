@@ -260,15 +260,16 @@ const bar = (x, top, base, w) =>
   `M${x - w / 2} ${base}V${top + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${base}Z`;
 ```
 
-Related marks in the same family (18 px grid, stroke 2.4, round caps):
+Related marks in the same family (18 px grid, stroke 2.4, round caps; the
+pin and the gate are from the icon set, 24 px grid, stroke 1.8):
 
 | Meaning | Path | Colour |
 | --- | --- | --- |
 | routed | `M6 15V4M12 15V8` | accent |
 | left alone | `M4 9.5h10` | muted |
 | undone | `M7 5L3.5 8.5L7 12M3.5 8.5H11a3.5 3.5 0 0 1 0 7H9` | muted |
-| pinned (kept) | `M6 3h6M7.5 3v4.5L5 10h8l-2.5-2.5V3M9 10v5.5` | ink |
-| set by gateway | `M4 9h10v7H4zM6.5 9V6.5a2.5 2.5 0 0 1 5 0V9` | muted |
+| pinned (kept) | `M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21` | ink |
+| set by gateway | `M6 20V6M18 20V6M3.5 6h17M12 11v9` | muted |
 | unreachable (chart) | hollow circle r 4–4.5, muted stroke | muted |
 
 ## Keyboard
@@ -745,6 +746,14 @@ Built so far (the rest of the app still shows the old look):
   Not taken: the two-answered notification's own sentences (the app shows
   the log's). Seen while building, for the comparison: the boards set a
   host's name in mono inside sentences, the panel doesn't.
+
+- 2026-11-30, the icons: Settings in the panel's header is General, the
+  tick, set; the policy signs, the pin, the gate and the lens are the
+  board's drawings. At 15 and 16 px the stroke is 2, as the Panel and Log
+  boards and "Icons" here say (the icons board draws 1.8 at every size).
+  Eight drawings nothing used left the app. `tray-panel.html`, `log.html`
+  and `tunnel-detail.html` changed with it. The gate (From the gateway) was
+  not captured.
 
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
