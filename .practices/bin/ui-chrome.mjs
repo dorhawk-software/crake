@@ -2,16 +2,19 @@
 // Chrome, fd 4 from it, JSON messages ending in \0), so it needs no
 // packages, only Node 18+. ui-audit.mjs uses it, and loads each board
 // through load() here.
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { execFileSync, spawn } from "node:child_process";
+import { rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { QUIET } from "./chrome-quiet.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
 
 // Start Chrome at path. die(msg) is called when it stops while answers are awaited.
 export function startChrome(path, die) {
-  const profile = mkdtempSync(join(tmpdir(), "check-ui-"));
+  const profile = execFileSync(join(here, "scratch"), ["check-ui"], { encoding: "utf8", env: { ...process.env, SCRATCH_PID: String(process.pid) } }).trim();
   const args = ["--headless=new", "--remote-debugging-pipe", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-    "--no-default-browser-check", "--allow-file-access-from-files", "--force-color-profile=srgb", `--user-data-dir=${profile}`];
+    "--no-default-browser-check", "--allow-file-access-from-files", "--force-color-profile=srgb", ...QUIET, `--user-data-dir=${profile}`];
   // CI runners' kernels refuse Chrome's sandbox, and Chrome refuses it to root (a dev container, a cloud
   // agent's session); the pages are the project's own.
   if (process.env.CI || process.getuid?.() === 0) args.push("--no-sandbox");

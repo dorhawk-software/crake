@@ -6,8 +6,9 @@
 # says "Allow" (check-permission-words); no selection is animated
 # (check-motion); its views keep the craft rules check-views reads; an Xcode project's targets and UI
 # tests hold (check-xcode, check-ui-tests); its names, paths and keys
-# are English (check-english); its code is simple and trusts its
-# contracts (check-simple, check-contracts); its website serves its facts as text
+# are English (check-english); its code is simple, its types say what
+# they hold, and it trusts its contracts (check-simple, check-types,
+# check-contracts); its scripts remove what they write (check-scratch); its website serves its facts as text
 # (check-site); the Claude Code hooks stay wired (check-hooks); when Rust files are
 # committed, the lint gate and the coverage floors; when JavaScript or
 # TypeScript files are, the lint gate and the tests (NPM_TEST). It runs at
@@ -15,8 +16,8 @@
 # same machine.
 set -uo pipefail
 bin=$(git rev-parse --show-toplevel)/.practices/bin
-# A hook always runs every layer: check-contracts skips its model on CI only outside one.
-export PRACTICES_HOOK=1
+# check-contracts asks its model here: the commit is its gate.
+export PRACTICES_HOOK=1 PRACTICES_COMMIT=1
 
 "$bin/check-private" || exit 1
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
@@ -107,8 +108,22 @@ if [ -n "$site" ] && [ -n "$staged_as_named" ]; then
         printf '%s\n' "$pages" | tr '\n' '\0' | xargs -0 "$bin/check-site" || exit 1
     fi
 fi
+# The scripts being committed remove what they write (check-scratch).
+# shellcheck source=/dev/null
+scripts=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && scratch_files)
+if [ -n "$scripts" ] && [ -n "$staged_as_named" ]; then
+    written=$(printf '%s\n' "$staged_as_named" | grep -Fx -f <(printf '%s\n' "$scripts") || true)
+    if [ -n "$written" ]; then
+        printf '%s\n' "$written" | tr '\n' '\0' | xargs -0 "$bin/check-scratch" || exit 1
+    fi
+fi
+# The checks being committed were benchmarked, and ask a model only metered (check-cost).
+cost=$("$bin/check-cost" --staged 2>&1) || {
+    printf '%s\n' "$cost" >&2
+    exit 1
+}
 # The code being committed is simple, and trusts its contracts
-# (check-simple, check-contracts; common/simple-code.md).
+# (check-simple, check-contracts).
 # shellcheck source=/dev/null
 code=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && simple_files)
 if [ -n "$code" ] && [ -n "$staged_as_named" ]; then
@@ -116,6 +131,15 @@ if [ -n "$code" ] && [ -n "$staged_as_named" ]; then
     if [ -n "$simple" ]; then
         printf '%s\n' "$simple" | tr '\n' '\0' | xargs -0 "$bin/check-simple" || exit 1
         printf '%s\n' "$simple" | tr '\n' '\0' | xargs -0 "$bin/check-contracts" || exit 1
+    fi
+fi
+# Types read the code no exclude hides (types_files).
+# shellcheck source=/dev/null
+typed=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && types_files)
+if [ -n "$typed" ] && [ -n "$staged_as_named" ]; then
+    typed=$(printf '%s\n' "$staged_as_named" | grep -Fx -f <(printf '%s\n' "$typed") || true)
+    if [ -n "$typed" ]; then
+        printf '%s\n' "$typed" | tr '\n' '\0' | xargs -0 "$bin/check-types" || exit 1
     fi
 fi
 # The agent's gates stay wired: claude-hook runs after edits and before an

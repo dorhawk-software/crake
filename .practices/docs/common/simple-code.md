@@ -78,9 +78,22 @@ The answers are cached by content in the git directory, so the same
 question is asked once. The check fails closed: without the CLI, past its
 timeout, or on an answer that isn't the findings, it fails.
 
-It runs in pre-commit on the staged code, in claude-hook before the
-turn ends, and in lint. On GitHub Actions outside a git hook only the
-first layer runs, as CI has no model. A deliberate exception is
+The model is asked in pre-commit on the staged code, and by hand. In
+claude-hook, in the lint it runs, and on GitHub Actions outside pre-commit only the
+first layer runs. Until 1.24.0 the model was asked at each turn's end too:
+in one project Opus was asked about 173 files there, and the owner's usage
+limit was gone.
+
+It asks Sonnet (`CONTRACTS_MODEL`), which the owner chose on 2026-11-28.
+Until 1.24.0 the kit named no model, so each machine asked its CLI's own
+default. A call may take 900 s: with four at once, a part took over
+300. The call gets no MCP servers: `--tools` limits only the CLI's own
+tools. Until 1.24.1 each call loaded the machine's MCP tools: one file
+took 644,632 tokens on one machine, and 130,016 without them
+(2026-11-30). A run asks 20 times at most (`CONTRACTS_CALLS`); over it,
+nothing is asked, and it says how many. `lint` runs its first layer only.
+Thinner calls and less effort were tried on seven known guards. They found
+5 and 6 of the 7, for about the same cost; the call as it is found 7. A deliberate exception is
 `practices-allow contracts: <the reason>` on the function's line or one of
 the three above. Whether a guard the model left alone was needed is
 still the reviewer's call.
@@ -104,8 +117,11 @@ function never wanted.
    fixes, keep their parameters. A protocol requirement the language
    doesn't mark (Swift's `sizeThatFits`) takes the marker below.
 
+4. A type of one value (`data class NightNumber(val value: Int)`,
+   typed-code.md) is that value with its name on: take it whole.
+
 **Check.** `check-simple` finds a parameter whose every use reads the same
-one member. In Java that is a getter (`getX()`, `isX()`, `hasX()`); in
+one member, unless its type holds that one value only. In Java that is a getter (`getX()`, `isX()`, `hasX()`); in
 the other languages, a property read with no call. It reads Java, Kotlin,
 Swift, JavaScript, TypeScript, Rust, Go and Python. The language's own
 values (strings, numbers, collections, dates) are left out, and so is an

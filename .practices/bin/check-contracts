@@ -18,14 +18,15 @@
 #   .practices/bin/check-contracts                   # every function of every file (simple_files)
 #   .practices/bin/check-contracts FILE...           # the functions changed in these
 #   .practices/bin/check-contracts --write-baseline  # the ratchet, from today's code
+#   .practices/bin/check-contracts --rules           # the first layer only, as lint runs it
 #
 # The verdicts are cached by content in the git directory: the same file
 # with the same contracts is asked once. The model is CONTRACTS_MODEL
-# (empty: the CLI's default), CONTRACTS_JOBS files at a time, each within
+# (Sonnet; empty: the CLI's own default), CONTRACTS_JOBS files at a time, each within
 # CONTRACTS_TIMEOUT seconds. It fails closed: no CLI, a timeout or an
-# answer that isn't the findings fails the check, never passes it. On
-# GitHub Actions, outside a git hook, it runs only the first layer (CI has
-# no model); pre-commit and claude-hook always run both.
+# answer that isn't the findings fails the check, never passes it. The
+# model is asked in pre-commit and by hand, never by lint. A run that would ask
+# over CONTRACTS_CALLS times asks nothing and says how many. In claude-hook, and on GitHub Actions outside pre-commit, only the first layer runs.
 # The baseline holds each known guard by its line: a guard that isn't
 # there fails, a line its file no longer has must go, and a guard the
 # model misses stays known.
@@ -49,6 +50,11 @@ if [ -n "$CONTRACTS_OFF" ]; then
     echo "check-contracts: off ($CONTRACTS_OFF)."
     exit 0
 fi
+only=
+if [ "${1:-}" = --rules ]; then
+    only=--settings-only
+    shift
+fi
 write=
 if [ "${1:-}" = --write-baseline ]; then
     write=--write-baseline
@@ -58,10 +64,11 @@ if ! command -v python3 >/dev/null; then
     echo "check-contracts: needs python3, which isn't installed; the contracts are unread." >&2
     exit 2
 fi
-only=
-if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${PRACTICES_HOOK:-}" != 1 ]; then
+if [ "${PRACTICES_COMMIT:-}" != 1 ] && { [ "${GITHUB_ACTIONS:-}" = true ] || [ "${PRACTICES_HOOK:-}" = 1 ]; }; then
     only=--settings-only
-    echo "check-contracts: on CI, only the languages' own rules; the model reads the contracts in pre-commit and claude-hook."
+    where='in claude-hook'
+    [ "${GITHUB_ACTIONS:-}" = true ] && where='on CI'
+    echo "check-contracts: $where, only the languages' own rules; the model reads the contracts in pre-commit."
 fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -77,6 +84,6 @@ fi
 while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done <"$work/files" >"$work/here"
 contract_specs >"$work/specs"
 cache=$(git rev-parse --absolute-git-dir 2>/dev/null)/practices-contracts-cache
-CONTRACTS_MODEL=$CONTRACTS_MODEL CONTRACTS_JOBS=$CONTRACTS_JOBS CONTRACTS_TIMEOUT=$CONTRACTS_TIMEOUT CONTRACTS_PART=$CONTRACTS_PART \
+CONTRACTS_MODEL=$CONTRACTS_MODEL CONTRACTS_JOBS=$CONTRACTS_JOBS CONTRACTS_TIMEOUT=$CONTRACTS_TIMEOUT CONTRACTS_PART=$CONTRACTS_PART CONTRACTS_CALLS=$CONTRACTS_CALLS \
     python3 "$PRACTICES_BIN/contracts-audit.py" --files "$work/here" --all "$work/all" --specs "$work/specs" \
     --baseline "$CONTRACTS_BASELINE" --cache "$cache" ${whole:+"$whole"} ${write:+"$write"} ${only:+"$only"}

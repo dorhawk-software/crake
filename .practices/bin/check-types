@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# The types gate (common/typed-code.md): no bare string, number, map, list
+# or pair where a type of the program's own belongs. The reading is in
+# types-audit.py and code_scan.py, beside this script.
+#
+#   .practices/bin/check-types                   # every file (types_files)
+#   .practices/bin/check-types FILE...           # just these
+#   .practices/bin/check-types --counts          # how many of each kind
+#   .practices/bin/check-types --write-baseline  # the ratchet, from today's code
+#   .practices/bin/check-types --prune           # remove the ratchet's lines that are fixed
+#
+# It reads Kotlin, Java, Swift, JavaScript, TypeScript and Rust (comments
+# and strings blanked, the code inside an interpolation kept). Test code is
+# read for its declarations; its tables of cases are left alone.
+# A file that reads an outside format (a stored log, an API, a file) is
+# listed in TYPES_BOUNDARY (.practices/types-boundary), "path reason": its
+# raw values are left out (an ID, a date, a number as text), never a map, a
+# table, a closed set or a pair. A deliberate exception is marked on its
+# line, or alone on the one above, with a reason of three words or more:
+#   // practices-allow types: the platform's own API takes a dictionary
+# The ratchet (TYPES_BASELINE, .practices/types-baseline) holds each known
+# finding by its line: a line it doesn't hold fails, and a held line that
+# is gone must be removed; it grows only with a newer kit. What was left
+# out is counted in the last line. TYPES_OFF='<reason>' turns the check off.
+#
+# Why: a core's functions took a child as Map<String, String>, and kept the
+# ages' tables under keys such as "8–10", which were also the words on the
+# screen; the nearest age was found by the map's order (2026-11-30).
+#
+# Needs python3; without it, it fails, never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if [ -n "$TYPES_OFF" ]; then
+    if [ "$(printf '%s\n' "$TYPES_OFF" | wc -w | tr -d ' ')" -lt 3 ]; then
+        echo "check-types: TYPES_OFF='$TYPES_OFF' turns it off without its reason: say why in three words or more, or remove it."
+        exit 1
+    fi
+    echo "check-types: off ($TYPES_OFF)."
+    exit 0
+fi
+flag=
+case ${1:-} in --write-baseline | --prune | --counts) flag=$1; shift ;; esac
+if ! command -v python3 >/dev/null; then
+    echo "check-types: needs python3, which isn't installed; the code is unchecked." >&2
+    exit 2
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+types_files >"$work/all"
+whole=
+if [ $# -gt 0 ] && [ "$flag" != --write-baseline ] && [ "$flag" != --prune ]; then
+    printf '%s\n' "$@" | sed 's|^\./||' | grep -Fx -f "$work/all" >"$work/files" || true
+else
+    cp "$work/all" "$work/files"
+    whole=--whole
+fi
+while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done <"$work/files" >"$work/here"
+TYPES_CLOSED=$TYPES_CLOSED TYPES_WORDING=$TYPES_WORDING python3 "$PRACTICES_BIN/types-audit.py" --baseline "$TYPES_BASELINE" --boundary "$TYPES_BOUNDARY" \
+    --files "$work/here" --all "$work/all" ${whole:+"$whole"} ${flag:+"$flag"}

@@ -113,6 +113,9 @@ also in `rules.md`.
 | `check-copy` | each language's grammar between words, by that language's rules file ([common/voice.md](../common/voice.md#each-languages-grammar-is-checked)); copy names its language, and the language ships its rules; a `data-fact` reads the same on every board; an exception is marked `data-allow="copy: reason"` or `practices-allow copy: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-english` | names in English ([common/english-code.md](../common/english-code.md)): no letter outside ASCII in an identifier or a path; with `.practices/foreign-words`, no listed word in an identifier, a path or a key-shaped string (`akce.title`), a translation's value read as copy; an exception is marked `practices-allow english: reason`; the ratchet `.practices/english-baseline` (`--write-baseline`) | lint, Claude hook (edits, Stop), pre-commit |
 | `check-simple` | functions under their ceilings, with early returns, taking what they read ([common/simple-code.md](../common/simple-code.md)); an exception is marked `practices-allow simple: reason` | lint, Claude hook (edits, Stop), pre-commit |
+| `check-types` | types that say what they hold ([common/typed-code.md](../common/typed-code.md)); an outside format's files are listed in `.practices/types-boundary`, an exception is marked `practices-allow types: reason` | lint, Claude hook (edits, Stop), pre-commit |
+| `check-scratch` | what scripts write ([common/scratch.md](../common/scratch.md)); an exception is marked `practices-allow scratch: reason` | lint, Claude hook (edits, Stop), pre-commit |
+| `check-cost` | a changed check was benchmarked (`bench`), within its ceilings, and a model is asked only metered ([common/gates.md](../common/gates.md#a-check-is-benchmarked-before-it-ships)); an exception is marked `practices-allow cost: reason` | lint, pre-commit |
 | `check-contracts` | no guard against what the called code rules out ([common/simple-code.md](../common/simple-code.md#trust-the-contract)): the languages' redundant-condition rules on, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed | lint (CI: the first layer only), Claude hook (Stop), pre-commit |
 | `check-site` | a website's facts in the text it serves ([common/product-site.md](../common/product-site.md)): each price and system version a page's JSON-LD claims, the prices in the `llms.txt` beside it, no search or answer crawler shut out by `robots.txt`; an exception is marked `practices-allow site 14.99: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-permission-words` | no "Allow" on a button before a permission prompt ([mobile/app-review.md](../mobile/app-review.md#a-button-that-leads-to-a-permission-prompt-says-continue)); stale catalog entries skipped; an exception is marked `practices-allow permission: reason` | lint, Claude hook (edits, Stop), pre-commit |
@@ -328,10 +331,11 @@ change to copy or code runs `check-permission-words`; one to Swift runs
 `check-motion` and `check-views`; one to an Xcode
 project, an entitlements file, Swift or a test script runs `check-xcode`
 and `check-ui-tests`; any file that changed or was added runs
-`check-english` on its path and names; code that changed runs `check-simple`;
+`check-english` on its path and names; code that changed runs `check-simple` and `check-types`;
+a script that changed runs `check-scratch`;
 a page with JSON-LD, a `robots.txt` or an `llms.txt` runs `check-site`.
-Before the turn ends, `check-contracts` also asks the model about the code
-that changed (only then: it takes seconds a file). After `xcodebuild archive` or `-exportArchive`,
+Before the turn ends, `check-contracts` also runs its first layer, the
+languages' own rules; its model is asked in pre-commit. After `xcodebuild archive` or `-exportArchive`,
 `check-ios-artefact` reads what was built. Before a shell command that
 uploads a build to App Store Connect (PreToolUse: `-exportArchive` to
 `upload`, `altool`, `iTMSTransporter`), it reads that build first and

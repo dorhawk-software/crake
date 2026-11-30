@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Where a check writes what is big: renders, test results, browser profiles.
+#
+#   out=$(.practices/bin/scratch board-match)        # a new folder for this run
+#   .practices/bin/scratch --done "$out"             # the run passed: remove it
+#   .practices/bin/scratch --base                    # the place itself
+#
+# The place: $PRACTICES_SCRATCH, else the first line of
+# ~/.config/practices/scratch (the machine's setting: its external build
+# disk), else practices-<user id> in the temp folder. A place under /Volumes or
+# /media whose disk isn't mounted is passed over: nothing is created in its
+# mount point.
+#
+# Each new folder first sweeps the name's older ones: a run whose process
+# has ended keeps its folder only when it is one of the 2 newest
+# (SCRATCH_KEEP) and under a day old. A run still going is never touched.
+# Only folders this script made (the .scratch file in them) are removed.
+#
+# Why: one project's screen comparison wrote 637 MB a run to the internal
+# temp folder, and nothing removed it. 110 GB had piled up, and the Mac's
+# soldered SSD took 180 GB of writes a day (2026-11-30).
+set -uo pipefail
+
+mounted() { # the disk the path is on is there (only /Volumes and /media paths can be missing)
+    local mount
+    case $1 in
+    /Volumes/*/* | /media/*/* | /Volumes/* | /media/*) ;;
+    *) return 0 ;;
+    esac
+    mount=$(printf '%s\n' "$1" | cut -d/ -f1-3)
+    [ -d "$mount" ] && df -P "$mount" 2>/dev/null | awk 'NR == 2 { exit ($NF == "/") }' && [ "$(df -P "$mount" | awk 'NR == 2 { print $1 }')" != "$(df -P "${mount%/*}" | awk 'NR == 2 { print $1 }')" ]
+}
+base() {
+    local said=${PRACTICES_SCRATCH:-}
+    [ -n "$said" ] || said=$(sed -n 1p "${XDG_CONFIG_HOME:-$HOME/.config}/practices/scratch" 2>/dev/null)
+    if [ -n "$said" ] && mounted "$said" && mkdir -p "$said" 2>/dev/null && [ -w "$said" ]; then
+        printf '%s\n' "${said%/}"
+        return
+    fi
+    said="${TMPDIR:-/tmp}"
+    said="${said%/}/practices-$(id -u)"
+    mkdir -p "$said" || return 1
+    printf '%s\n' "$said"
+}
+sweep() { # DIR: the ended runs past the newest $SCRATCH_KEEP, and those over a day old
+    local kept=0 run pid
+    while IFS= read -r run; do
+        [ -f "$run/.scratch" ] || continue
+        pid=$(cat "$run/.scratch")
+        kill -0 "$pid" 2>/dev/null && continue
+        kept=$((kept + 1))
+        if [ $kept -gt "${SCRATCH_KEEP:-2}" ] || [ -n "$(find "$run/.scratch" -mmin +1440)" ]; then rm -rf "$run"; fi
+    done < <(find "$1" -mindepth 1 -maxdepth 1 -type d -exec ls -dt {} + 2>/dev/null)
+}
+
+case ${1:-} in
+--base) base ;;
+--done)
+    [ -f "${2:-}/.scratch" ] || { echo "scratch: ${2:-no folder} isn't a folder scratch made; it is left alone." >&2; exit 1; }
+    rm -rf "$2"
+    ;;
+'' | -*) echo "usage: scratch NAME | scratch --done FOLDER | scratch --base" >&2; exit 2 ;;
+*)
+    case $1 in */* | .*) echo "scratch: a name is one plain word, not $1." >&2; exit 2 ;; esac
+    place=$(base) || { echo "scratch: no folder could be made." >&2; exit 1; }
+    mkdir -p "$place/$1" && sweep "$place/$1"
+    run=$(mktemp -d "$place/$1/run.XXXXXX") || exit 1
+    # The caller's process: while it lives, its folder is in use.
+    printf '%s\n' "${SCRATCH_PID:-$PPID}" >"$run/.scratch"
+    printf '%s\n' "$run"
+    ;;
+esac

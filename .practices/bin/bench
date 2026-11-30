@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Measures what a check costs, and writes its row into the costs file (common/gates.md, "A check is benchmarked before it ships").
+
+  bench CHECK [ARG...]                        # on this project
+  bench --on PROJECT CHECK [ARG...]           # the check here, run on another project
+  bench --why "REASON" CHECK [ARG...]         # when it has to be slower
+
+It runs the check twice in a fresh clone, so nothing is kept: the time, and through a meter in front of the claude CLI
+every model call, its turns and its tokens. A check that asks a model is given the files to ask about; it may ask
+20 times, then the meter refuses. Python 3, standard library only."""
+import argparse
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cost_scan as scan  # noqa: E402
+
+CALLS = 20
+METER = '''#!/usr/bin/env python3
+import fcntl, json, os, subprocess, sys
+log, real, most = os.environ["BENCH_LOG"], os.environ["BENCH_CLAUDE"], int(os.environ["BENCH_CALLS"])
+with open(log, "a+") as f:
+    fcntl.flock(f, fcntl.LOCK_EX)
+    f.seek(0)
+    if sum(1 for line in f if line.startswith("call")) >= most:
+        f.write("refused\\n")
+        print(f"bench: the check asked more than {most} times", file=sys.stderr)
+        sys.exit(75)
+    f.write("call\\n")
+run = subprocess.run([real, *sys.argv[1:]], stdout=subprocess.PIPE)
+try:
+    out = json.loads(run.stdout)
+    u = out["usage"]
+    parts = [u["input_tokens"], u["cache_creation_input_tokens"], u["cache_read_input_tokens"], u["output_tokens"]]
+    line = "usage " + json.dumps([out["num_turns"], sum(parts[:3]), sum(parts)])
+except (ValueError, KeyError, TypeError):
+    line = "unmetered"
+with open(log, "a") as f:
+    f.write(line + "\\n")
+sys.stdout.buffer.write(run.stdout)
+sys.exit(run.returncode)
+'''
+
+
+def sh(*cmd, cwd=None):
+    return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+def fresh(project, work):
+    """A clone of the project with its uncommitted work, and nothing a check kept."""
+    clone = os.path.join(work, 'project')
+    sh('git', 'clone', '-q', project, clone)
+    listed = sh('git', 'diff', '--name-only', '-z', 'HEAD', cwd=project) + sh('git', 'ls-files', '-z', '--others', '--exclude-standard', cwd=project)
+    for path in filter(None, listed.split('\0')):
+        src, dst = os.path.join(project, path), os.path.join(clone, path)
+        if os.path.isfile(src):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+        elif os.path.exists(dst):
+            os.remove(dst)
+    return clone
+
+
+def meter(work):
+    shim = os.path.join(work, 'shim')
+    os.makedirs(shim)
+    log = os.path.join(work, 'log')
+    open(log, 'w').close()
+    path = os.path.join(shim, 'claude')
+    with open(path, 'w') as f:
+        f.write(METER)
+    os.chmod(path, 0o755)
+    env = dict(os.environ, PATH=shim + os.pathsep + os.environ['PATH'], BENCH_LOG=log, BENCH_CALLS=str(CALLS),
+               BENCH_CLAUDE=shutil.which('claude') or 'claude', PRACTICES_BENCH='1')
+    # A hook's own settings would turn the costly half off.
+    for name in ('CI', 'GITHUB_ACTIONS', 'PRACTICES_HOOK', 'PRACTICES_COMMIT'):
+        env.pop(name, None)
+    return env, log
+
+
+def timed(cmd, clone, env, log):
+    start = time.monotonic()
+    run = subprocess.run(cmd, cwd=clone, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    seconds = round(time.monotonic() - start, 1)
+    with open(log) as f:
+        seen = f.read().split('\n')
+    open(log, 'w').close()
+    if run.returncode not in (0, 1):
+        sys.exit(f"bench: the check couldn't do its work (exit {run.returncode}):\n{(run.stderr or run.stdout)[-1500:]}")
+    if 'refused' in seen:
+        sys.exit(f'bench: it asked a model more than {CALLS} times. Nothing recorded: ask less, or of fewer files.')
+    usage = [json.loads(x[6:]) for x in seen if x.startswith('usage ')]
+    if len(usage) != seen.count('call'):
+        sys.exit("bench: a model call's usage couldn't be read. Nothing recorded: pass --output-format json.")
+    return seconds, usage, run.stdout.strip().split('\n')[-1]
+
+
+def installed(clone, check):
+    """The kit's checks put where the project has them, so they read its settings: the check's path there."""
+    bin = os.path.join(clone, '.practices', 'bin')
+    if os.path.isdir(bin):
+        shutil.copytree(os.path.dirname(os.path.abspath(check)), bin, dirs_exist_ok=True)
+        return os.path.join(bin, os.path.basename(check))
+    return os.path.abspath(check)
+
+
+def command(path, args):
+    with open(path, encoding='utf-8', errors='replace') as f:
+        first = f.readline()
+    runner = {'.py': ['python3'], '.mjs': ['node'], '.js': ['node'], '.cjs': ['node']}.get(os.path.splitext(path)[1])
+    return [*(runner or (first[2:].split() if first.startswith('#!') else ['bash'])), path, *args]
+
+
+def scripts(check):
+    listed = sh('git', '-c', 'core.quotePath=false', 'ls-files', '--cached', '--others', '--exclude-standard').split('\n')
+    folder = os.path.dirname(check)
+    return [f for f in listed if f and os.path.dirname(f).startswith(folder) and os.path.isfile(f)]
+
+
+def write(costs, row):
+    text = open(costs, encoding='utf-8').read() if os.path.exists(costs) else '# Written by bench, a line per check; never by hand.\n# ' + '\t'.join(scan.FIELDS) + '\n'
+    kept = [x for x in text.split('\n') if x and x.split('\t')[0] != row.check]
+    head = [x for x in kept if x.startswith('#')]
+    with open(costs, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(head + sorted([x for x in kept if not x.startswith('#')] + [row.line()])) + '\n')
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--on', default='.')
+    p.add_argument('--why', default='-')
+    p.add_argument('--costs', default=os.environ.get('COSTS') or '.practices/costs')
+    p.add_argument('check')
+    p.add_argument('args', nargs=argparse.REMAINDER)
+    o = p.parse_args()
+    if o.why != '-' and len(o.why.split()) < 3:
+        sys.exit('bench: --why says why in three words or more.')
+    check = os.path.relpath(o.check)
+    read = lambda f: open(f, encoding='utf-8', errors='replace').read()  # noqa: E731
+    files = scan.covered(check, scripts(check), read)
+    asks = any(scan.asks_model(read(f)) for f in files)
+    if asks and not o.args:
+        sys.exit('bench: this check asks a model. Name the few files it is to ask about; the whole project would ask about each.')
+    place = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scratch')
+    work = subprocess.run([place, 'bench'], check=True, capture_output=True, text=True, env=dict(os.environ, SCRATCH_PID=str(os.getpid()))).stdout.strip()
+    try:
+        clone = fresh(os.path.abspath(o.on), work)
+        env, log = meter(work)
+        cmd = command(os.path.join(clone, check) if o.on == '.' else installed(clone, check), o.args)
+        first, usage, said = timed(cmd, clone, env, log)
+        again, kept, _ = timed(cmd, clone, env, log)
+    finally:
+        subprocess.run([place, '--done', work], check=True)
+    if asks and not usage:
+        sys.exit('bench: the check asks a model and asked nothing here: name files it has no kept answer for.')
+    row = scan.Row(check, scan.digest(files, read), datetime.date.today().isoformat(), len(sh('git', 'ls-files', cwd=o.on).split()),
+                   first, again, len(usage), len(kept), sum(u[0] for u in usage), max((u[1] // max(u[0], 1) for u in usage), default=0),
+                   max((u[2] for u in usage), default=0), o.why)
+    write(o.costs, row)
+    print(f'{check}: {first} s, then {again} s; {len(usage)} model calls, then {len(kept)}; {row.turn_tokens:,} tokens a turn, {row.tokens:,} in the dearest call. Written to {o.costs}.\n  It said: {said[:160] or "nothing"}')
+
+
+if __name__ == '__main__':
+    main()

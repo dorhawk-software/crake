@@ -60,5 +60,9 @@ else
 fi
 while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done <"$work/files" >"$work/here"
 SIMPLE_CCN=$SIMPLE_CCN SIMPLE_NESTING=$SIMPLE_NESTING SIMPLE_LINES=$SIMPLE_LINES SIMPLE_PARAMS=$SIMPLE_PARAMS \
-    python3 "$PRACTICES_BIN/simple-audit.py" --baseline "$SIMPLE_BASELINE" --files "$work/here" \
+    python3 "$PRACTICES_BIN/simple-audit.py" --baseline "$SIMPLE_BASELINE" --files "$work/here" --types "$work/all" \
     ${whole:+"$whole"} ${write:+"$write"}
+status=$?
+# An exclude leaves nothing out unsaid (common/gates.md).
+left_out simple_files SIMPLE_EXCLUDE
+exit $status

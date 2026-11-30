@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# The cost gate (common/gates.md, "A check is benchmarked before it ships"):
+# a check that is new or changed has a benchmark of what it is now, in the
+# costs file (COSTS), within the ceilings; and a script asks a model only in
+# a way bench can meter (a named model, no MCP servers, JSON output, a time
+# limit). bench measures and writes the row; nobody types it.
+#
+#   .practices/bin/check-cost            # the working tree
+#   .practices/bin/check-cost --staged   # what is being committed
+#
+# The checks are the project's own (CHECK_FILES). A deliberate exception is
+# marked on its line or the one above, with a reason of three words or more:
+#   # practices-allow cost: the bench's own meter starts it
+#
+# Needs python3; without it, it fails, never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if ! command -v python3 >/dev/null; then
+    echo "check-cost: needs python3, which isn't installed; what the checks cost is unknown." >&2
+    exit 2
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+rev=
+[ "${1:-}" != --staged ] || rev=:
+# The kit's own installed scripts were measured where they are made.
+scratch_files | { grep -v '^\.practices/' || true; } >"$work/scripts"
+: >"$work/checks"
+: >"$work/changed"
+if [ -n "$CHECK_FILES" ]; then
+    read -r -a spec <<<"$CHECK_FILES"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- "${spec[@]}" | grep -Fx -f "$work/scripts" >"$work/checks" || true
+    # In a commit, what it stages; by hand and in CI, what differs from the base too.
+    if [ -n "$rev" ]; then
+        git -c core.quotePath=false diff --cached --name-only --diff-filter=AM >"$work/changed"
+    else
+        { git -c core.quotePath=false diff --name-only "${PRACTICES_BASE_REF:-HEAD}" 2>/dev/null
+          git -c core.quotePath=false ls-files --others --exclude-standard; } >"$work/changed"
+    fi
+fi
+python3 "$PRACTICES_BIN/cost-audit.py" --costs "$COSTS" --scripts "$work/scripts" --checks "$work/checks" --changed "$work/changed" ${rev:+--rev "$rev"}

@@ -308,6 +308,15 @@ rows are this list's source; the most valuable first.
     and "take what you use"; `check-contracts` asks the claude CLI which
     guards the callees' docs and the OpenAPI specification rule out, and
     checks each language's redundant-condition rule is on (Unreleased).
+  - [x] Typed code: `check-types` finds maps, strings, numbers, lists and
+    pairs where a type belongs, in Kotlin, Java, Swift, JavaScript,
+    TypeScript and Rust (Unreleased).
+  - [x] What a check writes: `scratch` and `check-scratch` (Unreleased).
+  - [x] What a check costs: `bench` and `check-cost` (Unreleased).
+  - [x] A ceiling while a check runs: `check-contracts` says how many calls
+    a run would make, and asks nothing over it (Unreleased).
+  - [ ] check-types reads Go and Python, and a TypeScript project's
+    compiler options (`strict`).
   - [x] A product's website: `check-site` reads the prices and system
     versions of a page's JSON-LD against its served text and its
     `llms.txt`, and `robots.txt` (Unreleased).

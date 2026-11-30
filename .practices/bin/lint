@@ -23,7 +23,8 @@
 # tests that pin the language and run on a small iPhone at a large text
 # size (check-ui-tests); names, paths and keys in English
 # (check-english); functions under their ceilings, with early returns,
-# taking what they read (check-simple); no guard a contract rules out
+# taking what they read (check-simple); types that say what they hold
+# (check-types); scripts that remove what they write (check-scratch); no guard a contract rules out
 # (check-contracts); a website whose facts are in the text it serves
 # (check-site); the git hooks
 # installed (not in CI); then every executable file in
@@ -74,7 +75,10 @@ step "Xcode targets" "$PRACTICES_BIN/check-xcode"
 step "UI tests" "$PRACTICES_BIN/check-ui-tests"
 step "names in English" "$PRACTICES_BIN/check-english"
 step "simple code" "$PRACTICES_BIN/check-simple"
-step "contracts" "$PRACTICES_BIN/check-contracts"
+step "types" "$PRACTICES_BIN/check-types"
+step "contracts" "$PRACTICES_BIN/check-contracts" --rules
+step "what checks cost" "$PRACTICES_BIN/check-cost"
+step "disk writes" "$PRACTICES_BIN/check-scratch"
 step "the website's facts" "$PRACTICES_BIN/check-site"
 if [ -z "${CI:-}" ]; then
     step "git hooks (run .practices/bin/install-hooks)" "$PRACTICES_BIN/install-hooks" --check
