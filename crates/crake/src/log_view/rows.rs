@@ -224,7 +224,15 @@ pub(super) fn row(
         line.h(px(LINE_FADES)).bg(gpui_kit::linear_gradient(
             DOWN,
             gpui_kit::linear_color_stop(t.line_strong, 0.),
-            gpui_kit::linear_color_stop(gpui_kit::transparent_black(), 1.),
+            // To the line's own colour, clear: to clear black it
+            // ended in a dark tail on a dark panel (2026-11-30).
+            gpui_kit::linear_color_stop(
+                gpui_kit::Rgba {
+                    a: 0.,
+                    ..t.line_strong
+                },
+                1.,
+            ),
         ))
     } else {
         line.bottom_0().bg(t.line_strong)

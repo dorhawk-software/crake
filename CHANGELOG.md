@@ -23,6 +23,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **The log keeps to the line too.** Each day’s rows run down the same thin line as the panel’s,
   and a tunnel’s own event (connected, lost, back) is a dot on it that wears the tunnel’s name,
   where it used to say "System".
+- **A tunnel’s window is calmer.** Its facts and its rule are no longer boxed, and its hosts stand
+  without a line between each.
 
 ### Better
 

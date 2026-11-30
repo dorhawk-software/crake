@@ -89,14 +89,9 @@ pub(super) fn facts(
         (p, _) => p.to_owned(),
     };
     let openvpn3 = tunnel.protocol == "openvpn3";
-    let cell = |first: bool| {
-        div()
-            .flex_1()
-            .min_w(px(180.))
-            .py(px(12.))
-            .px(px(14.))
-            .when(!first, |d| d.border_l_1().border_color(t.line))
-    };
+    // Four plain columns over one hairline (the identity pass: tone,
+    // not outlines; until 2026-11-30 a bordered box with a line per cell).
+    let cell = || div().flex_1().min_w(px(160.));
     let label = |text: &'static str| {
         div()
             .text_size(px(12.))
@@ -116,31 +111,24 @@ pub(super) fn facts(
         div()
             .mt(px(2.))
             .font_family(fonts::MONO)
-            .text_size(px(14.))
+            .text_size(px(15.))
             .line_height(px(22.))
+            .font_weight(FontWeight::SEMIBOLD)
             .child(text)
     };
     div()
-        .mt(px(18.))
+        .mt(px(16.))
+        .pt(px(6.))
+        .pb(px(18.))
         .flex()
-        .border_1()
+        .gap(px(20.))
+        .border_b_1()
         .border_color(t.line)
-        .rounded(px(8.))
-        // practices-allow clip: a long gateway name stays inside; no cell paints a corner
-        .overflow_hidden()
+        .child(cell().child(label("Connected for")).child(strong(since)))
+        .child(cell().child(label("Your address")).child(mono(address)))
+        .child(cell().child(label("Protocol")).child(strong(protocol)))
         .child(
-            cell(true)
-                .child(label("Connected for"))
-                .child(strong(since)),
-        )
-        .child(
-            cell(false)
-                .child(label("Your address"))
-                .child(mono(address)),
-        )
-        .child(cell(false).child(label("Protocol")).child(strong(protocol)))
-        .child(
-            cell(false)
+            cell()
                 .min_w_0()
                 .child(
                     div()
@@ -168,6 +156,7 @@ pub(super) fn facts(
                     div()
                         .mt(px(2.))
                         .line_height(px(22.))
+                        .font_weight(FontWeight::SEMIBOLD)
                         .child(crate::full_name::host_name(
                             "gateway-name",
                             tunnel.gateway.clone(),
@@ -180,7 +169,7 @@ pub(super) fn facts(
 }
 
 /// The gateway's or profile's name (px), as the other monospace facts.
-const GATEWAY_SIZE: f32 = 14.;
+const GATEWAY_SIZE: f32 = 15.;
 
 /// Who decides what goes through, in plain words.
 pub(super) fn policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
@@ -261,14 +250,10 @@ pub(super) fn policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
         )
     };
     div()
-        .mt(px(14.))
         .flex()
-        .gap(px(12.))
+        .gap(px(10.))
         .items_start()
-        .py(px(14.))
-        .px(px(16.))
-        .rounded(px(8.))
-        .bg(t.surface)
+        .py(px(16.))
         .child(
             svg()
                 .path("crake/shield.svg")

@@ -1,7 +1,7 @@
 //! Tunnel detail's Short names: each short name you chose this tunnel's
 //! full name for ("expert", typed on its own), with Forget.
 
-use super::hosts::{host_text, icon, row_button, row_frame, used_text};
+use super::hosts::{ACTIONS, host_text, icon, row_button, row_frame, used_text};
 use super::*;
 
 impl TunnelDetail {
@@ -32,12 +32,12 @@ impl TunnelDetail {
         };
         let short = r.target.clone();
         let (danger, surface) = (t.danger, t.surface);
-        row_frame(t)
+        row_frame()
             .child(icon("crake/mark-pinned.svg", t.ink))
             .child(host_text(i, r.target.clone(), how, t, cx))
             .child(used_text(String::new(), t))
             .child(
-                div().flex().justify_end().child(
+                div().w(px(ACTIONS)).flex_none().flex().justify_end().child(
                     row_button(("forget", i), "Forget", t)
                         .hover(move |s| s.bg(surface).text_color(danger))
                         .keys()

@@ -97,11 +97,10 @@ impl TunnelDetail {
         // How long the tab's hosts stay: said once, over the list, the same
         // height on every tab so the list doesn't move between them.
         let kept = div()
-            .py(px(10.))
+            .pt(px(10.))
+            .pb(px(2.))
             .text_size(px(13.))
             .text_color(t.muted)
-            .border_b_1()
-            .border_color(t.line)
             .child(kept_line(self.tab, &display, &forget));
         let nothing = if self.tab == Tab::Learned {
             format!("Nothing learned through {display} yet.")
@@ -145,29 +144,24 @@ impl TunnelDetail {
             .child(kept)
             .child(list)
             .when(empty, |d| {
-                d.child(
-                    div()
-                        .py(px(24.))
-                        .text_color(t.muted)
-                        .border_b_1()
-                        .border_color(t.line)
-                        .child(nothing),
-                )
+                d.child(div().py(px(24.)).text_color(t.muted).child(nothing))
             })
             .when(!tunnel.full_tunnel, |d| {
                 d.child(
                     div()
                         .flex()
                         .flex_wrap()
-                        .gap(px(10.))
+                        .gap(px(12.))
                         .items_center()
-                        .pt(px(16.))
+                        .pt(px(14.))
+                        .border_t_1()
+                        .border_color(t.line)
                         .child(div().font_weight(FontWeight::SEMIBOLD).child("Add a host"))
                         .child(
                             div()
                                 .flex_1()
                                 .min_w(px(240.))
-                                .h(px(40.))
+                                .h(px(36.))
                                 .px(px(1.))
                                 .flex()
                                 .items_center()
@@ -182,8 +176,8 @@ impl TunnelDetail {
                         .child(
                             div()
                                 .id("send")
-                                .h(px(40.))
-                                .px(px(16.))
+                                .h(px(36.))
+                                .px(px(14.))
                                 .flex()
                                 .items_center()
                                 .rounded(px(6.))
@@ -278,12 +272,14 @@ impl TunnelDetail {
                 .iter()
                 .zip(range.clone())
                 .map(|((host, how, used), i)| {
-                    row_frame(t)
+                    row_frame()
                         .child(icon("crake/mark-gateway.svg", t.muted))
                         .child(host_text(i, host.clone(), how.clone(), t, cx))
                         .child(used_text(used.clone(), t))
                         .child(
                             div()
+                                .w(px(ACTIONS))
+                                .flex_none()
                                 .flex()
                                 .justify_end()
                                 .text_size(px(13.))
@@ -353,13 +349,15 @@ impl TunnelDetail {
         let (target, pin_target) = (r.target.clone(), r.target.clone());
         let (danger, surface) = (t.danger, t.surface);
         let shown = self.shown_host.as_deref() == Some(r.target.as_str());
-        row_frame(t)
+        row_frame()
             .when(shown, |row| row.bg(t.nav_hover))
             .child(icon(icon_path, color))
             .child(host_text(i, host, how, t, cx))
             .child(used_text(used, t))
             .child(
                 div()
+                    .w(px(ACTIONS))
+                    .flex_none()
                     .flex()
                     .gap(px(8.))
                     .justify_end()
@@ -393,8 +391,10 @@ impl TunnelDetail {
 /// Learned, Pinned, From the gateway, Short names.
 const TABS: usize = 4;
 
-/// A host row's height: its two lines, 11 px above and below, its border.
-pub(super) const ROW_HEIGHT: f32 = 63.;
+/// A host row's height: its two lines, 13 px above and below.
+pub(super) const ROW_HEIGHT: f32 = 66.;
+/// The column of a row's buttons: one width, so the times end on one edge.
+pub(super) const ACTIONS: f32 = 150.;
 /// Rows built beyond those in view, each way (a fast scroll's next frame
 /// still finds rows there).
 const OVERSCAN: usize = 20;
@@ -436,14 +436,8 @@ pub(super) fn tab_counts(rows: &[HostRow], gateway: usize) -> [usize; TABS] {
     [of("learned"), of("pinned"), gateway, of("short")]
 }
 
-pub(super) fn row_frame(t: &Theme) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(px(12.))
-        .py(px(11.))
-        .border_b_1()
-        .border_color(t.line)
+pub(super) fn row_frame() -> Div {
+    div().flex().items_center().gap(px(14.)).py(px(13.))
 }
 
 pub(super) fn icon(path: &'static str, color: gpui_kit::Rgba) -> impl IntoElement {
@@ -483,7 +477,7 @@ pub(super) fn host_text(
 /// shows nothing here (its line says it's kept).
 pub(super) fn used_text(used: String, t: &Theme) -> impl IntoElement {
     div()
-        .w(px(120.))
+        .w(px(80.))
         .flex_none()
         .flex()
         .justify_end()

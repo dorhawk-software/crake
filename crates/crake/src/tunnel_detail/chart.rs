@@ -54,7 +54,7 @@ impl TunnelDetail {
             shape: crate::timeline::TODAY,
         };
         div()
-            .mt(px(22.))
+            .mt(px(4.))
             .child(
                 div()
                     .flex()

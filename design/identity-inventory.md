@@ -29,7 +29,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   focus loss · windows.rs:167 (opened in `open_panel`, :99), view panel/mod.rs:163
 - [x] drifts (captured 2026-11-27: Tunnels, General, Learning): rows sit in outlined cards, the canvas has hairlines; General, Names, Privacy, Diagnostics and About carry stock icons; "+ Add" is dashed with a plus · Settings ("Crake settings", 1040 × 820, not resizable, never taller than the
   screen) · windows.rs:257, view settings_view/mod.rs:190
-- [x] drifts (captured 2026-11-27, light and dark): the four facts sit in an outlined grid and the policy in a tinted box; "Forget all…" and the counts over the bars are not on the canvas · Tunnel detail ("Crake tunnel", 900 wide, one at a time, re-used for another
+- [x] built 2026-11-30 (captured, macOS, demo, light and dark): facts and policy unboxed, hosts without hairlines; the counts over the bars are still not on the canvas; its failure sentence and other states not captured · Tunnel detail ("Crake tunnel", 900 wide, one at a time, re-used for another
   tunnel) · windows.rs:316, view tunnel_detail/mod.rs:85
 - [x] drawn on the canvas 2026-11-27, not built (the app captured 2026-11-27, step 1, light and dark): no board on the canvas · New tunnel / Edit tunnel ("Crake new tunnel", 720 × 860, shrinks per step, one at
   a time) · windows.rs:381, view new_tunnel/view.rs:123
