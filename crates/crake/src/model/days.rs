@@ -34,7 +34,10 @@ impl Model {
             let at = ts.to_zoned(tz.clone());
             let badge = match e.kind {
                 LogKind::LeftAlone => "\u{2014}".to_owned(),
-                LogKind::System => "System".to_owned(),
+                // A tunnel's own event names the tunnel; the dot on the
+                // line already says it was an event (until 2026-11-30 a
+                // "System" chip, so the column meant two things).
+                LogKind::System if e.tunnel.is_none() => "\u{2014}".to_owned(),
                 _ => self.display_of(e.tunnel.as_deref()),
             };
             let why = e.reason.clone().unwrap_or_default();

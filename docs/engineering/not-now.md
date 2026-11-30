@@ -424,6 +424,16 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   or a Restart doesn't start; reduced motion is read from GNOME only
   (never on Windows or macOS); the Restart notice can't be put away.
   They are fixed with the identity's build, or sooner if one bites.
+- **The log's line, what isn't built of it (2026-11-30).** The rows are
+  on the line (the tick's branch, the bar, the return, the dot). Still as
+  before: a tunnel lost is not yet a dotted stretch between its two dots,
+  and an opened routed row has no race (the two timed lanes). Both need
+  the entry to say it in fields (which tunnel was lost and came back, what
+  each path answered and when); today craked's log holds only the
+  sentence, and reading numbers back out of a sentence would break with
+  its wording. Also as before: the filters without their drawings, the
+  day's summary without "ACME gone for 42 s", "Show in ACME" as underlined
+  words where the canvas has a small box.
 - **A colleague's Mac where Crake doesn't work (reported by the user,
   2026-11-27).** Crake doesn't work on a colleague's Mac (the one many
   of October's macOS fixes came from), still unfixed; where it fails

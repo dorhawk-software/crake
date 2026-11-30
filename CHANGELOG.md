@@ -20,6 +20,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **The panel keeps to the line.** "What Crake did" is now drawn down one thin line, the day:
   a host Crake routed branches off it with the tick, one it left alone is a bar across, and one
   you undid returns. Traffic, Full log and Copy for helpdesk are one bar at the panel’s foot.
+- **The log keeps to the line too.** Each day’s rows run down the same thin line as the panel’s,
+  and a tunnel’s own event (connected, lost, back) is a dot on it that wears the tunnel’s name,
+  where it used to say "System".
 
 ### Better
 

@@ -973,7 +973,8 @@ mod tests {
             .flat_map(|d| &d.rows)
             .find(|r| r.kind == LogKind::System)
             .unwrap();
-        assert_eq!(system.badge, "System");
+        // A tunnel's own event wears the tunnel's chip, never "System".
+        assert_ne!(system.badge, "System");
     }
 
     #[test]

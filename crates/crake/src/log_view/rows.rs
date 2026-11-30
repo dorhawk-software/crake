@@ -26,7 +26,9 @@ impl Log {
                     .child(empty),
             );
         }
-        for r in rows {
+        let last = rows.len().saturating_sub(1);
+        for (i, r) in rows.into_iter().enumerate() {
+            let last = i == last;
             let routed = r.show_in.clone().map(|(tunnel, host)| {
                 let key = key(day, &r);
                 let focus = self
@@ -49,8 +51,9 @@ impl Log {
                 .filter(|q| !q.choices.is_empty())
                 .map(|q| uses(&key(day, &r), q, t, cx));
             list = list.child(match routed {
-                Some(routed) => self.routed_row(r, routed, t, cx),
-                None => row(r, None, uses.map(IntoElement::into_any_element), t).into_any_element(),
+                Some(routed) => self.routed_row(r, routed, last, t, cx),
+                None => row(r, None, uses.map(IntoElement::into_any_element), last, t)
+                    .into_any_element(),
             });
         }
         list
@@ -63,6 +66,7 @@ impl Log {
         &mut self,
         r: Row,
         routed: Routed,
+        last: bool,
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -80,7 +84,6 @@ impl Log {
                 t,
             )
             .flex_none()
-            .pt(px(1.))
         } else {
             badge(r.badge.clone(), t).id(gpui_kit::SharedString::from(format!("show-in:{key}")))
         }
@@ -93,7 +96,7 @@ impl Log {
         .into_any_element();
         let pointed = key.clone();
         let nav_hover = t.nav_hover;
-        row(r, Some(stop), None, t)
+        row(r, Some(stop), None, last, t)
             .id(gpui_kit::SharedString::from(format!("row:{key}")))
             .when(lit, |row| {
                 // The tint runs under the list's inset to the window's edges;
@@ -173,32 +176,70 @@ fn uses(
 
 /// One row; `stop` takes the badge's place (a routed row's badge or "Show
 /// in"); `under`: what goes under its reason (a question's Use actions).
-pub(super) fn row(r: Row, stop: Option<AnyElement>, under: Option<AnyElement>, t: &Theme) -> Div {
-    let (mark, color) = match r.kind {
-        LogKind::Routed => ("crake/mark-routed.svg", t.accent),
-        LogKind::LeftAlone => ("crake/mark-left-alone.svg", t.muted),
-        LogKind::Undone => ("crake/mark-undone.svg", t.muted),
-        LogKind::System => ("crake/mark-system.svg", t.muted),
+/// The day's last row lets the line fade under it.
+pub(super) fn row(
+    r: Row,
+    stop: Option<AnyElement>,
+    under: Option<AnyElement>,
+    last: bool,
+    t: &Theme,
+) -> Div {
+    // What happened, drawn on the day's line (DESIGN.md, "The identity
+    // pass"): a routed host branches off with the tick, one left alone is
+    // a bar across, an undone one returns, a tunnel's own event is a dot.
+    // A question is a sign beside the line.
+    let (mark, color, on_line) = match r.kind {
+        LogKind::Routed => ("crake/line-routed.svg", t.accent, true),
+        LogKind::LeftAlone => ("crake/line-left-alone.svg", t.muted, true),
+        LogKind::Undone => ("crake/line-undone.svg", t.muted, true),
+        LogKind::System => ("crake/line-dot.svg", t.ink, true),
         // A short name's question needs you while its notice shows;
         // nothing was decided, so it's never teal (waiting-for-you.html).
         LogKind::Asked => match &r.question {
-            Some(q) if q.waiting => ("crake/help.svg", t.warning),
-            Some(_) => ("crake/help.svg", t.muted),
-            None => ("crake/help.svg", t.accent),
+            Some(q) if q.waiting => ("crake/help.svg", t.warning, false),
+            Some(_) => ("crake/help.svg", t.muted, false),
+            None => ("crake/help.svg", t.accent, false),
         },
     };
+    let mark = if on_line {
+        svg()
+            .path(mark)
+            .absolute()
+            .left(px(TIME))
+            .top(px(MARK_TOP))
+            .w(px(GUTTER))
+            .h(px(MARK))
+            .text_color(color)
+    } else {
+        svg()
+            .path(mark)
+            .absolute()
+            .left(px(TIME + SIGN_X))
+            .top(px(MARK_TOP + 1.))
+            .size(px(18.))
+            .text_color(color)
+    };
+    let line = div().absolute().left(px(TIME + LINE_X)).top_0().w(px(LINE));
+    let line = if last {
+        line.h(px(LINE_FADES)).bg(gpui_kit::linear_gradient(
+            DOWN,
+            gpui_kit::linear_color_stop(t.line_strong, 0.),
+            gpui_kit::linear_color_stop(gpui_kit::transparent_black(), 1.),
+        ))
+    } else {
+        line.bottom_0().bg(t.line_strong)
+    };
     let row = div()
+        .relative()
         .flex()
         .items_start()
-        .gap(px(12.))
-        .py(px(11.))
-        .border_t_1()
-        .border_color(t.line)
+        .child(line)
+        .child(mark)
         .child(
             div()
-                .w(px(52.))
+                .w(px(TIME + GUTTER))
                 .flex_none()
-                .pt(px(1.))
+                .pt(px(12.))
                 .font_family(fonts::MONO)
                 .text_size(px(13.))
                 .text_color(t.muted)
@@ -206,40 +247,57 @@ pub(super) fn row(r: Row, stop: Option<AnyElement>, under: Option<AnyElement>, t
         )
         .child(
             div()
-                .w(px(20.))
-                .flex_none()
-                .mt(px(1.))
-                .child(svg().path(mark).size(px(18.)).text_color(color)),
-        )
-        .child(
-            div()
                 .flex_1()
                 .min_w_0()
+                .pt(px(10.))
+                .pb(px(12.))
+                .text_size(px(14.))
+                .line_height(px(20.))
                 .child(crate::theme::breakable(&r.text))
                 .child(
                     div()
+                        .mt(px(1.))
                         .text_size(px(13.))
+                        .line_height(px(19.))
                         .text_color(t.muted)
                         .child(crate::theme::breakable(&r.why)),
                 )
                 .children(under),
         );
+    let end = |e: AnyElement| div().flex_none().pt(px(11.)).pl(px(16.)).child(e);
     if let Some(stop) = stop {
-        return row.child(stop);
+        return row.child(end(stop));
     }
     // A question about two tunnels' names: both tunnels' chips.
     if let Some(q) = r.question.filter(|q| !q.tags.is_empty()) {
-        return row.child(
-            div()
-                .flex_none()
-                .flex()
-                .gap(px(6.))
-                .children(q.tags.into_iter().map(|tag| badge(tag, t))),
-        );
+        return row.child(end(div()
+            .flex()
+            .gap(px(6.))
+            .children(q.tags.into_iter().map(|tag| badge(tag, t)))
+            .into_any_element()));
     }
     // A host left alone has no chip: a badge holding a dash said nothing.
-    row.when(r.badge != "\u{2014}", |row| row.child(badge(r.badge, t)))
+    row.when(r.badge != "\u{2014}", |row| {
+        row.child(end(badge(r.badge, t).into_any_element()))
+    })
 }
+
+/// The time's column, and the gutter beside it where the line and what
+/// leaves it are drawn (the panel's, panel/decisions.rs).
+const TIME: f32 = 56.;
+const GUTTER: f32 = 46.;
+/// The line: its left edge in the gutter and its weight.
+const LINE_X: f32 = 12.;
+const LINE: f32 = 1.5;
+/// How far the line runs under a day's last row before it has faded, and
+/// a gradient's angle that runs top to bottom.
+const LINE_FADES: f32 = 56.;
+const DOWN: f32 = 180.;
+/// A drawing on the line: its height, and how far under the row's top.
+const MARK: f32 = 20.;
+const MARK_TOP: f32 = 10.;
+/// Where a sign that isn't on the line sits (the question).
+const SIGN_X: f32 = 20.;
 
 /// The tunnel's badge at a row's end.
 fn badge(text: String, t: &Theme) -> Div {

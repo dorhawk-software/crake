@@ -60,15 +60,18 @@ button,input,select{font:inherit}
 
 <div style="padding: 0 20px">
 <sc-for list="{{today}}" as="e" hint-placeholder-count="8">
-<div style="display: grid; grid-template-columns: 52px 20px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 11px 0; border-top: 1px solid {{c.line}}; background: {{e.rowBg}}; box-shadow: -20px 0 0 {{e.rowBg}}, 20px 0 0 {{e.rowBg}}">
-<span class="mono" style="font-size: 13px; color: {{c.muted}}; padding-top: 1px">{{e.t}}</span>
-<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="margin-top: 1px"><path d="{{e.icon}}" stroke="{{e.iconColor}}" stroke-width="2.4" stroke-linecap="round" fill="none"></path></svg>
-<div style="min-width: 0"><div>{{e.text}}</div><div style="font-size: 13px; color: {{c.muted}}">{{e.why}}</div></div>
-<sc-if value="{{e.chip}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: {{c.surface}}; color: {{c.muted}}; white-space: nowrap">{{e.tunnel}}</span></sc-if><sc-if value="{{e.show}}" hint-placeholder-val="{{false}}"><button type="button" style="padding: 1px 0 0; border: none; background: none; font-size: 13px; font-weight: 600; color: {{c.ink}}; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; cursor: pointer">Show in {{e.tunnel}}</button></sc-if><sc-if value="{{e.noChip}}" hint-placeholder-val="{{false}}"><span></span></sc-if>
+<!-- On the day's line (DESIGN.md, "The identity pass"): 1.5 px down the rows, fading under the day's
+     last; a routed host branches off with the tick, one left alone is a bar across, an undone one
+     returns, a tunnel's own event is an ink dot. -->
+<div style="position: relative; display: grid; grid-template-columns: 102px minmax(0, 1fr) auto; align-items: start; background: {{e.rowBg}}; box-shadow: -20px 0 0 {{e.rowBg}}, 20px 0 0 {{e.rowBg}}">
+<div data-allow="clip: the line is drawn longer than any row and ends where the row does" aria-hidden="true" style="position: absolute; left: 56px; top: 0; bottom: 0; width: 46px; overflow: hidden"><svg width="46" height="400" viewBox="0 0 46 400" style="position: absolute; left: 0; top: 0; overflow: visible"><defs><linearGradient id="{{e.fade}}" x1="0" y1="0" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{{c.lineStrong}}"></stop><stop offset="1" stop-color="{{c.lineStrong}}" stop-opacity="0"></stop></linearGradient></defs><path d="{{e.line}}" stroke="{{e.lineInk}}" stroke-width="1.5"></path><g transform="translate(0 10)"><path d="{{e.branch}}" stroke="{{e.iconColor}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><path d="{{e.icon}}" stroke="{{e.iconColor}}" stroke-width="{{e.stroke}}" stroke-linecap="round" stroke-linejoin="round" fill="{{e.fill}}"></path></g></svg></div>
+<span class="mono" style="font-size: 13px; color: {{c.muted}}; padding-top: 12px">{{e.t}}</span>
+<div style="min-width: 0; padding: 10px 0 12px"><div style="font-size: 14px; line-height: 20px">{{e.text}}</div><div style="font-size: 13px; line-height: 19px; color: {{c.muted}}; margin-top: 1px">{{e.why}}</div></div>
+<div style="padding: 11px 0 0 16px"><sc-if value="{{e.chip}}" hint-placeholder-val="{{true}}"><span style="display: inline-block; font-size: 12px; line-height: 16px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: {{c.surface}}; color: {{c.muted}}; white-space: nowrap">{{e.tunnel}}</span></sc-if><sc-if value="{{e.show}}" hint-placeholder-val="{{false}}"><button type="button" style="padding: 1px 0 0; border: none; background: none; font-size: 13px; font-weight: 600; color: {{c.ink}}; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; cursor: pointer">Show in {{e.tunnel}}</button></sc-if></div>
 </div>
 </sc-for>
 <sc-if value="{{emptyToday}}" hint-placeholder-val="{{false}}">
-<div style="padding: 20px 0; border-top: 1px solid {{c.line}}; color: {{c.muted}}">Nothing to tell today. No host needed a decision.</div>
+<div style="padding: 20px 0; color: {{c.muted}}">Nothing to tell today. No host needed a decision.</div>
 </sc-if>
 </div>
 
@@ -77,11 +80,14 @@ button,input,select{font:inherit}
 </div>
 <div style="padding: 0 20px 20px">
 <sc-for list="{{yesterday}}" as="e" hint-placeholder-count="3">
-<div style="display: grid; grid-template-columns: 52px 20px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 11px 0; border-top: 1px solid {{c.line}}; background: {{e.rowBg}}; box-shadow: -20px 0 0 {{e.rowBg}}, 20px 0 0 {{e.rowBg}}">
-<span class="mono" style="font-size: 13px; color: {{c.muted}}; padding-top: 1px">{{e.t}}</span>
-<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="margin-top: 1px"><path d="{{e.icon}}" stroke="{{e.iconColor}}" stroke-width="2.4" stroke-linecap="round" fill="none"></path></svg>
-<div style="min-width: 0"><div>{{e.text}}</div><div style="font-size: 13px; color: {{c.muted}}">{{e.why}}</div></div>
-<sc-if value="{{e.chip}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: {{c.surface}}; color: {{c.muted}}; white-space: nowrap">{{e.tunnel}}</span></sc-if><sc-if value="{{e.show}}" hint-placeholder-val="{{false}}"><button type="button" style="padding: 1px 0 0; border: none; background: none; font-size: 13px; font-weight: 600; color: {{c.ink}}; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; cursor: pointer">Show in {{e.tunnel}}</button></sc-if><sc-if value="{{e.noChip}}" hint-placeholder-val="{{false}}"><span></span></sc-if>
+<!-- On the day's line (DESIGN.md, "The identity pass"): 1.5 px down the rows, fading under the day's
+     last; a routed host branches off with the tick, one left alone is a bar across, an undone one
+     returns, a tunnel's own event is an ink dot. -->
+<div style="position: relative; display: grid; grid-template-columns: 102px minmax(0, 1fr) auto; align-items: start; background: {{e.rowBg}}; box-shadow: -20px 0 0 {{e.rowBg}}, 20px 0 0 {{e.rowBg}}">
+<div data-allow="clip: the line is drawn longer than any row and ends where the row does" aria-hidden="true" style="position: absolute; left: 56px; top: 0; bottom: 0; width: 46px; overflow: hidden"><svg width="46" height="400" viewBox="0 0 46 400" style="position: absolute; left: 0; top: 0; overflow: visible"><defs><linearGradient id="{{e.fade}}" x1="0" y1="0" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{{c.lineStrong}}"></stop><stop offset="1" stop-color="{{c.lineStrong}}" stop-opacity="0"></stop></linearGradient></defs><path d="{{e.line}}" stroke="{{e.lineInk}}" stroke-width="1.5"></path><g transform="translate(0 10)"><path d="{{e.branch}}" stroke="{{e.iconColor}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><path d="{{e.icon}}" stroke="{{e.iconColor}}" stroke-width="{{e.stroke}}" stroke-linecap="round" stroke-linejoin="round" fill="{{e.fill}}"></path></g></svg></div>
+<span class="mono" style="font-size: 13px; color: {{c.muted}}; padding-top: 12px">{{e.t}}</span>
+<div style="min-width: 0; padding: 10px 0 12px"><div style="font-size: 14px; line-height: 20px">{{e.text}}</div><div style="font-size: 13px; line-height: 19px; color: {{c.muted}}; margin-top: 1px">{{e.why}}</div></div>
+<div style="padding: 11px 0 0 16px"><sc-if value="{{e.chip}}" hint-placeholder-val="{{true}}"><span style="display: inline-block; font-size: 12px; line-height: 16px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: {{c.surface}}; color: {{c.muted}}; white-space: nowrap">{{e.tunnel}}</span></sc-if><sc-if value="{{e.show}}" hint-placeholder-val="{{false}}"><button type="button" style="padding: 1px 0 0; border: none; background: none; font-size: 13px; font-weight: 600; color: {{c.ink}}; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; cursor: pointer">Show in {{e.tunnel}}</button></sc-if></div>
 </div>
 </sc-for>
 <button type="button" style="margin-top: 8px; height: 36px; padding: 0 14px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-weight: 600; cursor: pointer">Show earlier days</button>
@@ -105,8 +111,10 @@ class Component extends DCLogic {
       desk: '#DCDCD8', panel: '#FFFFFF', surface: '#F1F1EE', line: '#E2E2DE', lineStrong: '#BDBDB8',
       ink: '#1A1C1E', muted: '#5A5F64', bars: '#D8D9D5', accent: '#0F766E', accentInk: '#FFFFFF', navHover: '#F9F9F7'
     };
-    const tick = 'M6 15V4M12 15V8', dash = 'M4 9.5h10', undo = 'M7 5L3.5 8.5L7 12M3.5 8.5H11a3.5 3.5 0 0 1 0 7H9', sys = 'M9 3v6M5.5 5.5a5 5 0 1 0 7 0';
-    const col = { routed: c.accent, left: c.muted, undone: c.muted, sys: c.muted };
+    // On the line (46 x 20, the line at 12.75): the tick past its branch, the bar across, the return, the dot.
+    const tick = 'M26.5 14V4.5M32 14V8', dash = 'M7 9h11.5', undo = 'M12.75 1.5a7 7 0 0 0 7 7h5a3.6 3.6 0 0 1 0 7.2h-9M19.3 12.8 16.5 15.7l2.8 2.9', sys = 'M9.55 9a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0';
+    const branch = 'M12.75 2V5a8 8 0 0 0 8 8h1.2';
+    const col = { routed: c.accent, left: c.muted, undone: c.muted, sys: c.ink };
     const ic = { routed: tick, left: dash, undone: undo, sys: sys };
     const T = [
       ['13:21', 'routed', 'Sent git.acme.internal through ACME.', 'It didn’t answer directly. Through ACME it answered in 38 ms.', 'ACME', 13.35],
@@ -118,10 +126,10 @@ class Component extends DCLogic {
       ['09:14', 'routed', 'Sent wiki.acme.internal through ACME.', 'Only ACME’s DNS knows it (10.40.1.20). Routed before the first packet.', 'ACME', 9.23],
       ['09:12', 'routed', 'Sent jira.acme.internal through ACME.', 'Only ACME’s DNS knows it (10.40.1.24). Routed before the first packet.', 'ACME', 9.2],
       ['08:40', 'routed', 'Sent builds.acme.example through ACME.', 'Public name, private address: ACME’s DNS knows it as 10.40.7.12. Routed before the first packet.', 'ACME', 8.67],
-      ['08:31', 'sys', 'ACME and Nordbank connected.', 'Started with your session.', 'System', 8.52]
+      ['08:31', 'sys', 'ACME and Nordbank connected.', 'Started with your session.', '—', 8.52]
     ];
     const Y = [
-      ['17:55', 'sys', 'Nordbank disconnected.', 'You switched it off.', 'System'],
+      ['17:55', 'sys', 'Nordbank disconnected.', 'You switched it off.', 'Nordbank'],
       ['16:20', 'left', 'Left status.nordbank.example alone.', 'No answer just then, directly or through Nordbank. Nothing was changed.', '—'],
       ['14:03', 'routed', 'Sent 172.22.8.4 through Nordbank.', 'It didn’t answer directly. Through Nordbank it answered in 66 ms.', 'Nordbank']
     ];
@@ -130,7 +138,7 @@ class Component extends DCLogic {
     const keep = (k, text, tunnel) => (st.kind === 'all' || st.kind === k) && (!q || (text + ' ' + tunnel).toLowerCase().includes(q));
     // The row pointed at or focused (?pointed=13:21): a routed row offers "Show in <tunnel>" in its badge's place.
     const pointed = st.pointed === undefined ? (this.props.pointed ?? 'none') : st.pointed;
-    const mk = r => { const show = r[1] === 'routed' && r[0] === pointed; return { t: r[0], icon: ic[r[1]], iconColor: col[r[1]], text: r[2], why: r[3], tunnel: r[4], chip: r[4] !== '—' && !show, show, noChip: r[4] === '—', rowBg: show ? c.navHover : 'transparent' }; };
+    const mk = (r, i, all) => { const show = r[1] === 'routed' && r[0] === pointed, last = i === all.length - 1, fade = 'fades-' + r[0].replace(':', '') + (r.length > 5 ? 't' : 'y'); return { t: r[0], icon: ic[r[1]], iconColor: col[r[1]], stroke: r[1] === 'routed' || r[1] === 'left' ? 2.4 : r[1] === 'sys' ? 0 : 1.5, fill: r[1] === 'sys' ? c.ink : 'none', branch: r[1] === 'routed' ? branch : '', fade, line: last ? 'M12.75 0V56' : 'M12.75 0V400', lineInk: last ? 'url(#' + fade + ')' : c.lineStrong, text: r[2], why: r[3], tunnel: r[4], chip: r[4] !== '—' && !show, show, rowBg: show ? c.navHover : 'transparent' }; };
     const today = T.filter(r => keep(r[1], r[2], r[4])).map(mk);
     const yesterday = Y.filter(r => keep(r[1], r[2], r[4])).map(mk);
     const X = h => h / 14 * 940 * (14 / 13.4) * (13.4 / 14);

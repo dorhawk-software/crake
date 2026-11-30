@@ -670,6 +670,12 @@ Built so far (the rest of the app still shows the old look):
   by eye with the canvas's Panel board from a capture of the running app,
   light and dark; not yet the pixel comparison.
 
+- 2026-11-30, the log's rows: on the line, with the dot for a tunnel's
+  own event and the tunnel's name on its chip (no "System" chip; an event
+  of no one tunnel has none). `log.html` changed with it. Not built: the
+  dotted stretch and the race, which need fields the log's entries don't
+  have (docs/engineering/not-now.md).
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

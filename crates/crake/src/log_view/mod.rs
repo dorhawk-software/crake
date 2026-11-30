@@ -289,7 +289,12 @@ impl Log {
         for day in self.days(cx) {
             s += &format!("\n{}\n", day.title);
             for r in day.rows {
-                s += &format!("  {}  {}  [{}]\n", r.time, say(&r.text), r.badge);
+                // The copy keeps "System" for an event of no tunnel.
+                let of = match r.kind {
+                    LogKind::System if r.badge == "\u{2014}" => "System",
+                    _ => r.badge.as_str(),
+                };
+                s += &format!("  {}  {}  [{}]\n", r.time, say(&r.text), of);
                 if !r.why.is_empty() {
                     s += &format!("         {}\n", say(&r.why));
                 }
