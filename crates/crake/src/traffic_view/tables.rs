@@ -15,17 +15,18 @@ use super::graph::rate;
 
 /// The most rows a tab lists (the rest are counted under them).
 pub const MOST_ROWS: usize = 100;
+/// The way that is no tunnel.
+const DIRECT: &str = "direct";
 const MINUTE: u64 = 60;
 /// Column widths: the way, a column of words, a column of numbers.
-const WAY_COL: f32 = 160.;
+const WAY_COL: f32 = 150.;
 const WHY_COL: f32 = 340.;
 const NUMBER_COL: f32 = 90.;
 const HOUR: u64 = 60 * MINUTE;
 /// A destination's name in a row (px).
 const DEST_SIZE: f32 = 13.;
-/// The way's mark: the tick's box, or the dot in it.
+/// The way's mark: the tick's column, empty where nothing was decided.
 const TICK_W: f32 = 14.;
-const DOT: f32 = 8.;
 
 /// A row: destination (and the address under a name), the way, and the
 /// two right-hand columns.
@@ -33,10 +34,10 @@ pub struct Row {
     pub dest: String,
     pub under: Option<String>,
     pub goes: String,
-    /// Crake learned the host for this way: the tick, not a dot.
+    /// Crake learned the host for this way: the tick.
     pub learned: bool,
-    /// The way is a tunnel that isn't connected: greyed, with a dot, since
-    /// the host goes direct until it is.
+    /// The way is a tunnel that isn't connected: greyed, since the
+    /// host goes direct until it is.
     pub off: bool,
     pub cols: Vec<String>,
 }
@@ -115,7 +116,7 @@ pub fn where_things_go(model: &Model) -> Vec<Row> {
                 under: r.name.as_ref().map(|_| r.target.clone()),
                 goes: match &way {
                     Some(_) => format!("through {}", tunnel.display),
-                    None => "direct".into(),
+                    None => DIRECT.into(),
                 },
                 learned,
                 off,
@@ -127,7 +128,7 @@ pub fn where_things_go(model: &Model) -> Vec<Row> {
         rows.push(Row {
             dest: never,
             under: None,
-            goes: "direct".into(),
+            goes: DIRECT.into(),
             learned: false,
             off: false,
             cols: vec!["Never through a tunnel (Settings \u{2192} Learning)".into()],
@@ -140,7 +141,7 @@ pub fn where_things_go(model: &Model) -> Vec<Row> {
     rows.push(Row {
         dest: "Everything else".into(),
         under: None,
-        goes: full.map_or("direct".into(), |t| format!("through {}", t.display)),
+        goes: full.map_or(DIRECT.into(), |t| format!("through {}", t.display)),
         learned: false,
         off: false,
         cols: vec![match full {
@@ -159,7 +160,7 @@ fn way_label(model: &Model, tunnel: Option<&str>) -> String {
             .iter()
             .find(|t| t.name == name)
             .map_or_else(|| name.to_owned(), |t| t.display.clone()),
-        None => "direct".into(),
+        None => DIRECT.into(),
     }
 }
 
@@ -183,10 +184,9 @@ pub fn table(heads: &[&'static str], rows: &[Row], t: &Theme, cx: &gpui_kit::App
     let head = heads.iter().enumerate().fold(
         div()
             .flex()
-            .py(px(6.))
-            .border_b_1()
-            .border_color(t.line)
-            .text_size(px(12.))
+            .py(px(9.))
+            .text_size(px(13.))
+            .line_height(px(17.))
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(t.muted),
         |row, (i, h)| match i {
@@ -206,10 +206,11 @@ pub fn table(heads: &[&'static str], rows: &[Row], t: &Theme, cx: &gpui_kit::App
         let mut line = div()
             .flex()
             .items_center()
-            .py(px(7.))
-            .border_b_1()
+            .py(px(10.))
+            .border_t_1()
             .border_color(t.line)
             .text_size(px(13.))
+            .line_height(px(17.))
             .child(
                 div()
                     .flex_1()
@@ -233,9 +234,7 @@ pub fn table(heads: &[&'static str], rows: &[Row], t: &Theme, cx: &gpui_kit::App
                     right_cols,
                 )
                 .text_color(t.muted)
-                .when(right_cols > 1, |d| {
-                    d.font_family(fonts::MONO).text_size(px(12.))
-                })
+                .when(right_cols > 1, |d| d.font_family(fonts::MONO))
                 .child(c.clone()),
             );
         }
@@ -263,29 +262,29 @@ fn right(d: Div, right_cols: usize) -> Div {
 }
 
 /// A way: its name, after the two-stroke tick when Crake learned the host
-/// for it (a decision), else a dot; greyed when it's a tunnel that's off.
+/// for it (a decision); a direct row has no mark and is muted, as is a
+/// tunnel that's off.
 fn way(label: &str, learned: bool, off: bool, t: &Theme) -> Div {
-    let mark = div()
-        .size(px(TICK_W))
-        .flex()
-        .items_center()
-        .justify_center();
+    let quiet = off || label == DIRECT;
     div()
         .flex()
         .items_center()
         .gap(px(6.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .when(off, |d| d.text_color(t.muted))
-        .child(if learned && !off {
-            mark.child(
-                svg()
-                    .path("crake/mark-routed.svg")
-                    .size(px(TICK_W))
-                    .text_color(t.accent),
-            )
-        } else {
-            mark.child(div().size(px(DOT)).rounded_full().bg(t.muted))
-        })
+        .when(quiet, |d| d.text_color(t.muted))
+        .when(!quiet, |d| d.font_weight(FontWeight::SEMIBOLD))
+        .child(
+            div()
+                .size(px(TICK_W))
+                .flex_none()
+                .when(learned && !off, |d| {
+                    d.child(
+                        svg()
+                            .path("crake/mark-routed.svg")
+                            .size(px(TICK_W))
+                            .text_color(t.accent),
+                    )
+                }),
+        )
         .child(label.to_owned())
 }
 

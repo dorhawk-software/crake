@@ -716,6 +716,12 @@ Built so far (the rest of the app still shows the old look):
   as it was: "didn't accept that username or password" on a card without
   a username.
 
+- 2026-11-30, Traffic: the boxes by tone, every line ending before the
+  ticks' column, a direct row without a mark, the chart taller with square
+  legend keys, what it holds 28 px in as the board draws it (it was 20,
+  the title row's). The demo's direct hosts are made-up names. The board's
+  sentence about the moving points is a note for the canvas.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

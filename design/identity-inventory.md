@@ -36,7 +36,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [x] drawn on the canvas 2026-11-27, built 2026-11-30 (the code's boxes not): · Sign-in ("Sign in to <tunnel>", 340 wide, fits its card, minimizable, one per
   tunnel) · windows.rs:444 (options :672), view signin_view/mod.rs:138
 - [x] misses (captured 2026-11-27, light and dark): no line, branch, dot or race; filters are an outlined segment row; a hairline under every row · Log ("Crake log", 980 wide) · windows.rs:492, view log_view/mod.rs:79
-- [x] drawn on the canvas 2026-11-27, not built (the app captured 2026-11-27, light and dark): no board on the canvas; its bars and marks already follow the chart rules · Traffic ("Crake traffic", 920 × 860) · windows.rs:553, view traffic_view/mod.rs:469
+- [x] drawn on the canvas, built 2026-11-30 · Traffic ("Crake traffic", 920 × 860) · windows.rs:553, view traffic_view/mod.rs:469
 - [x] drawn on the canvas 2026-11-30, not built (the app captured 2026-11-30 with CRAKE_DEMO=openvpn3 CRAKE_SHOW=profile:nord, light and dark): "Cancel" and a filled main as the old look · Profile editor ("<tunnel>'s profile", 820 × 640, the only resizable window) ·
   windows.rs:622 (`is_resizable: true` :634), view profile_editor/mod.rs:447
 - [x] drawn on the canvas 2026-11-27, not built (the app captured 2026-11-27, light and dark): no board on the canvas · What's new ("What's new in Crake", 600 × 640) · whats_new/open.rs:29, view

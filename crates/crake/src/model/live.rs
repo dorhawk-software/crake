@@ -173,9 +173,9 @@ pub fn demo(second: u64) -> Live {
             Some("nord"),
             30_000,
         ),
-        ("198.51.100.20", "teams.microsoft.com", 443, None, 310_000),
-        ("198.51.100.30", "github.com", 443, None, 60_000),
-        ("198.51.100.40", "open.spotify.com", 443, None, 180_000),
+        ("198.51.100.20", "teams.example", 443, None, 310_000),
+        ("198.51.100.30", "code.example", 443, None, 60_000),
+        ("198.51.100.40", "music.example", 443, None, 180_000),
         ("198.51.100.50", "", 443, None, 95_000),
     ];
     // Each host's rate swings ±30 % around its own over ~44 s: its bytes

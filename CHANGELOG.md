@@ -33,6 +33,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **Sign-in puts the main action first.** Continue or Try again comes first
   and Don't connect or Close after it; "Show" is a word in the password
   field, and what happened so far stands in one quiet block.
+- **Traffic is drawn by tone.** The boxes lose their outlines, a direct
+  connection has no mark, and the last five minutes stand taller.
 
 ### Better
 

@@ -18,27 +18,27 @@ use crate::model::Model;
 /// Destinations shown per way; past that the last line is "and N more".
 pub const HOSTS_PER_WAY: usize = 4;
 /// A destination's line.
-pub const ROW: f32 = 21.;
+pub const ROW: f32 = 22.;
 /// The least room a way takes, and the gap between ways.
-const MIN_BLOCK: f32 = 64.;
-const WAY_GAP: f32 = 26.;
+const MIN_BLOCK: f32 = 88.;
+const WAY_GAP: f32 = 22.;
 /// Above the first way and below the last.
-const MARGIN: f32 = 18.;
+const MARGIN: f32 = 11.;
 /// This computer's box, centred on ME_X.
-pub const ME_X: f32 = 96.;
-pub const ME_W: f32 = 132.;
-pub const ME_H: f32 = 48.;
+pub const ME_X: f32 = 98.;
+pub const ME_W: f32 = 140.;
+pub const ME_H: f32 = 44.;
 /// A way's box, centred on WAY_X.
-pub const WAY_X: f32 = 400.;
-pub const WAY_W: f32 = 116.;
-pub const WAY_H: f32 = 44.;
+pub const WAY_X: f32 = 393.;
+pub const WAY_W: f32 = 130.;
+pub const WAY_H: f32 = 48.;
 /// Where destinations' names start, and the paths to them end (a gap
 /// before the text).
-pub const HOST_X: f32 = 640.;
-const HOST_GAP: f32 = 8.;
+pub const HOST_X: f32 = 618.;
+const HOST_GAP: f32 = 4.;
 /// The two-stroke tick before a learned destination, and its gap.
 pub const TICK_W: f32 = 14.;
-pub const TICK_GAP: f32 = 4.;
+pub const TICK_GAP: f32 = 6.;
 
 /// Packets: speed in px/s is SPEED_BASE + SPEED_PER_DECADE × log10(1 +
 /// KB/s); one dot per DOT_KB, at least DOTS_MIN and at most DOTS_MAX a
@@ -468,12 +468,9 @@ pub fn rate(bytes: f64) -> String {
     }
 }
 
-/// Where a destination's path ends: before its name, or before its tick
-/// with the same gap, so no line or packet runs under the tick.
-fn end(dest: &Dest) -> f32 {
-    let tick = if dest.learned { TICK_W + TICK_GAP } else { 0. };
-    HOST_X - tick - HOST_GAP
-}
+/// Where every destination's path ends: before the ticks' column, so no
+/// line or packet runs under a tick and all the lines end together.
+const PATH_END: f32 = HOST_X - TICK_W - TICK_GAP - HOST_GAP;
 
 /// The paths for `ways` laid out as `l`: computer to way, way to each
 /// destination, all in `color`: a way is told by its name, a decision by
@@ -490,7 +487,7 @@ pub fn paths(ways: &[Way], l: &Layout, color: Rgba) -> Vec<Path> {
         for (dest, hy) in way.hosts.iter().zip(hosts) {
             out.push(Path {
                 key: format!("dest:{}:{}", way.label, dest.label),
-                curve: Curve::new((WAY_X + WAY_W / 2., *cy), (end(dest), *hy)),
+                curve: Curve::new((WAY_X + WAY_W / 2., *cy), (PATH_END, *hy)),
                 rate: dest.rate,
                 color,
             });
@@ -645,8 +642,8 @@ mod tests {
             "the line stops short of the tick"
         );
         assert!(
-            end_of("dest:ACME:pinned") > tick,
-            "no tick, the line runs to the name"
+            (end_of("dest:ACME:pinned") - end_of("dest:ACME:learned")).abs() < 1.,
+            "with or without a tick, the lines end together"
         );
     }
 

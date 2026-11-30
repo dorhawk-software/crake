@@ -116,7 +116,7 @@ fn each_way_shows_its_busiest_destinations(cx: &mut TestAppContext) {
     for label in up.iter().map(String::as_str).chain(["Direct"]) {
         assert!(w.shows(name(&format!("way:{label}")), cx), "{label}");
     }
-    assert!(w.shows(name("dest:Direct:teams.microsoft.com"), cx));
+    assert!(w.shows(name("dest:Direct:teams.example"), cx));
     let ways = w.model.read_with(cx, |m, _| graph::ways(m));
     assert!(ways.iter().all(|w| w.hosts.len() <= graph::HOSTS_PER_WAY));
     let direct = ways.last().unwrap();
@@ -138,7 +138,7 @@ fn the_tabs_list_connections_and_rules(cx: &mut TestAppContext) {
     assert!(rows[0].learned);
     assert!(rows.iter().any(|r| r.goes == "direct" && !r.learned));
     assert!(w.shows(name("tick:ACME:git.acme.internal"), cx));
-    assert!(!w.shows(name("tick:Direct:teams.microsoft.com"), cx));
+    assert!(!w.shows(name("tick:Direct:teams.example"), cx));
     // The rate shown is the one they're ordered by: never more than above.
     let bytes = |s: &str| {
         let (n, unit) = s.split_once(' ').unwrap();
@@ -175,9 +175,9 @@ fn a_destination_is_copied_whole(cx: &mut TestAppContext) {
 fn a_destination_in_the_graph_is_copied(cx: &mut TestAppContext) {
     let w = open(cx);
     w.feed(cx);
-    w.click(name("copy:Direct:teams.microsoft.com"), cx);
+    w.click(name("copy:Direct:teams.example"), cx);
     let copied = cx.read_from_clipboard().and_then(|c| c.text());
-    assert_eq!(copied.as_deref(), Some("teams.microsoft.com"));
+    assert_eq!(copied.as_deref(), Some("teams.example"));
 }
 
 /// When craked couldn't list the connections, the ways out still show;

@@ -11,16 +11,18 @@ use gpui_kit::{Bounds, Pixels, Rgba, Window};
 
 pub const BARS: usize = 60;
 const BAR_SECS: f32 = 5.;
-pub const HEIGHT: f32 = 56.;
+pub const HEIGHT: f32 = 73.;
 const BAR_WIDTH: f32 = 9.;
 /// The tallest bar leaves this much above it.
 const HEADROOM: f32 = 2.;
 /// A tick's two strokes (the panel chart's): their width, heights and the
 /// space between them; the gap in the panel's colour around it.
-const TICK: f32 = 3.2;
-const TICK_HEIGHTS: [f32; 2] = [42., 32.];
-const TICK_APART: f32 = 1.8;
+const TICK: f32 = 2.4;
+const TICK_HEIGHTS: [f32; 2] = [64., 50.];
+const TICK_APART: f32 = 3.1;
 const TICK_GAP: f32 = 1.5;
+/// The baseline's weight.
+const BASELINE: f32 = 1.5;
 /// Seconds in a minute: the chart's marks count minutes ago.
 const SECS_PER_MINUTE: f32 = 60.;
 
@@ -131,7 +133,7 @@ pub fn paint(
             }
         }
     }
-    let mut line = gpui_kit::PathBuilder::stroke(gpui_kit::px(1.));
+    let mut line = gpui_kit::PathBuilder::stroke(gpui_kit::px(BASELINE));
     line.move_to(gpui_kit::point(
         gpui_kit::px(left),
         gpui_kit::px(base + 0.5),

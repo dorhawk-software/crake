@@ -37,13 +37,15 @@ const POLL: Duration = Duration::from_secs(1);
 /// Each tunnel's hosts ("Where things go"), every this many looks.
 const HOSTS_EVERY: u32 = 5;
 /// Where a destination's rate ends (right-aligned).
-const RATE_RIGHT: f32 = 900.;
-const RATE_W: f32 = 64.;
+const RATE_RIGHT: f32 = 892.;
+const RATE_W: f32 = 68.;
 /// A destination's name in the graph (px).
-const HOST_SIZE: f32 = 12.5;
+const HOST_SIZE: f32 = 13.;
 /// The window's inset: the title row and its columns start where every
 /// other window's do (design/proposals/audit-2026-10-17.html, 10).
 const SIDE: f32 = 20.;
+/// What it holds starts here: the graph's own edge.
+const BODY: f32 = 28.;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -146,7 +148,7 @@ impl Traffic {
         if moving && (self.flows.any_moving() || painted.iter().any(|p| p.drawn < 1.)) {
             window.request_animation_frame();
         }
-        let (line, accent) = (t.line, t.accent);
+        let (line, accent) = (t.line_strong, t.accent);
         let mut g = div()
             .id("graph")
             .relative()
@@ -171,18 +173,15 @@ impl Traffic {
                     .h(px(ME_H))
                     .rounded(px(8.))
                     .bg(t.surface)
-                    .border_1()
-                    .border_color(t.line)
                     .flex()
                     .items_center()
                     .justify_center()
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::SEMIBOLD)
                     .child("This computer"),
             );
         for (way, (cy, hosts)) in ways.iter().zip(&l.ways) {
-            // Every way the same: teal is for decisions, not for which way
-            // (design/proposals/critique-2026-10-15, 2).
-            let color = t.line_strong;
+            // Every way the same, by tone: teal is for decisions, not for
+            // which way (design/proposals/critique-2026-10-15, 2).
             g = g.child(
                 div()
                     .id(gpui_kit::ElementId::Name(
@@ -194,9 +193,7 @@ impl Traffic {
                     .w(px(WAY_W))
                     .h(px(WAY_H))
                     .rounded(px(8.))
-                    .bg(t.panel)
-                    .border_1()
-                    .border_color(color)
+                    .bg(t.surface)
                     .flex()
                     .flex_col()
                     .items_center()
@@ -210,7 +207,7 @@ impl Traffic {
                     .child(
                         div()
                             .font_family(fonts::MONO)
-                            .text_size(px(11.5))
+                            .text_size(px(12.))
                             .line_height(px(15.))
                             .text_color(t.muted)
                             .child(rate(way.rate)),
@@ -283,7 +280,7 @@ impl Traffic {
                             .flex()
                             .justify_end()
                             .font_family(fonts::MONO)
-                            .text_size(px(11.5))
+                            .text_size(px(12.))
                             .text_color(t.muted)
                             .child(rate(dest.rate)),
                     );
@@ -308,23 +305,24 @@ impl Traffic {
             div()
                 .flex()
                 .items_center()
-                .gap(px(5.))
-                .child(div().size(px(10.)).rounded(px(2.)).bg(color))
+                .gap(px(6.))
+                .child(div().size(px(10.)).bg(color))
                 .child(label)
         };
         div()
-            .px(px(SIDE))
+            .px(px(BODY))
+            .mt(px(12.))
             .child(
                 div()
                     .flex()
+                    .items_center()
                     .justify_between()
-                    .text_size(px(13.))
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
                     .child("Last 5 minutes")
                     .child(
                         div()
                             .flex()
-                            .gap(px(12.))
+                            .gap(px(14.))
                             .text_size(px(12.))
                             .font_weight(FontWeight::NORMAL)
                             .text_color(t.muted)
@@ -334,7 +332,7 @@ impl Traffic {
                                 div()
                                     .flex()
                                     .items_center()
-                                    .gap(px(4.))
+                                    .gap(px(6.))
                                     .child(
                                         gpui_kit::svg()
                                             .path("crake/mark-routed.svg")
@@ -346,7 +344,7 @@ impl Traffic {
                     ),
             )
             .child(
-                div().mt(px(6.)).h(px(strip::HEIGHT)).w_full().child(
+                div().mt(px(8.)).h(px(strip::HEIGHT)).w_full().child(
                     canvas(
                         |_, _, _| {},
                         move |bounds, _, window, _| {
@@ -362,7 +360,7 @@ impl Traffic {
                     .flex()
                     .justify_between()
                     .font_family(fonts::MONO)
-                    .text_size(px(11.))
+                    .text_size(px(12.))
                     .text_color(t.muted)
                     .child("5 min ago")
                     .child("now"),
@@ -379,7 +377,7 @@ impl Traffic {
         let tab = |id: &'static str, label: &'static str, n: usize, on: bool| {
             div()
                 .id(id)
-                .pb(px(8.))
+                .py(px(10.))
                 .flex()
                 .items_baseline()
                 .gap(px(4.))
@@ -391,14 +389,13 @@ impl Traffic {
                 .child(
                     div()
                         .font_weight(FontWeight::NORMAL)
-                        .text_size(px(12.))
                         .text_color(t.muted)
                         .child(n.to_string()),
                 )
         };
         div()
-            .mx(px(SIDE))
-            .mt(px(18.))
+            .mx(px(BODY))
+            .mt(px(8.))
             .flex()
             .gap(px(22.))
             .border_b_1()
@@ -436,7 +433,7 @@ impl Traffic {
         t: &Theme,
         cx: &gpui_kit::App,
     ) -> Div {
-        let body = div().px(px(SIDE)).pb(px(20.));
+        let body = div().px(px(BODY)).pb(px(20.));
         match self.tab {
             Tab::Now => match model.live.lists_connections() {
                 Some(false) => body.child(note(
@@ -482,8 +479,10 @@ impl Render for Traffic {
             .flex()
             .items_center()
             .gap(px(12.))
-            .pt(px(14.))
-            .pb(px(10.))
+            .h(px(56.))
+            .flex_none()
+            .border_b_1()
+            .border_color(t.line)
             .pl(px(if system {
                 crate::chrome::BUTTONS_WIDTH
             } else {
@@ -497,7 +496,7 @@ impl Render for Traffic {
             .child(
                 div()
                     .id("traffic-title")
-                    .text_size(px(22.))
+                    .text_size(px(17.))
                     .font_weight(FontWeight::BOLD)
                     .child("Traffic")
                     .test_support(),
@@ -522,7 +521,7 @@ impl Render for Traffic {
             .max_h(px(self.max_height - 60.))
             .overflow_y_scroll()
             .track_scroll(&body_scroll)
-            .child(graph)
+            .child(div().pt(px(16.)).child(graph))
             .child(self.strip(&model, &t))
             .child(self.tabs(&now_rows, &rule_rows, &t, cx))
             .child(self.detail(&model, &now_rows, &rule_rows, &t, cx));
