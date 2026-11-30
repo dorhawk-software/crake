@@ -55,6 +55,8 @@ as a pull request the project's own workflow opens.
 | [The product's voice](common/voice.md) | The product speaks as itself or names who acts, never "we" (a companion's inclusive "we" is marked); each language's grammar checked by its own rules (`check-voice`, `check-copy`). |
 | [Code in English](common/english-code.md) | Every name a developer reads is English (identifiers, files, events, screens, boards, stories, keys, tests), even when the product speaks one other language; the copy stays in its language (`check-english`). |
 | [Simple code](common/simple-code.md) | KISS first, SOLID so it never turns to spaghetti, in main code and tests: trust the contract (no guard against what the callee, its doc or its OpenAPI specification rules out), take what you use, return early, functions under their ceilings |
+| [Typed code](common/typed-code.md) | A type says what it holds: no map for a structure, no string for a closed set, no bare number for a time or an ID, no pair or packed string for a record; the outside format is turned into types in one named file (`check-types`). |
+| [What a check writes](common/scratch.md) | Big output goes to one scratch place, the machine's external disk when it has one; a run removes what it wrote; a headless Chrome downloads nothing (`check-scratch`). |
 | [A product's website](common/product-site.md) | The site states its facts (price, system, who it's for) in the text it serves, the same everywhere, and shuts out no answer crawler (`check-site`). |
 | [Someone else's project](common/outside-projects.md) | The identity is the maintainer's; faults first, then two drawn options; account, email and fork agreed before the push; their rules win, and the kit stays out of their repository. |
 | [Not now](common/not-now.md) | Whatever is deferred is written down in the same commit; stubs fail loudly. |
@@ -166,7 +168,17 @@ own extra checks in `.practices/lint.d/`.
 | `english-audit.py` | check-english's reading half (python3, no packages; reads translation values with voice-audit.py) |
 | `check-simple` | each function under its ceilings (complexity 10, nesting 3, 60 lines, 4 parameters), with early returns, taking the values it reads rather than the object holding them; Java, Kotlin, Swift, JS/TS, Rust, Go, Python; a ratchet for today's code |
 | `simple-audit.py` | check-simple's reading half (python3, no packages) |
-| `code_scan.py` | the functions in source code and what check-simple measures (Python through ast, the brace languages with comments and strings blanked); shared by both audits |
+| `code_scan.py` | the functions in source code and what check-simple measures (Python through ast, the brace languages with comments and strings blanked); shared by the three audits |
+| `check-types` | strings, numbers, maps, lists and pairs where a type of the program's own belongs; Kotlin, Java, Swift, JavaScript, TypeScript, Rust |
+| `types-audit.py` | check-types' reading half (python3, no packages) |
+| `check-scratch` | scripts that leave temp folders, put big output on the internal disk, or start a Chrome that downloads |
+| `scratch-audit.py` | check-scratch's reading half (python3, no packages) |
+| `bench` | what a check costs: its time, and each model call, turn and token; writes the costs file |
+| `check-cost` | checks changed without a benchmark or over a ceiling, and model calls that can't be metered |
+| `cost-audit.py` | check-cost's reading half (python3, no packages) |
+| `cost_scan.py` | which files a check runs and which of their lines ask a model; shared by bench and check-cost |
+| `scratch` | a new folder for a run's big output, on the machine's scratch disk; sweeps the ended runs |
+| `chrome-quiet.mjs` | the flags of a headless Chrome that downloads nothing |
 | `check-contracts` | no guard against what the called code rules out: each language's redundant-condition rule on as an error, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed |
 | `contracts-audit.py` | check-contracts' reading half: the contracts gathered, the model asked, the verdicts cached (python3, no packages) |
 | `check-site` | a website's facts in the text it serves: each price and system version of a page's JSON-LD, the prices in the `llms.txt` beside it, and no search or answer crawler shut out by `robots.txt` |

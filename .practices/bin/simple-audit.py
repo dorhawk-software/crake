@@ -2,7 +2,8 @@
 parameters against their ceilings; a body wrapped in one `if` where an early return belongs; a parameter taken
 whole and read for one member. Python 3, standard library only; the functions come from code_scan.py.
 
-  simple-audit.py --files LIST --baseline FILE [--whole] [--write-baseline]
+  simple-audit.py --files LIST --types LIST --baseline FILE [--whole] [--write-baseline]
+  --types: the files whose types it reads, every one, even when it audits a few
   limits from the environment: SIMPLE_CCN, SIMPLE_NESTING, SIMPLE_LINES, SIMPLE_PARAMS
 """
 import os
@@ -33,7 +34,43 @@ def marked(raw_lines, line):
     return None, None
 
 
-def audit_file(path, text, lim):
+# A type of one value (`data class NightNumber(val value: Int)`) is that value with its name on: a function takes it
+# whole (common/typed-code.md, "A value has its own type").
+ONE_VALUE = {
+    'kotlin': re.compile(r'\bclass\s+(\w+)\s*(?:(?:private|internal)\s+constructor\s*)?\(\s*(?:(?:private|internal)\s+)?val\s+\w+\s*:[^,()]+,?\s*\)'),
+    'java': re.compile(r'\brecord\s+(\w+)\s*\(\s*[\w.<>]+\s+\w+\s*\)'),
+    'rust': re.compile(r'\bstruct\s+(\w+)\s*(?:\{\s*(?:pub(?:\([^)]*\))?\s+)?\w+\s*:[^,{}]+,?\s*\}|\(\s*(?:pub(?:\([^)]*\))?\s+)?[^,()]+\)\s*;)'),
+}
+SWIFT_STRUCT = re.compile(r'\bstruct\s+(\w+)[^{]*\{')
+SWIFT_STORED = re.compile(r'^\s*(?:(?:private|fileprivate|internal|public)(?:\(set\))?\s+)*(?:let|var)\s+\w+\s*(?::[^{]*|=.*)$')
+
+
+def one_value_types(paths):
+    """The names of the project's types of one value."""
+    names = set()
+    for path in paths:
+        lang = code_scan.LANG.get(os.path.splitext(path)[1])
+        if lang not in ONE_VALUE and lang != 'swift':
+            continue
+        try:
+            code = code_scan.strip(open(path, encoding='utf-8').read(), lang)
+        except (OSError, UnicodeDecodeError):
+            continue
+        if lang != 'swift':
+            names.update(m.group(1) for m in ONE_VALUE[lang].finditer(code))
+            continue
+        for m in SWIFT_STRUCT.finditer(code):
+            body = code[m.end():code_scan.match_close(code, m.end() - 1, '{', '}')]
+            depth, stored = 0, 0
+            for line in body.split('\n'):
+                stored += depth == 0 and bool(SWIFT_STORED.match(line))
+                depth += line.count('{') - line.count('}')
+            if stored == 1:
+                names.add(m.group(1))
+    return names
+
+
+def audit_file(path, text, lim, values):
     lang = code_scan.LANG.get(os.path.splitext(path)[1])
     if not lang:
         return [], []
@@ -57,7 +94,10 @@ def audit_file(path, text, lim):
         if len(f.params) > lim['params']:
             found.append(f"{where} takes {len(f.params)} parameters, over {lim['params']}: pass the one value they describe, "
                          "or split the function.")
+        types = {p.name: re.sub(r'[?!\s]|<.*', '', (p.type or '').split('.')[-1]) for p in f.params}
         for param, member in f.one_field:
+            if types.get(param) in values:
+                continue
             found.append(f"{where} takes `{param}` whole and reads only `{member}` from it: take that value instead "
                          "(interface segregation), and a null check the caller now owns goes away.")
         if f.wrapped == 'wraps':
@@ -68,7 +108,7 @@ def audit_file(path, text, lim):
 
 
 def main(argv):
-    opts = {'--files': '', '--baseline': ''}
+    opts = {'--files': '', '--types': '', '--baseline': ''}
     flags = set()
     while argv:
         a = argv.pop(0)
@@ -80,6 +120,8 @@ def main(argv):
             print(f"simple-audit.py: unknown argument {a}", file=sys.stderr)
             return 2
     files = [x for x in open(opts['--files'], encoding='utf-8').read().split('\n') if x] if opts['--files'] else []
+    typed = [x for x in open(opts['--types'], encoding='utf-8').read().split('\n') if x] if opts['--types'] else files
+    values = one_value_types(typed)
     lim = limits()
     found, marks, broken, read = {}, [], [], 0
     for path in files:
@@ -91,7 +133,7 @@ def main(argv):
             broken.append(f"{path}: {e}")
             continue
         read += 1
-        f, m = audit_file(path, text, lim)
+        f, m = audit_file(path, text, lim, values)
         if f:
             found[path] = f
         marks += m

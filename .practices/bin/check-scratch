@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# The disk-writes gate (common/scratch.md): a project's own scripts write
+# what is big to the scratch place, remove it, and start no Chrome that
+# downloads. In the scripts git tracks (shell, JavaScript, Python) it finds
+#   - a temp folder made (mktemp -d, mkdtemp) in a file that never removes one;
+#   - a test result bundle or a browser profile put in the temp folder;
+#   - a headless Chrome started without the flags that stop its downloads.
+# The reading is in scratch-audit.py.
+#
+#   .practices/bin/check-scratch            # every script
+#   .practices/bin/check-scratch FILE...    # just these
+#
+# A deliberate exception is marked on its line or the one above, with a
+# reason of three words or more:
+#   // practices-allow scratch: the browser updates on purpose here
+# SCRATCH_OFF='<reason>' turns the check off.
+#
+# Needs python3; without it, it fails, never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if [ -n "$SCRATCH_OFF" ]; then
+    if [ "$(printf '%s\n' "$SCRATCH_OFF" | wc -w | tr -d ' ')" -lt 3 ]; then
+        echo "check-scratch: SCRATCH_OFF='$SCRATCH_OFF' turns it off without its reason: say why in three words or more, or remove it."
+        exit 1
+    fi
+    echo "check-scratch: off ($SCRATCH_OFF)."
+    exit 0
+fi
+if ! command -v python3 >/dev/null; then
+    echo "check-scratch: needs python3, which isn't installed; the scripts are unchecked." >&2
+    exit 2
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+scratch_files >"$work/all"
+if [ $# -gt 0 ]; then
+    printf '%s\n' "$@" | sed 's|^\./||' | grep -Fx -f "$work/all" >"$work/files" || true
+else
+    cp "$work/all" "$work/files"
+fi
+python3 "$PRACTICES_BIN/scratch-audit.py" "$work/files"

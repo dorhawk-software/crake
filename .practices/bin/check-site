@@ -46,3 +46,7 @@ fi
 # Gone from the disk (deleted, not yet staged): nothing to read.
 while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done <"$work/files" >"$work/here"
 python3 "$PRACTICES_BIN/site-audit.py" "$work/here"
+status=$?
+# An exclude leaves nothing out unsaid (common/gates.md).
+left_out site_files SITE_EXCLUDE
+exit $status
