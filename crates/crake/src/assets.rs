@@ -28,6 +28,8 @@ impl gpui_kit::AssetSource for Assets {
             "bird-badge-mark.svg",
             "bird-badge-warning-mark.svg",
             "mark-routed.svg",
+            "mark-left-alone.svg",
+            "mark-undone.svg",
             "mark-pinned.svg",
             "line-routed.svg",
             "line-left-alone.svg",

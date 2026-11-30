@@ -105,7 +105,9 @@ impl Panel {
                                             .flex_none()
                                             .text_color(color),
                                     )
-                                    .child(div().min_w_0().truncate().child(text))
+                                    .child(
+                                        div().min_w_0().truncate().child(crate::said::said(&text)),
+                                    )
                             }),
                     )
                     .child(

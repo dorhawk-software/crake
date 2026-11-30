@@ -51,11 +51,11 @@ impl Panel {
                         .mt(px(2.))
                         .text_size(px(13.))
                         .text_color(t.muted)
-                        .child(format!(
+                        .child(crate::said::said(&format!(
                             "Only {host} goes through {tunnel}. Everything else still goes \
                              direct. Each time Crake sends a host through a tunnel, it shows \
                              here, and Undo puts it back."
-                        )),
+                        ))),
                 )
                 .child(
                     div().flex().mt(px(10.)).child(

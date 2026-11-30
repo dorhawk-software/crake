@@ -1,0 +1,116 @@
+//! Crake's sentences with their hosts and addresses in mono, as the
+//! identity draws them ("Sent git.acme.internal through ACME."). Only for
+//! drawing: copied text comes from the model.
+
+use std::ops::Range;
+
+use gpui_kit::prelude::*;
+use gpui_kit::{App, StyledText, TextRun, Window};
+
+use crate::theme::{breakable, fonts};
+
+/// A sentence, in the text style of whatever holds it.
+#[derive(IntoElement)]
+pub struct Said(String);
+
+pub fn said(text: &str) -> Said {
+    Said(breakable(text))
+}
+
+impl RenderOnce for Said {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let style = window.text_style();
+        let mut runs: Vec<TextRun> = Vec::new();
+        let mut at = 0;
+        for host in hosts(&self.0) {
+            runs.push(style.to_run(host.start - at));
+            let mut run = style.to_run(host.len());
+            run.font.family = fonts::MONO.into();
+            runs.push(run);
+            at = host.end;
+        }
+        runs.push(style.to_run(self.0.len() - at));
+        runs.retain(|r| r.len > 0);
+        StyledText::new(self.0).with_runs(runs)
+    }
+}
+
+/// Where the hosts, addresses and patterns are in `text` (which may have
+/// `breakable`'s zero-width spaces in it).
+fn hosts(text: &str) -> Vec<Range<usize>> {
+    let mut found = Vec::new();
+    for word in text.split_whitespace() {
+        let start = word.as_ptr() as usize - text.as_ptr() as usize;
+        let opened = word.trim_start_matches(['(', '\u{201c}']);
+        let start = start + word.len() - opened.len();
+        let host = opened.trim_end_matches(['.', ',', ';', ':', '?', ')', '\u{201d}', '\u{2019}']);
+        if is_host(&host.replace('\u{200B}', "")) {
+            found.push(start..start + host.len());
+        }
+    }
+    found
+}
+
+/// A dotted name ("git.acme.internal", "*.acme.internal"), an address or a
+/// network; never a number, a size or a version.
+fn is_host(word: &str) -> bool {
+    let (address, prefix) = word.split_once('/').unwrap_or((word, "0"));
+    if address.parse::<std::net::IpAddr>().is_ok() {
+        return prefix.parse::<u8>().is_ok();
+    }
+    let name = word.strip_prefix("*.").unwrap_or(word);
+    let labels: Vec<&str> = name.split('.').collect();
+    let whole = word != name || labels.len() > 1;
+    let last = labels.last().copied().unwrap_or_default();
+    let fits = |l: &&str| {
+        !l.is_empty()
+            && l.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
+    };
+    whole && labels.iter().all(fits) && last.chars().any(char::is_alphabetic)
+}
+
+#[cfg(test)]
+mod tests {
+    fn found(text: &str) -> Vec<String> {
+        let drawn = crate::theme::breakable(text);
+        super::hosts(&drawn)
+            .into_iter()
+            .map(|r| drawn[r].replace('\u{200B}', ""))
+            .collect()
+    }
+
+    #[test]
+    fn hosts_addresses_and_patterns_are_found_in_a_sentence() {
+        let cases = [
+            ("Sent git.acme.internal through ACME.", "git.acme.internal"),
+            ("Left 10.62.0.77 alone.", "10.62.0.77"),
+            ("Left 2001:db8::7 alone.", "2001:db8::7"),
+            (
+                "ACME IT allows learning for *.acme.internal",
+                "*.acme.internal",
+            ),
+            ("Only 10.40.0.0/16.", "10.40.0.0/16"),
+            ("Undid (jira.acme.internal).", "jira.acme.internal"),
+        ];
+        for (text, host) in cases {
+            assert_eq!(found(text), [host], "{text}");
+        }
+        assert_eq!(
+            found("As expert.corp.acme.internal and expert.nordbank.internal. Until you choose"),
+            ["expert.corp.acme.internal", "expert.nordbank.internal"]
+        );
+    }
+
+    #[test]
+    fn numbers_versions_and_words_are_not_hosts() {
+        for text in [
+            "It answered in 38 ms. Refused directly.",
+            "1.4 GB went direct. Crake 0.18.3 is out.",
+            "Gone for 42 s. Its 5 hosts go through it again.",
+            "Trying again\u{2026}",
+        ] {
+            assert!(found(text).is_empty(), "{text}: {:?}", found(text));
+        }
+    }
+}

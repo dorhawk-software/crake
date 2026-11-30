@@ -74,13 +74,35 @@ impl Panel {
                             .items_center()
                             .text_size(px(12.))
                             .text_color(t.muted)
-                            .child(div().size(px(10.)).mr(px(5.)).bg(t.bars))
+                            .gap(px(5.))
+                            .child(bar(px(10.), t.bars))
                             .child("direct")
-                            .child(div().ml(px(8.)).w(px(3.)).h(px(11.)).bg(t.accent))
-                            .child(div().ml(px(2.)).w(px(3.)).h(px(8.)).bg(t.accent))
-                            .child(div().ml(px(5.)).child("routed")),
+                            .child(
+                                div()
+                                    .ml(px(8.))
+                                    .flex()
+                                    .items_end()
+                                    .gap(px(2.))
+                                    .child(bar(px(11.), t.accent))
+                                    .child(bar(px(8.), t.accent)),
+                            )
+                            .child("routed")
+                            .child(
+                                div()
+                                    .ml(px(8.))
+                                    .size(px(9.))
+                                    .rounded_full()
+                                    .border_1()
+                                    .border_color(t.muted),
+                            )
+                            .child("left alone"),
                     ),
             )
             .child(timeline.element(&self.chart_hover, t, cx, |p| &mut p.chart_hover))
     }
+}
+
+/// A bar of the chart, in its legend.
+fn bar(height: gpui_kit::Pixels, color: gpui_kit::Rgba) -> Div {
+    div().w(px(3.)).h(height).rounded_t(px(1.5)).bg(color)
 }

@@ -41,6 +41,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   line, Copy is a word, and "Keep it" on a notification says "Keep ACME".
 - **Icons are one family.** Settings, a tunnel's policy, a pin, a host set by the
   gateway and the search lens are drawn like the tick.
+- **Hosts and addresses stand out.** They are in mono inside Crake's sentences, the
+  panel's legend says "left alone", and the log's filters wear their rows' marks.
 
 ### Better
 

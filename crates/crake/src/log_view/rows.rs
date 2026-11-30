@@ -261,14 +261,14 @@ pub(super) fn row(
                 .pb(px(12.))
                 .text_size(px(14.))
                 .line_height(px(20.))
-                .child(crate::theme::breakable(&r.text))
+                .child(crate::said::said(&r.text))
                 .child(
                     div()
                         .mt(px(1.))
                         .text_size(px(13.))
                         .line_height(px(19.))
                         .text_color(t.muted)
-                        .child(crate::theme::breakable(&r.why)),
+                        .child(crate::said::said(&r.why)),
                 )
                 .children(under),
         );

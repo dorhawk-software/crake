@@ -41,7 +41,7 @@ button{font:inherit}
 <span style="position: relative; width: 22px; height: 22px; flex: 0 0 auto"><svg width="22" height="22" style="display: block" viewBox="0 0 24 24" fill="none" stroke="{{c.ink}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><mask id="m-q4" maskUnits="userSpaceOnUse" x="-8" y="-8" width="40" height="40"><rect x="-8" y="-8" width="40" height="40" fill="#fff"/><rect x="10" y="4" width="2" height="2.00" fill="{{c.ink}}"/><path d="M5.25 15.00L6.75 15.00L11.25 24.00L9.75 24.00Z" fill="{{c.ink}}"/></mask><mask id="c-q4" maskUnits="userSpaceOnUse" x="-8" y="-8" width="40" height="40"><rect x="-8" y="-8" width="40" height="40" fill="#fff"/></mask></defs><g stroke="none" mask="url(#m-q4)" fill="{{c.ink}}" opacity="1.00"><path d="M4.82 15.30L3.09 12.73C1.16 7.45 2.73 4.08 6.61 2.67L9.78 1.52C11.19 1.00 12.77 1.63 13.52 3.03L19.35 2.58L15.00 4.89L15.25 5.59L19.81 4.73L15.32 7.96L14.81 9.42L14.94 12.41L14.62 16.88C14.62 19.88 19.50 21.38 21.75 24.00L1.50 24.00L3.38 16.50Z"/></g></svg><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 0; top: 0"><path d="M18.50 12.22L24.43 23.00H12.57Z" fill="{{c.warning}}" stroke="{{c.warningSoft}}" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/><rect x="18" y="17" width="1" height="3" fill="{{c.onWarning}}"/><rect x="18" y="21" width="1" height="1" fill="{{c.onWarning}}"/></svg></span>
 <div style="flex: 1 1 auto; min-width: 0">
 <div style="font-size: 14px; font-weight: 600">ACME and Nordbank know expert.</div>
-<div style="color: {{c.muted}}; margin-top: 1px">As expert.corp.acme.internal and expert.nordbank.internal. Until you choose, expert doesn’t open.</div>
+<div style="color: {{c.muted}}; margin-top: 1px">As <span class="mono">expert.corp.acme.internal</span> and <span class="mono">expert.nordbank.internal</span>. Until you choose, expert doesn’t open.</div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px">
 <button type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.warningLine}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Use ACME’s</button>
 <button type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.warningLine}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Use Nordbank’s</button>
@@ -54,7 +54,7 @@ button{font:inherit}
 <div style="padding: 0 18px">
 <div style="display: flex; justify-content: space-between; align-items: baseline">
 <span style="font-size: 13px; font-weight: 600">Last hour</span>
-<span style="font-size: 12px; color: {{c.muted}}"><span style="display: inline-block; width: 10px; height: 10px; background: {{c.bars}}; vertical-align: -1px; margin-right: 5px"></span>direct   <span style="display: inline-block; width: 3px; height: 11px; background: {{c.accent}}; vertical-align: -1px; margin-right: 2px"></span><span style="display: inline-block; width: 3px; height: 8px; background: {{c.accent}}; vertical-align: -1px; margin-right: 5px"></span>routed</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: {{c.muted}}"><svg width="3" height="10" viewBox="0 0 3 10" aria-hidden="true"><path d="M0 10V1.5a1.5 1.5 0 0 1 3 0V10Z" fill="{{c.bars}}"></path></svg>direct<svg width="8" height="11" viewBox="0 0 8 11" aria-hidden="true" style="margin-left: 8px"><path d="M0 11V1.5a1.5 1.5 0 0 1 3 0V11ZM5 11V4.5a1.5 1.5 0 0 1 3 0V11Z" fill="{{c.accent}}"></path></svg>routed<svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true" style="margin-left: 8px"><circle cx="4.5" cy="4.5" r="4" fill="none" stroke="{{c.muted}}"></circle></svg>left alone</span>
 </div>
 <svg viewBox="0 0 416 96" role="img" aria-label="Last hour: steady direct traffic, one host routed through ACME at 13:21, one unreachable host at 13:02" style="display: block; width: 100%; height: auto; margin-top: 8px">
 <path d="{{bars}}" stroke="{{c.bars}}" stroke-width="3.6"></path>
@@ -74,7 +74,7 @@ button{font:inherit}
      a routed host branches off with the tick, one left alone is a bar across, an undone one returns. -->
 <div data-allow="clip: the line is drawn longer than any row and ends where the row does" style="position: relative; margin: 0 18px; padding: 0 0 {{l.below}} 46px; overflow: hidden">
 <svg width="46" height="200" viewBox="0 0 46 200" aria-hidden="true" style="position: absolute; left: 0; top: 0; overflow: visible"><defs><linearGradient id="{{l.fade}}" x1="0" y1="0" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{{c.lineStrong}}"></stop><stop offset="1" stop-color="{{c.lineStrong}}" stop-opacity="0"></stop></linearGradient></defs><path d="{{l.line}}" stroke="{{l.lineInk}}" stroke-width="1.5"></path><path d="{{l.branch}}" stroke="{{l.iconColor}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><path d="{{l.mark}}" transform="{{l.shift}}" stroke="{{l.iconColor}}" stroke-width="{{l.stroke}}" stroke-linecap="round" fill="none"></path></svg>
-<div style="display: flex; gap: 12px; align-items: baseline"><span style="flex: 1; min-width: 0; font-size: 14px; line-height: 20px">{{l.text}}</span><span class="mono" style="font-size: 13px; color: {{c.muted}}">{{l.t}}</span></div>
+<div style="display: flex; gap: 12px; align-items: flex-start"><span style="flex: 1; min-width: 0; font-size: 14px; line-height: 20px">{{l.pre}}<span class="mono">{{l.host}}</span>{{l.post}}</span><span class="mono" style="font-size: 13px; line-height: 20px; color: {{c.muted}}">{{l.t}}</span></div>
 <div style="display: flex; gap: 12px; align-items: flex-start; margin-top: 2px"><span style="flex: 1; min-width: 0; font-size: 13px; line-height: 19px; color: {{c.muted}}">{{l.why}}</span>
 <sc-if value="{{l.canUndo}}" hint-placeholder-val="{{false}}">
 <button type="button" class="in-line" onClick="{{l.undo}}" style="flex: 0 0 auto; height: 30px; padding: 0 11px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; cursor: pointer">{{l.undoLabel}}</button>
@@ -99,7 +99,7 @@ button{font:inherit}
 <sc-if value="{{l.notice}}" hint-placeholder-val="{{false}}">
 <div style="position: relative; margin: 0 18px; padding: 0 0 14px 46px"><span aria-hidden="true" style="position: absolute; left: 12px; top: 0; bottom: 0; width: 1.5px; background: {{c.lineStrong}}"></span><div role="status" style="padding: 12px 14px; border-radius: 8px; background: {{c.surface}}">
 <div style="font-size: 14px; font-weight: 600">Crake’s first route.</div>
-<div style="font-size: 13px; color: {{c.muted}}; margin-top: 2px">Only git.acme.internal goes through ACME. Everything else still goes direct. Each time Crake sends a host through a tunnel, it shows here, and Undo puts it back.</div>
+<div style="font-size: 13px; color: {{c.muted}}; margin-top: 2px">Only <span class="mono">git.acme.internal</span> goes through ACME. Everything else still goes direct. Each time Crake sends a host through a tunnel, it shows here, and Undo puts it back.</div>
 <div style="display: flex; margin-top: 10px"><button type="button" class="in-line" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; cursor: pointer">Got it</button></div>
 </div>
 </div>
@@ -121,7 +121,7 @@ button{font:inherit}
 </div>
 <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; color: {{t.policyColor}}">
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto"><path d="{{t.policyIcon}}"></path></svg>
-<span>{{t.policy}}</span>
+<span>{{t.pre}}<span class="mono">{{t.pattern}}</span>{{t.post}}</span>
 </div>
 </div>
 <button type="button" role="switch" aria-checked="{{t.aria}}" aria-label="{{t.label}}" onClick="{{t.toggle}}" style="width: 46px; height: 26px; border: none; border-radius: 13px; padding: 3px; background: {{t.track}}; display: flex; justify-content: {{t.justify}}; cursor: pointer"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.3)"></span></button>
@@ -223,6 +223,9 @@ class Component extends DCLogic {
       { id: 'globex', name: 'Globex', managed: true, hosts: 0, policyIcon: block, policy: 'Full tunnel required by Globex IT. Crake won’t learn here.', strong: true },
       { id: 'home', name: 'Home lab', managed: false, hosts: 3, policyIcon: person, policy: 'Your profile · Learn as it goes', strong: false }
     ];
+    // Hosts and addresses stand in mono inside their sentence (said.rs).
+    const said = s => { const m = /(\*\.)?[\w-]+(\.[\w-]+)+/.exec(s) || { 0: '', index: s.length }; return [s.slice(0, m.index), m[0], s.slice(m.index + m[0].length)]; };
+    log.forEach(l => { [l.pre, l.host, l.post] = said(l.text); });
     const tunnels = defs.map(d => {
       const isOn = !!on[d.id];
       const back = m === 'back' && d.id === 'acme';
@@ -231,7 +234,7 @@ class Component extends DCLogic {
         state: isOn ? (d.id === 'globex' ? 'Connected · everything goes through' : back ? 'Lost the gateway · trying again…' : 'Connected · ' + d.hosts + (d.hosts === 1 ? ' host' : ' hosts')) : 'Off',
         underway: back,
         nameColor: isOn ? c.ink : c.muted,
-        policy: d.policy, policyIcon: d.policyIcon, policyColor: d.strong ? c.ink : c.muted,
+        pre: said(d.policy)[0], pattern: said(d.policy)[1], post: said(d.policy)[2], policyIcon: d.policyIcon, policyColor: d.strong ? c.ink : c.muted,
         aria: isOn ? 'true' : 'false', label: d.name + ' connected',
         track: isOn ? c.accent : c.track, justify: isOn ? 'flex-end' : 'flex-start',
         toggle: () => this.setState({ on: Object.assign({}, this.state.on, { [d.id]: !this.state.on[d.id] }) })

@@ -385,13 +385,36 @@ impl Log {
     }
 
     fn filters(&self, model: &Model, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut kinds = div().flex();
-        let chosen = Show::ALL.iter().position(|s| *s == self.show);
+        // One tinted bar; each kind wears the mark its rows wear.
+        let mut kinds = div()
+            .flex()
+            .gap(px(2.))
+            .p(px(2.))
+            .rounded(px(8.))
+            .bg(t.surface);
         for (i, show) in Show::ALL.into_iter().enumerate() {
+            let on = show == self.show;
+            let ink = if on { t.accent_ink } else { t.ink };
             kinds = kinds.child(
-                crate::controls::segment(("show", i), i, Show::ALL.len(), chosen, px(38.), t)
+                div()
+                    .id(("show", i))
+                    .h(px(32.))
                     .px(px(12.))
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .rounded(px(6.))
+                    .when(on, |b| b.bg(t.accent))
+                    .text_size(px(13.))
                     .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(ink)
+                    .cursor_pointer()
+                    .children(mark(show, t).map(|(path, color)| {
+                        svg()
+                            .path(path)
+                            .size(px(14.))
+                            .text_color(if on { ink } else { color })
+                    }))
                     .child(show.label())
                     .keys()
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -411,7 +434,7 @@ impl Log {
         let mut picker = div().relative().child(
             div()
                 .id("tunnel")
-                .h(px(40.))
+                .h(px(34.))
                 .px(px(10.))
                 .flex()
                 .items_center()
@@ -420,6 +443,8 @@ impl Log {
                 .border_color(t.line_strong)
                 .rounded(px(6.))
                 .bg(t.panel)
+                .text_size(px(13.))
+                .font_weight(FontWeight::SEMIBOLD)
                 .cursor_pointer()
                 .child(chosen)
                 .child(
@@ -445,8 +470,8 @@ impl Log {
             );
             let mut menu = div()
                 .absolute()
-                .top(px(44.))
-                .left_0()
+                .top(px(38.))
+                .right_0()
                 .min_w(px(160.))
                 .py(px(4.))
                 .bg(t.panel)
@@ -480,16 +505,15 @@ impl Log {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(10.))
-            .py(px(14.))
+            .gap(px(14.))
+            .pt(px(14.))
             .px(px(20.))
-            .border_b_1()
-            .border_color(t.line)
             .child(
                 div()
                     .relative()
-                    .w(px(300.))
-                    .h(px(40.))
+                    .w(px(260.))
+                    .h(px(34.))
+                    .text_size(px(13.))
                     .flex()
                     .items_center()
                     .pl(px(34.))
@@ -504,12 +528,23 @@ impl Log {
                             .size(px(16.))
                             .text_color(t.muted)
                             .absolute()
-                            .left(px(11.))
-                            .top(px(11.)),
+                            .left(px(10.))
+                            .top(px(8.)),
                     )
                     .child(Input::new(&self.search).appearance(false)),
             )
             .child(kinds)
+            .child(div().flex_1())
             .child(picker)
+    }
+}
+
+/// The mark a filter's rows wear, and its ink; everything has none.
+fn mark(show: Show, t: &Theme) -> Option<(&'static str, gpui_kit::Rgba)> {
+    match show {
+        Show::Everything => None,
+        Show::Routed => Some(("crake/mark-routed.svg", t.accent)),
+        Show::LeftAlone => Some(("crake/mark-left-alone.svg", t.muted)),
+        Show::Undone => Some(("crake/mark-undone.svg", t.muted)),
     }
 }

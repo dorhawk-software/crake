@@ -92,13 +92,13 @@ fn question_notice(
                     div()
                         .text_size(px(14.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child(crate::theme::breakable(&w.entry.message)),
+                        .child(crate::said::said(&w.entry.message)),
                 )
                 .child(
                     div()
                         .mt(px(1.))
                         .text_color(t.muted)
-                        .child(crate::theme::breakable(&why)),
+                        .child(crate::said::said(&why)),
                 )
                 .child(actions),
         )

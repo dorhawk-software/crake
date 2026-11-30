@@ -195,6 +195,8 @@ impl Panel {
             .flex_none()
             .font_family(fonts::MONO)
             .text_size(px(13.))
+            // On the sentence's first line, however many it takes.
+            .line_height(px(20.))
             .text_color(t.muted)
             .child(d.time.clone());
         let mut act = None;
@@ -281,7 +283,7 @@ impl Panel {
             .child(
                 div()
                     .flex()
-                    .items_baseline()
+                    .items_start()
                     .gap(px(12.))
                     .child(
                         div()
@@ -289,7 +291,7 @@ impl Panel {
                             .min_w_0()
                             .text_size(px(14.))
                             .line_height(px(20.))
-                            .child(crate::theme::breakable(&d.entry.message)),
+                            .child(crate::said::said(&d.entry.message)),
                     )
                     .child(time),
             )
@@ -306,7 +308,7 @@ impl Panel {
                             .text_size(px(13.))
                             .line_height(px(19.))
                             .text_color(t.muted)
-                            .child(crate::theme::breakable(
+                            .child(crate::said::said(
                                 d.entry.reason.as_deref().unwrap_or_default(),
                             )),
                     )

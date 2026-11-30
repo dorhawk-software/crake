@@ -744,8 +744,7 @@ Built so far (the rest of the app still shows the old look):
   ACME". `tray-panel.html` changed with it. Kept: the first run's bird in
   its grass, peeking (first-run-bird.html, B); the board draws it still.
   Not taken: the two-answered notification's own sentences (the app shows
-  the log's). Seen while building, for the comparison: the boards set a
-  host's name in mono inside sentences, the panel doesn't.
+  the log's).
 
 - 2026-11-30, the icons: Settings in the panel's header is General, the
   tick, set; the policy signs, the pin, the gate and the lens are the
@@ -754,6 +753,14 @@ Built so far (the rest of the app still shows the old look):
   Eight drawings nothing used left the app. `tray-panel.html`, `log.html`
   and `tunnel-detail.html` changed with it. The gate (From the gateway) was
   not captured.
+
+- 2026-11-30, what the boards and captures laid side by side showed: hosts
+  and addresses in mono inside Crake's sentences (`said.rs`), "left alone"
+  in the panel's legend, a row's time on its first line, and the log's
+  filters as one tinted bar with the rows' marks and the tunnel menu at
+  the right. `tray-panel.html` and `log.html` changed with it. Still apart:
+  every routed row offers Undo where the Panel board draws it on the newest
+  only; a pin is the icons board's while the Tunnel board draws the older.
 
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,

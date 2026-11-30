@@ -35,7 +35,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   a time) · windows.rs:381, view new_tunnel/view.rs:123
 - [x] drawn on the canvas 2026-11-27, built 2026-11-30 (the code's boxes not): · Sign-in ("Sign in to <tunnel>", 340 wide, fits its card, minimizable, one per
   tunnel) · windows.rs:444 (options :672), view signin_view/mod.rs:138
-- [x] misses (captured 2026-11-27, light and dark): no line, branch, dot or race; filters are an outlined segment row; a hairline under every row · Log ("Crake log", 980 wide) · windows.rs:492, view log_view/mod.rs:79
+- [x] drifts (captured 2026-11-30, macOS, demo, light and dark): the line, the marks and the filters match; the race and the dotted stretch are not built (not-now.md) · Log ("Crake log", 980 wide) · windows.rs:492, view log_view/mod.rs:79
 - [x] drawn on the canvas, built 2026-11-30 · Traffic ("Crake traffic", 920 × 860) · windows.rs:553, view traffic_view/mod.rs:469
 - [x] drawn on the canvas, built 2026-11-30 · Profile editor ("<tunnel>'s profile", 820 × 640, the only resizable window) ·
   windows.rs:622 (`is_resizable: true` :634), view profile_editor/mod.rs:447
@@ -54,34 +54,34 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Panel: parts
 
-- [ ] not seen · Header: bird with its marks (call, red badge, amber triangle), "Crake", status dot
+- [x] matches (captured 2026-11-30, macOS, demo, light and dark; no red badge seen) · Header: bird with its marks (call, red badge, amber triangle), "Crake", status dot
   and word, settings button; drags the window · panel/mod.rs:519-594, marks :147-160
 - [ ] not seen · No-tray note above everything ("Crake has no icon in the tray.") ·
   panel/no_tray.rs:10-73
-- [ ] not seen · First-run body: bird in grass, "No tunnels yet", sentence, "Add a tunnel…" ·
+- [x] matches (captured 2026-11-30, macOS, demo, light and dark), but the board draws no grass · First-run body: bird in grass, "No tunnels yet", sentence, "Add a tunnel…" ·
   panel/first_run.rs:69-139
 - [ ] not seen · Service-not-there body (replaces middle and footer) · panel/mod.rs:254-324
 - [ ] not seen · Scrolling middle, in order: questions, version, leftovers, staying, chart,
   decisions, tunnels · panel/mod.rs:198-219
-- [ ] not seen · Question notice (a short name waiting) · panel/question.rs:14-117
+- [x] matches (captured 2026-11-30, macOS, demo, light) · Question notice (a short name waiting) · panel/question.rs:14-117
 - [ ] not seen · Version notice · panel/version.rs:9-83
-- [ ] not seen · Leftover OpenVPN 3 process notice with its command chip · panel/leftover.rs:13-110,
+- [x] matches (captured 2026-11-30, macOS, demo, light and dark) · Leftover OpenVPN 3 process notice with its command chip · panel/leftover.rs:13-110,
   chip :115
 - [ ] not seen · "Stays on OpenVPN 3" notice · panel/staying.rs:10-103
-- [ ] not seen · "Last hour" chart with its legend (direct, routed) · panel/chart.rs:18-85, element
+- [x] matches (captured 2026-11-30, macOS, demo, light and dark) · "Last hour" chart with its legend (direct, routed) · panel/chart.rs:18-85, element
   timeline.rs:167
 - [ ] not seen · "What Crake did" heading with its "?" · panel/decisions.rs:71-141
-- [ ] not seen · Decision rows (at most 3) · panel/decisions.rs:143-256, limit panel/mod.rs:69
-- [ ] not seen · First-route notice under its decision · panel/moments.rs:13-87
+- [x] drifts (captured 2026-11-30, macOS, demo, light and dark): every routed row offers Undo, the board only the newest · Decision rows (at most 3) · panel/decisions.rs:143-256, limit panel/mod.rs:69
+- [x] matches (captured 2026-11-30, macOS, demo, light and dark) · First-route notice under its decision · panel/moments.rs:13-87
 - [ ] not seen · "<X> answers for it too." line under a route · panel/moments.rs:91-143
 - [ ] not seen · Short-name choices on a decision row · panel/decisions.rs:261-287
-- [ ] not seen · "Tunnels" section: a row per tunnel (name, state line, Dismiss, Managed chip,
+- [x] matches (captured 2026-11-30, macOS, demo, light and dark) · "Tunnels" section: a row per tunnel (name, state line, Dismiss, Managed chip,
   policy line, switch) · panel/tunnels.rs:6-118
 - [ ] not seen · "Acts as AnyConnect" notice under a tunnel · panel/tunnels.rs:122-163
 - [ ] not seen · Browser DNS-over-HTTPS notice under the first learning tunnel ·
   panel/tunnels.rs:167-208, text :267-293
 - [ ] not seen · Failure sentence at the foot (red, 8 s) · panel/mod.rs:224-235
-- [ ] not seen · Footer: Traffic, Full log, Copy for helpdesk · panel/mod.rs:597-659
+- [x] matches (captured 2026-11-30, macOS, demo, light and dark) · Footer: Traffic, Full log, Copy for helpdesk · panel/mod.rs:597-659
 
 ### Settings: parts
 
@@ -112,22 +112,22 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 ### Tunnel detail: parts
 
 - [ ] not seen · Header: "Tunnels" back, Switch on/off, close · tunnel_detail/mod.rs:138-205
-- [ ] not seen · Title row: name, state dot and words, Managed chip · tunnel_detail/facts.rs:6-61
+- [x] matches (captured 2026-11-30, macOS, demo, light) · Title row: name, state dot and words, Managed chip · tunnel_detail/facts.rs:6-61
 - [ ] not seen · "Why" sentence under the title · tunnel_detail/facts.rs:330-366
-- [ ] not seen · Facts: Connected for, Your address, Protocol, Gateway or Profile ·
+- [x] matches (captured 2026-11-30, macOS, demo, light) · Facts: Connected for, Your address, Protocol, Gateway or Profile ·
   tunnel_detail/facts.rs:68-180
-- [ ] not seen · Policy card (who decides) · tunnel_detail/facts.rs:186-287
-- [ ] not seen · "Today through <tunnel>" chart · tunnel_detail/chart.rs:9-83
-- [ ] not seen · Host tabs with counts: Learned, Pinned, From the gateway, Short names ·
+- [x] matches (captured 2026-11-30, macOS, demo, light) · Policy card (who decides) · tunnel_detail/facts.rs:186-287
+- [x] drifts (captured 2026-11-30, macOS, demo, light): a count stands over two hosts in one bar; not on the canvas · "Today through <tunnel>" chart · tunnel_detail/chart.rs:9-83
+- [x] matches (captured 2026-11-30, macOS, demo, light; Learned open) · Host tabs with counts: Learned, Pinned, From the gateway, Short names ·
   tunnel_detail/hosts.rs:44-95
 - [ ] not seen · "Kept" line under the tabs · tunnel_detail/hosts.rs:421-432
-- [ ] not seen · Host row (mark, name, how learned, last used, Pin/Unpin, Forget) ·
+- [x] matches (captured 2026-11-30, macOS, demo, light); its pin is the icons board's, the Tunnel board draws the older one · Host row (mark, name, how learned, last used, Pin/Unpin, Forget) ·
   tunnel_detail/hosts.rs:330-404
 - [ ] not seen · Gateway rows (DNS server, pushed networks) · tunnel_detail/hosts.rs:277-296,
   :676-697
 - [ ] not seen · Short-name row · tunnel_detail/short_names.rs:9-50
 - [ ] not seen · "Forget all…" with its question in place · tunnel_detail/hosts.rs:499-617
-- [ ] not seen · "Add a host" field with "Send through <tunnel>" · tunnel_detail/hosts.rs:157-201
+- [x] matches (captured 2026-11-30, macOS, demo, light) · "Add a host" field with "Send through <tunnel>" · tunnel_detail/hosts.rs:157-201
 - [ ] not seen · Failure sentence under the form · tunnel_detail/hosts.rs:203
 
 ### New tunnel: parts

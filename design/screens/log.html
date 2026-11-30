@@ -27,19 +27,20 @@ button,input,select{font:inherit}
 <button type="button" aria-label="Close" style="width: 32px; height: 32px; margin-left: 4px; border: none; border-radius: 50%; background: {{c.surface}}; color: {{c.ink}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg></button>
 </div>
 
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid {{c.line}}">
-<div style="position: relative; flex: 1 1 220px; max-width: 300px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 20px 0">
+<div style="position: relative; flex: 0 0 260px">
 <label for="ls" data-allow="clip: a label for screen readers, hidden on purpose" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search the log</label>
-<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 11px; top: 12px"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.4 15.4 20 20"></path></svg>
-<input id="ls" type="search" placeholder="Host, address or tunnel" value="{{q}}" onChange="{{onQ}}" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px 0 34px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 10px; top: 9px"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.4 15.4 20 20"></path></svg>
+<input id="ls" type="search" placeholder="Host, address or tunnel" value="{{q}}" onChange="{{onQ}}" style="width: 100%; box-sizing: border-box; height: 34px; font-size: 13px; padding: 0 12px 0 34px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}">
 </div>
-<div role="radiogroup" aria-label="Show" style="display: inline-flex; border: 1px solid {{c.lineStrong}}; border-radius: 6px; overflow: hidden">
+<div role="radiogroup" aria-label="Show" style="display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: {{c.surface}}">
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="4">
-<button type="button" role="radio" aria-checked="{{k.aria}}" onClick="{{k.pick}}" style="height: 38px; padding: 0 12px; border: none; border-left: {{k.border}}; background: {{k.bg}}; color: {{k.fg}}; font-weight: 600; cursor: pointer">{{k.label}}</button>
+<button type="button" role="radio" aria-checked="{{k.aria}}" onClick="{{k.pick}}" style="height: 32px; padding: 0 12px; border: none; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; background: {{k.bg}}; color: {{k.fg}}; font-size: 13px; font-weight: 600; cursor: pointer"><sc-if value="{{k.mark}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="{{k.box}}" aria-hidden="true"><path d="{{k.mark}}" fill="none" stroke="{{k.markInk}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>{{k.label}}</button>
 </sc-for>
 </div>
 <label for="lt" data-allow="clip: a label for screen readers, hidden on purpose" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Tunnel</label>
-<select id="lt" style="height: 40px; padding: 0 10px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}"><option>All tunnels</option><option>ACME</option><option>Nordbank</option><option>Home lab</option></select>
+<span style="flex: 1 1 0"></span>
+<select id="lt" style="height: 34px; font-size: 13px; font-weight: 600; padding: 0 10px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}"><option>All tunnels</option><option>ACME</option><option>Nordbank</option><option>Home lab</option></select>
 </div>
 
 <div style="padding: 18px 20px 4px">
@@ -66,7 +67,7 @@ button,input,select{font:inherit}
 <div style="position: relative; display: grid; grid-template-columns: 102px minmax(0, 1fr) auto; align-items: start; background: {{e.rowBg}}; box-shadow: -20px 0 0 {{e.rowBg}}, 20px 0 0 {{e.rowBg}}">
 <div data-allow="clip: the line is drawn longer than any row and ends where the row does" aria-hidden="true" style="position: absolute; left: 56px; top: 0; bottom: 0; width: 46px; overflow: hidden"><svg width="46" height="400" viewBox="0 0 46 400" style="position: absolute; left: 0; top: 0; overflow: visible"><defs><linearGradient id="{{e.fade}}" x1="0" y1="0" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{{c.lineStrong}}"></stop><stop offset="1" stop-color="{{c.lineStrong}}" stop-opacity="0"></stop></linearGradient></defs><path d="{{e.line}}" stroke="{{e.lineInk}}" stroke-width="1.5"></path><g transform="translate(0 10)"><path d="{{e.branch}}" stroke="{{e.iconColor}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><path d="{{e.icon}}" stroke="{{e.iconColor}}" stroke-width="{{e.stroke}}" stroke-linecap="round" stroke-linejoin="round" fill="{{e.fill}}"></path></g></svg></div>
 <span class="mono" style="font-size: 13px; color: {{c.muted}}; padding-top: 12px">{{e.t}}</span>
-<div style="min-width: 0; padding: 10px 0 12px"><div style="font-size: 14px; line-height: 20px">{{e.text}}</div><div style="font-size: 13px; line-height: 19px; color: {{c.muted}}; margin-top: 1px">{{e.why}}</div></div>
+<div style="min-width: 0; padding: 10px 0 12px"><div style="font-size: 14px; line-height: 20px">{{e.pre}}<span class="mono">{{e.host}}</span>{{e.post}}</div><div style="font-size: 13px; line-height: 19px; color: {{c.muted}}; margin-top: 1px">{{e.whyPre}}<span class="mono">{{e.whyHost}}</span>{{e.whyPost}}</div></div>
 <div style="padding: 11px 0 0 16px"><sc-if value="{{e.chip}}" hint-placeholder-val="{{true}}"><span style="display: inline-block; font-size: 12px; line-height: 16px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: {{c.surface}}; color: {{c.muted}}; white-space: nowrap">{{e.tunnel}}</span></sc-if><sc-if value="{{e.show}}" hint-placeholder-val="{{false}}"><button type="button" style="padding: 1px 0 0; border: none; background: none; font-size: 13px; font-weight: 600; color: {{c.ink}}; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; cursor: pointer">Show in {{e.tunnel}}</button></sc-if></div>
 </div>
 </sc-for>
@@ -86,7 +87,7 @@ button,input,select{font:inherit}
 <div style="position: relative; display: grid; grid-template-columns: 102px minmax(0, 1fr) auto; align-items: start; background: {{e.rowBg}}; box-shadow: -20px 0 0 {{e.rowBg}}, 20px 0 0 {{e.rowBg}}">
 <div data-allow="clip: the line is drawn longer than any row and ends where the row does" aria-hidden="true" style="position: absolute; left: 56px; top: 0; bottom: 0; width: 46px; overflow: hidden"><svg width="46" height="400" viewBox="0 0 46 400" style="position: absolute; left: 0; top: 0; overflow: visible"><defs><linearGradient id="{{e.fade}}" x1="0" y1="0" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{{c.lineStrong}}"></stop><stop offset="1" stop-color="{{c.lineStrong}}" stop-opacity="0"></stop></linearGradient></defs><path d="{{e.line}}" stroke="{{e.lineInk}}" stroke-width="1.5"></path><g transform="translate(0 10)"><path d="{{e.branch}}" stroke="{{e.iconColor}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><path d="{{e.icon}}" stroke="{{e.iconColor}}" stroke-width="{{e.stroke}}" stroke-linecap="round" stroke-linejoin="round" fill="{{e.fill}}"></path></g></svg></div>
 <span class="mono" style="font-size: 13px; color: {{c.muted}}; padding-top: 12px">{{e.t}}</span>
-<div style="min-width: 0; padding: 10px 0 12px"><div style="font-size: 14px; line-height: 20px">{{e.text}}</div><div style="font-size: 13px; line-height: 19px; color: {{c.muted}}; margin-top: 1px">{{e.why}}</div></div>
+<div style="min-width: 0; padding: 10px 0 12px"><div style="font-size: 14px; line-height: 20px">{{e.pre}}<span class="mono">{{e.host}}</span>{{e.post}}</div><div style="font-size: 13px; line-height: 19px; color: {{c.muted}}; margin-top: 1px">{{e.whyPre}}<span class="mono">{{e.whyHost}}</span>{{e.whyPost}}</div></div>
 <div style="padding: 11px 0 0 16px"><sc-if value="{{e.chip}}" hint-placeholder-val="{{true}}"><span style="display: inline-block; font-size: 12px; line-height: 16px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: {{c.surface}}; color: {{c.muted}}; white-space: nowrap">{{e.tunnel}}</span></sc-if><sc-if value="{{e.show}}" hint-placeholder-val="{{false}}"><button type="button" style="padding: 1px 0 0; border: none; background: none; font-size: 13px; font-weight: 600; color: {{c.ink}}; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; cursor: pointer">Show in {{e.tunnel}}</button></sc-if></div>
 </div>
 </sc-for>
@@ -138,7 +139,9 @@ class Component extends DCLogic {
     const keep = (k, text, tunnel) => (st.kind === 'all' || st.kind === k) && (!q || (text + ' ' + tunnel).toLowerCase().includes(q));
     // The row pointed at or focused (?pointed=13:21): a routed row offers "Show in <tunnel>" in its badge's place.
     const pointed = st.pointed === undefined ? (this.props.pointed ?? 'none') : st.pointed;
-    const mk = (r, i, all) => { const show = r[1] === 'routed' && r[0] === pointed, last = i === all.length - 1, fade = 'fades-' + r[0].replace(':', '') + (r.length > 5 ? 't' : 'y'); return { t: r[0], icon: ic[r[1]], iconColor: col[r[1]], stroke: r[1] === 'routed' || r[1] === 'left' ? 2.4 : r[1] === 'sys' ? 0 : 1.5, fill: r[1] === 'sys' ? c.ink : 'none', branch: r[1] === 'routed' ? branch : '', fade, line: last ? 'M12.75 0V56' : 'M12.75 0V400', lineInk: last ? 'url(#' + fade + ')' : c.lineStrong, text: r[2], why: r[3], tunnel: r[4], chip: r[4] !== '—' && !show, show, rowBg: show ? c.navHover : 'transparent' }; };
+    // Hosts and addresses stand in mono inside their sentence (said.rs).
+    const said = s => { const m = /(\*\.)?[\w-]+(\.[\w-]+)+/.exec(s) || { 0: '', index: s.length }; return [s.slice(0, m.index), m[0], s.slice(m.index + m[0].length)]; };
+    const mk = (r, i, all) => { const show = r[1] === 'routed' && r[0] === pointed, last = i === all.length - 1, fade = 'fades-' + r[0].replace(':', '') + (r.length > 5 ? 't' : 'y'); return { t: r[0], pre: said(r[2])[0], host: said(r[2])[1], post: said(r[2])[2], whyPre: said(r[3])[0], whyHost: said(r[3])[1], whyPost: said(r[3])[2], icon: ic[r[1]], iconColor: col[r[1]], stroke: r[1] === 'routed' || r[1] === 'left' ? 2.4 : r[1] === 'sys' ? 0 : 1.5, fill: r[1] === 'sys' ? c.ink : 'none', branch: r[1] === 'routed' ? branch : '', fade, line: last ? 'M12.75 0V56' : 'M12.75 0V400', lineInk: last ? 'url(#' + fade + ')' : c.lineStrong, text: r[2], why: r[3], tunnel: r[4], chip: r[4] !== '—' && !show, show, rowBg: show ? c.navHover : 'transparent' }; };
     const today = T.filter(r => keep(r[1], r[2], r[4])).map(mk);
     const yesterday = Y.filter(r => keep(r[1], r[2], r[4])).map(mk);
     const X = h => h / 14 * 940 * (14 / 13.4) * (13.4 / 14);
@@ -158,10 +161,10 @@ class Component extends DCLogic {
       if (r[1] === 'routed') ticks += bar(x, 24, 62, 3) + bar(x + 4.5, 33, 62, 3);
       if (r[1] === 'left') holes += 'M' + (x + 4).toFixed(1) + ' 54a4 4 0 1 0 -8 0a4 4 0 1 0 8 0';
     });
-    const kinds = [['all', 'Everything'], ['routed', 'Routed'], ['left', 'Left alone'], ['undone', 'Undone']].map(([id, label], i) => {
+    const kinds = [['all', 'Everything', '', ''], ['routed', 'Routed', 'M6 15V4M12 15V8', '0 0 18 18'], ['left', 'Left alone', 'M4 9.5h10', '0 0 18 18'], ['undone', 'Undone', 'M12.75 1.5a7 7 0 0 0 7 7h5a3.6 3.6 0 0 1 0 7.2h-9M19.3 12.8 16.5 15.7l2.8 2.9', '11 0.5 19 19']].map(([id, label, mark, box]) => {
       const on = st.kind === id;
-      return { label, aria: on ? 'true' : 'false', bg: on ? c.accent : c.panel, fg: on ? c.accentInk : c.ink,
-        border: i === 0 ? 'none' : '1px solid ' + c.lineStrong, pick: () => this.setState({ kind: id }) };
+      return { label, mark, box, aria: on ? 'true' : 'false', bg: on ? c.accent : 'transparent', fg: on ? c.accentInk : c.ink,
+        markInk: on ? c.accentInk : (id === 'routed' ? c.accent : c.muted), pick: () => this.setState({ kind: id }) };
     });
     const routedCount = T.filter(r => r[1] === 'routed').length;
     return {
