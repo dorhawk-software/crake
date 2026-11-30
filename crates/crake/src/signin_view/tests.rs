@@ -323,11 +323,14 @@ fn a_code_of_six_digits_is_typed_or_pasted(cx: &mut TestAppContext) {
     for pasted in [false, true] {
         let dir = tempfile::tempdir().unwrap();
         let w = open(cx, fake_with(dir.path(), CODE));
-        w.until("the code", cx, |s| {
-            asked(s, &Ask::Text) || asked(s, &Ask::Secret)
-        });
+        w.until("the code", cx, |s| asked(s, &Ask::Secret));
         if pasted {
             cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("418 205".into()));
+            // A press on the boxes gives them the keyboard.
+            w.window
+                .update(cx, |_, window, cx| window.blur(cx))
+                .unwrap();
+            w.click("code", cx);
             cx.simulate_keystrokes(w.window, "secondary-v enter");
         } else {
             cx.simulate_keystrokes(w.window, "4 1 x 9 backspace 8 2 0 5 7 enter");

@@ -106,7 +106,7 @@ impl SignIn {
         body = if super::code::six_digits(prompt) {
             body.child(self.code_boxes(t, window, cx))
         } else {
-            body.child(self.answer_field(prompt, focused, t, cx))
+            body.child(self.answer_field(&prompt.ask, focused, t, cx))
         };
         // Every password says whether it's kept (it was kept without a word
         // but a certificate's; design/proposals/ipsec-tunnel.html, 5); a
@@ -178,13 +178,7 @@ impl SignIn {
     }
 
     /// The one field an answer is typed in.
-    fn answer_field(
-        &self,
-        prompt: &Prompt,
-        focused: bool,
-        t: &Theme,
-        cx: &mut Context<Self>,
-    ) -> Div {
+    fn answer_field(&self, ask: &Ask, focused: bool, t: &Theme, cx: &mut Context<Self>) -> Div {
         div()
             .h(px(44.))
             // The input pads itself: 12 px of it at the left.
@@ -203,7 +197,7 @@ impl SignIn {
             )
             // A password can be shown while typed.
             .when(
-                matches!(prompt.ask, Ask::Secret | Ask::CertificatePassword { .. }),
+                matches!(ask, Ask::Secret | Ask::CertificatePassword { .. }),
                 |b| b.child(self.show_word(t, cx)),
             )
     }

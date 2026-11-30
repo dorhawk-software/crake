@@ -3,8 +3,9 @@
 //! (the user, 2026-11-30).
 
 use gpui_kit::base::OtpInput;
-use gpui_kit::{Focusable, KeyDownEvent};
+use gpui_kit::{Focusable, KeyDownEvent, Keystroke};
 
+use super::widgets::keep_press;
 use super::*;
 
 /// How many digits such a code has.
@@ -48,22 +49,17 @@ impl SignIn {
         let boxes = (0..DIGITS).map(|i| code_box(typed.get(i), next == Some(i), t));
         div()
             .id("code")
-            .on_key_down(cx.listener(Self::code_key))
-            .on_mouse_down(
-                gpui_kit::MouseButton::Left,
-                cx.listener(|this, _, window, cx| {
-                    cx.stop_propagation();
-                    this.code.update(cx, |c, cx| c.focus(window, cx));
-                }),
-            )
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                this.code_key(&event.keystroke, window, cx);
+            }))
+            .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
             .child(OtpInput::new(&self.code).flex().gap(px(8.)).children(boxes))
             .test_support()
     }
 
     /// What the boxes' own keys don't do: Enter answers, and a code pasted
     /// keeps its digits.
-    fn code_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let key = &event.keystroke;
+    fn code_key(&mut self, key: &Keystroke, window: &mut Window, cx: &mut Context<Self>) {
         if key.key == "enter" {
             return self.answer(cx);
         }
