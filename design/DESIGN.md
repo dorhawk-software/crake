@@ -697,8 +697,8 @@ Built so far (the rest of the app still shows the old look):
   control, "Stay signed in" under every way of signing in (craked keeps
   the session whichever it was; it was shown for the browser only), and
   the way out of editing a tunnel is "Don't save" (it said "Don't add
-  it"). `new-tunnel.html` changed with it. Otherwise than the boards, to
-  settle with the user: "Import .ovpn…" stays hidden once another
+  it"). `new-tunnel.html` changed with it. Otherwise than the boards
+  were, settled as the app is (below; the boards redrawn, canvas version 30): "Import .ovpn…" stays hidden once another
   protocol is picked (chosen earlier, ipsec-tunnel.html, 1; the IPsec and
   Fortinet boards draw it); "Only what I list" keeps its chips and Add
   (the board draws a text box) and its "Forget hosts unused for" (a
