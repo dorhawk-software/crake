@@ -42,6 +42,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   pressed for the other. The log's "Show earlier days" is as tall as the buttons beside it.
 - **Staying signed in can be switched off for every way of signing in.** New tunnel showed the
   choice only for the browser, though Crake keeps the session with a password or a certificate too.
+- **What's new reads more calmly.** Its lines are a little closer, and
+  names and commands stand in their own typeface.
 
 ### Fixed
 

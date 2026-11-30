@@ -722,6 +722,11 @@ Built so far (the rest of the app still shows the old look):
   the title row's). The demo's direct hosts are made-up names. The board's
   sentence about the moving points is a note for the canvas.
 
+- 2026-11-30, What's new: the board's sizes, no hairline between
+  versions, curled quotes, code in mono, "Show earlier versions" as a
+  quiet box (not on the board; as the log's "Show earlier days"). The
+  mono words were not seen in a capture.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

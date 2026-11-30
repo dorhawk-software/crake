@@ -39,7 +39,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [x] drawn on the canvas, built 2026-11-30 · Traffic ("Crake traffic", 920 × 860) · windows.rs:553, view traffic_view/mod.rs:469
 - [x] drawn on the canvas 2026-11-30, not built (the app captured 2026-11-30 with CRAKE_DEMO=openvpn3 CRAKE_SHOW=profile:nord, light and dark): "Cancel" and a filled main as the old look · Profile editor ("<tunnel>'s profile", 820 × 640, the only resizable window) ·
   windows.rs:622 (`is_resizable: true` :634), view profile_editor/mod.rs:447
-- [x] drawn on the canvas 2026-11-27, not built (the app captured 2026-11-27, light and dark): no board on the canvas · What's new ("What's new in Crake", 600 × 640) · whats_new/open.rs:29, view
+- [x] drawn on the canvas, built 2026-11-30 · What's new ("What's new in Crake", 600 × 640) · whats_new/open.rs:29, view
   whats_new/view.rs:184
 
 ### Surfaces that are not windows

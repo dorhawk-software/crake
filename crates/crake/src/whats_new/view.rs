@@ -3,11 +3,11 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, FocusHandle, FontWeight, ScrollHandle, Subscription, TestSupportExt,
-    Window, div, point, px,
+    AnyElement, Context, Div, FocusHandle, FontWeight, ScrollHandle, StyledText, Subscription,
+    TestSupportExt, TextRun, Window, div, point, px,
 };
 
-use super::changelog::{KINDS, Release, releases};
+use super::changelog::{Change, KINDS, Release, releases};
 use crate::focus::Keys as _;
 use crate::theme::{Theme, fonts};
 
@@ -78,7 +78,7 @@ impl WhatsNew {
             .flex_none()
             .flex()
             .items_center()
-            .gap(px(10.))
+            .gap(px(12.))
             .pl(px(if system {
                 crate::chrome::BUTTONS_WIDTH
             } else {
@@ -95,7 +95,7 @@ impl WhatsNew {
                     .id("whats-new-title")
                     .text_size(px(17.))
                     .font_weight(FontWeight::BOLD)
-                    .child("What's new")
+                    .child("What\u{2019}s new")
                     .test_support(),
             )
             .children(since.map(|s| {
@@ -119,7 +119,7 @@ impl WhatsNew {
 }
 
 /// One version: its number and date, then its changes under their kinds.
-fn release(r: &Release, first: bool, t: &Theme) -> AnyElement {
+fn release(r: &Release, t: &Theme, window: &Window) -> AnyElement {
     let mut groups: Vec<_> = r.groups.iter().filter(|g| !g.changes.is_empty()).collect();
     // Kinds in their order; an early release's own headings as written.
     if groups.iter().all(|g| KINDS.contains(&g.title.as_str())) {
@@ -129,16 +129,16 @@ fn release(r: &Release, first: bool, t: &Theme) -> AnyElement {
         .id(gpui_kit::ElementId::Name(
             format!("release-{}", r.version).into(),
         ))
-        .when(!first, |d| d.mt(px(24.)).border_t_1().border_color(t.line))
+        .pb(px(16.))
         .child(
             div()
-                .pt(px(20.))
                 .flex()
                 .items_baseline()
                 .gap(px(10.))
                 .child(
                     div()
-                        .text_size(px(17.))
+                        .text_size(px(18.))
+                        .line_height(px(24.))
                         .font_weight(FontWeight::BOLD)
                         .child(r.version.clone()),
                 )
@@ -155,54 +155,82 @@ fn release(r: &Release, first: bool, t: &Theme) -> AnyElement {
             el = el.child(
                 div()
                     .mt(px(14.))
-                    .text_size(px(13.))
+                    .mb(px(4.))
+                    .text_size(px(12.))
+                    .line_height(px(17.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(t.muted)
                     .child(g.title.clone()),
             );
         }
-        for (i, c) in g.changes.iter().enumerate() {
+        for c in &g.changes {
             el = el.child(
                 div()
-                    .pt(px(if i == 0 { 6. } else { 12. }))
+                    .mb(px(10.))
                     .children(c.headline.clone().map(|h| {
                         div()
-                            .text_size(px(15.))
-                            .line_height(px(22.))
+                            .line_height(px(20.))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(h)
                     }))
-                    .when(!c.body.is_empty(), |d| {
-                        d.child(div().text_color(t.muted).child(c.body.clone()))
-                    }),
+                    .when(!c.body.is_empty(), |d| d.child(body(c, t, window))),
             );
         }
     }
     el.test_support().into_any_element()
 }
 
+/// A change's words, its code in mono.
+fn body(c: &Change, t: &Theme, window: &Window) -> Div {
+    let mut style = window.text_style();
+    style.color = t.muted.into();
+    style.font_family = fonts::UI.into();
+    let mut runs: Vec<TextRun> = Vec::new();
+    let mut at = 0;
+    for code in &c.code {
+        runs.push(style.to_run(code.start - at));
+        let mut run = style.to_run(code.len());
+        run.font.family = fonts::MONO.into();
+        runs.push(run);
+        at = code.end;
+    }
+    runs.push(style.to_run(c.body.len() - at));
+    runs.retain(|r| r.len > 0);
+    div()
+        .text_size(px(13.))
+        .line_height(px(19.))
+        .text_color(t.muted)
+        .child(StyledText::new(c.body.clone()).with_runs(runs))
+}
+
 impl Render for WhatsNew {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Theme::current(cx);
         let shown = super::shown_in(releases(), crate::versions::this(), self.since.as_deref());
-        let mut body = div().px(px(20.)).pb(px(20.));
-        for (i, r) in shown.full.iter().enumerate() {
-            body = body.child(release(r, i == 0, &t));
+        let mut body = div().px(px(20.)).pt(px(18.)).pb(px(20.));
+        for r in &shown.full {
+            body = body.child(release(r, &t, window));
         }
         if self.earlier {
             for r in &shown.earlier {
-                body = body.child(release(r, false, &t));
+                body = body.child(release(r, &t, window));
             }
         } else if !shown.earlier.is_empty() {
             body = body.child(
                 div().flex().child(
                     div()
                         .id("earlier")
-                        .mt(px(22.))
-                        // A small action's look (DESIGN.md): ink, semibold, underlined.
+                        // A quiet box, as the log's "Show earlier days".
+                        .h(px(34.))
+                        .px(px(12.))
+                        .flex()
+                        .items_center()
+                        .border_1()
+                        .border_color(t.line)
+                        .rounded(px(6.))
                         .text_size(px(13.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .underline()
+                        .hover(|b| b.bg(t.surface))
                         .cursor_pointer()
                         .child("Show earlier versions")
                         .keys()

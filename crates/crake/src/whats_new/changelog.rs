@@ -2,6 +2,7 @@
 //! kinds, as written for the people using Crake. Releases before the kinds
 //! (0.9.0 and earlier) keep what they had: their own headings, or none.
 
+use std::ops::Range;
 use std::sync::OnceLock;
 
 /// The changelog this Crake was built with.
@@ -37,6 +38,8 @@ pub struct Change {
     /// The bold sentence a change starts with, when it has one.
     pub headline: Option<String>,
     pub body: String,
+    /// Where the body is code (a name, a command): shown in mono.
+    pub code: Vec<Range<usize>>,
 }
 
 impl Release {
@@ -148,10 +151,7 @@ fn end(block: &mut Option<Block>, releases: &mut [Release]) {
     let change = if b.bullet {
         change(&text)
     } else {
-        Change {
-            headline: None,
-            body: inline(&text),
-        }
+        words(None, &text)
     };
     if let Some(g) = r.groups.last_mut() {
         g.changes.push(change);
@@ -167,20 +167,53 @@ fn change(text: &str) -> Change {
     {
         let bold = &rest[..end];
         if bold.ends_with(['.', ':', ',', '?']) {
-            return Change {
-                headline: Some(inline(bold)),
-                body: inline(rest[end + 2..].trim()),
-            };
+            return words(Some(inline(bold).0), rest[end + 2..].trim());
         }
     }
+    words(None, text)
+}
+
+fn words(headline: Option<String>, text: &str) -> Change {
+    let (body, code) = inline(text);
     Change {
-        headline: None,
-        body: inline(text),
+        headline,
+        body,
+        code,
     }
 }
 
-/// Markdown's marks taken out: bold, code, links (their words kept).
-pub fn inline(text: &str) -> String {
+/// Markdown's marks taken out (bold, code, links, their words kept), the
+/// straight quotes it's typed with curled outside code, and where the code
+/// is.
+pub fn inline(text: &str) -> (String, Vec<Range<usize>>) {
+    let marked = unlinked(text).replace("**", "");
+    let mut out = String::with_capacity(marked.len());
+    let mut code = Vec::new();
+    for (i, part) in marked.split('`').enumerate() {
+        if i % 2 == 1 {
+            let start = out.len();
+            out.push_str(part);
+            code.push(start..out.len());
+            continue;
+        }
+        for c in part.chars() {
+            let opens = out
+                .chars()
+                .last()
+                .is_none_or(|p| p.is_whitespace() || p == '(');
+            out.push(match c {
+                '"' if opens => '\u{201c}',
+                '"' => '\u{201d}',
+                '\'' => '\u{2019}',
+                c => c,
+            });
+        }
+    }
+    (out, code)
+}
+
+/// A link's words without its address.
+fn unlinked(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(i) = rest.find('[') {
@@ -201,7 +234,7 @@ pub fn inline(text: &str) -> String {
         }
     }
     out.push_str(rest);
-    out.replace("**", "").replace('`', "")
+    out
 }
 
 #[cfg(test)]
@@ -259,6 +292,16 @@ mod tests {
     }
 
     #[test]
+    fn quotes_curl_and_code_stays_as_typed() {
+        let (body, code) = inline("It's \"Don't add it\" (\"now\"), `a \"b\"` too");
+        assert_eq!(
+            body,
+            "It\u{2019}s \u{201c}Don\u{2019}t add it\u{201d} (\u{201c}now\u{201d}), a \"b\" too"
+        );
+        assert_eq!(&body[code[0].clone()], "a \"b\"");
+    }
+
+    #[test]
     fn entries_keep_their_words() {
         let text = "# Changelog\n\n<!-- how it works\n## not a release -->\n\n## 0.2.0 (2026-10-13)\n\n### Fixed\n\n\
             - **A thing works.** It didn't, and the `curl`\n  line wrapped [here](https://x).\n\n\
@@ -272,8 +315,11 @@ mod tests {
         assert_eq!(fixed.changes[0].headline.as_deref(), Some("A thing works."));
         assert_eq!(
             fixed.changes[0].body,
-            "It didn't, and the curl line wrapped here."
+            "It didn\u{2019}t, and the curl line wrapped here."
         );
+        let code = &fixed.changes[0].code;
+        assert_eq!(code.len(), 1);
+        assert_eq!(&fixed.changes[0].body[code[0].clone()], "curl");
         assert_eq!(fixed.changes[1].headline, None);
         assert_eq!(
             fixed.changes[1].body,
