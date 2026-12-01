@@ -57,6 +57,7 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **The log draws what happened.** Press a host Crake tried both ways and its row shows how the
   direct attempt went beside the tunnel’s answer, each with its time. From where a tunnel lost
   its gateway to where it came back, the day’s line is dotted.
+- **Settings, closer to its design.** A name's remove cross is bigger, hosts in a sentence are in the fixed-width face, and a setting that can't be changed yet keeps its words readable.
 
 ### Fixed
 

@@ -372,7 +372,10 @@ fn a_new_version_is_downloaded_until_not_now(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn after_an_update_the_panel_offers_whats_new(cx: &mut TestAppContext) {
     let w = open(cx, Prefs::default());
-    assert!(!w.shows("What's new", cx), "a fresh install: nothing");
+    assert!(
+        !w.shows("What\u{2019}s new", cx),
+        "a fresh install: nothing"
+    );
     let w = open(
         cx,
         Prefs {
@@ -381,14 +384,17 @@ fn after_an_update_the_panel_offers_whats_new(cx: &mut TestAppContext) {
             ..Prefs::default()
         },
     );
-    assert!(matches!(w.click("What's new", cx), Request::WhatsNew));
+    assert!(matches!(
+        w.click("What\u{2019}s new", cx),
+        Request::WhatsNew
+    ));
     assert!(matches!(w.click("Not now", cx), Request::SeenVersion));
     // Restart wins: one version notice at a time.
     w.model.update(cx, |m, cx| {
         m.service_version = Some("99.0.0".into());
         cx.notify();
     });
-    assert!(!w.shows("What's new", cx));
+    assert!(!w.shows("What\u{2019}s new", cx));
     assert!(matches!(w.click("Restart", cx), Request::Restart));
 }
 

@@ -36,7 +36,7 @@ pub(super) fn about(t: &Theme, cx: &mut Context<Settings>) -> impl IntoElement {
     };
     // The only link that opens a window, not the web
     // (design/proposals/whats-new.html, 3): first.
-    let whats_new = small_button("whats-new", "What's new", t.ink, None, t)
+    let whats_new = small_button("whats-new", "What\u{2019}s new", t.ink, None, t)
         .keys()
         .on_click(cx.listener(|this, _, _, _| {
             this.requests.send_blocking(Request::WhatsNew).ok();

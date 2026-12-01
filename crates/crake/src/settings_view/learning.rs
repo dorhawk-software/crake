@@ -99,7 +99,7 @@ impl Settings {
                             .child(
                                 svg()
                                     .path("crake/close.svg")
-                                    .size(px(11.))
+                                    .size(px(16.))
                                     .text_color(t.muted),
                             )
                             .keys()

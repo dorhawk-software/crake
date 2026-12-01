@@ -1377,11 +1377,6 @@ crates/crake/src/panel/tunnels.rs	literal	.position(|t| t.state == "connected" &
 crates/crake/src/panel/tunnels.rs	literal	.when(tunnel.state == "trouble", |row| {
 crates/crake/src/panel/tunnels.rs	literal	let alarm = tunnel.state == "trouble" || (tunnel.state == "connected" && tunnel.dns_down);
 crates/crake/src/panel/tunnels.rs	pair	) -> Option<(usize, Vec<String>, String)> {
-crates/crake/src/panel/version.rs	literal	let button = if label == "Not now" {
-crates/crake/src/panel/version.rs	pair	let (text, actions): (String, Vec<(&'static str, Request)>) = match notice {
-crates/crake/src/panel/version.rs	table	("Not now", Request::SeenVersion),
-crates/crake/src/panel/version.rs	table	("What's new", Request::WhatsNew),
-crates/crake/src/panel/version.rs	table	vec![("Restart", Request::Restart)],
 crates/crake/src/place.rs	number	pub fn max_window_height_or(fallback: f32) -> f32 {
 crates/crake/src/place.rs	number	pub fn window_height(wanted: f32) -> f32 {
 crates/crake/src/place.rs	pair	click: (f32, f32),

@@ -5,6 +5,49 @@
 use super::*;
 use crate::versions::{self, Notice};
 
+/// What the notice says and what can be pressed on it.
+struct Offer {
+    text: String,
+    presses: Vec<Press>,
+}
+
+enum Press {
+    Restart,
+    /// The page of the version that is out.
+    Download(String),
+    WhatsNew,
+    /// The way out, and what it remembers.
+    NotNow(Request),
+}
+
+impl Press {
+    const fn label(&self) -> &'static str {
+        match self {
+            Self::Restart => "Restart",
+            Self::Download(_) => "Download",
+            Self::WhatsNew => "What\u{2019}s new",
+            Self::NotNow(_) => "Not now",
+        }
+    }
+
+    /// A notice's shape (DESIGN.md): a quiet box, and a muted way out.
+    fn button(&self, t: &Theme) -> Stateful<Div> {
+        match self {
+            Self::NotNow(_) => crate::controls::not_now(self.label(), t),
+            _ => crate::controls::notice_box(self.label(), self.label(), t.line, t),
+        }
+    }
+
+    fn request(self) -> Request {
+        match self {
+            Self::Restart => Request::Restart,
+            Self::Download(page) => Request::OpenUrl(page),
+            Self::WhatsNew => Request::WhatsNew,
+            Self::NotNow(remembered) => remembered,
+        }
+    }
+}
+
 impl Panel {
     pub(super) fn version_notice(
         &self,
@@ -17,25 +60,22 @@ impl Panel {
         let notice = versions::notice(model.service_version.as_deref(), newest, &prefs.dismissed);
         // One version notice at a time: Restart, then "X is out", then
         // What's new (design/proposals/whats-new.html), which waits.
-        let (text, actions): (String, Vec<(&'static str, Request)>) = match notice {
-            None => (
-                crate::whats_new::notice(prefs)?,
-                vec![
-                    ("What's new", Request::WhatsNew),
-                    ("Not now", Request::SeenVersion),
+        let offer = match notice {
+            None => Offer {
+                text: crate::whats_new::notice(prefs)?,
+                presses: vec![Press::WhatsNew, Press::NotNow(Request::SeenVersion)],
+            },
+            Some(Notice::Restart(v)) => Offer {
+                text: format!("Crake was updated to {v}. Restart it to finish."),
+                presses: vec![Press::Restart],
+            },
+            Some(Notice::Out(v)) => Offer {
+                text: format!("Crake {v} is out. You have {}.", versions::this()),
+                presses: vec![
+                    Press::Download(versions::download(&v)),
+                    Press::NotNow(Request::Dismiss(versions::dismiss_key(&v))),
                 ],
-            ),
-            Some(Notice::Restart(v)) => (
-                format!("Crake was updated to {v}. Restart it to finish."),
-                vec![("Restart", Request::Restart)],
-            ),
-            Some(Notice::Out(v)) => (
-                format!("Crake {v} is out. You have {}.", versions::this()),
-                vec![
-                    ("Download", Request::OpenUrl(versions::download(&v))),
-                    ("Not now", Request::Dismiss(versions::dismiss_key(&v))),
-                ],
-            ),
+            },
         };
         let mut note = div()
             .id("version")
@@ -49,14 +89,10 @@ impl Panel {
             .items_center()
             .gap(px(8.))
             .text_size(px(13.))
-            .child(div().flex_1().min_w_0().child(text));
-        for (label, request) in actions {
-            // A notice's shape (DESIGN.md): a quiet box, and a muted way out.
-            let button = if label == "Not now" {
-                crate::controls::not_now(label, t)
-            } else {
-                crate::controls::notice_box(label, label, t.line, t)
-            };
+            .child(div().flex_1().min_w_0().child(offer.text));
+        for press in offer.presses {
+            let button = press.button(t);
+            let request = press.request();
             note = note.child(
                 button
                     .keys()

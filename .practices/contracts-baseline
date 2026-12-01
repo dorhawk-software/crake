@@ -290,7 +290,6 @@ crates/crake/src/panel/moments.rs	first_route_notice	let host = host.or(d.entry.
 crates/crake/src/panel/question.rs	question_notice	let why = w.entry.reason.clone().unwrap_or_default();
 crates/crake/src/panel/tests.rs	a_leftover_process_says_how_to_stop_it	assert!(!w.shows_element(("leftover", 0usize), cx), "seen: hidden");
 crates/crake/src/panel/tests.rs	a_new_version_is_downloaded_until_not_now	assert!(!w.shows("version", cx), "switched off");
-crates/crake/src/panel/tests.rs	after_an_update_the_panel_offers_whats_new	assert!(!w.shows("What's new", cx), "a fresh install: nothing");
 crates/crake/src/panel/tests.rs	an_updated_service_asks_for_a_restart	assert!(!w.shows("version", cx), "nothing to say yet");
 crates/crake/src/panel/tests.rs	click	window.render_frame(cx);
 crates/crake/src/panel/tests.rs	copy_for_helpdesk	window.render_frame(cx);

@@ -778,6 +778,12 @@ Built so far (the rest of the app still shows the old look):
   protocol, names are chips with Add, "Forget hosts unused for" stays); every
   routed row in the panel offers Undo.
 
+- 2026-12-01, Settings' eight sections laid beside the Settings boards: a
+  chip's cross is 16 px, hosts in a setting's words are in mono, and a row
+  that can't be changed yet has muted words and only its switch dimmed
+  (`settings.html` too). Still apart: the rows' grips and arrows in
+  Tunnels, and no words under "When two tunnels answer".
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

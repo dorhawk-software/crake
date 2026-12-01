@@ -2,14 +2,19 @@
 
 use super::*;
 
-/// A row that doesn't apply right now: dimmed, still readable (at 0.45 its
-/// words fell to 2:1 against the panel; design/proposals/audit-2026-10-17.html, 9).
-const DIMMED: f32 = 0.6;
+/// A switch that doesn't apply right now: only it is dimmed, its row's
+/// words are muted (the Settings board; until 2026-12-01 the whole row was
+/// dimmed to 0.6, which took the words under the muted ink's contrast).
+const DIMMED: f32 = 0.5;
 
 impl Settings {
     pub(super) fn general(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let prefs = cx.global::<Prefs>().clone();
         let starts = crate::autostart::enabled();
+        let mut left_on = self.title("Switch on the tunnels you left on", t, cx);
+        if !starts {
+            left_on.line = left_on.line.text_color(t.muted);
+        }
         // Only where nothing else updates Crake (a package manager does).
         let asks = !crate::versions::updated_elsewhere(
             &std::env::current_exe().unwrap_or_default(),
@@ -69,15 +74,16 @@ impl Settings {
                         .pl(px(24.))
                         .border_t_1()
                         .border_color(t.line)
-                        .when(!starts, |r| r.opacity(DIMMED))
                         .child(row(
-                            self.title("Switch on the tunnels you left on", t, cx),
+                            left_on,
                             Some("Some may ask you to sign in."),
-                            toggle("reconnect", starts && prefs.reconnect, t).when(starts, |sw| {
-                                sw.on_click(cx.listener(move |_, _, _, cx| {
-                                    Self::pref(cx, |p| p.reconnect = !prefs.reconnect);
-                                }))
-                            }),
+                            toggle("reconnect", starts && prefs.reconnect, t)
+                                .when(!starts, |sw| sw.opacity(DIMMED))
+                                .when(starts, |sw| {
+                                    sw.on_click(cx.listener(move |_, _, _, cx| {
+                                        Self::pref(cx, |p| p.reconnect = !prefs.reconnect);
+                                    }))
+                                }),
                             false,
                             t,
                         )),

@@ -19,7 +19,7 @@ pub(super) fn sub(text: &str, t: &Theme) -> impl IntoElement {
         .text_size(px(13.))
         .line_height(px(19.))
         .text_color(t.muted)
-        .child(text.to_owned())
+        .child(crate::said::said(text))
 }
 
 /// A setting: its label and explanation on the left, the control on the

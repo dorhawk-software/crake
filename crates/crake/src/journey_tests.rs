@@ -344,7 +344,7 @@ fn whats_new(cx: &mut TestAppContext) {
         prefs.existed = true;
     });
     let p = panel(cx);
-    click(cx, p, "What's new");
+    click(cx, p, "What\u{2019}s new");
     let (w, _) = wait_window::<crate::whats_new::WhatsNew>(cx, "What's new opens");
     let seen = cx.read(|cx| cx.global::<crate::prefs::Prefs>().seen_version.clone());
     assert_eq!(seen.as_deref(), Some(crate::versions::this()));

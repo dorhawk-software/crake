@@ -30,7 +30,7 @@ pub fn open(since: Option<String>, cx: &mut App) {
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(gpui_kit::TitlebarOptions {
-                title: Some("What's new in Crake".into()),
+                title: Some("What\u{2019}s new in Crake".into()),
                 appears_transparent: true,
                 traffic_light_position: crate::chrome::traffic_lights(),
             }),

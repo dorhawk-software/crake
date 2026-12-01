@@ -85,28 +85,28 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Settings: parts
 
-- [ ] not seen · Sidebar: bird, "Settings", 8 section rows · settings_view/mod.rs:531-611, names
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Sidebar: bird, "Settings", 8 section rows · settings_view/mod.rs:531-611, names
   and subtitles :80-122
-- [ ] not seen · Main column: drag strip with close, section title and subtitle, body, failure
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); its failure sentence not captured, macOS draws its own close · Main column: drag strip with close, section title and subtitle, body, failure
   sentence · settings_view/mod.rs:242-338
-- [ ] not seen · About's subtitle "Named after the corncrake, Crex crex" with its link ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · About's subtitle "Named after the corncrake, Crex crex" with its link ·
   settings_view/mod.rs:292-312
-- [ ] not seen · Tunnels: ordered rows, "Everything else goes through:" group, "+ New tunnel",
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); the board draws no grip and no arrow · Tunnels: ordered rows, "Everything else goes through:" group, "+ New tunnel",
   "Drag to change the order." · settings_view/tunnels.rs:13-105, row :110-290
-- [ ] not seen · General: bird row, Start when you log in, Switch on the tunnels you left on, When
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); the version row isn't offered where macOS updates it · General: bird row, Start when you log in, Switch on the tunnels you left on, When
   Crake routes a host, Tell me when there's a new version, Appearance ·
   settings_view/general.rs:11-122, bird row settings_view/tray_row.rs:126-156
-- [ ] not seen · Learning: Wait for a direct answer, When two tunnels answer, Forget hosts unused
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); "Nordbank and ACME both answer for a host." under When two tunnels answer is the board's only · Learning: Wait for a direct answer, When two tunnels answer, Forget hosts unused
   for, Never send through a tunnel · settings_view/learning.rs:7-185
-- [ ] not seen · Names: Ask a tunnel's DNS for these names, Keep internal names private, Ask every
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Names: Ask a tunnel's DNS for these names, Keep internal names private, Ask every
   tunnel when a name is unknown · settings_view/names.rs:7-92
-- [ ] not seen · Privacy & log: statement card, Keep the log for, Hide names and addresses when
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Privacy & log: statement card, Keep the log for, Hide names and addresses when
   sharing, Clear the log · settings_view/privacy.rs:7-155
-- [ ] not seen · Managed by IT: a card per managed tunnel, footer sentence ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Managed by IT: a card per managed tunnel, footer sentence ·
   settings_view/managed.rs:5-100
-- [ ] not seen · Diagnostics: "Save a report for someone helping you", button, "Or in a terminal:"
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); its status box not captured · Diagnostics: "Save a report for someone helping you", button, "Or in a terminal:"
   command, status box · settings_view/diagnostics.rs:90-240
-- [ ] not seen · About: bird, version, two sentences, links (What's new, Source on GitHub,
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · About: bird, version, two sentences, links (What's new, Source on GitHub,
   dorhawk.software), "Is it safe?" (4 questions), coffee card · settings_view/about.rs:23-192
 
 ### Tunnel detail: parts

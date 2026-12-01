@@ -49,7 +49,7 @@ impl NewTunnel {
                                 .items_center()
                                 .justify_center()
                                 .cursor_pointer()
-                                .child(svg().path("crake/close.svg").size(px(10.)).text_color(t.muted))
+                                .child(svg().path("crake/close.svg").size(px(16.)).text_color(t.muted))
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.list.remove(i);
                                     cx.notify();
