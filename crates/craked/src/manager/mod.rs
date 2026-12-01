@@ -49,10 +49,12 @@ mod probing;
 mod recheck;
 mod record;
 mod report;
+mod report_settings;
 mod routes;
 mod settings;
 mod short_names;
 mod tunnels;
+mod unasked;
 
 // Helpers one part uses and others need too.
 pub use self::added::AddedRow;
@@ -169,7 +171,7 @@ pub struct Manager {
     #[cfg(target_os = "linux")]
     charon: tokio::sync::Mutex<Option<crate::ipsec::charon::Charon>>,
     /// Names no tunnel knew lately; not asked again for a while.
-    unknown: Mutex<HashMap<(String, RecordType), Instant>>,
+    unknown: Mutex<unasked::Unasked>,
     /// Addresses another tunnel's DNS also gave (tunnel, address), when
     /// last said: once per 10 min, not on every lookup.
     contested: Mutex<HashMap<(String, IpAddr), Instant>>,
@@ -180,7 +182,7 @@ pub struct Manager {
     offered: Mutex<HashMap<String, Instant>>,
     /// Names under an organisation's domain whose tunnel DNS had no private
     /// address lately; not asked again for a while.
-    no_split: Mutex<HashMap<(String, RecordType), Instant>>,
+    no_split: Mutex<unasked::Unasked>,
     /// Hosts probed lately (or being probed): not probed again for a while.
     probed: Mutex<HashMap<IpAddr, Instant>>,
     /// Hosts lately that answered neither directly nor through a tunnel:
@@ -193,9 +195,6 @@ pub struct Manager {
     seen_names: Mutex<HashMap<IpAddr, (String, Instant)>>,
     changes: broadcast::Sender<String>,
 }
-
-/// How long a name no tunnel knew stays unasked.
-const UNKNOWN_FOR: Duration = Duration::from_secs(300);
 
 /// How long a probed host stays unprobed.
 const PROBED_FOR: Duration = Duration::from_secs(600);
@@ -350,11 +349,11 @@ impl Manager {
             pushed: Arc::default(),
             #[cfg(target_os = "linux")]
             charon: tokio::sync::Mutex::new(None),
-            unknown: Mutex::new(HashMap::new()),
+            unknown: Mutex::default(),
             contested: Mutex::new(HashMap::new()),
             asked: Mutex::new(HashMap::new()),
             offered: Mutex::new(HashMap::new()),
-            no_split: Mutex::new(HashMap::new()),
+            no_split: Mutex::default(),
             probed: Mutex::new(HashMap::new()),
             down_everywhere: Mutex::new(HashMap::new()),
             datagrams: Mutex::new(HashMap::new()),

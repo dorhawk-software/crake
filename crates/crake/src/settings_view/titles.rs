@@ -1,5 +1,7 @@
 //! The settings' names, and the "?" that explains one in its row.
 
+use crake_proto::setting_names::Setting;
+
 use super::*;
 
 /// A setting as its row names it.
@@ -54,18 +56,18 @@ impl Titled {
         match self {
             Self::Bird => tray_row::TITLE,
             Self::RoutesAHost => "When Crake routes a host",
-            Self::DirectWait => "Wait for a direct answer",
-            Self::TwoAnswer => "When two tunnels answer",
-            Self::ForgetUnused => "Forget hosts unused for",
+            Self::DirectWait => Setting::DirectWait.name(),
+            Self::TwoAnswer => Setting::TwoAnswer.name(),
+            Self::ForgetUnused => Setting::ForgetUnused.name(),
             Self::TunnelNames => "Ask a tunnel\u{2019}s DNS for these names",
-            Self::KeepPrivate => "Keep internal names private",
-            Self::FindUnknown => "Find unknown names through your tunnels",
-            Self::KeepLog => "Keep the log for",
+            Self::KeepPrivate => Setting::KeepPrivate.name(),
+            Self::FindUnknown => Setting::FindUnknown.name(),
+            Self::KeepLog => Setting::KeepLog.name(),
             Self::HideNames => "Hide names and addresses when sharing",
             Self::StartAtLogin => "Start when you log in",
             Self::LeftOn => "Switch on the tunnels you left on",
             Self::NewVersion => "Tell me when there\u{2019}s a new version",
-            Self::Never => "Never send through a tunnel",
+            Self::Never => Setting::Never.name(),
             Self::Appearance => "Appearance",
             Self::ClearLog => "Clear the log",
         }

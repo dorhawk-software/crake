@@ -1421,7 +1421,6 @@ crates/crake/src/report.rs	literal	"--hide-hosts" => hide = Some(true),
 crates/crake/src/report.rs	literal	"--show-hosts" => hide = Some(false),
 crates/crake/src/report.rs	literal	"-h" | "--help" => {
 crates/crake/src/report.rs	literal	text.starts_with("Crake report, 18 October 2026 17:52\nCrake "),
-crates/crake/src/report.rs	parse	.filter_map(|t| t.split(':').next().map(str::to_owned))
 crates/crake/src/report.rs	text	fn about(service: &str) -> String {
 crates/crake/src/report.rs	text	fn away(why: String) -> Self {
 crates/crake/src/report.rs	text	fn named(e: &zbus::Error, part: &str) -> bool {
@@ -2320,9 +2319,7 @@ crates/crake/src/wire_tests.rs	key	app.until("the host list", |m| m.host_rows.co
 crates/crake/src/wire_tests.rs	key	let rows = &app.model.host_rows["initech"];
 crates/crake/src/wire_tests.rs	key	m.host_rows.get("initech").is_some_and(|rows| {
 crates/crake/src/wire_tests.rs	literal	!m.tunnels.iter().any(|t| t.name == "initech")
-crates/crake/src/wire_tests.rs	literal	&& crate::model::tunnel_state(t) == "Session expired"
 crates/crake/src/wire_tests.rs	literal	&& r.target == "expert"
-crates/crake/src/wire_tests.rs	literal	&& t.state == "trouble"
 crates/crake/src/wire_tests.rs	literal	.any(|e| e.message == "Forgot the 1 host Crake learned for Initech.")
 crates/crake/src/wire_tests.rs	literal	.any(|e| e.message == "Initech stopped unexpectedly.")
 crates/crake/src/wire_tests.rs	literal	.any(|e| e.message == "Sent 10.81.1.4 through Initech.")
@@ -2341,7 +2338,6 @@ crates/crake/src/wire_tests.rs	literal	m.log.iter().any(|e| e.message == "Switch
 crates/crake/src/wire_tests.rs	literal	m.reachable == Some(true) && m.tunnels.iter().any(|t| t.name == "acme")
 crates/crake/src/wire_tests.rs	literal	m.tunnels.iter().any(|t| t.name == "initech")
 crates/crake/src/wire_tests.rs	literal	report.tunnels.iter().any(|t| t.starts_with("ACME")),
-crates/crake/src/wire_tests.rs	literal	t.name == "initech"
 crates/crake/src/wire_tests.rs	literal	t.name == "initech" && t.state == "off" && t.why.contains("the server ends sessions")
 crates/crake/src/wire_tests.rs	map	fn fields(pairs: &[(&str, &str)]) -> HashMap<String, String> {
 crates/crake/src/wire_tests.rs	pair	fn fields(pairs: &[(&str, &str)]) -> HashMap<String, String> {
@@ -2932,12 +2928,10 @@ crates/craked/src/manager/mod.rs	pair	asked: Mutex<HashMap<(String, IpAddr), Ins
 crates/craked/src/manager/mod.rs	pair	contested: Mutex<HashMap<(String, IpAddr), Instant>>,
 crates/craked/src/manager/mod.rs	pair	fn entry(&self, name: &str) -> Result<(usize, String, Option<Ipv4Addr>)> {
 crates/craked/src/manager/mod.rs	pair	fn prepare(&self, name: &str) -> Result<(String, Option<Ipv4Addr>)> {
-crates/craked/src/manager/mod.rs	pair	no_split: Mutex<HashMap<(String, RecordType), Instant>>,
 crates/craked/src/manager/mod.rs	pair	pub fn traffic(&self) -> Vec<(u64, u64)> {
 crates/craked/src/manager/mod.rs	pair	pub fn traffic_days(&self) -> Vec<(u64, u64)> {
 crates/craked/src/manager/mod.rs	pair	pub fn tunnel_traffic(&self, name: &str) -> Vec<(u64, u64)> {
 crates/craked/src/manager/mod.rs	pair	pub learned: Option<(u64, String)>,
-crates/craked/src/manager/mod.rs	pair	unknown: Mutex<HashMap<(String, RecordType), Instant>>,
 crates/craked/src/manager/mod.rs	text	fn set_trouble(&self, name: &str, why: Option<String>) {
 crates/craked/src/manager/mod.rs	text	fn th_name(store: &HostStore, tunnel: &str, addr: IpAddr) -> Option<String> {
 crates/craked/src/manager/mod.rs	text	pub clash: Option<String>,

@@ -1,0 +1,21 @@
+Cisco Secure Client (AnyConnect): vpnagentd, vpnagent, vpnui, csc_ui, acsockext, cisco secure client, cisco anyconnect secure mobility client
+FortiClient: forticlient, fctservctl, fctservctl2, fortitray, fortisslvpndaemon, fortivpn, openfortivpn
+GlobalProtect: pangps, pangpa, globalprotect
+Ivanti (Pulse) Secure: pulsesecureservice, pulsesvc, pulsesecure, dsaccessservice
+Check Point: tracsrvwrapper, trac, trgui
+F5 BIG-IP Edge: svpn, f5vpn, f5fpclientw
+Zscaler: zscaler, zscalertunnel, zscalerservice, zsatunnel, zsaservice
+Netskope: stagentsvc, netskope client, netskopeclientmacappproxy
+OpenVPN Connect: openvpn connect, openvpnconnect, ovpnagent, ovpnhelper, ovpnuseragent
+OpenVPN GUI: openvpn-gui
+OpenVPN 3: openvpn3-service-backendstart, openvpn3-service-client
+NetworkManager's VPN: nm-openconnect-service, nm-openvpn-service, nm-fortisslvpn-service, nm-l2tp-service, charon-nm
+Tunnelblick: tunnelblick, tunnelblickd
+Viscosity: viscosity, viscosityhelper
+WireGuard: wireguard, wireguard-go, wireguardnetworkextension
+Tailscale: tailscaled, tailscale, tailscale-ipn, ipnextension
+ZeroTier: zerotier-one, zerotier
+Cloudflare WARP: warp-svc, cloudflare warp, cloudflarewarp
+Mullvad: mullvad-daemon
+NordVPN: nordvpnd, nordvpn, nordvpn-service
+Proton VPN: protonvpn, protonvpnservice, protonvpn-app

@@ -320,7 +320,7 @@ one line each:
 - Security: ten steps in order (SECURITY.md and daily advisories first,
   fuzzing, a threat model, an independent review last).
 - A tunnel made with the removed "System keyring": Edit says it's kept.
-- A Diagnostics report doesn't say how the settings stand (Find unknown names…).
+- Patterns in "Add a host" (`*ppt*.acme.example`): decided, next, as 0.20.0.
 - Untried on real systems: the checklist below.
 
 ## Tried by real people (a checklist, ticked one by one)

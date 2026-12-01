@@ -17,9 +17,15 @@ What's new in each Crake release, for the people using it. The newest is at the 
   is unknown", which read as asking all of them at once. Crake asks one after another until one
   knows the name. The setting now says so, and what switching it off costs: an internal name
   outside the list above it may not be found.
+- **A report says how Crake is set.** A report (Settings, Diagnostics) now holds Settings' switches,
+  what each tunnel takes, this computer's proxy and the other VPN clients that run, so whoever
+  helps you needn't ask.
 
 ### Fixed
 
+- **A company name found after a slow moment.** When a tunnel's DNS didn't answer in time, Crake
+  took its silence for a no and didn't ask about that name for 5 minutes. It now asks again after
+  5 seconds.
 - **Internal names kept private sooner (Ubuntu 22.04).** When a tunnel was
   switched off, the system's DNS could refuse Crake's settings for a moment,
   and internal names could go to public DNS for up to 2 seconds. Crake now

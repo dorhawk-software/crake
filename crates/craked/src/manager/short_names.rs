@@ -96,7 +96,7 @@ impl Manager {
                 tracing::debug!("short name {}: asked lately", short.name);
                 return;
             }
-            offered.insert(short.name.clone(), now + UNKNOWN_FOR);
+            offered.insert(short.name.clone(), now + super::unasked::UNKNOWN_FOR);
         }
         let this = Arc::clone(self);
         tokio::spawn(async move { this.look_for_short_name(&short.name).await });

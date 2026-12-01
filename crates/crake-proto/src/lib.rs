@@ -10,6 +10,7 @@ pub mod line;
 pub mod live;
 pub mod openvpn_profile;
 pub mod report;
+pub mod setting_names;
 pub mod trouble;
 
 /// Where craked keeps its state and log, its own alone (craked's

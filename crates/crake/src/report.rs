@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crake_proto::LogEntry;
-use crake_proto::report::{Computer, OWN_LOG_LINES};
+use crake_proto::report::{Computer, OWN_LOG_LINES, Part};
 
 use crate::client::{Api, connect};
 use crate::model::{Keep, scrub_keeping};
@@ -37,6 +37,9 @@ pub struct Gathered {
     pub decisions: Vec<LogEntry>,
     /// The computer's side, or the sentence saying why it's missing.
     pub computer: Result<Computer, String>,
+    /// What the app reads itself, as this user: the proxy, and the other
+    /// VPN clients that run.
+    pub apps: Vec<Part>,
 }
 
 impl Gathered {
@@ -47,6 +50,7 @@ impl Gathered {
             tunnels: Vec::new(),
             decisions: Vec::new(),
             computer: Err(why),
+            apps: Vec::new(),
         }
     }
 }
@@ -65,7 +69,9 @@ fn not_running() -> String {
 /// Everything craked can say, asked over a connection of its own to the
 /// craked the app talks to.
 pub async fn gather() -> Gathered {
-    gather_from(crate::client::socket()).await
+    let mut gathered = gather_from(crate::client::socket()).await;
+    gathered.apps = vec![crate::proxy::part().await, crate::vpn_clients::part().await];
+    gathered
 }
 
 /// The same, from the craked on `socket` (none: the system's).
@@ -105,6 +111,7 @@ pub async fn gather_from(socket: Option<PathBuf>) -> Gathered {
         tunnels,
         decisions,
         computer,
+        apps: Vec::new(),
     }
 }
 
@@ -207,6 +214,9 @@ pub fn text(g: &Gathered, hide: bool, now: &jiff::Zoned) -> String {
         }
         Err(why) => section("This computer", &mut std::iter::once(why.clone()), ""),
     }
+    for part in &g.apps {
+        section(&part.title, &mut part.lines.iter().cloned(), "(none)");
+    }
     let decisions = g.decisions.iter().flat_map(|e| {
         let time =
             e.ts.parse::<jiff::Timestamp>()
@@ -244,7 +254,11 @@ pub fn text(g: &Gathered, hide: bool, now: &jiff::Zoned) -> String {
     let tunnels = g
         .tunnels
         .iter()
-        .filter_map(|t| t.split(':').next().map(str::to_owned))
+        .map(|t| {
+            t.split_once(':')
+                .map_or(t.as_str(), |(name, _)| name)
+                .to_owned()
+        })
         .chain(g.decisions.iter().filter_map(|e| e.tunnel.clone()));
     let keep = Keep::new(g.computer.as_ref().map_or(&[][..], |c| &c.keep))
         .keeping_words(tunnels)
@@ -340,8 +354,8 @@ pub fn cli(args: &[String]) -> Option<i32> {
 const USAGE: &str = "crake report [file] [--hide-hosts | --show-hosts]
 
 Saves what someone helping you needs to see (this computer's DNS and
-routes, what Crake added, whether the internet answers, and the logs) as
-a text file, by default crake-report-<date>.txt in Documents. Crake sends
+routes, what Crake added and how it's set, whether the internet answers, and the
+logs) as a text file, by default crake-report-<date>.txt in Documents. Crake sends
 it nowhere. --hide-hosts leaves out the names and addresses of the hosts
 you reached, --show-hosts keeps them; without either, as Settings says.";
 
@@ -352,7 +366,6 @@ const USAGE_ERROR: i32 = 2;
 mod tests {
     use super::*;
     use crake_proto::LogKind;
-    use crake_proto::report::Part;
 
     fn sample() -> Gathered {
         Gathered {
@@ -387,6 +400,7 @@ mod tests {
                 own_log: vec!["INFO craked::manager: ACME connected".into()],
                 keep: vec!["192.0.2.1".into(), "10.40.255.50".into(), "10.40.0.2".into()],
             }),
+            apps: vec![Part::new("Proxy", ["ProxyAutoConfigEnable : 1".to_owned()])],
         }
     }
 
@@ -417,6 +431,7 @@ mod tests {
     #[test]
     fn hidden_the_hosts_go_and_the_plumbing_stays() {
         let text = text(&sample(), true, &now());
+        assert!(text.contains("\nProxy\n  ProxyAutoConfigEnable : 1\n"));
         assert!(text.contains("Host names and addresses: hidden"));
         assert!(!text.contains("acme.internal"), "{text}");
         assert!(!text.contains("10.40.1.10"), "{text}");

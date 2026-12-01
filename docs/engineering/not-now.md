@@ -565,16 +565,17 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   Names added before the change stay as they were, learned addresses: add
   them again. An app that asks its DNS past the system (DNS over HTTPS in a
   browser, an emulator) isn't seen, so its addresses aren't followed.
-- **A report doesn't say how the settings stand (2026-12-01).** A tester
-  had switched off "Ask every tunnel when a name is unknown" (since renamed
-  "Find unknown names through your tunnels": its old name read as asking
-  all of them at once) and the company's databases no longer resolved;
-  two reports didn't show it. Wanted in the report: Settings' switches,
-  each tunnel's mode, a proxy or PAC, other VPN clients that run.
-- **A name no tunnel answered in time is taken as unknown for 5 minutes
-  (2026-12-01, read in the code).** `rescue_answer` keeps it in `unknown`
-  also when a tunnel's DNS didn't answer within `TUNNEL_DNS_WAIT`. Only a
-  tunnel that said no should count.
+- **Patterns in "Add a host", like `*ppt*.acme.example` (a colleague,
+  2026-12-01; the user decided): next, as 0.20.0, after 0.19.1.** Today it
+  takes a name, `*.name`, an address or a network. Decided: a `*` inside a
+  part stands for letters of that part only, never a dot (`*ppt*.acme.example`
+  fits ppt-portal.acme.example and myppt2.acme.example, not
+  api.ppt-portal.acme.example). Where: `added::What` (a fourth kind, beside
+  Name and Under), `Fit` (which of two added things wins: the name, then
+  the longer domain; a pattern's place is open), `Learning::allows_added`
+  and `Never::covers_added` (IT's scope and the never list), the row's and
+  the field's words in tunnel detail (a before/after page), a scenario.
+  A part made of `*` alone, anywhere but first, is undecided.
 - **Security: the steps (the user, 2026-12-01: "add necessary steps to
   roadmap"), in order.** What is there: cargo deny at every gate run,
   unsafe in crake-os only, craked's few capabilities with AppArmor or

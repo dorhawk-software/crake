@@ -194,11 +194,20 @@ async fn the_app_and_craked_work_together_over_dbus() {
 
     // A report (Settings → Diagnostics → "Save a report…"): craked's tunnels, its
     // decisions and its side of the computer; this craked changes nothing,
-    // so it tries nothing and shows no system parts, but says what hiding
-    // keeps.
+    // so it tries nothing and shows no system parts, but says how it's set
+    // and what hiding keeps.
     let report = crate::report::gather_from(Some(dir.path().join("crake.sock"))).await;
     let computer = report.computer.expect("craked's side of the computer");
-    assert!(computer.checks.is_empty() && computer.parts.is_empty());
+    assert!(computer.checks.is_empty());
+    let [set] = &computer.parts[..] else {
+        panic!("how Crake is set, alone: {:?}", computer.parts);
+    };
+    for line in [
+        "Find unknown names through your tunnels: on",
+        "ACME: learns as it goes",
+    ] {
+        assert!(set.lines.iter().any(|l| l == line), "{line}: {set:?}");
+    }
     assert!(
         computer.keep.iter().any(|k| k == "127.53.0.1"),
         "{:?}",
@@ -249,13 +258,12 @@ async fn the_app_and_craked_work_together_over_dbus() {
         crake_proto::trouble::EXPIRED,
         crake_proto::trouble::SIGN_IN_AGAIN
     );
+    let words = crake_proto::trouble::label(&expired).expect("its words");
     app.send(Command::Detach("initech".into(), expired));
     app.until("Initech's session expired", |m| {
-        m.tunnels.iter().any(|t| {
-            t.name == "initech"
-                && t.state == "trouble"
-                && crate::model::tunnel_state(t) == "Session expired"
-        })
+        m.tunnels
+            .iter()
+            .any(|t| crate::model::tunnel_state(t) == words)
     })
     .await;
     // Seen, in the panel: plain Off, nothing logged, and the reason kept

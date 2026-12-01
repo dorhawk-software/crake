@@ -340,6 +340,10 @@ pub(crate) async fn a_report_says_where_things_go(up: &mut Up) {
     assert!(part("DNS").contains(platform::REPORT_DNS), "{text}");
     assert!(part("Routes").contains("\u{2190} Crake: "), "{text}");
     assert!(!part("Crake's rules").is_empty(), "{text}");
+    assert!(
+        part("How Crake is set").contains(&format!("\n{label}: ")),
+        "{text}"
+    );
     // "Hide names and addresses when sharing": the hosts go, the
     // computer's plumbing (the DNS Crake set up) stays.
     let hidden = crate::report::text(&report, true, &jiff::Zoned::now());

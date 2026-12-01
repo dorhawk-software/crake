@@ -29,13 +29,15 @@ impl Manager {
         if !self.routing.is_real() {
             // A test's craked changes nothing and has nothing to show.
             return Computer {
+                parts: vec![self.set_part()],
                 own_log: crate::own_log::recent(),
                 keep,
                 ..Computer::default()
             };
         }
         let checks = self.checks().await;
-        let mut parts = crate::sys::report::parts().await;
+        let mut parts = vec![self.set_part()];
+        parts.extend(crate::sys::report::parts().await);
         for part in &mut parts {
             for line in &mut part.lines {
                 if let Some(label) = first_address(line).and_then(|a| labels.get(&a)) {

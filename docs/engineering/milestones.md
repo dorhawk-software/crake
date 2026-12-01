@@ -532,7 +532,11 @@
    its learned address when the name doesn't resolve), the system's DNS,
    routes and Crake's rules (`sys::<os>::report`: resolvectl status, ip
    route/rule, nft; scutil --dns, netstat -rn, pf's anchor; the NRPT and
-   adapters' DNS, route print, the firewall group), lines whose
+   adapters' DNS, route print, the firewall group), how Crake is set
+   (`manager/report_settings.rs`: Settings' switches, what each tunnel
+   takes; since 0.19.1, as are the two the app reads itself, as its user:
+   `crake::proxy` and `crake::vpn_clients`, which craked's AppArmor
+   profile wouldn't let it), lines whose
    destination is Crake's marked "← Crake: ACME's DNS" / "learned
    through ACME", the last 24 hours of decisions, and craked's own log
    (the last hour, at most 200 lines, kept in memory by a tracing layer,

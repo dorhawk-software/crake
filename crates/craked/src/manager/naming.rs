@@ -3,6 +3,7 @@
 //! (split-horizon).
 
 use super::added::Follow;
+use super::unasked::Asked;
 use super::*;
 
 /// Recent public answers kept to give log lines a name, before old ones go.
@@ -62,14 +63,10 @@ impl Manager {
             return None;
         }
         let failure = dns::public_failure(payload)?;
-        let key = (failure.name.clone(), failure.qtype);
-        {
-            let mut unknown = self.unknown.lock().unwrap();
-            unknown.retain(|_, at| at.elapsed() < UNKNOWN_FOR);
-            if unknown.contains_key(&key) {
-                return None;
-            }
+        if self.unknown.lock().unwrap().has(&failure, Instant::now()) {
+            return None;
         }
+        let mut asked = Asked::AllAnswered;
         for (tunnel, device, servers) in self.routed_tunnels() {
             if dns::in_domains(&failure.name, &self.domains(&tunnel)) {
                 continue; // already this tunnel's name, and it said no
@@ -79,6 +76,7 @@ impl Manager {
                 continue; // its DNS answers everything already
             }
             let Some(reply) = ask(&device, &servers, &failure.name, failure.qtype).await else {
+                asked = Asked::OneDidnt;
                 continue;
             };
             if reply.metadata.response_code != ResponseCode::NoError {
@@ -118,7 +116,8 @@ impl Manager {
             self.learn_answer(&tunnel, &answer, Why::PublicFailed).await;
             return dns::rewrite(&failure, reply);
         }
-        self.unknown.lock().unwrap().insert(key, Instant::now());
+        let mut unknown = self.unknown.lock().unwrap();
+        unknown.keep(&failure, asked, Instant::now());
         None
     }
 
@@ -141,19 +140,17 @@ impl Manager {
         if tunnels.is_empty() {
             return None;
         }
-        {
-            let mut no_split = self.no_split.lock().unwrap();
-            no_split.retain(|_, at| at.elapsed() < UNKNOWN_FOR);
-            if no_split.contains_key(&(question.name.clone(), question.qtype)) {
-                return None;
-            }
+        if self.no_split.lock().unwrap().has(&question, Instant::now()) {
+            return None;
         }
+        let mut asked = Asked::AllAnswered;
         for (tunnel, device, servers) in tunnels {
             let learning = self.learning(&tunnel);
             if learning == crate::policy::Learning::FullTunnel {
                 continue;
             }
             let Some(reply) = ask(&device, &servers, &question.name, question.qtype).await else {
+                asked = Asked::OneDidnt;
                 continue;
             };
             if reply.metadata.response_code == ResponseCode::NXDomain {
@@ -177,6 +174,7 @@ impl Manager {
                     continue;
                 };
                 let Some(theirs) = ask(&device, &servers, &question.name, other).await else {
+                    asked = Asked::OneDidnt;
                     continue;
                 };
                 let private = own_of(&theirs, &public, &learning, &question.name);
@@ -196,10 +194,8 @@ impl Manager {
                 Some(true) => return dns::rewrite(&question, reply),
             }
         }
-        self.no_split
-            .lock()
-            .unwrap()
-            .insert((question.name.clone(), question.qtype), Instant::now());
+        let mut no_split = self.no_split.lock().unwrap();
+        no_split.keep(&question, asked, Instant::now());
         None
     }
 

@@ -78,6 +78,7 @@ mod theme;
 mod full_name;
 
 mod profile_editor;
+mod proxy;
 
 mod timeline;
 mod tray;
@@ -85,6 +86,7 @@ mod tray;
 mod units;
 
 mod versions;
+mod vpn_clients;
 mod whats_new;
 
 /// CRAKE_DEMO=arrive: a decision this often, for hosts 1 to LAST_HOST.

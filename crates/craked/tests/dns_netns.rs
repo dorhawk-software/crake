@@ -74,7 +74,29 @@ fn ask_public(
     )
 }
 
-/// The same for a question of type `kind` (1: A, 28: AAAA).
+/// A tunnel's DNS that doesn't answer in time may still know the name:
+/// the app fails this once, and the tunnel is asked again seconds later,
+/// not on each lookup. (Until 0.19.1 its silence was a no for 5 minutes.)
+fn a_silent_tunnel_is_asked_again(uplink: &mut File, tun: &mut File, db: Ipv4Addr) {
+    let name = "slow.example.cloud";
+    let sock = UdpSocket::bind("0.0.0.0:0").unwrap();
+    sock.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    sock.send_to(&query_for(name, 1), "192.168.0.1:53").unwrap();
+    let q = read_query(uplink);
+    uplink.write_all(&nxdomain(&q)).unwrap();
+    let asked = try_read_query(tun, Duration::from_millis(1500));
+    assert!(asked.is_some(), "the tunnel is asked; it stays silent");
+    let mut buf = [0u8; 1500];
+    sock.recv_from(&mut buf).expect("the app got an answer");
+    assert_eq!(buf[3] & 0x0f, 3, "the public answer, unchanged");
+    let soon = ask_public(uplink, tun, name, None, None);
+    assert!(!soon.tunnel_asked, "not on each lookup: {soon:?}");
+    std::thread::sleep(Duration::from_secs(5));
+    let again = ask_public(uplink, tun, name, None, Some(db));
+    assert_eq!(again.addrs, vec![IpAddr::V4(db)], "{again:?}");
+}
+
+/// `ask_public` for a question of type `kind` (1: A, 28: AAAA).
 fn ask_public_for(
     uplink: &mut File,
     tun: &mut File,
@@ -549,6 +571,7 @@ async fn names_only_the_tunnel_knows_are_routed_before_the_first_packet() {
             // often hands out one): rescued the same way.
             ask_public_over_ipv6(&mut uplink, &mut tun, "db.v6net.example", db_v6net),
         );
+        a_silent_tunnel_is_asked_again(&mut uplink, &mut tun, db);
         // Under the organisation's own domain (gateway vpn.acme.example):
         // public DNS knows it, and the tunnel's DNS knows better.
         let splits = (

@@ -344,6 +344,11 @@ fn the_log(cx: &mut TestAppContext) {
         "{report}"
     );
     assert!(report.contains("\n  ACME's names: "), "{report}");
+    let set = "\n  Find unknown names through your tunnels: ";
+    assert!(report.contains(set), "{report}");
+    assert!(report.contains("\nProxy\n"), "{report}");
+    let others = "\nOther VPN clients running, of those Crake knows\n";
+    assert!(report.contains(others), "{report}");
 }
 
 /// What's new (design/proposals/whats-new.html): updated from 0.13.1, the

@@ -13,7 +13,7 @@ workspace = true
 crake-proto = { path = "../crake-proto" }
 serde.workspace = true
 serde_json.workspace = true
-tokio = { version = "1", features = ["rt", "net", "time", "macros"] }
+tokio = { version = "1", features = ["rt", "net", "time", "macros", "process"] }
 # Same GPUI snapshot as tern: everything comes through gpui_kit's re-exports.
 gpui-kit = "0.9"
 zbus = { version = "6", default-features = false, features = ["tokio", "p2p", "proxy", "service"] }

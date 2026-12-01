@@ -402,6 +402,7 @@ fn gathered() -> crate::report::Gathered {
             checks: vec!["The internet: one.one.one.one is 1.1.1.1".into()],
             ..Default::default()
         }),
+        apps: Vec::new(),
     }
 }
 
