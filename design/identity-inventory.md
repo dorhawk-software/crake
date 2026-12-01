@@ -175,14 +175,14 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Log: parts
 
-- [ ] not seen · Header: bird, "Log", retention note, Copy for helpdesk, close ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); no bird, as the board · Header: bird, "Log", retention note, Copy for helpdesk, close ·
   log_view/mod.rs:317-380
-- [ ] not seen · Filters: Everything / Routed / Left alone / Undone, tunnel picker, search ·
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark: the search's words were 12 px too far in · Filters: Everything / Routed / Left alone / Undone, tunnel picker, search ·
   log_view/mod.rs:382-509
-- [ ] not seen · Today head (summary; span and "Whole day" when zoomed) · log_view/day_chart.rs:41-92
-- [ ] not seen · Day chart · log_view/day_chart.rs:98-303
-- [ ] not seen · Day groups · log_view/rows.rs:9-57
-- [ ] not seen · Row (time, kind mark, text, why, tunnel badge) · log_view/rows.rs:176-242
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); "ACME gone for 42 s" isn't built (not-now.md) · Today head (summary; span and "Whole day" when zoomed) · log_view/day_chart.rs:41-92
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); a count stands over two hosts in one bar, not on the canvas · Day chart · log_view/day_chart.rs:98-303
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Day groups · log_view/rows.rs:9-57
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark: the time sat 2 px low; a tunnel's own event has no chips, the board gives them · Row (time, kind mark, text, why, tunnel badge) · log_view/rows.rs:176-242
 - [ ] not seen · "Show earlier days" · log_view/mod.rs:130-141
 
 ### Traffic: parts
@@ -574,29 +574,29 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 - [ ] not seen · Today empty: "Nothing to tell today. No host needed a decision." ·
   log_view/mod.rs:87-106
-- [ ] not seen · Earlier days: one shown, the rest behind "Show earlier days" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Earlier days: one shown, the rest behind "Show earlier days" ·
   log_view/mod.rs:112-141
 - [ ] not seen · Filtered (show, tunnel, search): Today still heads the list · log_view/mod.rs:87-93
 - [ ] not seen · Retention note: "Not kept: only this session" · log_view/mod.rs:196-201
 - [ ] not seen · Retention note: "Kept for a day…" · log_view/mod.rs:196-201
-- [ ] not seen · Retention note: "Kept for <n> days on this machine" · log_view/mod.rs:196-201
-- [ ] not seen · Row: routed (teal) · log_view/rows.rs:177-187
-- [ ] not seen · Row: left alone, no badge · log_view/rows.rs:177-187, :240-242
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Retention note: "Kept for <n> days on this machine" · log_view/mod.rs:196-201
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Row: routed (teal) · log_view/rows.rs:177-187
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Row: left alone, no badge · log_view/rows.rs:177-187, :240-242
 - [ ] not seen · Row: undone · log_view/rows.rs:177-187
-- [ ] not seen · Row: system, badge "System" · log_view/rows.rs:177-187, model/days.rs:9, :37
+- [x] matches the line's dot (captured 2026-12-01, macOS, demo, light and dark), no chip; the board gives its tunnels' chips · Row: system, badge "System" · log_view/rows.rs:177-187, model/days.rs:9, :37
 - [ ] not seen · Row: asked (amber while waiting, then muted or teal) · log_view/rows.rs:177-187
 - [ ] not seen · Routed row pointed at or focused: tinted to the edges, the badge becomes "Show in
   <tunnel>" · log_view/rows.rs:62-116
 - [ ] not seen · Question row: "Use <tunnel>'s" while answerable; two tunnels' chips ·
   log_view/rows.rs:151-172, :230-239
-- [ ] not seen · Day titles: Today, Yesterday, "<Weekday> <d> <Month>" · model/days.rs:70-74
-- [ ] not seen · Today summary: "<n> host(s) routed, <n> left alone, <n> undone" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); a weekday's not seen · Day titles: Today, Yesterday, "<Weekday> <d> <Month>" · model/days.rs:70-74
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark), without "ACME gone for 42 s" (not-now.md) · Today summary: "<n> host(s) routed, <n> left alone, <n> undone" ·
   model/days.rs:91-113
 - [ ] not seen · Day chart zoomed: "HH:MM–HH:MM · <n>-minute bars" + "Whole day" ·
   log_view/day_chart.rs:65-90
 - [ ] not seen · Day chart pointed at: "<bytes> of traffic", "No traffic", "… in <n> minutes" ·
   log_view/day_chart.rs:535-541
-- [ ] not seen · Day chart hint on hover: "Scroll to zoom · drag to move" ·
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark: at the right end, taking no room · Day chart hint on hover: "Scroll to zoom · drag to move" ·
   log_view/day_chart.rs:291-300
 - [ ] not seen · Header button says "Copied" for 2 s · log_view/mod.rs:301-313, :358-361
 - [ ] not seen · Service out of reach: no state of its own · log_view/mod.rs:79
@@ -682,7 +682,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · `CRAKE_DEMO=1`: the design's sample, no service, nothing remembered, keyring
   untouched · main.rs:337-402, model/demo.rs:9
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=empty` (first run) · main.rs:360
-- [ ] not seen · `CRAKE_DEMO=log` · main.rs:356, model/demo.rs:406
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=log` · main.rs:356, model/demo.rs:406
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=expired` · main.rs:375, model/demo.rs:198
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=openvpn3` · main.rs:376, model/demo.rs:267
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=leftover` · main.rs:377, model/demo.rs:243
@@ -703,7 +703,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · `CRAKE_SHOW=profile:<tunnel>` · main.rs:420
 - [ ] not seen · `CRAKE_SHOW=settings[:section[:saved|:saving]]` · windows.rs:242-250,
   settings_view/diagnostics.rs:35
-- [ ] not seen · `CRAKE_SHOW=log`, `log@a-b` · main.rs:432, :484
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); log@a-b not seen · `CRAKE_SHOW=log`, `log@a-b` · main.rs:432, :484
 - [ ] not seen · `CRAKE_SHOW=whatsnew` · main.rs:436
 - [ ] not seen · `CRAKE_SHOW=traffic` · main.rs:440
 - [ ] not seen · `CRAKE_SHOW=newtunnel[:step[:protocol[:…]]]` · new_tunnel/mod.rs:376

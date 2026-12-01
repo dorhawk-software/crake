@@ -122,7 +122,7 @@ impl Render for Log {
                 div()
                     .pt(px(18.))
                     .px(px(20.))
-                    .pb(px(4.))
+                    .pb(px(8.))
                     .child(self.today_head(&model, &t, cx))
                     .child(self.day_chart(&model, &t, cx)),
             )
@@ -562,7 +562,7 @@ impl Log {
                             .left(px(10.))
                             .top(px(8.)),
                     )
-                    .child(Input::new(&self.search).appearance(false)),
+                    .child(Input::new(&self.search).appearance(false).px(px(0.))),
             )
             .child(kinds)
             .child(div().flex_1())

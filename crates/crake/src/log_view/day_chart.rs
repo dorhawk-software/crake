@@ -289,11 +289,15 @@ impl Log {
                     .child(under),
             )
             // The hint only while the pointer is over the chart: a permanent
-            // instruction line under it read as clutter.
+            // instruction line under it read as clutter. It takes no room,
+            // and at the right end it clears the day's line.
             .child(
                 div()
-                    .mt(px(6.))
+                    .absolute()
+                    .top_full()
+                    .right_0()
                     .text_size(px(12.))
+                    .line_height(px(16.))
                     .text_color(t.muted)
                     .opacity(0.)
                     .group_hover("day-chart", |s| s.opacity(1.))

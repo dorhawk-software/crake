@@ -806,6 +806,11 @@ Built so far (the rest of the app still shows the old look):
   (`controls::tab_bar`; as the bar's border the line was painted over it),
   and New tunnel's Name is 240 px, as its Group. IPsec's key keeps 1 to 1.4.
 
+- 2026-12-01, the log: the search's words 8 px from its sign, a row's time
+  on its first line, the list at the canvas's distance under the chart. The
+  chart's hint, shown while it's pointed at, is at the right end under the
+  axis (until then its empty line held the list 22 px lower).
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

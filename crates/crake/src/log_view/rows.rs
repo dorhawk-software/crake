@@ -297,6 +297,7 @@ pub(super) fn row(
                 .pt(px(12.))
                 .font_family(fonts::MONO)
                 .text_size(px(13.))
+                .line_height(px(16.))
                 .text_color(t.muted)
                 .child(r.time),
         )

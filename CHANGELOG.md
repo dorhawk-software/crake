@@ -61,6 +61,7 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **The note about a missing tray icon copies its command as other notices do.** The command has a box of its own, with Copy beside it.
 - **The host tabs stay where they are when you press one.** Their counts are easier to read too.
 - **The open tab’s underline shows whole.** Half of it was covered. And New tunnel’s name field lines up with its group.
+- **The log starts right under its chart.** An empty line held it down.
 
 ### Fixed
 
