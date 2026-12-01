@@ -301,6 +301,7 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
         Request::ShowBird(on) => show_bird(on, cx),
         Request::NoTray(event) => crate::tray_host::handle(event, cx),
         Request::Move(from, to, hosts) => send(Command::Move(from, to, hosts)),
+        Request::Add(tunnel, text) => send(Command::Add(tunnel, text)),
         Request::Send(t, hosts) => send(Command::AddHosts(t, hosts)),
         Request::UseShortName(t, short, full) => send(Command::UseShortName(t, short, full)),
         Request::Pin(t, targets) => send(Command::Pin(t, targets)),

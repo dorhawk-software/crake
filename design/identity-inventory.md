@@ -432,6 +432,8 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   tunnel_detail/hosts.rs:496-512
 - [ ] not seen · Forget-all question open; its words vary with the learned, undone and pinned
   counts · tunnel_detail/hosts.rs:537-560
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Pinned tab: what was added by
+  hand, only Forget; the line under "Add a host" · tunnel_detail/add.rs, hosts.rs
 - [ ] not seen · Full tunnel: no "Add a host" · tunnel_detail/hosts.rs:157-160
 - [ ] not seen · Add a host's placeholder, from the tunnel's domain and network ·
   tunnel_detail/hosts.rs:112-134

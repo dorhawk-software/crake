@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use gpui_kit::prelude::*;
 use gpui_kit::{Div, FontWeight, div, px, svg};
 
-use crate::model::Model;
+use crate::model::{Model, RowKind};
 use crate::theme::{Theme, fonts};
 
 use super::graph::rate;
@@ -91,15 +91,19 @@ pub fn where_things_go(model: &Model) -> Vec<Row> {
         // Only a connected tunnel carries its hosts (craked's `owner_of`).
         let off = tunnel.state != "connected";
         for r in model.host_rows.get(&tunnel.name).into_iter().flatten() {
-            let (way, why) = match r.kind.as_str() {
-                "direct" => (None, "You sent it direct with Undo".to_owned()),
-                "pinned" => (Some(tunnel.name.clone()), "Pinned".to_owned()),
-                _ => (
+            let (way, why) = match r.kind {
+                RowKind::Direct => (None, "You sent it direct with Undo".to_owned()),
+                RowKind::Pinned => (Some(tunnel.name.clone()), "Pinned".to_owned()),
+                RowKind::Added => (
+                    Some(tunnel.name.clone()),
+                    crate::tunnel_detail::added_how(r),
+                ),
+                RowKind::Learned | RowKind::Short => (
                     Some(tunnel.name.clone()),
                     crate::tunnel_detail::learned_how(r),
                 ),
             };
-            let learned = !matches!(r.kind.as_str(), "direct" | "pinned");
+            let learned = matches!(r.kind, RowKind::Learned | RowKind::Short);
             let off = off && way.is_some();
             let why = if off {
                 let is = if tunnel.state == "off" {
@@ -308,18 +312,19 @@ mod tests {
                 crate::model::HostRow {
                     target: "10.40.1.10".into(),
                     name: Some("git.acme.internal".into()),
-                    kind: "learned".into(),
+                    kind: RowKind::Learned,
                     learned: Some((0, "probe".into())),
+                    addresses: None,
                     used_ago: None,
                 },
                 crate::model::HostRow {
                     target: "10.40.8.0/24".into(),
-                    kind: "pinned".into(),
+                    kind: RowKind::Pinned,
                     ..Default::default()
                 },
                 crate::model::HostRow {
                     target: "10.40.1.11".into(),
-                    kind: "direct".into(),
+                    kind: RowKind::Direct,
                     ..Default::default()
                 },
             ],
@@ -356,13 +361,14 @@ mod tests {
                 crate::model::HostRow {
                     target: "203.0.113.20".into(),
                     name: Some("www.globex.example".into()),
-                    kind: "learned".into(),
+                    kind: RowKind::Learned,
                     learned: Some((0, "probe".into())),
+                    addresses: None,
                     used_ago: None,
                 },
                 crate::model::HostRow {
                     target: "203.0.113.21".into(),
-                    kind: "direct".into(),
+                    kind: RowKind::Direct,
                     ..Default::default()
                 },
             ],

@@ -111,7 +111,18 @@ pub fn scrub_keeping(text: &str, keep: &Keep) -> String {
             let len = run.find(|c: char| !name_char(c)).unwrap_or(run.len());
             let begins = at + start;
             let domain = domains_from.is_some_and(|d| begins >= d) || line[..begins].ends_with('~');
-            out.push_str(&hidden(&run[..len], keep, domain));
+            let shown = hidden(&run[..len], keep, domain);
+            let under = shown.strip_prefix('.').filter(|_| shown != run[..len]);
+            // "*.nordbank.example", added by hand.
+            if let Some(name) = under
+                && out.ends_with('*')
+            {
+                out.pop();
+                out.push_str("every name under ");
+                out.push_str(name);
+            } else {
+                out.push_str(&shown);
+            }
             at = begins + len;
             rest = &run[len..];
         }
@@ -282,6 +293,15 @@ fn is_mask(a: Ipv4Addr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_name_under_one_is_hidden_too() {
+        assert_eq!(
+            scrub("Sent *.api.nordbank.example through Nordbank."),
+            "Sent every name under a host through Nordbank."
+        );
+        assert_eq!(scrub("a * b"), "a * b");
+    }
 
     #[test]
     fn names_are_found_wherever_they_stand() {

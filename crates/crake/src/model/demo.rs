@@ -330,13 +330,30 @@ const NORD_HOSTS: [(&str, &str, u64, &str, u64, bool); 2] = [
 /// ACME's host rows as craked would list them, `now` seconds since the
 /// epoch, and the short name chosen for it (expert, 22 minutes ago).
 fn acme_hosts(now: u64) -> Vec<HostRow> {
-    let mut rows = rows(&ACME_HOSTS, now);
+    // What was added by hand, the newest first.
+    // practices-allow types: the sample's target, as craked writes it
+    let added = |target: &str, addresses: usize, used_ago: u64| HostRow {
+        target: target.into(),
+        kind: RowKind::Added,
+        addresses: Some(addresses),
+        learned: Some((now, "you".into())),
+        used_ago: Some(used_ago),
+        ..HostRow::default()
+    };
+    // literal: the design's sample
+    let twelve = std::time::Duration::from_mins(12);
+    // literal: the design's sample
+    let mut rows = vec![added("*.build.acme.internal", 4, twelve.as_secs())];
+    // literal: the design's sample
+    rows.push(added("test-api.acme.internal", 3, 0));
+    rows.extend(self::rows(&ACME_HOSTS, now));
     rows.push(HostRow {
         target: "expert".into(),
         name: Some("expert.corp.acme.internal".into()),
-        kind: "short".into(),
+        kind: RowKind::Short,
         // literal: the design's sample (chosen 22 minutes ago)
         learned: Some((now - 22 * crate::units::SECS_PER_MINUTE, "you".into())),
+        addresses: None,
         used_ago: None,
     });
     rows
@@ -354,7 +371,12 @@ fn rows(hosts: &[(&str, &str, u64, &str, u64, bool)], now: u64) -> Vec<HostRow> 
         .map(|(target, name, learned, how, used, pinned)| HostRow {
             target: (*target).into(),
             name: (!name.is_empty()).then(|| (*name).into()),
-            kind: if *pinned { "pinned" } else { "learned" }.into(),
+            kind: if *pinned {
+                RowKind::Pinned
+            } else {
+                RowKind::Learned
+            },
+            addresses: None,
             learned: Some((now - learned * 60, (*how).into())),
             used_ago: (!pinned).then_some(used * 60),
         })

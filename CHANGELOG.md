@@ -11,6 +11,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### New
+
+- **A name you add stays through its tunnel.** "Add a host" used to send the addresses a name had
+  at that moment; a site that keeps changing them soon went direct again. Crake now follows the
+  name, and takes `*.acme.internal` for every name under it. What you added is in the Pinned tab
+  until you forget it.
+
 ### Changed
 
 - **The way out says what stays.** New tunnel's Cancel is now "Don’t add it", and the sign-in
@@ -67,6 +74,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **A list is as wide as its box.** In New tunnel and Settings an open list could be narrower than what opened it.
 - **A network in trouble is said more plainly.** When other hosts answer nowhere either, the log
   says so in a sentence that reads on from how this one failed.
+- **“Add a host” says what it takes.** A line under it names the forms it knows, and when Crake
+  can’t take what you typed, it says why right there and leaves your words in the field.
 
 ### Fixed
 

@@ -834,6 +834,13 @@ Built so far (the rest of the app still shows the old look):
   IPsec's does. With none in the keyring, sign-in stops at "No certificate
   for ACME", and "Choose the certificate…" opens Edit.
 
+- Added names (2026-12-01; design/proposals/added-names.html, options A, C
+  and E). What "Add a host" took is in Pinned, the newest first, over the
+  pinned hosts: the pin, "Added by you · every name under it · 4
+  addresses", only Forget. A line under the field says what else it takes,
+  or in red why it can't take what's typed, which stays there. The tab's
+  line: "Pinned hosts and those you added are kept until you forget them."
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;
@@ -851,7 +858,7 @@ until someone grades it from a picture. Then the redraws, and the build
 | `new-tunnel.html` | Three steps: server and protocol (auto-detect, AnyConnect/ocserv, GlobalProtect, Ivanti/Pulse, Juniper NC, Fortinet, F5, Array), sign-in method, routing mode |
 | `settings.html` | General, Learning, Names (DNS), Privacy & log, Managed by IT, Diagnostics (the report), About; plus Tunnels, first (`proposals/settings-tunnels.html`): the tunnels in traffic order, Edit / Remove…, New tunnel |
 | `log.html` | Day chart and decisions as sentences (craked's own), filters, search, Copy for helpdesk. `?pointed=13:21`: the routed row pointed at, with Show in ACME; `?opened=13:21`: its race |
-| `tunnel-detail.html` | Facts, policy, today's chart, learned / pinned / gateway hosts with how long each is kept, short names chosen for the tunnel (their tab once there are any: the pin, "expert.corp.acme.internal · chosen at 13:02", Forget), add a host |
+| `tunnel-detail.html` | Facts, policy, today's chart, learned / pinned / gateway hosts with how long each is kept, short names chosen for the tunnel (their tab once there are any: the pin, "expert.corp.acme.internal · chosen at 13:02", Forget), what was added by hand (kept, with the pinned hosts), add a host |
 | `sign-in.html` | Browser sign-on waiting, one-time code, couldn't reach gateway |
 
 Open any of them directly in a browser. Add `?dark=true` or `?dark=false` to

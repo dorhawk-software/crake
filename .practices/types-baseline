@@ -780,7 +780,6 @@ crates/crake/src/model/mod.rs	index	assert_eq!(marks[1].count, 3);
 crates/crake/src/model/mod.rs	index	assert_eq!(marks[2].text, "Sent 10.58.192.12 through ACME.");
 crates/crake/src/model/mod.rs	index	marks[1].text,
 crates/crake/src/model/mod.rs	key	learned: num("learned_at").zip(m.get("how").cloned()),
-crates/crake/src/model/mod.rs	key	name: m.get("name").cloned().filter(|n| !n.is_empty()),
 crates/crake/src/model/mod.rs	key	target: m.get("target").cloned().unwrap_or_default(),
 crates/crake/src/model/mod.rs	list	fn entry(kind: LogKind, msg: &str, hosts: &[&str]) -> LogEntry {
 crates/crake/src/model/mod.rs	list	fn join_and(items: &[&str]) -> String {

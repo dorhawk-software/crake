@@ -25,17 +25,20 @@ impl TunnelDetail {
         let gateway = gateway_rows(tunnel);
         let mut learned: Vec<&HostRow> = rows
             .iter()
-            .filter(|r| r.kind == "learned" || (r.kind == "pinned" && r.learned.is_some()))
+            .filter(|r| {
+                r.kind == RowKind::Learned || (r.kind == RowKind::Pinned && r.learned.is_some())
+            })
             .collect();
         // Newest first.
         learned.sort_by_key(|r| std::cmp::Reverse(r.learned.as_ref().map_or(0, |l| l.0)));
-        // Kept until forgotten: pinned hosts, or short names in their tab.
-        let kept_kind = if self.tab == Tab::Short {
-            "short"
+        // Kept until forgotten: what was added (newest first, as craked
+        // lists it) and pinned hosts, or short names in their tab.
+        let kept: fn(RowKind) -> bool = if self.tab == Tab::Short {
+            |kind| kind == RowKind::Short
         } else {
-            "pinned"
+            RowKind::is_kept
         };
-        let pinned: Vec<&HostRow> = rows.iter().filter(|r| r.kind == kept_kind).collect();
+        let pinned: Vec<&HostRow> = rows.iter().filter(|r| kept(r.kind)).collect();
         let counts = tab_counts(rows, gateway.len());
         let short = counts[TABS - 1] > 0 || self.tab == Tab::Short;
 
@@ -101,34 +104,7 @@ impl TunnelDetail {
             "Nothing here.".to_owned()
         };
 
-        // The form's hint: a name under its domain, an address in its network.
-        let domain = tunnel
-            .dns_domains
-            .first()
-            .cloned()
-            .unwrap_or_else(|| "example.internal".into());
-        let net = tunnel
-            .learn
-            .iter()
-            .find(|l| l.contains('/'))
-            .cloned()
-            .or_else(|| (!tunnel.address.is_empty()).then(|| tunnel.address.clone()))
-            .map(|a| {
-                let o: Vec<&str> = a.split(['.', '/']).collect();
-                format!(
-                    "{}.{}.x.x",
-                    o.first().unwrap_or(&"10"),
-                    o.get(1).unwrap_or(&"0")
-                )
-            })
-            .unwrap_or_else(|| "10.x.x.x".into());
-        let hint = format!("name.{domain} or {net}");
-        if self.hint != hint {
-            self.add
-                .update(cx, |f, cx| f.set_placeholder(hint.clone(), window, cx));
-            self.hint = hint;
-        }
-
+        let takes = self.hint(tunnel, window, cx);
         div()
             .pt(px(22.))
             .px(px(28.))
@@ -140,52 +116,8 @@ impl TunnelDetail {
                 d.child(div().py(px(24.)).text_color(t.muted).child(nothing))
             })
             .when(!tunnel.full_tunnel, |d| {
-                d.child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(px(12.))
-                        .items_center()
-                        .pt(px(14.))
-                        .border_t_1()
-                        .border_color(t.line)
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child("Add a host"))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w(px(240.))
-                                .h(px(36.))
-                                .px(px(1.))
-                                .flex()
-                                .items_center()
-                                .border_1()
-                                .border_color(t.line_strong)
-                                .rounded(px(6.))
-                                .bg(t.panel)
-                                .font_family(fonts::MONO)
-                                .text_size(px(13.))
-                                .child(Input::new(&self.add).appearance(false)),
-                        )
-                        .child(
-                            div()
-                                .id("send")
-                                .h(px(36.))
-                                .px(px(14.))
-                                .flex()
-                                .items_center()
-                                .rounded(px(6.))
-                                .bg(t.accent)
-                                .text_color(t.accent_ink)
-                                .font_weight(FontWeight::BOLD)
-                                .cursor_pointer()
-                                .child(format!("Send through {display}"))
-                                .keys()
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.send_added(window, cx)),
-                                )
-                                .test_support(),
-                        ),
-                )
+                d.child(self.add_form(format!("Send through {display}"), t, cx))
+                    .child(self.under_the_field(takes, t))
             })
             .child(div().pb(px(28.)).when_some(failed, |d, text| {
                 d.child(
@@ -317,17 +249,18 @@ impl TunnelDetail {
     }
 
     pub(super) fn host_row(&self, i: usize, r: &HostRow, t: &Theme, cx: &mut Context<Self>) -> Div {
-        let pinned = r.kind == "pinned";
+        let added = r.kind == RowKind::Added;
+        let pinned = r.kind.is_kept();
         let (icon_path, color) = if pinned {
             ("crake/mark-pinned.svg", t.ink)
         } else {
             ("crake/mark-routed.svg", t.accent)
         };
         let host = r.name.clone().unwrap_or_else(|| r.target.clone());
-        let how = if pinned {
-            "Pinned \u{b7} kept until you forget it".to_owned()
-        } else {
-            learned_how(r)
+        let how = match r.kind {
+            RowKind::Added => added_how(r),
+            RowKind::Pinned => "Pinned \u{b7} kept until you forget it".to_owned(),
+            RowKind::Learned | RowKind::Direct | RowKind::Short => learned_how(r),
         };
         let used = match r.used_ago {
             Some(s) if s < JUST_NOW => "Used now".to_owned(),
@@ -354,7 +287,7 @@ impl TunnelDetail {
                     .flex()
                     .gap(px(8.))
                     .justify_end()
-                    .child(
+                    .children((!added).then(|| {
                         row_button(("pin", i), if pinned { "Unpin" } else { "Pin" }, t)
                             .hover(move |s| s.bg(surface))
                             .keys()
@@ -366,8 +299,8 @@ impl TunnelDetail {
                                     Request::Pin(tunnel, vec![pin_target.clone()])
                                 });
                             }))
-                            .test_support(),
-                    )
+                            .test_support()
+                    }))
                     .child(
                         row_button(("forget", i), "Forget", t)
                             .hover(move |s| s.bg(surface).text_color(danger))
@@ -418,15 +351,31 @@ pub(super) fn kept_line(tab: Tab, display: &str, forget: &str) -> String {
             Ok(days) => format!("Crake forgets a learned host after {days} days unused."),
             Err(_) => "Crake keeps a learned host until you forget it.".into(),
         },
-        Tab::Pinned => "Pinned hosts are kept until you forget them.".into(),
+        Tab::Pinned => "Pinned hosts and those you added are kept until you forget them.".into(),
         Tab::Gateway => format!("{display}\u{2019}s gateway sent these when it connected."),
         Tab::Short => "Short names are kept until you forget them.".into(),
     }
 }
 
 pub(super) fn tab_counts(rows: &[HostRow], gateway: usize) -> [usize; TABS] {
-    let of = |kind: &str| rows.iter().filter(|r| r.kind == kind).count();
-    [of("learned"), of("pinned"), gateway, of("short")]
+    let of = |kind: RowKind| rows.iter().filter(|r| r.kind == kind).count();
+    let kept = rows.iter().filter(|r| r.kind.is_kept()).count();
+    [of(RowKind::Learned), kept, gateway, of(RowKind::Short)]
+}
+
+/// "Added by you · every name under it · 4 addresses".
+pub(crate) fn added_how(r: &HostRow) -> String {
+    let mut how = "Added by you".to_owned();
+    if r.target.starts_with("*.") {
+        how += " \u{b7} every name under it";
+    }
+    match r.addresses {
+        None => {}
+        Some(0) => how += " \u{b7} no address yet",
+        Some(1) => how += " \u{b7} 1 address",
+        Some(n) => how += &format!(" \u{b7} {n} addresses"),
+    }
+    how
 }
 
 pub(super) fn row_frame() -> Div {
@@ -491,8 +440,8 @@ impl TunnelDetail {
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> (Div, Option<AnyElement>) {
-        let forgettable = rows.iter().filter(|r| r.kind == "learned").count();
-        let undone = rows.iter().filter(|r| r.kind == "direct").count();
+        let forgettable = rows.iter().filter(|r| r.kind == RowKind::Learned).count();
+        let undone = rows.iter().filter(|r| r.kind == RowKind::Direct).count();
         let can = self.tab == Tab::Learned && forgettable + undone > 0;
         if !can {
             self.confirm_forget_all = false;
@@ -535,7 +484,7 @@ impl TunnelDetail {
         if undone > 0 {
             detail += &format!(" The {undone} you sent direct with Undo may be learned again.");
         }
-        detail += " Pinned hosts stay.";
+        detail += " Pinned hosts and those you added stay.";
         crate::controls::asked(t)
             .child(div().font_weight(FontWeight::SEMIBOLD).child(format!(
                 "Forget the {learned} {hosts} Crake learned for {display}?"

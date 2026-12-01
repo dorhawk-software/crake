@@ -27,6 +27,9 @@ pub enum Command {
     Redo(String, Vec<String>),
     /// Send hosts through another tunnel that answered too (from, to, hosts).
     Move(String, String, Vec<String>),
+    /// Tunnel detail's "Add" (the tunnel, and what was typed): a name,
+    /// `*.name`, an address or a network.
+    Add(String, String),
     /// Send hosts through a tunnel (an "Ask me first" answer).
     AddHosts(String, Vec<String>),
     /// A short name is a tunnel's full name from now on (tunnel, short, full).
@@ -79,6 +82,8 @@ pub enum Update {
     Days(Vec<(u64, u64)>),
     /// craked's settings, each in its text form.
     Settings(HashMap<String, String>),
+    /// What came of tunnel detail's "Add".
+    AddAnswered(Adding),
     /// A tunnel was added (its name), from New tunnel.
     Added(String),
     /// A tunnel's hosts (craked's HostDetails rows).
@@ -95,6 +100,16 @@ pub enum Update {
     /// OpenVPN: what a tunnel's sign-in asks the user (craked's `Asking`:
     /// id, kind, label, url, retry).
     Asking(String, HashMap<String, String>),
+}
+
+/// Tunnel detail's "Add" and its answer: the row it's in, or craked's
+/// sentence for why not.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Adding {
+    // practices-allow types: the tunnel's name, as everywhere in the app
+    pub tunnel: String,
+    pub text: String,
+    pub answer: Result<String, String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -536,6 +551,15 @@ async fn session(
                     Command::Redo(t, hosts) => api.call::<_, String>("Redo", &(t, hosts)).await.map(drop),
                     Command::Move(from, to, hosts) => {
                         api.call::<_, String>("MoveHosts", &(from, to, hosts)).await.map(drop)
+                    }
+                    Command::Add(tunnel, text) => {
+                        let answer = api.call::<_, String>("Add", &(tunnel.clone(), text.clone())).await;
+                        let answer = match answer {
+                            Ok(target) => Ok(target),
+                            Err(e) => Err(error_text(&e).unwrap_or_else(|| e.to_string())),
+                        };
+                        if !send(Update::AddAnswered(Adding { tunnel, text, answer })).await { return Ok(()); }
+                        Ok(())
                     }
                     Command::AddHosts(t, hosts) => {
                         let mut done = Ok(());

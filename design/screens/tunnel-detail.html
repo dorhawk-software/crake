@@ -91,10 +91,12 @@ button,input,select{font:inherit}
 <div style="padding: 24px 0; color: {{c.muted}}">Nothing here.</div>
 </sc-if>
 
-<form style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 0 28px; border-top: 1px solid {{c.line}}">
+<form style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 14px 0 28px; border-top: 1px solid {{c.line}}">
 <label for="addh" style="font-weight: 600">Add a host</label>
 <input id="addh" type="text" placeholder="name.acme.internal or 10.40.x.x" class="mono" style="flex: 1 1 240px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px">
 <button type="button" class="primary" style="height: 36px; padding: 0 14px; border: none; border-radius: 6px; background: {{c.accent}}; color: {{c.accentInk}}; font-weight: 700; cursor: pointer">Send through ACME</button>
+<!-- Or, in red in its place, why Crake can’t take what is typed, which stays: "*.com covers too much. Use a company’s own domain, like *.acme.example." -->
+<span style="grid-column: 2 / 4; padding-left: 1px; font-size: 13px; line-height: 19px; color: {{c.muted}}"><span class="mono">*.acme.internal</span> takes every name under it, <span class="mono">10.40.0.0/16</span> a network.</span>
 </form>
 </div>
 
@@ -119,6 +121,9 @@ class Component extends DCLogic {
     const st = this.state;
     const tick = 'M6 15V4M12 15V8', gate = 'M6 20V6M18 20V6M3.5 6h17M12 11v9', pinIcon = 'M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21';
     const hosts = [
+      // Added by hand: kept, only Forget; the newest first, over the pinned ones.
+      { id: 'under', host: '*.build.acme.internal', how: 'Added by you · every name under it · 4 addresses', used: '12 min ago', src: 'added' },
+      { id: 'name', host: 'test-api.acme.internal', how: 'Added by you · 3 addresses', used: 'Used now', src: 'added' },
       { id: 'git', host: 'git.acme.internal', how: 'Learned at 13:21 · no answer directly', used: 'Used now', src: 'learned' },
       { id: 'db', host: '10.62.0.18', how: 'Learned at 10:47 · no answer directly', used: '12 min ago', src: 'learned' },
       { id: 'wiki', host: 'wiki.acme.internal', how: 'Learned at 09:14 · name only exists inside', used: '1 h ago', src: 'learned' },
@@ -131,7 +136,7 @@ class Component extends DCLogic {
     ];
     const live = hosts.filter(h => !st.gone[h.id]);
     const pinned = h => !!st.pins[h.id];
-    const inTab = (h, t) => t === 'learned' ? h.src === 'learned' : t === 'pinned' ? pinned(h) : t === 'short' ? h.src === 'short' : h.src === 'gateway';
+    const inTab = (h, t) => t === 'learned' ? h.src === 'learned' : t === 'pinned' ? pinned(h) || h.src === 'added' : t === 'short' ? h.src === 'short' : h.src === 'gateway';
     // Short names: a tab once there are any.
     const shortTab = st.tab === 'short' || live.some(h => h.src === 'short');
     const tabs = [['learned', 'Learned'], ['pinned', 'Pinned'], ['gateway', 'From the gateway'], ['short', 'Short names']].filter(([id]) => id !== 'short' || shortTab).map(([id, label]) => {
@@ -140,11 +145,11 @@ class Component extends DCLogic {
         fg: on ? c.ink : c.muted, pick: () => this.setState({ tab: id }) };
     });
     const rows = live.filter(h => inTab(h, st.tab)).map(h => {
-      const p = pinned(h), gw = h.src === 'gateway', sh = h.src === 'short';
+      const p = pinned(h), gw = h.src === 'gateway', sh = h.src === 'short', ad = h.src === 'added', kept = p || sh || ad;
       return {
         host: h.host, how: p ? 'Pinned · kept until you forget it' : h.how, used: h.used,
-        icon: gw ? gate : (p || sh ? pinIcon : tick), box: gw || p || sh ? '0 0 24 24' : '0 0 18 18', stroke: gw || p || sh ? '1.8' : '2.4', iconColor: gw ? c.muted : (p || sh ? c.ink : c.accent),
-        editable: !gw, locked: gw, pinnable: !gw && !sh,
+        icon: gw ? gate : (kept ? pinIcon : tick), box: gw || kept ? '0 0 24 24' : '0 0 18 18', stroke: gw || kept ? '1.8' : '2.4', iconColor: gw ? c.muted : (kept ? c.ink : c.accent),
+        editable: !gw, locked: gw, pinnable: !gw && !sh && !ad,
         pinAria: p ? 'true' : 'false', pinLabel: p ? 'Unpin' : 'Pin',
         pinBg: c.panel, pinFg: c.ink, pinBorder: c.line,
         pin: () => this.setState({ pins: Object.assign({}, this.state.pins, { [h.id]: !p }) }),
@@ -162,7 +167,7 @@ class Component extends DCLogic {
     let ticks = '';
     [13.35, 10.78, 9.23, 9.2, 8.67].forEach(h => { const x = 2 + h / 13.4 * 836; ticks += bar(x, 10, 44, 3) + bar(x + 4.5, 18, 44, 3); });
     // What keeps each kind of host, said once over the list (7 days: Settings → Learning, "Forget hosts unused for").
-    const lifetime = { learned: 'Crake forgets a learned host after 7 days unused.', pinned: 'Pinned hosts are kept until you forget them.', gateway: 'ACME’s gateway sent these when it connected.', short: 'Short names are kept until you forget them.' }[st.tab];
+    const lifetime = { learned: 'Crake forgets a learned host after 7 days unused.', pinned: 'Pinned hosts and those you added are kept until you forget them.', gateway: 'ACME’s gateway sent these when it connected.', short: 'Short names are kept until you forget them.' }[st.tab];
     return { c, tabs, rows, lifetime, empty: rows.length === 0, bars: bars || 'M0 0', ticks };
   }
 }

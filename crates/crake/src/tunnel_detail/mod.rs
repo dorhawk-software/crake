@@ -14,14 +14,15 @@ use gpui_kit::{
 
 use crate::Request;
 use crate::client::Tunnel;
-use crate::model::{HostRow, Model};
+use crate::model::{HostRow, Model, RowKind};
 use crate::theme::{Theme, fonts};
 
+mod add;
 mod chart;
 mod facts;
 mod hosts;
 mod short_names;
-pub(crate) use self::hosts::learned_how;
+pub(crate) use self::hosts::{added_how, learned_how};
 
 #[cfg(test)]
 mod tests;
@@ -55,6 +56,10 @@ pub struct TunnelDetail {
     requests: async_channel::Sender<Request>,
     tab: Tab,
     add: Entity<InputState>,
+    /// What was typed and sent to craked, until its answer.
+    sent_text: Option<String>,
+    /// Why craked didn't take what's in the field.
+    refused_message: Option<String>,
     /// The add field's placeholder, as last set.
     hint: String,
     /// The tallest the window may be (the screen's height, less a margin).
@@ -307,12 +312,19 @@ impl TunnelDetail {
     ) -> Self {
         let add = cx.new(|cx| InputState::new(window, cx));
         let subscriptions = vec![
-            cx.observe(&model, |_, _, cx| cx.notify()),
-            cx.subscribe_in(&add, window, |this, _, event: &InputEvent, window, cx| {
-                if let InputEvent::PressEnter { .. } = event {
-                    this.send_added(window, cx);
-                }
+            cx.observe_in(&model, window, |this, _, window, cx| {
+                this.add_answered(window, cx);
+                cx.notify();
             }),
+            cx.subscribe_in(
+                &add,
+                window,
+                |this, _, event: &InputEvent, _, cx| match event {
+                    InputEvent::PressEnter { .. } => this.send_added(cx),
+                    InputEvent::Change => this.refused_message = None,
+                    InputEvent::Focus | InputEvent::Blur => {}
+                },
+            ),
             cx.observe_window_appearance(window, |_, _, cx| {
                 Theme::current(cx).sync_components(cx);
                 cx.notify();
@@ -361,6 +373,8 @@ impl TunnelDetail {
             requests,
             tab: Tab::Learned,
             add,
+            sent_text: None,
+            refused_message: None,
             hint: String::new(),
             max_height,
             // Focused as it opens: the keyboard reaches it (Tab, Escape).
@@ -385,10 +399,10 @@ impl TunnelDetail {
     /// tinted and scrolled into view (once its rows have come).
     pub fn show_host(&mut self, host: String, cx: &mut Context<Self>) {
         let model = self.model.read(cx);
-        let only_pinned = model.host_rows.get(&self.tunnel).is_some_and(|rows| {
-            rows.iter()
-                .any(|r| r.target == host && r.kind == "pinned" && r.learned.is_none())
-        });
+        let only_pinned = model
+            .host_rows
+            .get(&self.tunnel)
+            .is_some_and(|rows| rows.iter().any(|r| r.target == host && kept_only(r)));
         self.tab = if only_pinned {
             Tab::Pinned
         } else {
@@ -417,20 +431,13 @@ impl TunnelDetail {
             .requests
             .send_blocking(Request::Detail(self.tunnel.clone()));
     }
+}
 
-    /// "Send through X": a name or an address goes through, a network is
-    /// pinned.
-    fn send_added(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let text = self.add.read(cx).value().trim().to_owned();
-        if text.is_empty() {
-            return;
-        }
-        let request = if text.contains('/') {
-            Request::Pin(self.tunnel.clone(), vec![text])
-        } else {
-            Request::Send(self.tunnel.clone(), vec![text])
-        };
-        self.send(request);
-        self.add.update(cx, |f, cx| f.set_value("", window, cx));
+/// A row only the Pinned tab has.
+fn kept_only(r: &HostRow) -> bool {
+    match r.kind {
+        RowKind::Added => true,
+        RowKind::Pinned => r.learned.is_none(),
+        RowKind::Learned | RowKind::Direct | RowKind::Short => false,
     }
 }

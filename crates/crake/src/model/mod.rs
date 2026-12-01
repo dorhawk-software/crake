@@ -15,6 +15,7 @@ mod kept;
 pub mod live;
 mod moments;
 pub mod outage;
+mod row_kind;
 mod scrub;
 // Which decisions still stand (undo, redo), for the charts.
 mod standing;
@@ -30,6 +31,7 @@ pub use self::demo::{
     demo_staying,
 };
 pub use self::moments::{AlsoAnswered, demo_moment};
+pub use self::row_kind::RowKind;
 pub use self::scrub::{Keep, scrub, scrub_keeping};
 pub use self::waiting::Waiting;
 
@@ -111,6 +113,8 @@ pub struct Model {
     /// craked's sentence for a command that failed, and when (shown for
     /// FAILURE_SHOWN).
     pub failed: Option<(String, Instant)>,
+    /// What came of the last "Add" in tunnel detail.
+    pub added: Option<crate::client::Adding>,
     pub copied_at: Option<Instant>,
     /// Direct traffic per minute: (minute since the epoch, bytes).
     pub traffic: Vec<(u64, u64)>,
@@ -150,8 +154,9 @@ pub struct HostRow {
     pub target: String,
     /// The name it was learned under.
     pub name: Option<String>,
-    /// pinned | learned | direct
-    pub kind: String,
+    pub kind: RowKind,
+    /// How many addresses an added name has now.
+    pub addresses: Option<usize>,
     /// When it was learned (seconds since the epoch) and how: probe, dns,
     /// inside, split, you.
     pub learned: Option<(u64, String)>,
@@ -160,12 +165,17 @@ pub struct HostRow {
 }
 
 impl HostRow {
+    // practices-allow contracts: craked may be another version than the app
     pub fn from_map(m: &std::collections::HashMap<String, String>) -> Self {
         let num = |k: &str| m.get(k).and_then(|v| v.parse::<u64>().ok());
+        // practices-allow types: D-Bus sends a dictionary
+        let kind = m.get("kind").map_or("", String::as_str);
         Self {
             target: m.get("target").cloned().unwrap_or_default(),
-            name: m.get("name").cloned().filter(|n| !n.is_empty()),
-            kind: m.get("kind").cloned().unwrap_or_default(),
+            // practices-allow types: craked's own dictionary, read here only
+            name: m.get("name").cloned(),
+            kind: RowKind::from(kind),
+            addresses: num("addresses").and_then(|n| usize::try_from(n).ok()),
             learned: num("learned_at").zip(m.get("how").cloned()),
             used_ago: num("used_ago"),
         }
@@ -177,10 +187,10 @@ impl HostRow {
     /// direct doesn't.
     pub fn crakes_decision(&self) -> bool {
         let by_crake = |how: &str| how != "you";
-        match self.kind.as_str() {
-            "learned" => self.learned.as_ref().is_none_or(|(_, how)| by_crake(how)),
-            "pinned" => self.learned.as_ref().is_some_and(|(_, how)| by_crake(how)),
-            _ => false,
+        match self.kind {
+            RowKind::Learned => self.learned.as_ref().is_none_or(|(_, how)| by_crake(how)),
+            RowKind::Pinned => self.learned.as_ref().is_some_and(|(_, how)| by_crake(how)),
+            RowKind::Added | RowKind::Direct | RowKind::Short => false,
         }
     }
 }
@@ -403,6 +413,7 @@ impl Model {
                 return Some(entry);
             }
             Update::Failed(text) => self.failed = Some((text, Instant::now())),
+            Update::AddAnswered(adding) => self.added = Some(adding),
             Update::Hosts(tunnel, rows) => {
                 self.host_rows
                     .insert(tunnel, rows.iter().map(HostRow::from_map).collect());
@@ -681,38 +692,45 @@ impl Model {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
 
     #[test]
     fn crakes_decisions_wear_the_tick_also_when_pinned() {
-        let row = |kind: &str, how: Option<&str>| HostRow {
+        // practices-allow types: the how craked writes
+        let row = |kind: RowKind, how: Option<&str>| HostRow {
             target: "10.40.8.4".into(),
             name: None,
-            kind: kind.into(),
+            kind,
+            addresses: None,
             learned: how.map(|h| (1, h.into())),
             used_ago: None,
         };
-        assert!(row("learned", Some("probe")).crakes_decision());
-        assert!(row("learned", None).crakes_decision(), "an older store");
+        assert!(row(RowKind::Learned, Some("probe")).crakes_decision());
         assert!(
-            row("pinned", Some("dns")).crakes_decision(),
+            row(RowKind::Learned, None).crakes_decision(),
+            "an older store"
+        );
+        assert!(
+            row(RowKind::Pinned, Some("dns")).crakes_decision(),
             "learned, then pinned"
         );
         assert!(
-            !row("pinned", Some("you")).crakes_decision(),
+            !row(RowKind::Pinned, Some("you")).crakes_decision(),
             "added by hand"
         );
         assert!(
-            !row("learned", Some("you")).crakes_decision(),
+            !row(RowKind::Learned, Some("you")).crakes_decision(),
             "added by hand"
         );
-        assert!(!row("pinned", None).crakes_decision(), "a network pinned");
         assert!(
-            !row("direct", Some("probe")).crakes_decision(),
+            !row(RowKind::Pinned, None).crakes_decision(),
+            "a network pinned"
+        );
+        assert!(
+            !row(RowKind::Direct, Some("probe")).crakes_decision(),
             "sent direct"
         );
     }
-
-    use super::*;
 
     fn entry(kind: LogKind, msg: &str, hosts: &[&str]) -> LogEntry {
         LogEntry {

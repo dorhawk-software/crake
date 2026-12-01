@@ -188,6 +188,8 @@ pub enum Request {
     NoTray(tray_host::Event),
     /// Send hosts through another tunnel that answered too (from, to, hosts).
     Move(String, String, Vec<String>),
+    /// Tunnel detail's "Add": the tunnel, and what was typed.
+    Add(String, String),
     /// "Ask me first": send these hosts through the tunnel.
     Send(String, Vec<String>),
     /// A short name is a tunnel's full name from now on (tunnel, short,
@@ -414,12 +416,17 @@ fn main() {
             }
 
             debug("ready; the panel opens from the tray icon");
-            // CRAKE_SHOW=detail:<tunnel> (development): open tunnel detail.
+            // CRAKE_SHOW=detail:<tunnel>[@<host>] (development): open tunnel
+            // detail, on that host.
             if let Some(t) = std::env::var("CRAKE_SHOW")
                 .ok()
                 .and_then(|v| v.strip_prefix("detail:").map(str::to_owned))
             {
-                open_detail(t, None, cx);
+                let (t, host) = match t.split_once('@') {
+                    Some((t, host)) => (t.to_owned(), Some(host.to_owned())),
+                    None => (t, None),
+                };
+                open_detail(t, host, cx);
             }
             // CRAKE_SHOW=profile:<tunnel> (development): its profile editor.
             if let Some(t) = std::env::var("CRAKE_SHOW")

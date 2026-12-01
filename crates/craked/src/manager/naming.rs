@@ -111,13 +111,11 @@ impl Manager {
             {
                 continue;
             }
-            if !addrs.is_empty() {
-                let answer = Answer {
-                    name: failure.name.clone(),
-                    addrs,
-                };
-                self.learn_answer(&tunnel, &answer, Why::PublicFailed).await;
-            }
+            let answer = Answer {
+                name: failure.name.clone(),
+                addrs,
+            };
+            self.learn_answer(&tunnel, &answer, Why::PublicFailed).await;
             return dns::rewrite(&failure, reply);
         }
         self.unknown.lock().unwrap().insert(key, Instant::now());

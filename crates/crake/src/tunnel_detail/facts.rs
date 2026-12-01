@@ -340,7 +340,7 @@ mod tests {
         let now = jiff::Timestamp::now().as_second() as u64;
         let r = HostRow {
             target: "10.62.0.18".into(),
-            kind: "learned".into(),
+            kind: crate::model::RowKind::Learned,
             learned: Some((now, "probe".into())),
             ..Default::default()
         };
