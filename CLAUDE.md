@@ -315,7 +315,7 @@ one line each:
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
-  the user's roadmap: designed, decided (A, C, E, G), not built; Crake says
+  the user's roadmap: designed, decided (A, C, E, G, I, K), not built; Crake says
   what its check vouches for, the person decides.
 - Security: ten steps in order (SECURITY.md and daily advisories first,
   fuzzing, a threat model, an independent review last).

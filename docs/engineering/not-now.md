@@ -542,7 +542,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     same evening, the note said the password was in none of `docker logs`
     and `inspect`: those can't hold it, so it proved nothing.) Design:
     design/proposals/another-machine-sign-in.html, with what Crake must
-    keep to (https only, one port, own settings, no shell).
+    keep to (https only, one port, own settings, no shell). Decided (the
+    user, 2026-12-01): I, a field for the command of a client Crake doesn't
+    know (empty: signed in inside); K, a known client's questions in
+    Crake's own window, its text and one field when the words changed.
+    Not built.
 - **Added names' open ends (2026-12-01).** An added name unused for more
   than 7 days says no time of use. AAAA and HTTPS records are left out only
   of answers on the public path (a tunnel's own DNS answers as it does).
