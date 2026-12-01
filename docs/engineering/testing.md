@@ -394,7 +394,7 @@ The user doesn't want development builds installed on their machine.
   (`add`, `pin`, `unpin`, `forget`, `list`). Ctrl+C removes everything; state
   lives in `/tmp/crake-dev`. `dev/` is git-ignored.
 
-## The contracts check (practices 1.23.1, 2026-11-30; 1.24.4, 2026-12-01)
+## The contracts check (practices 1.23.1, 2026-11-30; 1.24.5, 2026-12-01)
 
 `check-contracts` asks the `claude` CLI, file by file, for guards that a
 called function's contract already rules out. Verdicts are cached by
@@ -413,9 +413,8 @@ network or no usage left fails the check.
   it hadn't before. A finding in a file you didn't change goes in the
   baseline. It is also sometimes wrong: it called sign-in's press handler
   redundant, which also kept a press from dragging the window.
-- **`--write-baseline` writes too few rows:** one per identical line in a
-  function, while the check counts each. After it, the check lists the
-  missing ones; add a row for each by hand (33 on 2026-11-30: 31 such, two
-  the model hadn't named). To fix in the practices kit, not here.
+- Until 1.24.5 (2026-12-01) `--write-baseline` wrote one row per identical
+  line in a function, while the check counts each; 33 rows were added by
+  hand on 2026-11-30 (31 such, two the model hadn't named). Fixed in the kit.
 - Why `CONTRACTS_OFF` isn't set: the user chose the whole kit
   (2026-11-30).

@@ -454,19 +454,22 @@ def gone(known):
 
 
 def write_baseline(baseline, found, known):
-    """Every guard found, and every known one still in its file: a model's miss never drops one."""
-    rows = set()
-    for path, line in known:
-        text = read(path)
-        for i, x in enumerate(text.split('\n')):
-            if x.strip() == line:
-                rows.add((path, function_at(text, code_scan.LANG[os.path.splitext(path)[1]], i + 1), line))
-                break
+    """Every guard found, and every known one still in its file: a model's miss never drops one. A row for each,
+    also for alike ones, as the check counts each."""
+    places = collections.defaultdict(set)
     for path, items in found.items():
-        text = read(path)
-        lines = text.split('\n')
+        lines = read(path).split('\n')
         for i in items:
-            rows.add((path, function_at(text, code_scan.LANG[os.path.splitext(path)[1]], i['line']), lines[i['line'] - 1].strip()))
+            places[(path, lines[i['line'] - 1].strip())].add(i['line'])
+    for (path, line), n in known.items():
+        held = places[(path, line)]
+        alike = [k for k, x in enumerate(read(path).split('\n'), 1) if x.strip() == line and k not in held]
+        held.update(alike[:max(0, n - len(held))])
+    rows = []
+    for (path, line), held in places.items():
+        text = read(path)
+        lang = code_scan.LANG[os.path.splitext(path)[1]]
+        rows += [(path, function_at(text, lang, n), line) for n in held]
     with open(baseline, 'w', encoding='utf-8') as out:
         out.write("# Guards the contracts already rule out (common/simple-code.md): \"path<tab>function<tab>the line\".\n"
                   "# check-contracts fails on a guard that isn't here, and on a line here that its file no longer has.\n"

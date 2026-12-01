@@ -260,6 +260,12 @@ rows are this list's source; the most valuable first.
 - **Common:**
   - [x] `bin/install` ends with what is off and how to turn it on
     (Unreleased).
+  - [ ] `bin/install` ends with what changed since the version the project
+    had: each changelog entry that asks for work, marked as such in
+    CHANGELOG.md, and nothing else. Today it copies the changelog and
+    says nothing, so a project learns from a check that fails: 1.24.4's
+    `check-bands` needs a script of the project's own (the owner,
+    2026-12-01).
   - [ ] `bin/install --private`, for someone else's repository: the kit's
     paths go to `.git/info/exclude`, claude-hook is wired all the same,
     and a pre-push check refuses a branch that holds any of them.

@@ -3,6 +3,15 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## 1.24.5 (2026-12-01)
+
+### Fixed
+
+- **`check-contracts --write-baseline` holds each of several alike guards.**
+  It wrote one row for the same line twice in one function, while the check
+  counts each, so the check failed right after it (31 such findings in one
+  project of 968 known guards). No baseline needs a change.
+
 ## 1.24.4 (2026-12-01)
 
 ### New
