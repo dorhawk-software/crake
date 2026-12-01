@@ -155,7 +155,7 @@ crates/craked/src/openvpn/mgmt.rs 1
 crates/craked/src/own.rs 2
 crates/craked/src/packet.rs 1
 crates/craked/src/policy.rs 2
-crates/craked/src/probe.rs 3
+crates/craked/src/probe.rs 2
 crates/craked/src/settings.rs 1
 crates/craked/src/sys/linux/conntrack.rs 1
 crates/craked/src/sys/linux/dns_queue.rs 2

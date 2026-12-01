@@ -161,6 +161,8 @@ mod tests {
             reason: None,
             hosts: Vec::new(),
             others: Vec::new(),
+            race: None,
+            outage: None,
             short: Some(ShortName {
                 name: name.into(),
                 full: full

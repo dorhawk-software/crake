@@ -20,7 +20,8 @@ use crate::packet;
 /// What happened to the direct attempt.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direct {
-    NoAnswer,
+    /// No answer, after waiting so long.
+    NoAnswer(Duration),
     Refused,
     /// A router said it can't reach the host (ICMP), noticed at once
     /// (`unreachable`), without waiting.
@@ -31,9 +32,19 @@ impl Direct {
     /// How the direct attempt went, for the log's reason.
     pub fn said(self) -> &'static str {
         match self {
-            Self::NoAnswer => "It didn't answer directly.",
+            Self::NoAnswer(_) => "It didn't answer directly.",
             Self::Refused => "Refused directly.",
             Self::Unreachable => "Unreachable directly.",
+        }
+    }
+
+    /// The same for the log's drawing of the race.
+    pub fn lane(self) -> crake_proto::line::Direct {
+        use crake_proto::line::Direct as Lane;
+        match self {
+            Self::NoAnswer(waited) => Lane::NoAnswer { waited },
+            Self::Refused => Lane::Refused,
+            Self::Unreachable => Lane::Unreachable,
         }
     }
 }
@@ -153,9 +164,9 @@ pub async fn direct(addr: SocketAddr, timeout: Duration) -> DirectTry {
         Ok(Err(e)) => DirectTry::Failed(match e.kind() {
             ErrorKind::ConnectionRefused => Direct::Refused,
             ErrorKind::HostUnreachable | ErrorKind::NetworkUnreachable => Direct::Unreachable,
-            _ => Direct::NoAnswer,
+            _ => Direct::NoAnswer(start.elapsed()),
         }),
-        Err(_) => DirectTry::Failed(Direct::NoAnswer),
+        Err(_) => DirectTry::Failed(Direct::NoAnswer(timeout)),
     }
 }
 
@@ -248,15 +259,10 @@ pub fn spawn(mgr: Arc<Manager>) -> Result<()> {
                     }
                 },
                 _ = tick.tick() => {
-                    let due: Vec<Flow> = pending
-                        .iter()
-                        .filter(|(_, (at, wait))| at.elapsed() >= *wait)
-                        .map(|(f, _)| *f)
-                        .collect();
-                    for flow in due {
-                        pending.remove(&flow);
+                    let due = pending.extract_if(|_, (at, wait)| at.elapsed() >= *wait);
+                    for (flow, (_, wait)) in due {
                         let mgr = Arc::clone(&mgr);
-                        tokio::spawn(async move { mgr.probe(flow, Direct::NoAnswer).await });
+                        tokio::spawn(async move { mgr.probe(flow, Direct::NoAnswer(wait)).await });
                     }
                 }
             }

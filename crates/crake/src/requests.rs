@@ -502,6 +502,8 @@ fn undo(tunnel: String, hosts: Vec<String>, cx: &mut App) {
             hosts,
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         }));
         cx.notify();
     });

@@ -833,6 +833,8 @@ mod tests {
             hosts: Vec::new(),
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         };
         // As craked says it, not switched on just now: no window.
         let windows = |cx: &mut TestAppContext| cx.update(|cx| cx.windows().len());

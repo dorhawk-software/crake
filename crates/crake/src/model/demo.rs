@@ -1,6 +1,10 @@
 //! The design's sample data, for CRAKE_DEMO: the panel, tunnel detail and
 //! the log, as in design/screens.
 
+use std::time::Duration;
+
+use crake_proto::line::{Direct, Outage, Race};
+
 use super::*;
 
 // literal: the design's sample data (design/screens), for CRAKE_DEMO
@@ -23,6 +27,8 @@ pub fn demo() -> Model {
             hosts: hosts.iter().map(|h| h.to_string()).collect(),
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         };
     let tunnel = |name: &str, display: &str, state: &str, hosts: u32| Tunnel {
         name: name.into(),
@@ -393,6 +399,8 @@ pub fn demo_detail() -> Model {
             hosts: vec![target.into()],
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         });
     }
     m.log.sort_by(|a, b| a.ts.cmp(&b.ts));
@@ -422,18 +430,11 @@ fn log_until(until: jiff::Timestamp) -> Model {
     let mut m = demo();
     let today = jiff::Zoned::now();
     let at = |days_ago: i64, hm: &str| {
-        let (h, mi) = hm.split_once(':').unwrap();
+        let time: jiff::civil::Time = hm.parse().unwrap();
         today
             .checked_sub(jiff::SignedDuration::from_hours(24 * days_ago))
             .ok()
-            .and_then(|z| {
-                z.with()
-                    .hour(h.parse().unwrap())
-                    .minute(mi.parse().unwrap())
-                    .second(0)
-                    .build()
-                    .ok()
-            })
+            .and_then(|z| z.with().time(time).build().ok())
             .map(|z| z.timestamp().to_string())
             .unwrap_or_default()
     };
@@ -447,6 +448,8 @@ fn log_until(until: jiff::Timestamp) -> Model {
             hosts: vec!["10.0.0.1".into()],
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         };
     let mut log = vec![
         row(
@@ -521,14 +524,20 @@ fn log_until(until: jiff::Timestamp) -> Model {
             "Sent 10.62.0.18 through ACME.",
             "No answer directly. ACME answered in 52\u{a0}ms.",
         ),
-        row(
-            0,
-            "11:04",
-            Routed,
-            Some("nord"),
-            "Sent sftp.nordbank.example through Nordbank.",
-            "Refused directly. Nordbank answered in 61\u{a0}ms.",
-        ),
+        LogEntry {
+            race: Some(Race {
+                direct: Direct::Refused,
+                through: Duration::from_millis(61),
+            }),
+            ..row(
+                0,
+                "11:04",
+                Routed,
+                Some("nord"),
+                "Sent sftp.nordbank.example through Nordbank.",
+                "Refused directly. Nordbank answered in 61\u{a0}ms.",
+            )
+        },
         row(
             0,
             "11:30",
@@ -537,6 +546,30 @@ fn log_until(until: jiff::Timestamp) -> Model {
             "Sent 172.22.8.4 through Nordbank.",
             "No answer directly. Nordbank answered in 70\u{a0}ms.",
         ),
+        LogEntry {
+            outage: Some(Outage::Lost),
+            ..row(
+                0,
+                "12:40:20",
+                System,
+                Some("acme"),
+                "ACME lost the gateway. Trying again.",
+                "Its 5 hosts can\u{2019}t be reached until it\u{2019}s back. Everything else goes direct as usual.",
+            )
+        },
+        LogEntry {
+            outage: Some(Outage::Back {
+                gone: Duration::from_secs(42),
+            }),
+            ..row(
+                0,
+                "12:41:02",
+                System,
+                Some("acme"),
+                "ACME is back.",
+                "Gone for 42\u{a0}s. Its 5 hosts go through it again.",
+            )
+        },
         row(
             0,
             "13:02",
@@ -545,14 +578,22 @@ fn log_until(until: jiff::Timestamp) -> Model {
             "Left 10.62.0.77 alone.",
             "No answer just then, directly or through ACME. Nothing was changed.",
         ),
-        row(
-            0,
-            "13:21",
-            Routed,
-            Some("acme"),
-            "Sent git.acme.internal through ACME.",
-            "No answer directly. ACME answered in 38\u{a0}ms.",
-        ),
+        LogEntry {
+            race: Some(Race {
+                direct: Direct::NoAnswer {
+                    waited: Duration::from_secs(3),
+                },
+                through: Duration::from_millis(38),
+            }),
+            ..row(
+                0,
+                "13:21",
+                Routed,
+                Some("acme"),
+                "Sent git.acme.internal through ACME.",
+                "No answer directly. ACME answered in 38\u{a0}ms.",
+            )
+        },
     ];
     log.retain(|e| e.ts.parse::<jiff::Timestamp>().is_ok_and(|t| t <= until));
     m.log = log;

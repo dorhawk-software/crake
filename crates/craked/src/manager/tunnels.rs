@@ -262,7 +262,7 @@ impl Manager {
         let summary = describe(&info, &domains);
         self.set_state(name, TunnelState::Connected, false);
         let full = self.learning(name) == crate::policy::Learning::FullTunnel;
-        let text = match (first, routed) {
+        let message = match (first, routed) {
             (false, _) => format!("{display} is back."),
             (true, _) if full => {
                 format!("{display} is up. Everything goes through it (full tunnel).")
@@ -277,12 +277,24 @@ impl Manager {
         };
         // Back: for how long it was gone and its hosts, as the panel's
         // "Lost the gateway" left them (design/screens/tray-panel.html).
-        let why = if first {
+        let reason_text = if first {
             summary
         } else {
             self.back_after(name, lost_at)
         };
-        self.log.system(Some(name), text, Some(why));
+        let outage = lost_at
+            .filter(|_| !first)
+            .map(|at| crake_proto::line::Outage::Back {
+                gone: std::time::Duration::from_secs(hosts::now().saturating_sub(at)),
+            });
+        self.record_gateway(
+            name,
+            super::record::GatewayEvent {
+                message,
+                reason_text,
+                outage,
+            },
+        );
         Ok(())
     }
 

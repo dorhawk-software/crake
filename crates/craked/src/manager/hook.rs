@@ -12,10 +12,13 @@ impl Manager {
             e.ups += 1;
             e.lost_at.get_or_insert_with(hosts::now);
         }
-        self.log.system(
-            Some(name),
-            format!("{display} lost the gateway. Trying again."),
-            Some(self.while_lost(name)),
+        self.record_gateway(
+            name,
+            super::record::GatewayEvent {
+                message: format!("{display} lost the gateway. Trying again."),
+                reason_text: self.while_lost(name),
+                outage: Some(crake_proto::line::Outage::Lost),
+            },
         );
     }
 

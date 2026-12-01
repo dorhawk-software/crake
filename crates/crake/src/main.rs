@@ -483,6 +483,8 @@ fn main() {
                             hosts: vec![format!("10.40.9.{n}")],
                             others: Vec::new(),
                             short: None,
+                            race: None,
+                            outage: None,
                         };
                         cx.update(|cx| {
                             on_update(client::Update::Appended(entry), cx);

@@ -664,10 +664,7 @@ crates/craked/src/manager/probing.rs	probe_candidacy	if Target::host(dst).check_
 crates/craked/src/manager/probing.rs	probe_candidates	let t = store.tunnels.get(&e.config.name);
 crates/craked/src/manager/probing.rs	sync_syn_race	.filter_map(|n| n.parse::<Target>().ok()),
 crates/craked/src/manager/probing.rs	sync_syn_race	if !self.routing.is_real() || !self.cfg.probing {
-crates/craked/src/manager/probing.rs	try_tunnels	&& results
-crates/craked/src/manager/probing.rs	try_tunnels	.filter(|r| matches!(r, Some(Some(_))))
 crates/craked/src/manager/probing.rs	try_tunnels	None => break pick(&results, both),
-crates/craked/src/manager/probing.rs	try_tunnels	if both == crate::settings::Both::Faster
 crates/craked/src/manager/probing.rs	try_tunnels	let took = results[i].flatten().unwrap_or_default();
 crates/craked/src/manager/probing.rs	which_tunnels_answer_counts	assert_eq!(pick(&[ms(90), ms(40)], Both::Faster), Some(1));
 crates/craked/src/manager/recheck.rs	recheck_public	if !self.cfg.apply_network {

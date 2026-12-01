@@ -118,6 +118,8 @@ pub fn demo_moment(mut m: Model, moment: &str) -> Model {
             ),
             hosts: Vec::new(),
             others: Vec::new(),
+            race: None,
+            outage: None,
             short: Some(crake_proto::ShortName {
                 name: "expert".into(),
                 full: vec![
@@ -158,6 +160,8 @@ mod tests {
             hosts: vec![host.into()],
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         }
     }
 
@@ -275,6 +279,8 @@ mod tests {
         use crake_proto::{ShortName, ShortStep};
         let short = |ts: &str, kind: LogKind, msg: &str, step: ShortStep| LogEntry {
             hosts: Vec::new(),
+            race: None,
+            outage: None,
             short: Some(ShortName {
                 name: "expert".into(),
                 full: vec![

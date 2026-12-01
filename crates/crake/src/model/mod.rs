@@ -743,6 +743,8 @@ mod tests {
             hosts: hosts.iter().map(|h| h.to_string()).collect(),
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         }
     }
 
@@ -1098,6 +1100,8 @@ mod tests {
             hosts: vec!["10.40.1.20".into()],
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         };
         let mut m = demo();
         m.log.clear();

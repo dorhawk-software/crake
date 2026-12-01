@@ -334,26 +334,20 @@ impl Manager {
                 let _ = tokio::task::spawn_blocking(move || crate::conntrack::delete(flow)).await;
             }
             let ms = took.as_millis().max(1);
-            let mut reason = format!(
+            let reason_text = format!(
                 "{} Through {label} it answered in {ms}\u{a0}ms.",
                 why.said()
             );
-            if both == crate::settings::Both::Faster
-                && results
-                    .iter()
-                    .filter(|r| matches!(r, Some(Some(_))))
-                    .count()
-                    > 1
-            {
-                reason += " The fastest of the tunnels that answered.";
-            }
-            self.record_hosts(
-                LogKind::Routed,
-                name,
-                &format!("Sent {shown} through {label}."),
-                reason,
-                vec![dst.to_string()],
-            );
+            let sent = super::record::Sent {
+                message: format!("Sent {shown} through {label}."),
+                reason_text,
+                dst,
+                race: crake_proto::line::Race {
+                    direct: why.lane(),
+                    through: took,
+                },
+            };
+            self.record_sent(name, sent);
             // "Ask me": hear the others out, and say which answered too.
             if both == crate::settings::Both::Ask {
                 while let Some(r) = tries.join_next().await {
@@ -383,6 +377,8 @@ impl Manager {
                         hosts: vec![dst.to_string()],
                         others: others.iter().map(|j| candidates[*j].0.clone()).collect(),
                         short: None,
+                        race: None,
+                        outage: None,
                     });
                 }
             }
@@ -405,7 +401,7 @@ impl Manager {
         let labels: Vec<&str> = candidates.iter().map(|(_, l, _)| l.as_str()).collect();
         let through = labels.join(" or ");
         let reason = match why {
-            crate::probe::Direct::NoAnswer => {
+            crate::probe::Direct::NoAnswer(_) => {
                 // Said as what happened, not a verdict on the host: one
                 // connection that got no answer is often a moment's loss
                 // (the user, 2026-10-16: "although it answers just fine").

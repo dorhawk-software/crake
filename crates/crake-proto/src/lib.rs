@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+pub mod line;
 pub mod live;
 pub mod openvpn_profile;
 pub mod report;
@@ -271,6 +272,12 @@ pub struct LogEntry {
     /// full name it means, chosen, or forgotten.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub short: Option<ShortName>,
+    /// A routed host's race, where Crake tried it (the log draws it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub race: Option<line::Race>,
+    /// The tunnel's gateway lost, or back (the log's dotted stretch).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outage: Option<line::Outage>,
 }
 
 /// A name of one label, as typed ("https://expert/"), and its full name in
@@ -514,6 +521,8 @@ mod tests {
             hosts: Vec::new(),
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         };
         assert!(entry.is_left_running());
         assert!(!entry.is_unexpected_stop());
@@ -604,6 +613,8 @@ mod tests {
             hosts: Vec::new(),
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         };
         assert!(entry(stopped_unexpectedly("Initech"), Some("initech")).is_unexpected_stop());
         assert!(!entry("Switched Initech off.".into(), Some("initech")).is_unexpected_stop());

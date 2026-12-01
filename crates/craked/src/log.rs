@@ -136,6 +136,8 @@ impl Log {
             hosts: Vec::new(),
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         });
     }
 
@@ -186,6 +188,8 @@ mod tests {
             hosts: Vec::new(),
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         }
     }
 

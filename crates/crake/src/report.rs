@@ -369,6 +369,8 @@ mod tests {
                 hosts: vec!["10.40.1.10".into()],
                 others: Vec::new(),
                 short: None,
+                race: None,
+                outage: None,
             }],
             computer: Ok(Computer {
                 checks: vec![
@@ -445,6 +447,8 @@ mod tests {
             hosts: Vec::new(),
             others: Vec::new(),
             short: None,
+            race: None,
+            outage: None,
         });
         g.tunnels
             .push("Initech: off, profile /var/lib/crake/profiles/initech.ovpn".into());
