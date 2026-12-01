@@ -1,17 +1,20 @@
 //! Tunnel detail: the name and state, the facts, and who decides.
 
+use crake_proto::TunnelState;
+
 use super::*;
 
 /// "ACME", the Managed tag, and the state.
 pub(super) fn title_row(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
-    let (dot, state) = match tunnel.state.as_str() {
-        "connected" if tunnel.dns_down => {
+    let (dot, state) = match tunnel.is() {
+        TunnelState::Connected if tunnel.dns_down => {
             (t.danger, "Connected \u{b7} its DNS doesn\u{2019}t answer")
         }
-        "connected" => (t.accent, "Connected"),
-        "connecting" => (t.accent, "Connecting\u{2026}"),
-        "trouble" => (t.danger, crate::model::trouble_words(tunnel)),
-        _ => (t.line_strong, "Off"),
+        TunnelState::Connected => (t.accent, "Connected"),
+        // As the panel's header: teal is for a tunnel that's up.
+        TunnelState::Connecting => (t.line_strong, "Connecting\u{2026}"),
+        TunnelState::Trouble => (t.danger, crate::model::trouble_words(tunnel)),
+        TunnelState::Off => (t.line_strong, "Off"),
     };
     div()
         .flex()

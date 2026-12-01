@@ -111,6 +111,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   answers.
 - **A pinned host keeps its way (macOS and Windows).** Pinning a host Crake had learned, or
   unpinning one, sent it direct until the tunnel was switched on again.
+- **What Crake refuses is said where you did it.** The red sentence came under the panel's bar of
+  buttons; it's over it now, below the switches.
+- **A tunnel nothing went through says 0 KB.** It said 1 KB. A full tunnel no longer promises to learn
+  something yet, and a tunnel that's still connecting has a grey dot, as in the panel.
 
 ### Underneath
 

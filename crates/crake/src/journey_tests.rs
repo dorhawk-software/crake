@@ -180,36 +180,7 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
     whats_new(cx);
 
     // 4. Tunnel detail: "Add a host" sends one through ACME.
-    request(cx, Request::OpenDetail("acme".into(), None));
-    let (d, view) = wait_window::<tunnel_detail::TunnelDetail>(cx, "tunnel detail opens");
-    let field = view.read_with(cx, |v, _| v.add_field());
-    type_into(cx, d, field, "10.40.1.11");
-    click(cx, d, "send");
-    until(
-        cx,
-        "10.40.1.11 sent through ACME",
-        Duration::from_secs(10),
-        |_| sh("nft list set inet crake learned_acme").contains("10.40.1.11"),
-    );
-    assert!(
-        get("10.40.1.11", Duration::from_secs(2))
-            .unwrap()
-            .contains("crex")
-    );
-    // The answer opened Pinned; its row comes with the list asked for next
-    // (NixOS, 2026-12-01: the click came before it).
-    until(cx, "its row", Duration::from_secs(10), |cx| {
-        let rows = model(cx).host_rows;
-        let mut rows = rows.values().flatten();
-        rows.any(|r| r.kind.is_kept())
-    });
-    // A host's name copies whole on a click (design/proposals/host-full-name.html).
-    click(cx, d, ("host-name", 0usize));
-    let copied = cx
-        .read_from_clipboard()
-        .and_then(|c| c.text())
-        .unwrap_or_default();
-    assert!(copied.starts_with("10.40.1.1"), "copied {copied:?}");
+    add_a_host(cx);
 
     // 5. The log: Copy for helpdesk, Save a report….
     the_log(cx);
@@ -316,6 +287,40 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
         },
     );
     craked.rt.block_on(craked.mgr.shutdown());
+}
+
+/// Tunnel detail's "Add a host": sent through ACME, its row's name copied.
+fn add_a_host(cx: &mut TestAppContext) {
+    request(cx, Request::OpenDetail("acme".into(), None));
+    let (d, view) = wait_window::<tunnel_detail::TunnelDetail>(cx, "tunnel detail opens");
+    let field = view.read_with(cx, |v, _| v.add_field());
+    type_into(cx, d, field, "10.40.1.11");
+    click(cx, d, "send");
+    until(
+        cx,
+        "10.40.1.11 sent through ACME",
+        Duration::from_secs(10),
+        |_| sh("nft list set inet crake learned_acme").contains("10.40.1.11"),
+    );
+    assert!(
+        get("10.40.1.11", Duration::from_secs(2))
+            .unwrap()
+            .contains("crex")
+    );
+    // The answer opened Pinned; its row comes with the list asked for next
+    // (NixOS, 2026-12-01: the click came before it).
+    until(cx, "its row", Duration::from_secs(10), |cx| {
+        let rows = model(cx).host_rows;
+        let mut rows = rows.values().flatten();
+        rows.any(|r| r.kind.is_kept())
+    });
+    // A host's name copies whole on a click (design/proposals/host-full-name.html).
+    click(cx, d, ("host-name", 0usize));
+    let copied = cx
+        .read_from_clipboard()
+        .and_then(|c| c.text())
+        .unwrap_or_default();
+    assert!(copied.starts_with("10.40.1.1"), "copied {copied:?}");
 }
 
 /// The log, its Copy for helpdesk and its Save a report….

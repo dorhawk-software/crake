@@ -1640,7 +1640,6 @@ crates/crake/src/settings_view/mod.rs	literal	"Forget hosts unused for" => {
 crates/crake/src/settings_view/mod.rs	literal	"Hide names and addresses when sharing" => {
 crates/crake/src/settings_view/mod.rs	literal	"Keep internal names private" => {
 crates/crake/src/settings_view/mod.rs	literal	"Keep the log for" => {
-crates/crake/src/settings_view/mod.rs	literal	"Try tunnels in this order" => {
 crates/crake/src/settings_view/mod.rs	literal	"Wait for a direct answer" => {
 crates/crake/src/settings_view/mod.rs	literal	"When Crake routes a host" => {
 crates/crake/src/settings_view/mod.rs	literal	"When two tunnels answer" => {
@@ -2129,8 +2128,6 @@ crates/crake/src/tunnel_detail/facts.rs	list	let listed: Vec<String> = if tunnel
 crates/crake/src/tunnel_detail/facts.rs	list	let patterns = |mut line: Div, items: &[String]| {
 crates/crake/src/tunnel_detail/facts.rs	literal	"anyconnect" => "AnyConnect",
 crates/crake/src/tunnel_detail/facts.rs	literal	"array" => "Array Networks",
-crates/crake/src/tunnel_detail/facts.rs	literal	"connected" => (t.accent, "Connected"),
-crates/crake/src/tunnel_detail/facts.rs	literal	"connecting" => (t.accent, "Connecting\u{2026}"),
 crates/crake/src/tunnel_detail/facts.rs	literal	"f5" => "F5 BIG-IP",
 crates/crake/src/tunnel_detail/facts.rs	literal	"fortinet" => "Fortinet SSL VPN",
 crates/crake/src/tunnel_detail/facts.rs	literal	"gp" => "GlobalProtect",
@@ -2139,7 +2136,6 @@ crates/crake/src/tunnel_detail/facts.rs	literal	"nc" => "Network Connect",
 crates/crake/src/tunnel_detail/facts.rs	literal	"openvpn" => "OpenVPN",
 crates/crake/src/tunnel_detail/facts.rs	literal	"openvpn3" => "OpenVPN 3",
 crates/crake/src/tunnel_detail/facts.rs	literal	"pulse" => "Ivanti Connect Secure",
-crates/crake/src/tunnel_detail/facts.rs	literal	"trouble" => (t.danger, crate::model::trouble_words(tunnel)),
 crates/crake/src/tunnel_detail/facts.rs	literal	assert!(learned_how(&r).starts_with("Learned at "));
 crates/crake/src/tunnel_detail/facts.rs	literal	let openvpn3 = tunnel.protocol == "openvpn3";
 crates/crake/src/tunnel_detail/facts.rs	literal	let up = tunnel.state == "connected";

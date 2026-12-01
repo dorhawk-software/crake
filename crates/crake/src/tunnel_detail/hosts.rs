@@ -98,11 +98,9 @@ impl TunnelDetail {
             .text_size(px(13.))
             .text_color(t.muted)
             .child(kept_line(self.tab, &display, &forget));
-        let nothing = if self.tab == Tab::Learned {
-            format!("Nothing learned through {display} yet.")
-        } else {
-            "Nothing here.".to_owned()
-        };
+        // A full tunnel has nothing to keep.
+        let keeps = !tunnel.full_tunnel || self.tab != Tab::Learned;
+        let nothing = nothing_line(self.tab, tunnel);
 
         let takes = self.hint(tunnel, window, cx);
         div()
@@ -110,7 +108,7 @@ impl TunnelDetail {
             .px(px(28.))
             .child(bar)
             .children(confirm)
-            .child(kept)
+            .children(keeps.then_some(kept))
             .child(list)
             .when(empty, |d| {
                 d.child(div().py(px(24.)).text_color(t.muted).child(nothing))
@@ -354,6 +352,18 @@ pub(super) fn kept_line(tab: Tab, display: &str, forget: &str) -> String {
         Tab::Pinned => "Pinned hosts and those you added are kept until you forget them.".into(),
         Tab::Gateway => format!("{display}\u{2019}s gateway sent these when it connected."),
         Tab::Short => "Short names are kept until you forget them.".into(),
+    }
+}
+
+/// What an empty tab says; a full tunnel has no "yet".
+fn nothing_line(tab: Tab, tunnel: &Tunnel) -> String {
+    let display = &tunnel.display;
+    match tab {
+        Tab::Learned if tunnel.full_tunnel => {
+            format!("Everything goes through {display}: there is nothing to learn.")
+        }
+        Tab::Learned => format!("Nothing learned through {display} yet."),
+        _ => "Nothing here.".to_owned(),
     }
 }
 

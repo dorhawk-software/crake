@@ -388,7 +388,11 @@ fn main() {
                 Ok("long") => model::demo_long_names(model),
                 // CRAKE_DEMO=first, back, ask or short: the panel's moments.
                 Ok(m @ ("first" | "back" | "ask" | "short")) => model::demo_moment(model, m),
-                _ => model,
+                // CRAKE_DEMO=stopped, refused, rows… (model/demo_states.rs).
+                _ => match model::DemoState::asked() {
+                    Some(state) => state.of(model),
+                    None => model,
+                },
             };
             let mut model = model;
             model.not_now = model::waiting::not_now(&cx.global::<prefs::Prefs>().dismissed);

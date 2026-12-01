@@ -200,6 +200,8 @@ impl NewTunnel {
                 PROTOCOLS
                     .iter()
                     .find(|p| p.0 == self.protocol && beta(p.0))
+                    // Nothing to try where it can't run.
+                    .filter(|p| self.missing(p.0).is_none())
                     .map(|p| p.1),
                 |d, name| {
                     d.child(

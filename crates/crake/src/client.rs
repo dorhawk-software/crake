@@ -11,8 +11,11 @@ use std::time::Duration;
 const TRAFFIC_EVERY: Duration = Duration::from_secs(20);
 const LOG_ENTRIES: u32 = 5000;
 
-use crake_proto::{BUS_NAME, BUS_PATH, LogEntry};
+use crake_proto::{BUS_NAME, BUS_PATH, LogEntry, TunnelState};
 use futures_util::StreamExt;
+use serde::Deserialize;
+use serde::de::IntoDeserializer;
+use serde::de::value::Error;
 use zbus::Connection;
 use zbus::OwnedVariant;
 
@@ -174,6 +177,13 @@ pub enum Certificate {
 }
 
 impl Tunnel {
+    /// What the service says of it; a word this Crake doesn't know is off.
+    pub fn is(&self) -> TunnelState {
+        let word = self.state.as_str();
+        TunnelState::deserialize(IntoDeserializer::<Error>::into_deserializer(word))
+            .unwrap_or(TunnelState::Off)
+    }
+
     /// Its certificate, when it signs in with one.
     pub fn certificate(&self) -> Option<Certificate> {
         // practices-allow types: the fields arrive as text over D-Bus, and are read into a type here

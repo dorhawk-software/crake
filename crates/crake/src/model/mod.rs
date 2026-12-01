@@ -10,6 +10,7 @@ use crate::tray::{Badge, MenuTunnel, Shape};
 
 mod days;
 mod demo;
+mod demo_states;
 mod helpdesk;
 mod kept;
 pub mod live;
@@ -30,6 +31,7 @@ pub use self::demo::{
     demo, demo_detail, demo_expired, demo_leftover, demo_log, demo_long_names, demo_openvpn3,
     demo_staying,
 };
+pub use self::demo_states::DemoState;
 pub use self::moments::{AlsoAnswered, demo_moment};
 pub use self::row_kind::RowKind;
 pub use self::scrub::{Keep, scrub, scrub_keeping};
@@ -326,7 +328,9 @@ pub fn human_bytes(bytes: u64) -> String {
     } else if b >= MB {
         format!("{:.1} MB", b / MB)
     } else {
-        format!("{:.0} KB", (b / KB).max(1.))
+        // A byte is something; nothing is 0 (until 2026-12-01 a tunnel
+        // nothing went through said "1 KB").
+        format!("{:.0} KB", (b / KB).ceil())
     }
 }
 
@@ -943,6 +947,8 @@ mod tests {
         assert_eq!(marks[2].text, "Sent 10.58.192.12 through ACME.");
         assert_eq!(human_bytes(6_700_000), "6.7 MB");
         assert_eq!(human_bytes(850_000), "850 KB");
+        assert_eq!(human_bytes(12), "1 KB");
+        assert_eq!(human_bytes(0), "0 KB");
         assert_eq!(join_and(&["a", "b", "c"]), "a, b and c");
     }
 

@@ -49,6 +49,8 @@ const SECTION: f32 = 44.;
 const DECISION: f32 = 66.;
 const TUNNEL: f32 = 62.;
 const FOOTER: f32 = 48.;
+/// Room for what was refused, on two lines, over the footer.
+const FAILED: f32 = 52.;
 /// The panel's corner (not on Windows, which rounds the window itself).
 const CORNER: f32 = 10.;
 /// The scrolling middle's least height, however small the screen.
@@ -170,6 +172,18 @@ impl Render for Panel {
         let model = &self.model.read(cx).clone();
         let reachable = model.reachable == Some(true);
 
+        let failed = model
+            .failed
+            .as_ref()
+            .filter(|(_, at)| at.elapsed() < crate::model::FAILURE_SHOWN)
+            .map(|(said, _)| {
+                div()
+                    .px(px(18.))
+                    .pb(px(12.))
+                    .text_size(px(13.))
+                    .text_color(t.danger)
+                    .child(said.clone())
+            });
         let mut panel = div()
             .relative()
             .w(px(WIDTH))
@@ -197,7 +211,9 @@ impl Render for Panel {
             // Never taller than its screen: what's between the header and
             // the footer scrolls, so the footer stays in view (four tunnels
             // pushed it off a 1366x768 screen, 2026-10-19).
-            let middle = (crate::place::max_window_height() - HEADER - FOOTER).max(MIDDLE_LEAST);
+            let said = if failed.is_some() { FAILED } else { 0. };
+            let middle =
+                (crate::place::max_window_height() - HEADER - FOOTER - said).max(MIDDLE_LEAST);
             panel = panel
                 .child(crate::controls::over(
                     "panel-middle",
@@ -219,21 +235,13 @@ impl Render for Panel {
                     window,
                     cx,
                 ))
+                // The bar of three is the panel's foot: what was refused is
+                // said over it, where the switches are (until 2026-12-01
+                // under it, the bar no foot any more).
+                .children(failed)
                 .child(self.footer(model, &t, cx));
         } else {
-            panel = panel.child(not_running(model, &t, cx));
-        }
-        if let Some((text, at)) = &model.failed
-            && at.elapsed() < crate::model::FAILURE_SHOWN
-        {
-            panel = panel.child(
-                div()
-                    .px(px(18.))
-                    .pb(px(12.))
-                    .text_size(px(13.))
-                    .text_color(t.danger)
-                    .child(text.clone()),
-            );
+            panel = panel.child(not_running(model, &t, cx)).children(failed);
         }
         // It rises from a bottom bar (drops from a top one) and fades in.
         let open = phase(self.motion.opened, 0, OPENS, window);

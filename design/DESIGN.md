@@ -854,6 +854,12 @@ Built so far (the rest of the app still shows the old look):
   addresses" and an arrow (14 px) that opens them, each with its own count,
   speed and time. Speeds are summed before they're rounded; the time is the
   longest open.
+- What was refused is said for 8 seconds in red between the last tunnel and
+  the panel's bar of three: the bar is always the foot.
+- A dot is teal for a tunnel that's up, red for trouble, grey for off and for
+  one still connecting, in tunnel detail as in the panel. A full tunnel's
+  Learned tab has no line about keeping: "Everything goes through Globex:
+  there is nothing to learn."
 
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
