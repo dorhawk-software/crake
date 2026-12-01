@@ -201,9 +201,10 @@ async fn a_real_gateway_end_to_end() {
     app.send(Command::Hosts("acme".into()));
     app.until("both hosts in the list", |m| {
         m.host_rows.get("acme").is_some_and(|rows| {
-            ["10.40.1.10", "10.40.1.11"]
-                .iter()
-                .all(|h| rows.iter().any(|r| r.target == *h && r.kind == "learned"))
+            ["10.40.1.10", "10.40.1.11"].iter().all(|h| {
+                rows.iter()
+                    .any(|r| r.target == *h && r.kind == crate::model::RowKind::Learned)
+            })
         })
     })
     .await;

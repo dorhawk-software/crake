@@ -153,8 +153,31 @@ pub(crate) async fn only_what_is_listed_goes_through(up: &mut Up) {
         "{UNTOUCHED} went through unlisted"
     );
     // Added by hand, it's the user's own choice (only IT's scope refuses).
-    up.app
-        .send(Command::AddHosts(up.name.into(), vec![UNTOUCHED.into()]));
+    up.app.send(Command::Add(up.name.into(), UNTOUCHED.into()));
     until_through(up, UNTOUCHED).await;
     assert!(answers(UNTOUCHED).await, "{UNTOUCHED} added by hand");
+}
+
+/// `*.acme.internal` added by hand: a name under it goes through before
+/// its first packet though it isn't listed, until it's forgotten.
+pub(crate) async fn every_name_under_an_added_one_goes_through(up: &mut Up) {
+    let (name, under) = ("git.acme.internal", "*.acme.internal");
+    set_mode(up, "list", UNTOUCHED).await;
+    look_up(name).await;
+    assert_ne!(way(GIT), up.device, "{name} went through unlisted");
+    up.app.send(Command::Add(up.name.into(), under.into()));
+    up.app
+        .until("what was added", |m| {
+            m.added.as_ref().is_some_and(|a| a.answer.is_ok())
+        })
+        .await;
+    look_up(name).await;
+    until_through(up, GIT).await;
+    assert!(answers(GIT).await, "{name}, under {under}");
+    up.app.send(Command::Forget(up.name.into(), under.into()));
+    let end = Instant::now() + WAIT;
+    while way(GIT) == up.device {
+        assert!(Instant::now() < end, "{name} after forgetting {under}");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
 }

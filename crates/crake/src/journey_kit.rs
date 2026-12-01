@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{AnyWindowHandle, AppContext, Entity, Render, TestAppContext};
 
-use crate::model::Model;
+use crate::model::{Model, RowKind};
 use crate::{Request, Shell, panel, signin_view};
 
 /// Let the app and craked work until `done` holds; `what` names the step.
@@ -421,7 +421,7 @@ pub(crate) fn short_name(cx: &mut TestAppContext, look_up: &dyn Fn(&'static str)
         model(cx)
             .host_rows
             .get("acme")
-            .is_some_and(|rows| rows.iter().any(|r| r.kind == "short" && r.target == "git"))
+            .is_some_and(|rows| rows.iter().any(|r| r.kind == RowKind::Short))
     });
     click(cx, d, ("tab", 3usize));
     click(cx, d, ("forget", 0usize));

@@ -6,7 +6,7 @@ use gpui_kit::test::TestWindowExt;
 use gpui_kit::{AnyWindowHandle, ElementId, TestAppContext, WindowOptions};
 
 use super::*;
-use crate::model::HostRow;
+use crate::model::{HostRow, RowKind};
 
 struct Opened {
     window: AnyWindowHandle,
@@ -92,7 +92,9 @@ impl Opened {
 fn learned(rows: &[HostRow]) -> Vec<HostRow> {
     let mut l: Vec<HostRow> = rows
         .iter()
-        .filter(|r| r.kind == "learned" || (r.kind == "pinned" && r.learned.is_some()))
+        .filter(|r| {
+            r.kind == RowKind::Learned || (r.kind == RowKind::Pinned && r.learned.is_some())
+        })
         .cloned()
         .collect();
     l.sort_by_key(|r| std::cmp::Reverse(r.learned.as_ref().map_or(0, |l| l.0)));
@@ -105,7 +107,7 @@ fn a_hosts_pin_and_forget(cx: &mut TestAppContext) {
     let shown = learned(&w.rows(cx));
     let i = shown
         .iter()
-        .position(|r| r.kind == "learned")
+        .position(|r| r.kind == RowKind::Learned)
         .expect("a learned host in the sample");
     let target = shown[i].target.clone();
 
@@ -120,10 +122,16 @@ fn a_hosts_pin_and_forget(cx: &mut TestAppContext) {
     let pinned: Vec<HostRow> = w
         .rows(cx)
         .into_iter()
-        .filter(|r| r.kind == "pinned")
+        .filter(|r| r.kind == RowKind::Pinned)
         .collect();
     assert!(!pinned.is_empty(), "the sample pins something");
-    w.click(("pin", 0usize), cx);
+    // After what was added, which has no Unpin.
+    let i = w
+        .rows(cx)
+        .iter()
+        .filter(|r| r.kind == RowKind::Added)
+        .count();
+    w.click(("pin", i), cx);
     assert!(matches!(w.changed(), Request::Unpin(t, h) if t == "acme" && h == pinned[0].target));
 }
 
@@ -179,7 +187,7 @@ fn an_openvpn3_profile_can_be_edited(cx: &mut TestAppContext) {
 fn a_short_name_is_forgotten_in_its_tab(cx: &mut TestAppContext) {
     let w = open(cx);
     assert!(
-        w.rows(cx).iter().any(|r| r.kind == "short"),
+        w.rows(cx).iter().any(|r| r.kind == RowKind::Short),
         "the sample has a short name"
     );
     w.click(("tab", 3usize), cx);
@@ -203,29 +211,119 @@ fn forget_all_asks_first(cx: &mut TestAppContext) {
     assert!(!w.view.read_with(cx, |d, _| d.confirm_forget_all));
 }
 
-/// "Add a host": a name or an address goes through, a network is pinned.
-#[gpui_kit::test]
-fn add_a_host(cx: &mut TestAppContext) {
-    let w = open(cx);
-    w.type_into_add("wiki.acme.internal", cx);
-    w.click("send", cx);
-    assert!(matches!(
-        w.changed(),
-        Request::Send(t, h) if t == "acme" && h == ["wiki.acme.internal"]
-    ));
-    let left = w
-        .view
-        .read_with(cx, |d, cx| d.add.read(cx).value().to_string());
-    assert_eq!(left, "", "the field empties");
+/// craked's answer to what was typed.
+fn answer(text: &str, answer: Result<String, String>) -> crate::client::Update {
+    crate::client::Update::AddAnswered(crate::client::Adding {
+        tunnel: "acme".into(),
+        text: text.into(),
+        answer,
+    })
+}
 
-    w.type_into_add("10.41.0.0/16", cx);
+impl Opened {
+    fn update(&self, update: crate::client::Update, cx: &mut TestAppContext) {
+        self.model.update(cx, |m, cx| {
+            m.apply(update);
+            cx.notify();
+        });
+        cx.run_until_parked();
+    }
+
+    /// What "Add a host" asked craked.
+    fn asked(&self) -> String {
+        match self.changed() {
+            Request::Add(tunnel, text) => format!("{tunnel} {text}"),
+            _ => panic!("not an Add"),
+        }
+    }
+
+    fn typed(&self, cx: &mut TestAppContext) -> String {
+        self.view
+            .read_with(cx, |d, cx| d.add.read(cx).value().to_string())
+    }
+}
+
+/// "Add a host": whatever is typed is asked of craked. Refused, why is
+/// said under the field until it's typed in, and what was typed stays.
+#[gpui_kit::test]
+fn what_craked_refuses_to_add_stays_typed(cx: &mut TestAppContext) {
+    let w = open(cx);
+    let (whole, company) = ("*.com", "*.company.example");
+    w.type_into_add(whole, cx);
+    w.click("send", cx);
+    assert_eq!(w.asked(), format!("acme {whole}"));
+    // Another window's answer isn't this one's.
+    w.update(answer(company, Ok(company.into())), cx);
+    assert_eq!(w.typed(cx), whole);
+    w.update(answer(whole, Err("*.com covers too much.".into())), cx);
+    w.view.read_with(cx, |d, _| {
+        assert_eq!(d.refused_message.as_deref(), Some("*.com covers too much."));
+        assert!(d.tab == Tab::Learned);
+    });
+    assert_eq!(w.typed(cx), whole);
+    w.type_into_add("pany.example", cx);
+    assert!(w.view.read_with(cx, |d, _| d.refused_message.is_none()));
+}
+
+/// Taken, the window turns to its row, first among the pinned, with only
+/// Forget.
+#[gpui_kit::test]
+fn what_is_added_is_shown_in_its_tab(cx: &mut TestAppContext) {
+    let w = open(cx);
+    let company = "*.company.example";
+    w.type_into_add(company, cx);
     cx.update_window(w.window, |_, window, cx| window.press("enter", cx))
         .unwrap();
     cx.run_until_parked();
-    assert!(matches!(
-        w.changed(),
-        Request::Pin(t, h) if t == "acme" && h == ["10.41.0.0/16"]
-    ));
+    assert_eq!(w.asked(), format!("acme {company}"));
+    let mut rows = w.rows(cx);
+    rows.insert(
+        0,
+        HostRow {
+            target: company.into(),
+            kind: RowKind::Added,
+            addresses: Some(0),
+            ..HostRow::default()
+        },
+    );
+    w.model
+        .update(cx, |m, _| m.host_rows.insert("acme".into(), rows));
+    w.update(answer(company, Ok(company.into())), cx);
+    assert_eq!(w.typed(cx), "", "the field empties");
+    w.view.read_with(cx, |d, _| {
+        assert!(d.tab == Tab::Pinned);
+        assert_eq!(d.shown_host.as_deref(), Some(company));
+    });
+    assert!(found(&w, ("pin", 0usize), cx).is_none());
+    w.click(("forget", 0usize), cx);
+    assert!(matches!(w.changed(), Request::Forget(..)));
+}
+
+/// What an added row says.
+#[test]
+fn an_added_row_says_what_it_covers_and_how_many_addresses_it_has() {
+    // practices-allow types: a row's target as craked writes it
+    let said = |target: &str, addresses: Option<usize>| {
+        super::added_how(&HostRow {
+            target: target.into(),
+            kind: RowKind::Added,
+            addresses,
+            ..HostRow::default()
+        })
+    };
+    assert_eq!(said("10.40.0.0/16", None), "Added by you");
+    assert_eq!(
+        said("dev.nordbank.example", Some(1)),
+        "Added by you \u{b7} 1 address"
+    );
+    assert_eq!(
+        said("*.api.nordbank.example", Some(4)),
+        "Added by you \u{b7} every name under it \u{b7} 4 addresses"
+    );
+    assert_eq!(
+        said("*.api.nordbank.example", Some(0)),
+        "Added by you \u{b7} every name under it \u{b7} no address yet"
+    );
 }
 
 #[gpui_kit::test]
@@ -286,7 +384,7 @@ fn a_pinned_host_counts_once(cx: &mut TestAppContext) {
     let listed = learned(&rows).len();
     let pinned_learned = rows
         .iter()
-        .filter(|r| r.kind == "pinned" && r.learned.is_some())
+        .filter(|r| r.kind == RowKind::Pinned && r.learned.is_some())
         .count();
     assert!(
         pinned_learned > 0,
@@ -295,7 +393,7 @@ fn a_pinned_host_counts_once(cx: &mut TestAppContext) {
     assert_eq!(learned_count, listed - pinned_learned);
     assert_eq!(
         pinned_count,
-        rows.iter().filter(|r| r.kind == "pinned").count()
+        rows.iter().filter(|r| r.kind.is_kept()).count()
     );
 }
 
@@ -331,7 +429,7 @@ fn many(w: &Opened, count: usize, cx: &mut TestAppContext) {
     let one = w
         .rows(cx)
         .into_iter()
-        .find(|r| r.kind == "learned")
+        .find(|r| r.kind == RowKind::Learned)
         .expect("a learned host in the sample");
     w.model.update(cx, |m, _| {
         let rows = (0..count)
@@ -442,7 +540,7 @@ fn each_tab_says_how_long_its_hosts_are_kept() {
     );
     assert_eq!(
         kept_line(Tab::Pinned, "ACME", "7"),
-        "Pinned hosts are kept until you forget them."
+        "Pinned hosts and those you added are kept until you forget them."
     );
     assert_eq!(
         kept_line(Tab::Gateway, "ACME", "7"),
@@ -455,7 +553,7 @@ fn each_tab_says_how_long_its_hosts_are_kept() {
 #[gpui_kit::test]
 fn the_log_opens_it_on_a_host(cx: &mut TestAppContext) {
     let w = open(cx);
-    let host = w.rows(cx)[0].target.clone();
+    let host = learned(&w.rows(cx))[0].target.clone();
     w.view.update(cx, |d, cx| d.show_host(host.clone(), cx));
     w.view.read_with(cx, |d, _| {
         assert!(d.tab == Tab::Learned);
@@ -465,8 +563,9 @@ fn the_log_opens_it_on_a_host(cx: &mut TestAppContext) {
         m.host_rows.get_mut("acme").unwrap().push(HostRow {
             target: "10.40.9.9".into(),
             name: None,
-            kind: "pinned".into(),
+            kind: RowKind::Pinned,
             learned: None,
+            addresses: None,
             used_ago: None,
         });
     });
@@ -474,5 +573,10 @@ fn the_log_opens_it_on_a_host(cx: &mut TestAppContext) {
         .update(cx, |d, cx| d.show_host("10.40.9.9".into(), cx));
     w.view.read_with(cx, |d, _| assert!(d.tab == Tab::Pinned));
     // Drawn with the row lit and scrolled to.
-    assert!(found(&w, ("pin", 0usize), cx).is_some());
+    let added = w
+        .rows(cx)
+        .iter()
+        .filter(|r| r.kind == RowKind::Added)
+        .count();
+    assert!(found(&w, ("pin", added), cx).is_some());
 }

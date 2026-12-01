@@ -14,6 +14,7 @@ use craked::config::{Config, Protocol, TunnelConfig};
 use craked::manager::Manager;
 
 use crate::client::{Command, Update};
+use crate::model::RowKind;
 use crate::test_app::App;
 
 fn config(dir: &std::path::Path) -> Config {
@@ -160,7 +161,7 @@ async fn the_app_and_craked_work_together_over_dbus() {
         .await;
     let rows = &app.model.host_rows["initech"];
     let row = rows.iter().find(|r| r.target == "10.81.1.4").unwrap();
-    assert_eq!(row.kind, "learned");
+    assert_eq!(row.kind, crate::model::RowKind::Learned);
     assert_eq!(row.learned.as_ref().map(|l| l.1.as_str()), Some("you"));
 
     // Tunnel detail's "Forget all…": what was learned goes, and the list
@@ -181,6 +182,7 @@ async fn the_app_and_craked_work_together_over_dbus() {
     .await;
 
     short_name(&mut app).await;
+    added(&mut app).await;
 
     // The Traffic window's counters: two looks give rates; this craked
     // stands in for routing, so it lists no connections (it says so).
@@ -315,6 +317,37 @@ async fn the_app_and_craked_work_together_over_dbus() {
     );
 }
 
+/// Tunnel detail's "Add": a name is kept, a row of its own, until it's
+/// forgotten; what can't be taken comes back as craked's sentence.
+async fn added(app: &mut App) {
+    let name = "dev.nordbank.example";
+    for (text, answer) in [
+        (" Dev.Nordbank.example", Ok(name.to_owned())),
+        (name, Err(format!("{name} already goes through Initech."))),
+    ] {
+        app.model.added = None;
+        app.send(Command::Add("initech".into(), text.into()));
+        app.until("the answer", |m| m.added.is_some()).await;
+        let added = app.model.added.clone().unwrap();
+        assert_eq!(added.answer, answer);
+    }
+    app.send(Command::Hosts("initech".into()));
+    app.until("its row", |m| {
+        m.host_rows
+            .values()
+            .flatten()
+            .any(|r| r.kind == RowKind::Added && r.addresses == Some(0) && r.learned.is_some())
+    })
+    .await;
+    app.send(Command::Forget("initech".into(), name.into()));
+    app.until("forgotten in the log", |m| {
+        m.log
+            .iter()
+            .any(|e| e.message == format!("Stopped sending {name} through Initech."))
+    })
+    .await;
+}
+
 /// A short name: "Use Initech's" in the panel, the name in tunnel detail's
 /// Short names, then its Forget.
 async fn short_name(app: &mut App) {
@@ -333,7 +366,7 @@ async fn short_name(app: &mut App) {
     app.until("the short name listed", |m| {
         m.host_rows.get("initech").is_some_and(|rows| {
             rows.iter().any(|r| {
-                r.kind == "short"
+                r.kind == crate::model::RowKind::Short
                     && r.target == "expert"
                     && r.name.as_deref() == Some("expert.corp.initech.internal")
             })

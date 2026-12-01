@@ -72,20 +72,20 @@ pub(crate) async fn undo_sends_a_host_direct_and_redo_brings_it_back(up: &mut Up
 /// A host added by hand (tunnel detail's "Add a host") goes through at
 /// once, before anyone connects to it.
 pub(crate) async fn a_host_added_by_hand_goes_through(up: &mut Up) {
-    up.app
-        .send(Command::AddHosts(up.name.into(), vec![UNTOUCHED.into()]));
+    up.app.send(Command::Add(up.name.into(), UNTOUCHED.into()));
     until_way(up, UNTOUCHED, true).await;
     assert!(answers(UNTOUCHED).await, "{UNTOUCHED} after adding it");
 }
 
 /// A name added by hand is asked of the tunnel's DNS, and its address
-/// goes through.
+/// goes through until the name is forgotten.
 pub(crate) async fn a_name_added_by_hand_goes_through(up: &mut Up) {
     let (name, at) = WIKI;
-    up.app
-        .send(Command::AddHosts(up.name.into(), vec![name.into()]));
+    up.app.send(Command::Add(up.name.into(), name.into()));
     until_way(up, at, true).await;
     assert!(answers(at).await, "{name} after adding it");
+    up.app.send(Command::Forget(up.name.into(), name.into()));
+    until_way(up, at, false).await;
 }
 
 /// A short name ("git", typed on its own as in http://git/) ACME's DNS
@@ -234,9 +234,10 @@ pub(crate) async fn tunnel_detail_lists_what_was_learned(up: &mut Up) {
     up.app
         .within(WAIT, "both hosts in the list", |m| {
             m.host_rows.get(tunnel).is_some_and(|rows| {
-                [GIT, at]
-                    .iter()
-                    .all(|h| rows.iter().any(|r| r.target == *h && r.kind == "learned"))
+                [GIT, at].iter().all(|h| {
+                    rows.iter()
+                        .any(|r| r.target == *h && r.kind == crate::model::RowKind::Learned)
+                })
             })
         })
         .await;
