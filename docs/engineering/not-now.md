@@ -439,13 +439,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   files that read craked's log, D-Bus and the engines' output). All only
   shrink. Nothing was removed
   from the code because of them; each guard needs a look of its own.
-- **Sign-in's six boxes: not captured (2026-11-30).** Built as the user
-  chose (boxes where the gateway's words say six digits, one field
-  otherwise; "Don't ask on this computer for 12 hours" and "From your
-  authenticator app" left the board: nothing lets Crake keep a gateway
-  from asking, or tells it where a code comes from). Proven by a window
-  test; the Mac's screen was locked, so no capture was compared with the
-  board yet.
+- **What the captures of sign-in's boxes showed (2026-11-30).** The six
+  boxes match the board in both themes. Beside them: a card that asked for
+  no username still says "Nordbank didn't accept that username or
+  password.", and a dark box in a tinted block is hard to tell from the
+  block.
 - **A colleague's Mac where Crake doesn't work (reported by the user,
   2026-11-27).** Crake doesn't work on a colleague's Mac (the one many
   of October's macOS fixes came from), still unfixed; where it fails

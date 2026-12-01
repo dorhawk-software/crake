@@ -33,7 +33,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   tunnel) · windows.rs:316, view tunnel_detail/mod.rs:85
 - [x] built 2026-11-30 (captured, macOS, demo: steps 1 to 3 light and dark; the protocol list opened, OpenVPN, Fortinet, IPsec, password, certificate and "Only what I list" light; Edit not captured) · New tunnel / Edit tunnel ("Crake new tunnel", 720 × 860, shrinks per step, one at
   a time) · windows.rs:381, view new_tunnel/view.rs:123
-- [x] drawn on the canvas 2026-11-27, built 2026-11-30 (the code's boxes not): · Sign-in ("Sign in to <tunnel>", 340 wide, fits its card, minimizable, one per
+- [x] drawn on the canvas 2026-11-27, built 2026-11-30 (the code's boxes captured, macOS, demo, light and dark: they match) · Sign-in ("Sign in to <tunnel>", 340 wide, fits its card, minimizable, one per
   tunnel) · windows.rs:444 (options :672), view signin_view/mod.rs:138
 - [x] drifts (captured 2026-11-30 and 2026-12-01, macOS, demo, light and dark): the line, the marks, the filters, the race and the dotted stretch match; the day's summary and "Show in ACME" as a small box are not built (not-now.md) · Log ("Crake log", 980 wide) · windows.rs:492, view log_view/mod.rs:79
 - [x] drawn on the canvas, built 2026-11-30 · Traffic ("Crake traffic", 920 × 860) · windows.rs:553, view traffic_view/mod.rs:469

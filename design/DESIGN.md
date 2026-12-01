@@ -771,7 +771,8 @@ Built so far (the rest of the app still shows the old look):
 
 - 2026-11-30, settled with the user: sign-in shows six boxes for a code where
   the gateway's own words say six digits and nothing else is taken, one
-  field otherwise (`code.rs`, `sign-in.html`; "Don't ask on this computer for
+  field otherwise (`code.rs`, `sign-in.html`, captured the same day, light and
+  dark, as the board; "Don't ask on this computer for
   12 hours" and "From your authenticator app" left); New tunnel stays as
   the app is where its boards differ (Import .ovpn hides with another
   protocol, names are chips with Add, "Forget hosts unused for" stays); every
@@ -793,7 +794,7 @@ until someone grades it from a picture. Then the redraws, and the build
 | `helpdesk-copy.html` | What Copy for helpdesk puts on the clipboard |
 | `new-tunnel.html` | Three steps: server and protocol (auto-detect, AnyConnect/ocserv, GlobalProtect, Ivanti/Pulse, Juniper NC, Fortinet, F5, Array), sign-in method, routing mode |
 | `settings.html` | General, Learning, Names (DNS), Privacy & log, Managed by IT, Diagnostics (the report), About; plus Tunnels, first (`proposals/settings-tunnels.html`): the tunnels in traffic order, Edit / Remove…, New tunnel |
-| `log.html` | Day chart and decisions as sentences (craked's own), filters, search, Copy for helpdesk. `?pointed=13:21`: the routed row pointed at, with Show in ACME |
+| `log.html` | Day chart and decisions as sentences (craked's own), filters, search, Copy for helpdesk. `?pointed=13:21`: the routed row pointed at, with Show in ACME; `?opened=13:21`: its race |
 | `tunnel-detail.html` | Facts, policy, today's chart, learned / pinned / gateway hosts with how long each is kept, short names chosen for the tunnel (their tab once there are any: the pin, "expert.corp.acme.internal · chosen at 13:02", Forget), add a host |
 | `sign-in.html` | Browser sign-on waiting, one-time code, couldn't reach gateway |
 

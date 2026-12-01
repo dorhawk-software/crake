@@ -308,7 +308,7 @@ one line each:
 - What the identity pass's inventory found in the app (no pressed look,
   New tunnel without the keyboard, two notifications past "Say nothing",
   nothing said when the service is out of reach…): not fixed yet.
-- Sign-in's six boxes for a code: built, not yet compared with the board.
+- Sign-in: a card without a username still speaks of one; dark boxes on tint.
 - The practices' baselines: 504 simple-code findings, 968 known guards,
   3926 types that don't say what they hold.
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
