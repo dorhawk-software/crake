@@ -76,6 +76,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   says so in a sentence that reads on from how this one failed.
 - **“Add a host” says what it takes.** A line under it names the forms it knows, and when Crake
   can’t take what you typed, it says why right there and leaves your words in the field.
+- **The mark you point at stands out.** In a chart, a thin line goes around it, and the dotted line
+  stops above it; with several marks close together, it wasn't clear which one the sentence meant.
+- **Traffic lists a destination once.** It says how many connections there are, and an arrow opens
+  its addresses when it has several; the same name used to stand on row after row.
 
 ### Fixed
 

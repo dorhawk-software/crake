@@ -2,6 +2,7 @@
 
 use super::*;
 
+use crate::chart::{CLEARANCE, CONTOUR, On, Pointed, Pointing};
 use crate::units::{HOURS_PER_DAY, MINUTES_PER_HOUR, minutes_today as now_minutes};
 
 /// Within half a minute of now (or of the whole day) counts as "now".
@@ -17,6 +18,25 @@ const ZOOM_OUT: f32 = 1.25;
 /// BAR_SPACING pixels apart.
 const BIN_SIZES: [f32; 6] = [1., 2., 5., 10., 15., 30.];
 const BAR_SPACING: f32 = 6.;
+/// The pointer is on a mark within this many pixels of its middle.
+const NEAR_PX: f32 = 6.;
+/// A merged tick's count: its top.
+const COUNT_TOP: f32 = 6.;
+
+// literal: the chart's drawing (DESIGN.md, Charts; design/screens/log.html)
+/// A tick's stroke: right of its moment, its tip from the chart's top.
+struct Stroke {
+    dx: f32,
+    top: f32,
+}
+// literal: the chart's drawing
+const TICK: [Stroke; 2] = [Stroke { dx: 0., top: 24. }, Stroke { dx: 4.5, top: 33. }];
+/// How far right of its moment a tick's middle is.
+const TICK_DX: f32 = 2.25;
+/// A stroke's width; a ring's radius and its centre above the baseline.
+const STROKE_WIDTH: f32 = 3.;
+const RING_RADIUS: f32 = 4.;
+const RING_LIFT: f32 = 8.;
 
 impl Log {
     /// The minutes shown: (from, to) since midnight; the whole day when not zoomed.
@@ -118,6 +138,7 @@ impl Log {
                 &marks,
                 &bins,
                 Scale {
+                    min: a,
                     span,
                     width,
                     bin,
@@ -133,8 +154,9 @@ impl Log {
             max,
             bins: bins.clone(),
             marks: marks.iter().map(|m| (m.0, m.1)).collect(),
-            hover: pointed.as_ref().map(|p| (p.0, p.1, p.4)),
+            hover: pointed.as_ref().map(|p| p.place),
             accent: t.accent,
+            ink: t.ink,
             muted: t.muted,
             panel: t.panel,
             base: t.line_strong,
@@ -161,12 +183,14 @@ impl Log {
             }
         };
         let under = match &pointed {
-            Some((_, _, time, text, _)) => div()
+            Some(Pointed {
+                time_text, text, ..
+            }) => div()
                 .flex()
                 .items_baseline()
                 .gap(px(8.))
                 .min_w_0()
-                .child(mono(time.clone()))
+                .child(mono(time_text.clone()))
                 .child(
                     div()
                         .min_w_0()
@@ -350,8 +374,9 @@ struct DayPaint {
     max: f32,
     bins: Vec<(f32, u64)>,
     marks: Vec<(f32, bool)>,
-    hover: Option<(f32, Option<f32>, f32)>,
+    hover: Option<Pointing>,
     accent: gpui_kit::Rgba,
+    ink: gpui_kit::Rgba,
     muted: gpui_kit::Rgba,
     panel: gpui_kit::Rgba,
     base: gpui_kit::Rgba,
@@ -367,6 +392,7 @@ fn paint_day(bounds: gpui_kit::Bounds<gpui_kit::Pixels>, window: &mut Window, p:
         bin,
         max,
         accent,
+        ink,
         muted,
         panel,
         base,
@@ -382,7 +408,7 @@ fn paint_day(bounds: gpui_kit::Bounds<gpui_kit::Pixels>, window: &mut Window, p:
     let scale = window.scale_factor();
     // Bars about half their spacing wide, 2 to 8 px.
     let bw = (bin / span * w * 0.55).clamp(2., 8.);
-    for (start, bytes) in paint_bins {
+    for (i, (start, bytes)) in paint_bins.iter().enumerate() {
         if *bytes == 0 {
             continue;
         }
@@ -392,16 +418,23 @@ fn paint_day(bounds: gpui_kit::Bounds<gpui_kit::Pixels>, window: &mut Window, p:
             continue;
         }
         if let Some(p) = crate::chart::bar(x, bw, baseline, h, scale) {
-            let on = hover.is_some_and(|(_, s, _)| s == Some(*start));
+            let on = hover.is_some_and(|h| h.on == On::Bar(i));
             window.paint_path(p, if on { muted } else { grey });
         }
+    }
+    let on = |i: usize| hover.is_some_and(|h| h.on_mark(i));
+    // What's pointed at wears a line around it, under every other mark.
+    for (_, (m, routed)) in paint_marks.iter().enumerate().filter(|(i, _)| on(*i)) {
+        let tones = crate::chart::Tones { line: base, panel };
+        paint_around(point(x_of(*m), top), *routed, tones, window);
     }
     // Ticks keep clear of the bars (DESIGN.md, Charts).
     for (m, routed) in paint_marks {
         if *routed {
             let x = x_of(*m);
-            for (dx, tip) in [(0., 24.), (4.5, 33.)] {
-                if let Some(p) = crate::chart::rounded_bar(x + dx, top + tip - 1.5, baseline, 6.) {
+            for stroke in TICK {
+                let tip = top + stroke.top - CLEARANCE;
+                if let Some(p) = crate::chart::rounded_bar(x + stroke.dx, tip, baseline, 6.) {
                     window.paint_path(p, panel);
                 }
             }
@@ -409,9 +442,9 @@ fn paint_day(bounds: gpui_kit::Bounds<gpui_kit::Pixels>, window: &mut Window, p:
     }
     // The pointer's minute: a dotted hairline that stops above
     // whatever stands there.
-    if let Some((m, _, stop)) = hover {
-        let x = x_of(m);
-        let end = top + stop - 3.;
+    if let Some(h) = hover {
+        let x = left + h.x;
+        let end = top + h.top - 3.;
         if end - (top + 2.) >= 4. {
             let mut line = PathBuilder::stroke(px(1.)).dash_array(&[px(2.), px(3.)]);
             line.move_to(point(px(x), px(top + 2.)));
@@ -427,23 +460,56 @@ fn paint_day(bounds: gpui_kit::Bounds<gpui_kit::Pixels>, window: &mut Window, p:
     if let Ok(p) = line.build() {
         window.paint_path(p, base);
     }
-    for (m, routed) in paint_marks {
+    // The one pointed at last: a ring is whole over its neighbours.
+    let (pointed, rest): (Vec<_>, Vec<_>) =
+        paint_marks.iter().enumerate().partition(|(i, _)| on(*i));
+    for (i, (m, routed)) in rest.into_iter().chain(pointed) {
         let x = x_of(*m);
         if *routed {
-            for (dx, tip) in [(0., 24.), (4.5, 33.)] {
-                if let Some(p) = crate::chart::rounded_bar(x + dx, top + tip, baseline, 3.) {
+            for stroke in TICK {
+                let tip = top + stroke.top;
+                let bar = crate::chart::rounded_bar(x + stroke.dx, tip, baseline, STROKE_WIDTH);
+                if let Some(p) = bar {
                     window.paint_path(p, accent);
                 }
             }
         } else {
             for (fill, stroke) in [(Some(panel), None), (None, Some(1.6))] {
-                if let Some(p) = ring(x, baseline - 8., 4., stroke) {
-                    window.paint_path(p, fill.unwrap_or(muted));
+                if let Some(p) = ring(x, baseline - RING_LIFT, RING_RADIUS, stroke) {
+                    window.paint_path(p, fill.unwrap_or(if on(i) { ink } else { muted }));
                 }
             }
         }
     }
 }
+
+/// The line around what's pointed at, `x` and the chart's top given: a
+/// tick's, or a ring's.
+fn paint_around(
+    at: gpui_kit::Point<f32>,
+    routed: bool,
+    tones: crate::chart::Tones,
+    window: &mut Window,
+) {
+    let baseline = at.y + BASELINE;
+    if !routed {
+        let center = point(at.x, baseline - RING_LIFT);
+        return crate::chart::around_ring(center, RING_RADIUS, tones, window);
+    }
+    let edge = CLEARANCE + CONTOUR;
+    let width = STROKE_WIDTH + 2. * edge;
+    for stroke in TICK {
+        let top = at.y + stroke.top - edge;
+        if let Some(p) = crate::chart::rounded_bar(at.x + stroke.dx, top, baseline, width) {
+            window.paint_path(p, tones.line);
+        }
+    }
+}
+
+/// Today's decisions that share a mark: (minute, routed, its entries).
+type DayMark = (f32, bool, Vec<LogEntry>);
+/// A bar: (its first minute, bytes).
+type DayBin = (f32, u64);
 
 /// Today's traffic between minutes `a` and `b`, in bins of `bin` minutes:
 /// (start minute, bytes).
@@ -489,68 +555,105 @@ fn day_marks(
     marks
 }
 
-/// The chart's scale: minutes shown, its width, the bin size, the busiest bin.
+/// The chart's scale: its first minute, the minutes shown, its width, the bin size, the busiest bin.
 #[derive(Clone, Copy)]
 struct Scale {
+    min: f32,
     span: f32,
     width: f32,
     bin: f32,
     max: f32,
 }
 
-// literal: the chart's drawing (DESIGN.md, Charts; design/screens/log.html)
+impl Scale {
+    /// Minute `m`, from the chart's left.
+    fn x(self, m: f32) -> f32 {
+        crate::chart::INSET + (self.width - 2. * crate::chart::INSET) * (m - self.min) / self.span
+    }
+}
+
+/// A mark's middle, from the chart's left: between a tick's strokes, a
+/// ring's centre.
+fn mark_x((m, routed, _): &DayMark, scale: Scale) -> f32 {
+    scale.x(*m) + if *routed { TICK_DX } else { 0. }
+}
+
 /// What the pointer at minute `h` is on: a mark close by, else that bin.
-/// (minute, the bin's start, time label, sentence, where the hairline stops)
-fn pointed_at(
-    h: f32,
-    marks: &[(f32, bool, Vec<LogEntry>)],
-    bins: &[(f32, u64)],
-    scale: Scale,
-) -> (f32, Option<f32>, String, String, f32) {
-    let Scale {
-        span,
-        width,
-        bin,
-        max,
-    } = scale;
+///
+fn pointed_at(h: f32, marks: &[DayMark], bins: &[DayBin], scale: Scale) -> Pointed {
+    let x = scale.x(h);
+    let off = |mark: &DayMark| (mark_x(mark, scale) - x).abs();
     let near = marks
         .iter()
-        .filter(|x| ((x.0 - h) / span * width).abs() <= 6.)
-        .min_by(|p, q| (p.0 - h).abs().total_cmp(&(q.0 - h).abs()));
-    match near {
-        Some((m, routed, entries)) => {
-            let refs: Vec<&LogEntry> = entries.iter().collect();
-            let top = match (*routed, entries.len()) {
-                (true, n) if n > 1 => 6.,
-                (true, _) => 24. - 1.5,
-                (false, _) => BASELINE - 8. - 4.,
-            };
-            (*m, None, hm(*m), crate::model::mark_text(&refs), top)
-        }
-        None => {
-            let start = (h / bin).floor() * bin;
-            let bytes = bins.iter().find(|x| x.0 == start).map(|x| x.1).unwrap_or(0);
-            let time = if bin > 1. {
-                format!("{}\u{2013}{}", hm(start), hm(start + bin))
-            } else {
-                hm(start)
-            };
-            let text = match (bytes, bin > 1.) {
-                (0, _) => "No traffic".to_owned(),
-                (b, true) => format!(
-                    "{} of traffic in {} minutes",
-                    crate::model::human_bytes(b),
-                    bin
-                ),
-                (b, false) => format!("{} of traffic", crate::model::human_bytes(b)),
-            };
-            let top = if bytes > 0 {
-                BASELINE - (2. + 21. * (bytes as f32 / max).sqrt())
-            } else {
-                BASELINE + 3.
-            };
-            (start + bin / 2., Some(start), time, text, top)
-        }
+        .enumerate()
+        .filter(|(_, mark)| off(mark) <= NEAR_PX)
+        .min_by(|(_, p), (_, q)| off(p).total_cmp(&off(q)));
+    let Some((i, mark)) = near else {
+        return pointed_bin(h, bins, scale);
+    };
+    let (m, _, entries) = mark;
+    let refs: Vec<&LogEntry> = entries.iter().collect();
+    Pointed {
+        time_text: hm(*m),
+        text: crate::model::mark_text(&refs),
+        place: Pointing {
+            x: mark_x(mark, scale),
+            top: top_of(mark, marks, scale),
+            on: On::Mark(i),
+        },
+    }
+}
+
+/// What the hairline stops above: a mark's count or the line around it, or
+/// the tick a ring stands under.
+fn top_of(mark: &DayMark, marks: &[DayMark], scale: Scale) -> f32 {
+    let tip = TICK.iter().map(|s| s.top).fold(BASELINE, f32::min) - CLEARANCE;
+    let tick = |(_, _, entries): &DayMark| if entries.len() > 1 { COUNT_TOP } else { tip };
+    if mark.1 {
+        return tick(mark).min(tip - CONTOUR);
+    }
+    let ring = BASELINE - RING_LIFT - RING_RADIUS - crate::chart::LINE / 2. - CLEARANCE - CONTOUR;
+    let x = mark_x(mark, scale);
+    marks
+        .iter()
+        .filter(|m| m.1 && (mark_x(m, scale) - x).abs() <= TICK_DX + STROKE_WIDTH)
+        .map(tick)
+        .fold(ring, f32::min)
+}
+
+// literal: the chart's drawing (DESIGN.md, Charts; design/screens/log.html)
+fn pointed_bin(h: f32, bins: &[DayBin], scale: Scale) -> Pointed {
+    let Scale { bin, max, .. } = scale;
+    let start = (h / bin).floor() * bin;
+    let i = bins.iter().position(|x| x.0 == start);
+    let bytes = i.map_or(0, |i| bins[i].1);
+    let time_text = if bin > 1. {
+        format!("{}\u{2013}{}", hm(start), hm(start + bin))
+    } else {
+        hm(start)
+    };
+    let text = match (bytes, bin > 1.) {
+        (0, _) => "No traffic".to_owned(),
+        (b, true) => format!(
+            "{} of traffic in {} minutes",
+            crate::model::human_bytes(b),
+            bin
+        ),
+        (b, false) => format!("{} of traffic", crate::model::human_bytes(b)),
+    };
+    let top = if bytes > 0 {
+        BASELINE - (2. + 21. * (bytes as f32 / max).sqrt())
+    } else {
+        BASELINE + 3.
+    };
+    Pointed {
+        time_text,
+        text,
+        place: Pointing {
+            x: scale.x(start + bin / 2.),
+            top,
+            on: i.map_or(On::Nothing, On::Bar),
+        },
     }
 }
 

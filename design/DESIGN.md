@@ -321,6 +321,12 @@ One rule across every chart:
   "Sent git.acme.internal through ACME.", "Left 10.62.0.77 alone.", or for a
   merged tick "Sent git, iam.intranet and wiki through ACME." Nothing is
   drawn over the chart and the panel keeps its size.
+  A mark pointed at wears a line around it (2026-12-01;
+  `design/proposals/pointing-and-grouping.html`, A): 1.5 px of the panel,
+  then 2 px of lineStrong along its shape, under the other marks; a ring
+  turns ink. The hairline stands in the mark's middle and ends 3 px above
+  the tallest thing there, and above a merged tick's count. The panel, a
+  tunnel's Today and the log's day.
 
 ## Icons
 
@@ -840,6 +846,14 @@ Built so far (the rest of the app still shows the old look):
   addresses", only Forget. A line under the field says what else it takes,
   or in red why it can't take what's typed, which stays there. The tab's
   line: "Pinned hosts and those you added are kept until you forget them."
+
+- Traffic's Right now is a row for each destination (2026-12-01;
+  `design/proposals/pointing-and-grouping.html`, B): a name, port and way,
+  TCP and UDP together, a nameless host by its address. "2 connections"
+  after the name, muted; where it has several addresses "3 connections · 2
+  addresses" and an arrow (14 px) that opens them, each with its own count,
+  speed and time. Speeds are summed before they're rounded; the time is the
+  longest open.
 
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,

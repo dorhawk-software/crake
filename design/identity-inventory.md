@@ -193,7 +193,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Last 5 minutes" strip with legend · traffic_view/mod.rs:295-370, paint
   traffic_view/strip.rs:86
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark); the count is regular on both · Tabs "Right now" / "Where things go" with counts · traffic_view/mod.rs:372-429
-- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Table "Right now" (Destination, Way, Now, Since) · traffic_view/mod.rs:448-453,
+- [x] redrawn 2026-12-01: a row for each destination, its count and arrow (captured, macOS, demo, light and dark) · Table "Right now" (Destination, Way, Now, Since) · traffic_view/mod.rs:448-453,
   traffic_view/tables.rs:180-255
 - [ ] not seen · Table "Where things go" (Destination, Way, Why) · traffic_view/mod.rs:455
 
@@ -287,7 +287,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Chart with nothing direct: "Nothing went direct" · panel/chart.rs:50
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Chart with bars and marks; marks close together merge, with a count ·
   timeline.rs:291-312
-- [ ] not seen · Chart pointed at: hairline and readout · timeline.rs:120-163, :240-287
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark: a line around the mark, its time on the sentence's baseline · Chart pointed at: hairline and readout · timeline.rs:120-163, :240-287
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel row, off: name muted, "Off" · panel/tunnels.rs:38, model/mod.rs:328-337
 - [ ] not seen · Tunnel row, "Connecting…" (also while it signs in in this app) ·
   model/mod.rs:328-337, :121-124
@@ -860,7 +860,7 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 - [ ] not seen · No-tray note's "Not now" · panel/no_tray.rs:25
 - [ ] not seen · Command chip with Copy (leftover): Copy → "Copied" 3 s · panel/leftover.rs:115-182
 - [ ] not seen · "?" help mark in the panel · panel/decisions.rs:73
-- [ ] not seen · Chart: pointer readout and hairline · timeline.rs:120-163, :240-287
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark: a line around the mark, its time on the sentence's baseline · Chart: pointer readout and hairline · timeline.rs:120-163, :240-287
 
 ### Settings
 

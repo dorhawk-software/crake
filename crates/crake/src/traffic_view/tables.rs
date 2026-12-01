@@ -1,17 +1,16 @@
 //! The detail under the graph, in two tabs: "Right now" (the open
-//! connections, busiest first) and "Where things go" (every rule Crake
-//! has: learned, pinned, sent direct with Undo, never, and everything
-//! else).
+//! connections: `now`) and "Where things go" (every rule Crake has:
+//! learned, pinned, sent direct with Undo, never, and everything else),
+//! and what their tables share.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Div, FontWeight, div, px, svg};
+use gpui_kit::{Div, FontWeight, Rgba, div, px, svg};
 
+use crate::client::Tunnel;
 use crate::model::{Model, RowKind};
-use crate::theme::{Theme, fonts};
-
-use super::graph::rate;
+use crate::theme::Theme;
 
 /// The most rows a tab lists (the rest are counted under them).
 pub const MOST_ROWS: usize = 100;
@@ -19,12 +18,12 @@ pub const MOST_ROWS: usize = 100;
 const DIRECT: &str = "direct";
 const MINUTE: u64 = 60;
 /// Column widths: the way, a column of words, a column of numbers.
-const WAY_COL: f32 = 150.;
+pub(super) const WAY_COL: f32 = 150.;
 const WHY_COL: f32 = 340.;
-const NUMBER_COL: f32 = 90.;
+pub(super) const NUMBER_COL: f32 = 90.;
 const HOUR: u64 = 60 * MINUTE;
 /// A destination's name in a row (px).
-const DEST_SIZE: f32 = 13.;
+pub(super) const DEST_SIZE: f32 = 13.;
 /// The way's mark: the tick's column, empty where nothing was decided.
 const TICK_W: f32 = 14.;
 
@@ -40,47 +39,6 @@ pub struct Row {
     /// host goes direct until it is.
     pub off: bool,
     pub cols: Vec<String>,
-}
-
-/// "Right now": each open connection, busiest first, with the rate it's
-/// ordered by: over the last twenty seconds or so, so rows don't trade
-/// places every second and a row never shows more than the one above it
-/// (critique 2026-10-15: 313 KB/s stood above 380).
-pub fn right_now(model: &Model, now: Instant) -> Vec<Row> {
-    let Some(rates) = model.live.rates.as_ref() else {
-        return Vec::new();
-    };
-    let mut conns: Vec<_> = rates.connections.iter().collect();
-    conns.sort_by(|a, b| {
-        model
-            .live
-            .standing(&b.0)
-            .total_cmp(&model.live.standing(&a.0))
-            .then_with(|| a.0.key().cmp(&b.0.key()))
-    });
-    let mut learned: std::collections::HashMap<Option<String>, std::collections::HashSet<String>> =
-        std::collections::HashMap::new();
-    conns
-        .into_iter()
-        .map(|(c, _)| Row {
-            dest: format!(
-                "{}:{}",
-                c.name.clone().unwrap_or_else(|| c.dst.to_string()),
-                c.dport
-            ),
-            under: None,
-            goes: way_label(model, c.tunnel.as_deref()),
-            learned: learned
-                .entry(c.tunnel.clone())
-                .or_insert_with(|| super::graph::learned_labels(model, c.tunnel.as_deref()))
-                .contains(&c.name.clone().unwrap_or_else(|| c.dst.to_string())),
-            off: false,
-            cols: vec![
-                rate(model.live.standing(c)),
-                model.live.open_for(c, now).map(since).unwrap_or_default(),
-            ],
-        })
-        .collect()
 }
 
 /// "Where things go": what each tunnel sends (learned, pinned), what was
@@ -157,15 +115,14 @@ pub fn where_things_go(model: &Model) -> Vec<Row> {
 }
 
 /// A way's name in a row: the tunnel's, or "direct".
-fn way_label(model: &Model, tunnel: Option<&str>) -> String {
-    match tunnel {
-        Some(name) => model
-            .tunnels
-            .iter()
-            .find(|t| t.name == name)
-            .map_or_else(|| name.to_owned(), |t| t.display.clone()),
-        None => DIRECT.into(),
-    }
+pub(super) fn way_label(tunnels: &[Tunnel], tunnel_name: Option<&str>) -> String {
+    let Some(name) = tunnel_name else {
+        return DIRECT.into();
+    };
+    tunnels
+        .iter()
+        .find(|t| t.name == name)
+        .map_or_else(|| name.to_owned(), |t| t.display.clone())
 }
 
 /// How long a connection has been open: "12 s", "4 min", "1 h".
@@ -180,95 +137,111 @@ pub fn since(d: Duration) -> String {
     }
 }
 
-/// The table: a header line, then the rows (up to MOST_ROWS, then how
-/// many more).
-pub fn table(heads: &[&'static str], rows: &[Row], t: &Theme, cx: &gpui_kit::App) -> Div {
-    let cell = |w: f32| div().w(px(w)).flex_none().min_w_0();
-    let right_cols = heads.len().saturating_sub(2);
-    let head = heads.iter().enumerate().fold(
-        div()
-            .flex()
-            .py(px(9.))
-            .text_size(px(13.))
-            .line_height(px(17.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(t.muted),
-        |row, (i, h)| match i {
-            0 => row.child(div().flex_1().min_w_0().child(*h)),
-            1 => row.child(cell(WAY_COL).child(*h)),
-            _ => row.child(
-                right(
-                    cell(if right_cols == 1 { WHY_COL } else { NUMBER_COL }),
-                    right_cols,
-                )
-                .child(*h),
-            ),
-        },
-    );
-    let mut body = div().flex().flex_col().child(head);
-    for (i, r) in rows.iter().take(MOST_ROWS).enumerate() {
-        let mut line = div()
-            .flex()
-            .items_center()
-            .py(px(10.))
-            .border_t_1()
-            .border_color(t.line)
-            .text_size(px(13.))
-            .line_height(px(17.))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(crate::full_name::host_name(
-                        ("dest", i),
-                        r.dest.clone(),
-                        DEST_SIZE,
-                        t,
-                        cx,
-                    ))
-                    .when_some(r.under.clone(), |d, under| {
-                        d.child(div().text_size(px(12.)).text_color(t.muted).child(under))
-                    }),
-            )
-            .child(cell(WAY_COL).child(way(&r.goes, r.learned, r.off, t)));
-        for c in &r.cols {
-            line = line.child(
-                right(
-                    cell(if right_cols == 1 { WHY_COL } else { NUMBER_COL }),
-                    right_cols,
-                )
-                .text_color(t.muted)
-                .when(right_cols > 1, |d| d.font_family(fonts::MONO))
-                .child(c.clone()),
-            );
-        }
-        body = body.child(line);
-    }
-    if rows.len() > MOST_ROWS {
-        body = body.child(
-            div()
-                .py(px(7.))
-                .text_size(px(13.))
-                .text_color(t.muted)
-                .child(format!("and {} more", rows.len() - MOST_ROWS)),
-        );
-    }
-    body
+/// A cell `width` wide.
+pub(super) fn cell(width: f32) -> Div {
+    div().w(px(width)).flex_none().min_w_0()
 }
 
-/// Numbers sit right; a single wide column of words stays left.
-fn right(d: Div, right_cols: usize) -> Div {
-    if right_cols > 1 {
-        d.flex().justify_end()
-    } else {
-        d.pl(px(10.))
+/// What a table has after the destination and the way.
+#[derive(Clone, Copy)]
+pub(super) enum Columns {
+    NowSince,
+    Why,
+}
+
+/// The header line.
+pub(super) fn head(columns: Columns, muted: Rgba) -> Div {
+    let line = div()
+        .flex()
+        .py(px(9.))
+        .text_size(px(DEST_SIZE))
+        .line_height(px(17.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(muted)
+        .child(div().flex_1().min_w_0().child("Destination"))
+        .child(cell(WAY_COL).child("Way"));
+    let number = |head_text: &'static str| cell(NUMBER_COL).flex().justify_end().child(head_text);
+    match columns {
+        Columns::NowSince => line.child(number("Now")).child(number("Since")),
+        Columns::Why => line.child(why_cell().child("Why")),
     }
+}
+
+/// Numbers sit right; the one wide column of words stays left.
+fn why_cell() -> Div {
+    cell(WHY_COL).pl(px(10.))
+}
+
+/// "and 12 more", past the rows a table lists.
+pub(super) fn and_more(rows: usize, muted: Rgba) -> Option<Div> {
+    (rows > MOST_ROWS).then(|| {
+        div()
+            .py(px(7.))
+            .text_size(px(DEST_SIZE))
+            .text_color(muted)
+            .child(format!("and {} more", rows - MOST_ROWS))
+    })
+}
+
+/// "Where things go": its header line, then the rows.
+pub fn table(rows: &[Row], t: &Theme, cx: &gpui_kit::App) -> Div {
+    let mut body = div().flex().flex_col().child(head(Columns::Why, t.muted));
+    for (i, r) in rows.iter().take(MOST_ROWS).enumerate() {
+        body = body.child(row_line(i, r, t, cx));
+    }
+    body.children(and_more(rows.len(), t.muted))
+}
+
+fn row_line(i: usize, r: &Row, t: &Theme, cx: &gpui_kit::App) -> Div {
+    let Row { learned, off, .. } = *r;
+    let label = &r.goes;
+    let name = crate::full_name::host_name(("dest", i), r.dest.clone(), DEST_SIZE, t, cx);
+    let under = r
+        .under
+        .clone()
+        .map(|under| div().text_size(px(12.)).text_color(t.muted).child(under));
+    div()
+        .flex()
+        .items_center()
+        .py(px(10.))
+        .border_t_1()
+        .border_color(t.line)
+        .text_size(px(DEST_SIZE))
+        .line_height(px(17.))
+        .child(div().flex_1().min_w_0().child(name).children(under))
+        .child(cell(WAY_COL).child(way(
+            Way {
+                label,
+                learned,
+                off,
+            },
+            t,
+        )))
+        .children(
+            r.cols
+                .iter()
+                .map(|c| why_cell().text_color(t.muted).child(c.clone())),
+        )
+}
+
+/// A way, as a row says it.
+pub(super) struct Way<'a> {
+    pub label: &'a str,
+    /// Crake learned the host for it.
+    pub learned: bool,
+    /// A tunnel that isn't connected.
+    pub off: bool,
 }
 
 /// A way: its name, after the two-stroke tick when Crake learned the host
 /// for it (a decision); a direct row has no mark and is muted, as is a
 /// tunnel that's off.
-fn way(label: &str, learned: bool, off: bool, t: &Theme) -> Div {
+pub(super) fn way(way: Way<'_>, t: &Theme) -> Div {
+    let Way {
+        label,
+        learned,
+        off,
+    } = way;
     let quiet = off || label == DIRECT;
     div()
         .flex()

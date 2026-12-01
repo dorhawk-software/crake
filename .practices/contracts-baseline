@@ -151,7 +151,6 @@ crates/crake/src/model/demo.rs	log_until	.unwrap_or(0);
 crates/crake/src/model/demo.rs	log_until	.unwrap_or_default()
 crates/crake/src/model/demo.rs	log_until	log.retain(|e| e.ts.parse::<jiff::Timestamp>().is_ok_and(|t| t <= until));
 crates/crake/src/model/kept.rs	names_the_tunnels_that_keep_theirs_differently	let (a, b) = (names[0].as_str(), names[1].as_str());
-crates/crake/src/model/live.rs	open_for	.get(&c.key())
 crates/crake/src/model/live.rs	standing	self.standing.get(&c.key()).copied().unwrap_or(0.)
 crates/crake/src/model/mod.rs	crakes_decisions_wear_the_tick_also_when_pinned	assert!(
 crates/crake/src/model/mod.rs	decisions	LogKind::Routed if !e.message.starts_with("Pinned") => Some(Action::Undo),
@@ -440,8 +439,6 @@ crates/crake/src/traffic_view/graph.rs	ways	host.learned = !host.more && learned
 crates/crake/src/traffic_view/mod.rs	new	if requests.send(Request::Live).await.is_err() {
 crates/crake/src/traffic_view/strip.rs	a_tick_stands_where_crake_routed	mark(6., true, false),
 crates/crake/src/traffic_view/strip.rs	ticks	*t = Some(t.unwrap_or(true) && m.undone);
-crates/crake/src/traffic_view/tables.rs	right_now	model.live.open_for(c, now).map(since).unwrap_or_default(),
-crates/crake/src/traffic_view/tables.rs	table	let right_cols = heads.len().saturating_sub(2);
 crates/crake/src/traffic_view/tests.rs	click	window.render_frame(cx);
 crates/crake/src/traffic_view/tests.rs	shows	window.render_frame(cx);
 crates/crake/src/traffic_view/tests.rs	the_title_is_level_with_the_systems_buttons	window.refresh();

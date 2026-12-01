@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pointing and grouping</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+main ul { padding-left: 20px } main li { margin: 6px 0 } main code { font: inherit; font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace } </style>
+</head>
+<body>
+<main>
+<h1>Pointing at a mark, and Traffic’s list</h1>
+<p class="lede">You asked for both on 2026-12-01: that the mark you point at is highlighted faintly, and that a destination in Traffic isn’t listed many times. Nothing of it is built: the pictures are drawn. Press one for its full size.</p>
+
+<section>
+<h2>1. The mark you point at</h2>
+<p class="where">The panel’s Last hour, at the size it has there (on a computer). In each picture: a ring pointed at, and below it a call</p>
+<p>Today a dotted line ends above the mark, and the row under the chart says what happened. The mark itself looks like the others.</p>
+<div class="pair"><figure data-mock="Marks now" data-reviewed="independent-design-reviewer 2026-12-01 524ec585" style="margin:0 0 14px"><figcaption class="tag">Today</figcaption><a href="pointing-and-grouping/m-now.webp?v=dae90c90"><picture><img src="pointing-and-grouping/m-now.webp?v=dae90c90" alt="A dotted line ends above the ring at 10:20; below, above the call at 10:44; neither changes" style="max-width:440px"></picture></a></figure><figure data-mock="Marks now, dark" data-reviewed="independent-design-reviewer 2026-12-01 5d7b9455" style="margin:0 0 14px"><figcaption class="tag">The same, dark</figcaption><a href="pointing-and-grouping/m-now-dark.webp?v=cccbb1d2"><picture><img src="pointing-and-grouping/m-now-dark.webp?v=cccbb1d2" alt="A dotted line ends above the ring at 10:20; below, above the call at 10:44; neither changes, dark" style="max-width:440px"></picture></a></figure></div>
+
+<div class="pair"><figure data-mock="Marks A" data-reviewed="independent-design-reviewer 2026-12-01 d551aec4" style="margin:0 0 14px"><figcaption class="tag">A, recommended: a thin grey line around the one you point at</figcaption><a href="pointing-and-grouping/m-a.webp?v=95f77f34"><picture><img src="pointing-and-grouping/m-a.webp?v=95f77f34" alt="The ring is in ink with a thin grey circle around it; the call is in teal with a thin grey line around both its strokes" style="max-width:440px"></picture></a></figure><figure data-mock="Marks A, dark" data-reviewed="independent-design-reviewer 2026-12-01 2e28b686" style="margin:0 0 14px"><figcaption class="tag">The same, dark</figcaption><a href="pointing-and-grouping/m-a-dark.webp?v=2b3f0d51"><picture><img src="pointing-and-grouping/m-a-dark.webp?v=2b3f0d51" alt="The ring is in ink with a thin grey circle around it; the call is in teal with a thin grey line around both its strokes, dark" style="max-width:440px"></picture></a></figure></div>
+
+<div class="pair"><figure data-mock="Marks A in tight places" data-reviewed="independent-design-reviewer 2026-12-01 a1bbd1c4" style="margin:0 0 14px"><figcaption class="tag">A in tight places: a call that counts three, an undone one (grey), a ring over a call, two rings side by side</figcaption><a href="pointing-and-grouping/m-tight.webp?v=2bb36dfd"><picture><img src="pointing-and-grouping/m-tight.webp?v=2bb36dfd" alt="Four charts with the same marks, each with another one pointed at" style="max-width:440px"></picture></a></figure><figure data-mock="Marks A in tight places, dark" data-reviewed="independent-design-reviewer 2026-12-01 f177659d" style="margin:0 0 14px"><figcaption class="tag">The same, dark</figcaption><a href="pointing-and-grouping/m-tight-dark.webp?v=8b47c5ca"><picture><img src="pointing-and-grouping/m-tight-dark.webp?v=8b47c5ca" alt="Four charts with the same marks, each with another one pointed at, dark" style="max-width:440px"></picture></a></figure></div>
+
+<div class="pair"><figure data-mock="Marks B" data-reviewed="independent-design-reviewer 2026-12-01 f40ca2fa" style="margin:0 0 14px"><figcaption class="tag">B: every other mark fades</figcaption><a href="pointing-and-grouping/m-b.webp?v=52920e18"><picture><img src="pointing-and-grouping/m-b.webp?v=52920e18" alt="The ring pointed at keeps its grey and the call its teal; every other ring and call is pale" style="max-width:440px"></picture></a></figure><figure data-mock="Marks B, dark" data-reviewed="independent-design-reviewer 2026-12-01 1e7748ca" style="margin:0 0 14px"><figcaption class="tag">The same, dark</figcaption><a href="pointing-and-grouping/m-b-dark.webp?v=39f4eccc"><picture><img src="pointing-and-grouping/m-b-dark.webp?v=39f4eccc" alt="The ring pointed at keeps its grey and the call its teal; every other ring and call is pale, dark" style="max-width:440px"></picture></a></figure></div>
+
+<p><strong>A</strong> changes only what you point at, so the chart stays calm as you move along it. The line keeps clear of the mark and of a call’s number. <strong>B</strong> stands out more, but every other mark fades and comes back each time the pointer passes one, and what you aren’t reading is harder to see.</p>
+<p>With either, the same goes for a tunnel’s Today and the log’s day, fitted to their smaller marks (not drawn here). Pointing counts from a call’s middle, not its first stroke, so what lights up is what you are on. Traffic’s Last 5 minutes doesn’t answer to pointing today and stays so.</p>
+</section>
+
+<section>
+<h2>2. One row for a destination</h2>
+<p class="where">Traffic, Right now: 12 connections to 5 destinations. On a phone the columns here are narrower than in the app, so the count is under the name</p>
+<p>An app often opens several connections to one host, and each is a row. Grouped, a row is a name (or an address without one), its port and its way. Its speed is all of them together, its time the longest open. The same destination going two ways stays two rows.</p>
+<figure data-mock="List now" data-reviewed="independent-design-reviewer 2026-12-01 b7d7cffc" style="margin:0 0 14px"><figcaption class="tag">Today</figcaption><a href="pointing-and-grouping/t-now.webp?v=a6b820b6"><picture><source media="(max-width: 640px)" srcset="pointing-and-grouping/t-now-phone.webp?v=171067c8"><img src="pointing-and-grouping/t-now.webp?v=a6b820b6" alt="Twelve rows, api.example:443 seven times" style="max-width:888px"></picture></a></figure>
+<figure data-mock="List now, dark" data-reviewed="independent-design-reviewer 2026-12-01 72f53f1a" style="margin:0 0 14px"><figcaption class="tag">The same, dark</figcaption><a href="pointing-and-grouping/t-now-dark.webp?v=151c15af"><picture><source media="(max-width: 640px)" srcset="pointing-and-grouping/t-now-dark-phone.webp?v=e21e905c"><img src="pointing-and-grouping/t-now-dark.webp?v=151c15af" alt="Twelve rows, api.example:443 seven times, dark" style="max-width:888px"></picture></a></figure>
+
+<figure data-mock="List A" data-reviewed="independent-design-reviewer 2026-12-01 d56a24da" style="margin:0 0 14px"><figcaption class="tag">A, recommended: one row, with how many connections</figcaption><a href="pointing-and-grouping/t-a.webp?v=a9b9aab4"><picture><source media="(max-width: 640px)" srcset="pointing-and-grouping/t-a-phone.webp?v=10b7bb65"><img src="pointing-and-grouping/t-a.webp?v=a9b9aab4" alt="Five rows; api.example:443 has 7 connections" style="max-width:888px"></picture></a></figure>
+<figure data-mock="List A, dark" data-reviewed="independent-design-reviewer 2026-12-01 9ca5a00e" style="margin:0 0 14px"><figcaption class="tag">The same, dark</figcaption><a href="pointing-and-grouping/t-a-dark.webp?v=858c915e"><picture><source media="(max-width: 640px)" srcset="pointing-and-grouping/t-a-dark-phone.webp?v=f3fb5a0f"><img src="pointing-and-grouping/t-a-dark.webp?v=858c915e" alt="Five rows; api.example:443 has 7 connections, dark" style="max-width:888px"></picture></a></figure>
+
+<figure data-mock="List A, long" data-reviewed="independent-design-reviewer 2026-12-01 bd675124" style="margin:0 0 14px"><figcaption class="tag">A with a name too long for its column: the name is cut, never the count (point at it for all of it, as today)</figcaption><a href="pointing-and-grouping/t-long.webp?v=ea427a66"><picture><source media="(max-width: 640px)" srcset="pointing-and-grouping/t-long-phone.webp?v=f29b9a1d"><img src="pointing-and-grouping/t-long.webp?v=ea427a66" alt="Three rows; a long name cut with dots before 342 connections" style="max-width:888px"></picture></a></figure>
+<figure data-mock="List A, long, dark" data-reviewed="independent-design-reviewer 2026-12-01 47a7be31" style="margin:0 0 14px"><figcaption class="tag">The same, dark</figcaption><a href="pointing-and-grouping/t-long-dark.webp?v=0cd2fb85"><picture><source media="(max-width: 640px)" srcset="pointing-and-grouping/t-long-dark-phone.webp?v=f6df371d"><img src="pointing-and-grouping/t-long-dark.webp?v=0cd2fb85" alt="Three rows; a long name cut with dots before 342 connections, dark" style="max-width:888px"></picture></a></figure>
+
+<figure data-mock="List B" data-reviewed="independent-design-reviewer 2026-12-01 895c54d5" style="margin:0 0 14px"><figcaption class="tag">B: the same, and the arrow opens its addresses</figcaption><a href="pointing-and-grouping/t-b.webp?v=dede24ab"><picture><source media="(max-width: 640px)" srcset="pointing-and-grouping/t-b-phone.webp?v=b0d1331c"><img src="pointing-and-grouping/t-b.webp?v=dede24ab" alt="api.example:443 opened to its three addresses, each with its connections" style="max-width:888px"></picture></a></figure>
+<figure data-mock="List B, dark" data-reviewed="independent-design-reviewer 2026-12-01 14b27a2e" style="margin:0 0 14px"><figcaption class="tag">The same, dark</figcaption><a href="pointing-and-grouping/t-b-dark.webp?v=d4011e8c"><picture><source media="(max-width: 640px)" srcset="pointing-and-grouping/t-b-dark-phone.webp?v=d321a84d"><img src="pointing-and-grouping/t-b-dark.webp?v=d4011e8c" alt="api.example:443 opened to its three addresses, each with its connections, dark" style="max-width:888px"></picture></a></figure>
+
+<p><strong>A</strong> says where things go and how much. You no longer see each connection’s own speed and time, and the number beside Right now counts rows, not connections. <strong>B</strong> also says which addresses the connections go to, which today’s list doesn’t, for an arrow where there are two or more and rows that move when one opens.</p>
+</section>
+</main>
+</body>
+</html>

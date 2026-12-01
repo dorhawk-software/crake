@@ -130,31 +130,51 @@ fn the_tabs_list_connections_and_rules(cx: &mut TestAppContext) {
     w.feed(cx);
     let rows = w
         .model
-        .read_with(cx, |m, _| tables::right_now(m, Instant::now()));
+        .read_with(cx, |m, _| now::right_now(m, Instant::now()));
     assert_eq!(rows.len(), 10, "the sample's connections");
-    assert_eq!(rows[0].dest, "git.acme.internal:443", "busiest first");
+    assert_eq!(rows[0].to.label(), "git.acme.internal:443", "busiest first");
     // Crake learned it: the row and the graph wear the two-stroke tick; a
     // direct destination gets a dot (design/proposals/audit-2026-10-17.html, 1).
     assert!(rows[0].learned);
-    assert!(rows.iter().any(|r| r.goes == "direct" && !r.learned));
+    assert!(rows.iter().any(|r| r.to.is_direct() && !r.learned));
     assert!(w.shows(name("tick:ACME:git.acme.internal"), cx));
     assert!(!w.shows(name("tick:Direct:teams.example"), cx));
     // The rate shown is the one they're ordered by: never more than above.
-    let bytes = |s: &str| {
-        let (n, unit) = s.split_once(' ').unwrap();
-        let n: f64 = n.parse().unwrap();
-        if unit.starts_with("MB") {
-            n * 1e6
-        } else {
-            n * 1e3
-        }
-    };
-    let shown: Vec<f64> = rows.iter().map(|r| bytes(&r.cols[0])).collect();
-    assert!(shown.windows(2).all(|p| p[0] >= p[1]), "{shown:?}");
+    assert!(rows.is_sorted_by(|a, b| a.total.speed_bytes >= b.total.speed_bytes));
     w.click("tab-rules", cx);
     assert!(w.view.read_with(cx, |v, _| v.tab == Tab::Rules));
     w.click("tab-now", cx);
     assert!(w.view.read_with(cx, |v, _| v.tab == Tab::Now));
+}
+
+/// A destination's arrow opens its addresses, and closes them; one with a
+/// single address has none, only its count.
+#[gpui_kit::test]
+fn an_arrow_opens_a_destinations_addresses(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    let rows = w
+        .model
+        .read_with(cx, |m, _| now::right_now(m, Instant::now()));
+    let at = |label: &str| rows.iter().position(|r| r.to.label() == label).unwrap();
+    let (teams, sftp) = (at("teams.example:443"), at("sftp.nordbank.example:22"));
+    assert!(w.shows(("unfold", teams), cx));
+    assert!(
+        !w.shows(("unfold", sftp), cx),
+        "two connections, one address"
+    );
+    let height = |cx: &mut TestAppContext| {
+        cx.update_window(w.window, |_, window, cx| {
+            window.render_frame(cx);
+            window.find(("now-row", teams)).bounds().size.height
+        })
+        .unwrap()
+    };
+    let closed = height(cx);
+    w.click(("unfold", teams), cx);
+    assert!(height(cx) > closed, "its addresses show");
+    w.click(("unfold", teams), cx);
+    assert_eq!(height(cx), closed);
 }
 
 /// A destination copies whole on a click (design/proposals/host-full-name.html, A).
@@ -164,10 +184,10 @@ fn a_destination_is_copied_whole(cx: &mut TestAppContext) {
     w.feed(cx);
     let rows = w
         .model
-        .read_with(cx, |m, _| tables::right_now(m, Instant::now()));
+        .read_with(cx, |m, _| now::right_now(m, Instant::now()));
     w.click(("dest", 0usize), cx);
     let copied = cx.read_from_clipboard().and_then(|c| c.text());
-    assert_eq!(copied.as_deref(), Some(rows[0].dest.as_str()));
+    assert_eq!(copied.as_deref(), Some(rows[0].to.label().as_str()));
 }
 
 /// A destination in the graph copies on a click too, as in the tables.

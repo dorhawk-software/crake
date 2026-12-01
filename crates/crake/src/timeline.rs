@@ -13,6 +13,7 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, PathBuilder, Window, canvas, div, point, px, relative};
 
+use crate::chart::{CLEARANCE, CONTOUR, On, Pointed, Pointing};
 use crate::model::Mark;
 use crate::theme::{Theme, fonts};
 
@@ -97,16 +98,31 @@ pub fn clock(ago: f32) -> String {
 use crate::chart::INSET;
 
 /// What the pointer readout and the painting agree on: a "left alone" ring
-/// (its centre above the baseline, its radius), the clear space kept around
-/// a tick, and how far short of what it points at the hairline stops.
+/// (its centre above the baseline, its radius), and how far short of what
+/// it points at the hairline stops.
 const RING_LIFT: f32 = 10.;
 const RING_R: f32 = 4.5;
-const CLEARANCE: f32 = 1.5;
 const HAIRLINE_GAP: f32 = 3.;
+/// Between a tick's two strokes.
+const STROKE_GAP: f32 = 1.8;
 /// The pointer is on a mark within this many pixels of it (on a chart at
 /// least MIN_POINT_WIDTH wide).
 const NEAR_PX: f32 = 6.;
 const MIN_POINT_WIDTH: f32 = 100.;
+
+/// A moment's place on a chart `width` wide that shows `total` minutes.
+#[derive(Clone, Copy)]
+struct Plot {
+    width: f32,
+    total: f32,
+}
+
+impl Plot {
+    /// `m` minutes ago, from the chart's left.
+    fn x(self, m: f32) -> f32 {
+        INSET + (self.width - 2. * INSET) * (self.total - m) / self.total
+    }
+}
 
 impl Timeline {
     fn bar_height(&self, bytes: u64, max: f32) -> f32 {
@@ -114,51 +130,96 @@ impl Timeline {
         s.bar_min + (s.bar_max - s.bar_min) * (bytes as f32 / max).sqrt()
     }
 
-    /// What the pointer at `at` minutes ago is on: a mark close by, else
-    /// that moment's bar. (minutes ago, the bar pointed at, time, text, where
-    /// the hairline stops.)
-    fn pointed(&self, at: f32, width: f32) -> (f32, Option<f32>, String, String, f32) {
-        let s = self.shape;
-        // Within about NEAR_PX of a mark: the mark.
-        let near = self.span * NEAR_PX / width.max(MIN_POINT_WIDTH);
-        let mark = self
+    fn plot(&self, width: f32) -> Plot {
+        Plot {
+            width: width.max(MIN_POINT_WIDTH),
+            total: self.span,
+        }
+    }
+
+    /// How far right of its first stroke a tick's middle is.
+    fn tick_dx(&self) -> f32 {
+        (self.shape.tick + STROKE_GAP) / 2.
+    }
+
+    /// A mark's middle: between a tick's strokes, a ring's centre.
+    fn mark_x(&self, m: &Mark, plot: Plot) -> f32 {
+        plot.x(m.ago) + if m.routed { self.tick_dx() } else { 0. }
+    }
+
+    /// What the pointer at `m` minutes ago is on: a mark close by, else
+    /// that moment's bar.
+    fn pointed(&self, m: f32, plot: Plot) -> Pointed {
+        let x = plot.x(m);
+        let off = |mark: &Mark| (self.mark_x(mark, plot) - x).abs();
+        let near = self
             .marks
             .iter()
-            .filter(|m| (m.ago - at).abs() <= near)
-            .min_by(|a, b| (a.ago - at).abs().total_cmp(&(b.ago - at).abs()));
-        if let Some(m) = mark {
-            // The hairline stops above what stands there: the count, the
-            // tick and its gap, or the circle.
-            let tallest = s.baseline - s.tick_heights[0];
-            let top = match (m.routed, m.count) {
-                (true, n) if n > 1 => s.count_top,
-                (true, _) => tallest - CLEARANCE,
-                (false, _) => s.baseline - RING_LIFT - RING_R,
-            };
-            return (m.ago, None, m.time.clone(), m.text.clone(), top);
+            .enumerate()
+            .filter(|(_, mark)| off(mark) <= NEAR_PX)
+            .min_by(|(_, a), (_, b)| off(a).total_cmp(&off(b)));
+        match near {
+            Some((i, mark)) => Pointed {
+                time_text: mark.time.clone(),
+                text: mark.text.clone(),
+                place: Pointing {
+                    x: self.mark_x(mark, plot),
+                    top: self.top_of(mark, plot),
+                    on: On::Mark(i),
+                },
+            },
+            None => self.pointed_bar(m, plot),
         }
+    }
+
+    /// What the hairline stops above: a mark's count or the line around it,
+    /// or the tick a ring stands under.
+    fn top_of(&self, mark: &Mark, plot: Plot) -> f32 {
+        let s = self.shape;
+        let [tall, _] = s.tick_heights;
+        let tick = |m: &Mark| match m.count {
+            0 | 1 => s.baseline - tall - CLEARANCE,
+            _ => s.count_top,
+        };
+        if mark.routed {
+            return tick(mark).min(s.baseline - tall - CLEARANCE - CONTOUR);
+        }
+        let ring = s.baseline - RING_LIFT - RING_R - crate::chart::LINE / 2.;
+        let x = plot.x(mark.ago);
+        self.marks
+            .iter()
+            .filter(|m| m.routed && (self.mark_x(m, plot) - x).abs() <= self.tick_dx() + s.tick)
+            .map(tick)
+            .fold(ring - CLEARANCE - CONTOUR, f32::min)
+    }
+
+    fn pointed_bar(&self, m: f32, plot: Plot) -> Pointed {
         let max = self.bars.iter().map(|b| b.1).max().unwrap_or(0).max(1) as f32;
         let bar = self
             .bars
             .iter()
-            .filter(|(ago, _)| (ago - at).abs() <= self.bin / 2.)
-            .min_by(|a, b| (a.0 - at).abs().total_cmp(&(b.0 - at).abs()))
-            .copied();
+            .enumerate()
+            .filter(|(_, (ago, bytes))| (ago - m).abs() <= self.bin / 2. && *bytes > 0)
+            .min_by(|(_, a), (_, b)| (a.0 - m).abs().total_cmp(&(b.0 - m).abs()));
         match bar {
-            Some((ago, bytes)) if bytes > 0 => (
-                ago,
-                Some(ago),
-                clock(ago),
-                (self.words)(bytes),
-                s.baseline - self.bar_height(bytes, max),
-            ),
-            _ => (
-                at,
-                None,
-                clock(at),
-                self.nothing.clone(),
-                s.baseline + HAIRLINE_GAP,
-            ),
+            Some((i, (ago, bytes))) => Pointed {
+                time_text: clock(*ago),
+                text: (self.words)(*bytes),
+                place: Pointing {
+                    x: plot.x(*ago),
+                    top: self.shape.baseline - self.bar_height(*bytes, max),
+                    on: On::Bar(i),
+                },
+            },
+            None => Pointed {
+                time_text: clock(m),
+                text: self.nothing.clone(),
+                place: Pointing {
+                    x: plot.x(m),
+                    top: self.shape.baseline + HAIRLINE_GAP,
+                    on: On::Nothing,
+                },
+            },
         }
     }
 
@@ -174,7 +235,7 @@ impl Timeline {
         let shape = self.shape;
         let span = self.span;
         let (_, width) = hover.geometry.get();
-        let pointed = hover.at.map(|at| self.pointed(at, width));
+        let pointed = hover.at.map(|at| self.pointed(at, self.plot(width)));
         let mono = |s: String| {
             div()
                 .font_family(fonts::MONO)
@@ -185,17 +246,21 @@ impl Timeline {
                 .child(s)
         };
         let under = match &pointed {
-            Some((_, _, time, text, _)) => div()
+            Some(Pointed {
+                time_text, text, ..
+            }) => div()
                 .flex()
                 .items_baseline()
                 .gap(px(8.))
                 .min_w_0()
-                .child(mono(time.clone()))
+                // One line's height for both: on one baseline.
+                .child(mono(time_text.clone()).line_height(px(18.)))
                 .child(
                     div()
                         .min_w_0()
                         .truncate()
                         .text_size(px(13.))
+                        .line_height(px(18.))
                         .text_color(t.ink)
                         .child(text.clone()),
                 ),
@@ -223,10 +288,10 @@ impl Timeline {
         };
         let counts = self.counts(t);
         let paint = Paint {
-            hover_x: pointed.as_ref().map(|p| (p.0, p.4)),
-            hover_bar: pointed.as_ref().and_then(|p| p.1),
+            pointing: pointed.map(|p| p.place),
             max: self.bars.iter().map(|b| b.1).max().unwrap_or(0).max(1) as f32,
             accent: t.accent,
+            ink: t.ink,
             muted: t.muted,
             panel: t.panel,
             base: t.line_strong,
@@ -316,9 +381,9 @@ impl Timeline {
 struct Paint {
     timeline: Timeline,
     max: f32,
-    hover_x: Option<(f32, f32)>,
-    hover_bar: Option<f32>,
+    pointing: Option<Pointing>,
     accent: gpui_kit::Rgba,
+    ink: gpui_kit::Rgba,
     muted: gpui_kit::Rgba,
     panel: gpui_kit::Rgba,
     base: gpui_kit::Rgba,
@@ -334,7 +399,7 @@ impl Paint {
         let (left, top) = (f32::from(bounds.left()), f32::from(bounds.top()));
         let baseline = top + s.baseline;
         let x_of = |ago: f32| left + INSET + (w - 2. * INSET) * (tl.span - ago) / tl.span;
-        for (ago, bytes) in &tl.bars {
+        for (i, (ago, bytes)) in tl.bars.iter().enumerate() {
             if *bytes == 0 {
                 continue;
             }
@@ -342,15 +407,15 @@ impl Paint {
             if let Some(p) =
                 crate::chart::bar(x_of(*ago), s.bar, baseline, h, window.scale_factor())
             {
-                let on = self.hover_bar.is_some_and(|b| (b - ago).abs() < 0.01);
+                let on = self.pointing.is_some_and(|p| p.on == On::Bar(i));
                 window.paint_path(p, if on { self.muted } else { self.grey });
             }
         }
         // The hairline never draws over a bar, a tick or a circle: it ends
         // 3 px above whatever stands at that moment.
-        if let Some((ago, stop)) = self.hover_x {
-            let x = x_of(ago);
-            let end = top + stop - HAIRLINE_GAP;
+        if let Some(p) = self.pointing {
+            let x = left + p.x;
+            let end = top + p.top - HAIRLINE_GAP;
             if end - (top + 2.) >= 4. {
                 let mut line = PathBuilder::stroke(px(1.)).dash_array(&[px(2.), px(3.)]);
                 line.move_to(point(px(x), px(top + 2.)));
@@ -363,13 +428,30 @@ impl Paint {
         // A stroke grown `g` of the way up from the baseline.
         let stroke_top =
             |height: f32, g: f32| (baseline - height * g).min(baseline - crate::chart::LINE);
-        let strokes = |x: f32| {
-            [
-                (x, s.tick_heights[0]),
-                (x + s.tick + 1.8, s.tick_heights[1]),
-            ]
-        };
+        let [tall, short] = s.tick_heights;
+        let strokes = |x: f32| [(x, tall), (x + s.tick + STROKE_GAP, short)];
         let grown = |i: usize| tl.grown.get(i).copied().unwrap_or([1., 1.]);
+        let on = |i: usize| self.pointing.is_some_and(|p| p.on_mark(i));
+        // What's pointed at wears a line around it, under every other mark.
+        for (i, m) in tl.marks.iter().enumerate().filter(|(i, _)| on(*i)) {
+            let x = x_of(m.ago);
+            if !m.routed {
+                let tones = crate::chart::Tones {
+                    line: self.base,
+                    panel: self.panel,
+                };
+                crate::chart::around_ring(point(x, baseline - RING_LIFT), RING_R, tones, window);
+                continue;
+            }
+            let edge = CLEARANCE + CONTOUR;
+            for ((x, height), g) in strokes(x).into_iter().zip(grown(i)) {
+                let top = stroke_top(height, g) - edge;
+                let around = crate::chart::rounded_bar(x, top, baseline, s.tick + 2. * edge);
+                if let Some(p) = around.filter(|_| g > 0.) {
+                    window.paint_path(p, self.base);
+                }
+            }
+        }
         // A tick keeps clear of the bars: a gap in the panel's colour
         // around it, drawn before the baseline so the baseline stays whole
         // (DESIGN.md, Charts).
@@ -395,7 +477,10 @@ impl Paint {
         if let Ok(p) = line.build() {
             window.paint_path(p, self.base);
         }
-        for (i, m) in tl.marks.iter().enumerate() {
+        // The one pointed at last: a ring is whole over its neighbours.
+        let (pointed, rest): (Vec<_>, Vec<_>) =
+            tl.marks.iter().enumerate().partition(|(i, _)| on(*i));
+        for (i, m) in rest.into_iter().chain(pointed) {
             let x = x_of(m.ago);
             if m.routed {
                 for ((x, height), g) in strokes(x).into_iter().zip(grown(i)) {
@@ -416,7 +501,7 @@ impl Paint {
                 }
                 let ring = Some(crate::chart::LINE);
                 if let Some(p) = crate::chart::circle(x, baseline - RING_LIFT, RING_R, ring) {
-                    window.paint_path(p, self.muted);
+                    window.paint_path(p, if on(i) { self.ink } else { self.muted });
                 }
             }
         }

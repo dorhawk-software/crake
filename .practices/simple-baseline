@@ -20,7 +20,7 @@ crates/crake/src/gateway_tests/mod.rs 1
 crates/crake/src/gateway_tests/sso.rs 1
 crates/crake/src/journey_ipsec.rs 3
 crates/crake/src/journey_tests.rs 1
-crates/crake/src/log_view/day_chart.rs 8
+crates/crake/src/log_view/day_chart.rs 7
 crates/crake/src/log_view/mod.rs 4
 crates/crake/src/log_view/rows.rs 5
 crates/crake/src/macos_journey.rs 1
@@ -29,7 +29,6 @@ crates/crake/src/model/days.rs 3
 crates/crake/src/model/demo.rs 2
 crates/crake/src/model/helpdesk.rs 2
 crates/crake/src/model/kept.rs 1
-crates/crake/src/model/live.rs 1
 crates/crake/src/model/mod.rs 3
 crates/crake/src/model/moments.rs 2
 crates/crake/src/model/scrub.rs 2
@@ -96,7 +95,7 @@ crates/crake/src/timeline.rs 4
 crates/crake/src/traffic_view/graph.rs 3
 crates/crake/src/traffic_view/mod.rs 7
 crates/crake/src/traffic_view/strip.rs 4
-crates/crake/src/traffic_view/tables.rs 5
+crates/crake/src/traffic_view/tables.rs 3
 crates/crake/src/tray/art.rs 5
 crates/crake/src/tray/family.rs 1
 crates/crake/src/tray/motion.rs 1

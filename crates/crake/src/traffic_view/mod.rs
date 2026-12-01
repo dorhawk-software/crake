@@ -7,6 +7,7 @@
 //! `Live`), and each tunnel's hosts every few seconds; nothing is asked
 //! once it's closed.
 
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
@@ -20,6 +21,7 @@ use crate::model::Model;
 use crate::theme::{Theme, fonts};
 
 mod graph;
+mod now;
 mod strip;
 mod tables;
 
@@ -60,6 +62,8 @@ pub struct Traffic {
     /// The first paths are there when the window opens, not drawn in.
     settled: bool,
     max_height: f32,
+    /// Whose addresses show ("Right now").
+    unfolded: HashSet<now::Destination>,
     focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
@@ -113,6 +117,7 @@ impl Traffic {
             tab: Tab::Now,
             flows: Flows::default(),
             settled: false,
+            unfolded: HashSet::new(),
             max_height: crate::place::window_height(HEIGHT),
             // Focused as it opens: the keyboard reaches it (Tab, Escape).
             focus: {
@@ -369,7 +374,7 @@ impl Traffic {
 
     fn tabs(
         &self,
-        now: &[tables::Row],
+        now: &[now::Row],
         rules: &[tables::Row],
         t: &Theme,
         cx: &mut Context<Self>,
@@ -425,10 +430,10 @@ impl Traffic {
     fn detail(
         &self,
         model: &Model,
-        now: &[tables::Row],
+        now: &[now::Row],
         rules: &[tables::Row],
         t: &Theme,
-        cx: &gpui_kit::App,
+        cx: &mut Context<Self>,
     ) -> Div {
         let body = div().px(px(BODY)).pb(px(20.));
         match self.tab {
@@ -439,14 +444,9 @@ impl Traffic {
                 )),
                 None => body.child(note("Looking\u{2026}", t)),
                 Some(true) if now.is_empty() => body.child(note("No connections open.", t)),
-                Some(true) => body.child(tables::table(
-                    &["Destination", "Way", "Now", "Since"],
-                    now,
-                    t,
-                    cx,
-                )),
+                Some(true) => body.child(self.now_table(now, t, cx)),
             },
-            Tab::Rules => body.child(tables::table(&["Destination", "Way", "Why"], rules, t, cx)),
+            Tab::Rules => body.child(tables::table(rules, t, cx)),
         }
     }
 }
@@ -464,7 +464,7 @@ impl Render for Traffic {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Theme::current(cx);
         let model = self.model.read(cx).clone();
-        let now_rows = tables::right_now(&model, Instant::now());
+        let now_rows = now::right_now(&model, Instant::now());
         let rule_rows = tables::where_things_go(&model);
         let total = model
             .live

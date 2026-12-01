@@ -124,11 +124,43 @@ impl LiveTraffic {
         self.standing.get(&c.key()).copied().unwrap_or(0.)
     }
 
-    /// How long ago `c` was first seen.
-    pub fn open_for(&self, c: &Connection, now: Instant) -> Option<Duration> {
-        self.first_seen
-            .get(&c.key())
-            .map(|at| now.saturating_duration_since(*at))
+    /// How long ago `c`, one of the last look's, was first seen.
+    pub fn open_for(&self, c: &Connection, now: Instant) -> Duration {
+        now.saturating_duration_since(self.first_seen[&c.key()])
+    }
+}
+
+/// A connection of the sample: where to, and its usual bytes a second.
+struct To {
+    address: IpAddr,
+    /// Empty: only the address is known.
+    name: &'static str,
+    port: u16,
+    tunnel_name: Option<&'static str>,
+    rate_bytes: u64,
+}
+
+// literal: the sample's are HTTPS
+fn to(address: [u8; 4], name: &'static str, rate_bytes: u64) -> To {
+    To {
+        address: IpAddr::from(address),
+        name,
+        port: 443,
+        tunnel_name: None,
+        rate_bytes,
+    }
+}
+
+impl To {
+    fn port(self, port: u16) -> Self {
+        Self { port, ..self }
+    }
+
+    fn through(self, tunnel_name: &'static str) -> Self {
+        Self {
+            tunnel_name: Some(tunnel_name),
+            ..self
+        }
     }
 }
 
@@ -136,47 +168,24 @@ impl LiveTraffic {
 /// destinations, each at its rate with a little wobble.
 // literal: the proposal's sample (design/proposals/traffic-window.html)
 pub fn demo(second: u64) -> Live {
-    let hosts: [(&str, &str, u16, Option<&str>, u64); 10] = [
-        (
-            "10.40.1.10",
-            "git.acme.internal",
-            443,
-            Some("acme"),
-            1_100_000,
-        ),
-        (
-            "10.40.1.20",
-            "jira.acme.internal",
-            443,
-            Some("acme"),
-            85_000,
-        ),
-        ("10.62.0.18", "", 5432, Some("acme"), 40_000),
-        (
-            "10.40.1.11",
-            "wiki.acme.internal",
-            443,
-            Some("acme"),
-            12_000,
-        ),
-        (
-            "172.22.4.9",
-            "sftp.nordbank.example",
-            22,
-            Some("nord"),
-            420_000,
-        ),
-        (
-            "172.22.4.30",
-            "portal.nordbank.example",
-            443,
-            Some("nord"),
-            30_000,
-        ),
-        ("198.51.100.20", "teams.example", 443, None, 310_000),
-        ("198.51.100.30", "code.example", 443, None, 60_000),
-        ("198.51.100.40", "music.example", 443, None, 180_000),
-        ("198.51.100.50", "", 443, None, 95_000),
+    let hosts = [
+        to([10, 40, 1, 10], "git.acme.internal", 1_100_000).through("acme"),
+        to([10, 40, 1, 20], "jira.acme.internal", 85_000).through("acme"),
+        to([10, 62, 0, 18], "", 40_000).port(5432).through("acme"),
+        to([10, 40, 1, 11], "wiki.acme.internal", 12_000).through("acme"),
+        to([172, 22, 4, 9], "sftp.nordbank.example", 260_000)
+            .port(22)
+            .through("nord"),
+        to([172, 22, 4, 9], "sftp.nordbank.example", 160_000)
+            .port(22)
+            .through("nord"),
+        to([172, 22, 4, 30], "portal.nordbank.example", 30_000).through("nord"),
+        to([198, 51, 100, 20], "teams.example", 190_000),
+        to([198, 51, 100, 20], "teams.example", 80_000),
+        to([198, 51, 100, 21], "teams.example", 40_000),
+        to([198, 51, 100, 30], "code.example", 60_000),
+        to([198, 51, 100, 40], "music.example", 180_000),
+        to([198, 51, 100, 50], "", 95_000),
     ];
     // Each host's rate swings ±30 % around its own over ~44 s: its bytes
     // so far are that rate's running total, so they only ever grow.
@@ -190,22 +199,22 @@ pub fn demo(second: u64) -> Live {
     let connections = hosts
         .iter()
         .enumerate()
-        .map(|(i, (ip, name, port, tunnel, rate))| {
-            let bytes = sent(i, *rate as f64) as u64;
+        .map(|(i, to)| {
+            let bytes = sent(i, to.rate_bytes as f64) as u64;
             physical += bytes;
-            if let Some(t) = tunnel {
-                *tunnels.entry((*t).to_owned()).or_insert(0) += bytes;
+            if let Some(t) = to.tunnel_name {
+                *tunnels.entry(t.to_owned()).or_insert(0) += bytes;
             }
             Connection {
-                src: "192.0.2.10".parse().expect("an address"),
+                src: IpAddr::from([192, 0, 2, 10]),
                 // literal: an ephemeral port per host
                 sport: 40_000 + i as u16,
-                dst: ip.parse().expect("an address"),
-                dport: *port,
+                dst: to.address,
+                dport: to.port,
                 udp: false,
                 bytes,
-                tunnel: tunnel.map(str::to_owned),
-                name: (!name.is_empty()).then(|| (*name).to_owned()),
+                tunnel: to.tunnel_name.map(str::to_owned),
+                name: Some(to.name.to_owned()).filter(|n| !n.is_empty()),
             }
         })
         .collect();
@@ -238,7 +247,7 @@ mod tests {
         let c = rates.connections[0].0.clone();
         assert_eq!(
             l.open_for(&c, t0 + Duration::from_secs(400)),
-            Some(Duration::from_secs(400)),
+            Duration::from_secs(400),
             "open since it was first seen"
         );
         // A system that doesn't list connections.

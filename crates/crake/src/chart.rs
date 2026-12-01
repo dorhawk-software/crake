@@ -7,6 +7,65 @@ use gpui_kit::{PathBuilder, Pixels, point, px};
 pub const INSET: f32 = 2.;
 /// The charts' line: a ring's outline, the lowest a tick stroke sits.
 pub const LINE: f32 = 1.6;
+/// The clear space around a mark, and the line around the one pointed at
+/// past it (design/proposals/pointing-and-grouping.html, A).
+pub const CLEARANCE: f32 = 1.5;
+pub const CONTOUR: f32 = 2.;
+
+/// What the pointer reads: its time and one line about it, where its
+/// hairline stands and stops (from the chart's left and top), and what
+/// shows that it's pointed at.
+pub struct Pointed {
+    pub time_text: String,
+    pub text: String,
+    pub place: Pointing,
+}
+
+#[derive(Clone, Copy)]
+pub struct Pointing {
+    pub x: f32,
+    pub top: f32,
+    pub on: On,
+}
+
+impl Pointing {
+    /// It's on the mark that is `i`th of the chart's.
+    pub fn on_mark(&self, i: usize) -> bool {
+        self.on == On::Mark(i)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum On {
+    /// A mark, by its place among them: it wears a line around it.
+    Mark(usize),
+    /// A bar, by its place among them: it's darker.
+    Bar(usize),
+    Nothing,
+}
+
+/// The two tones of a line around something: the line's, and the panel's
+/// inside it.
+#[derive(Clone, Copy)]
+pub struct Tones {
+    pub line: gpui_kit::Rgba,
+    pub panel: gpui_kit::Rgba,
+}
+
+/// The line around a ring, the ring itself drawn over it.
+pub fn around_ring(
+    center: gpui_kit::Point<f32>,
+    radius: f32,
+    tones: Tones,
+    window: &mut gpui_kit::Window,
+) {
+    let inner = radius + LINE / 2. + CLEARANCE;
+    for (r, color) in [(inner + CONTOUR, tones.line), (inner, tones.panel)] {
+        if let Some(p) = circle(center.x, center.y, r, None) {
+            window.paint_path(p, color);
+        }
+    }
+}
 
 /// A traffic bar centred on `x`, `width` wide, standing on `base`, `height`
 /// tall. Its edges snap to whole device pixels and every bar gets the same

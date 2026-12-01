@@ -577,17 +577,13 @@ crates/crake/src/log_view/day_chart.rs	number	span: f32,
 crates/crake/src/log_view/day_chart.rs	number	span: f32,
 crates/crake/src/log_view/day_chart.rs	number	span: f32,
 crates/crake/src/log_view/day_chart.rs	number	stroke: Option<f32>,
-crates/crake/src/log_view/day_chart.rs	pair	) -> (f32, Option<f32>, String, String, f32) {
 crates/crake/src/log_view/day_chart.rs	pair	) -> Vec<(f32, bool, Vec<LogEntry>)> {
-crates/crake/src/log_view/day_chart.rs	pair	bins: &[(f32, u64)],
 crates/crake/src/log_view/day_chart.rs	pair	bins: Vec<(f32, u64)>,
 crates/crake/src/log_view/day_chart.rs	pair	fn day_bins(model: &Model, a: f32, b: f32, bin: f32) -> Vec<(f32, u64)> {
 crates/crake/src/log_view/day_chart.rs	pair	fn merged_counts(marks: &[(f32, bool, Vec<LogEntry>)], from: f32, span: f32, t: &Theme) -> Div {
 crates/crake/src/log_view/day_chart.rs	pair	for (fill, stroke) in [(Some(panel), None), (None, Some(1.6))] {
-crates/crake/src/log_view/day_chart.rs	pair	hover: Option<(f32, Option<f32>, f32)>,
 crates/crake/src/log_view/day_chart.rs	pair	let mut bins: Vec<(f32, u64)> = Vec::new();
 crates/crake/src/log_view/day_chart.rs	pair	let mut marks: Vec<(f32, bool, Vec<LogEntry>)> = Vec::new();
-crates/crake/src/log_view/day_chart.rs	pair	marks: &[(f32, bool, Vec<LogEntry>)],
 crates/crake/src/log_view/day_chart.rs	pair	marks: Vec<(f32, bool)>,
 crates/crake/src/log_view/day_chart.rs	pair	pub(super) fn span(&self) -> (f32, f32) {
 crates/crake/src/log_view/day_chart.rs	swap	fn day_bins(model: &Model, a: f32, b: f32, bin: f32) -> Vec<(f32, u64)> {
@@ -760,14 +756,9 @@ crates/crake/src/model/live.rs	number	fn weight(secs: f64, over: f64) -> f64 {
 crates/crake/src/model/live.rs	number	let sent = |i: usize, rate: f64| {
 crates/crake/src/model/live.rs	number	pub fn demo(second: u64) -> Live {
 crates/crake/src/model/live.rs	pair	last: Option<(Instant, Live)>,
-crates/crake/src/model/live.rs	pair	let hosts: [(&str, &str, u16, Option<&str>, u64); 10] = [
 crates/crake/src/model/live.rs	pair	pub history: VecDeque<(Instant, f64, f64)>,
 crates/crake/src/model/live.rs	swap	fn towards(old: Option<f64>, new: f64, w: f64) -> f64 {
 crates/crake/src/model/live.rs	swap	fn weight(secs: f64, over: f64) -> f64 {
-crates/crake/src/model/live.rs	table	("198.51.100.20", "teams.example", 443, None, 310_000),
-crates/crake/src/model/live.rs	table	("198.51.100.30", "code.example", 443, None, 60_000),
-crates/crake/src/model/live.rs	table	("198.51.100.40", "music.example", 443, None, 180_000),
-crates/crake/src/model/live.rs	table	("198.51.100.50", "", 443, None, 95_000),
 crates/crake/src/model/live.rs	unit	fn smoothed(old: Option<&Rates>, raw: Rates, secs: f64) -> Rates {
 crates/crake/src/model/live.rs	unit	fn weight(secs: f64, over: f64) -> f64 {
 crates/crake/src/model/mod.rs	closed	pub fn status(&self) -> &'static str {
@@ -1967,9 +1958,6 @@ crates/crake/src/test_app.rs	text	pub(crate) fn get(ip: &str, within: Duration) 
 crates/crake/src/test_app.rs	text	user: &str,
 crates/crake/src/theme.rs	literal	Some("dark") => return Self::dark(),
 crates/crake/src/theme.rs	literal	Some("light") => return Self::light(),
-crates/crake/src/timeline.rs	index	(x + s.tick + 1.8, s.tick_heights[1]),
-crates/crake/src/timeline.rs	number	fn pointed(&self, at: f32, width: f32) -> (f32, Option<f32>, String, String, f32) {
-crates/crake/src/timeline.rs	number	hover_bar: Option<f32>,
 crates/crake/src/timeline.rs	number	let x_of = |ago: f32| left + INSET + (w - 2. * INSET) * (tl.span - ago) / tl.span;
 crates/crake/src/timeline.rs	number	pub at: Option<f32>,
 crates/crake/src/timeline.rs	number	pub bar: f32,
@@ -1978,12 +1966,9 @@ crates/crake/src/timeline.rs	number	pub bin: f32,
 crates/crake/src/timeline.rs	number	pub fn clock(ago: f32) -> String {
 crates/crake/src/timeline.rs	number	pub span: f32,
 crates/crake/src/timeline.rs	number	pub tick: f32,
-crates/crake/src/timeline.rs	pair	fn pointed(&self, at: f32, width: f32) -> (f32, Option<f32>, String, String, f32) {
-crates/crake/src/timeline.rs	pair	hover_x: Option<(f32, f32)>,
 crates/crake/src/timeline.rs	pair	pub axis: Vec<(f32, String)>,
 crates/crake/src/timeline.rs	pair	pub bars: Vec<(f32, u64)>,
 crates/crake/src/timeline.rs	pair	pub geometry: Rc<Cell<(f32, f32)>>,
-crates/crake/src/timeline.rs	swap	fn pointed(&self, at: f32, width: f32) -> (f32, Option<f32>, String, String, f32) {
 crates/crake/src/timeline.rs	text	pub nothing: String,
 crates/crake/src/traffic_view/graph.rs	const	assert_eq!(labels, ["c", "d", "a", "b"]);
 crates/crake/src/traffic_view/graph.rs	index	assert!((h0[3] - h0[0] - 3. * ROW).abs() < 0.01, "one row apart");
@@ -2034,7 +2019,6 @@ crates/crake/src/traffic_view/tables.rs	index	assert!(!rows[1].off, "sent direct
 crates/crake/src/traffic_view/tables.rs	index	assert_eq!(rows[1].cols, ["Pinned"]);
 crates/crake/src/traffic_view/tables.rs	index	assert_eq!(rows[2].goes, "direct");
 crates/crake/src/traffic_view/tables.rs	list	pub cols: Vec<String>,
-crates/crake/src/traffic_view/tables.rs	list	pub fn table(heads: &[&'static str], rows: &[Row], t: &Theme, cx: &gpui_kit::App) -> Div {
 crates/crake/src/traffic_view/tables.rs	literal	.any(|r| r.dest == "192.168.0.0/16" && r.goes == "direct")
 crates/crake/src/traffic_view/tables.rs	literal	.find(|t| t.full_tunnel && t.state == "connected");
 crates/crake/src/traffic_view/tables.rs	literal	.find(|t| t.name == "acme")
@@ -2043,17 +2027,11 @@ crates/crake/src/traffic_view/tables.rs	literal	let acme = m.tunnels.iter_mut().
 crates/crake/src/traffic_view/tables.rs	literal	let is = if tunnel.state == "off" {
 crates/crake/src/traffic_view/tables.rs	literal	let off = tunnel.state != "connected";
 crates/crake/src/traffic_view/tables.rs	literal	let quiet = off || label == DIRECT;
-crates/crake/src/traffic_view/tables.rs	swap	fn way(label: &str, learned: bool, off: bool, t: &Theme) -> Div {
-crates/crake/src/traffic_view/tables.rs	text	fn way_label(model: &Model, tunnel: Option<&str>) -> String {
 crates/crake/src/traffic_view/tables.rs	text	pub dest: String,
 crates/crake/src/traffic_view/tables.rs	text	pub goes: String,
 crates/crake/src/traffic_view/tables.rs	text	pub under: Option<String>,
-crates/crake/src/traffic_view/tests.rs	index	assert!(shown.windows(2).all(|p| p[0] >= p[1]), "{shown:?}");
-crates/crake/src/traffic_view/tests.rs	list	let shown: Vec<f64> = rows.iter().map(|r| bytes(&r.cols[0])).collect();
 crates/crake/src/traffic_view/tests.rs	list	let up: Vec<String> = w.model.read_with(cx, |m, _| {
 crates/crake/src/traffic_view/tests.rs	literal	.filter(|t| t.state == "connected")
-crates/crake/src/traffic_view/tests.rs	literal	assert!(rows.iter().any(|r| r.goes == "direct" && !r.learned));
-crates/crake/src/traffic_view/tests.rs	literal	if unit.starts_with("MB") {
 crates/crake/src/tray/art.rs	const	pub(super) const CALL: &str = "#2DD4BF";
 crates/crake/src/tray/art.rs	const	pub(super) const ON_TROUBLE: &str = "#0b1514";
 crates/crake/src/tray/art.rs	const	pub(super) const ON_WARNING: &str = "#1a1408";
