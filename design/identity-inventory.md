@@ -136,27 +136,27 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [x] redrawn 2026-12-01 (the underline was half covered), captured macOS, demo, light and dark · Steps bar: Server, Sign-in, Routing · new_tunnel/view.rs:6-72
 - [x] redrawn 2026-12-01 (Name at 240 px), captured macOS, demo, light and dark; Beta and missing-engine notes not seen · Step 1 Server: "Where does it connect?", Name, Gateway, detection line, Protocol
   list, Beta note, missing-engine note · new_tunnel/server.rs:111-249
-- [ ] not seen · Step 1, protocol list and its fold "Choose the protocol yourself" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Step 1, protocol list and its fold "Choose the protocol yourself" ·
   new_tunnel/server.rs:256-358, fold :361-396
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Step 1, Group row · new_tunnel/server.rs:537-586
 - [ ] not seen · Step 1, OpenVPN: Profile field and import line in place of Gateway ·
   new_tunnel/server.rs:13-109
 - [x] matches (captured 2026-12-01, macOS, demo, light), as an imported profile draws it · Step 1, kept gateway when editing · new_tunnel/server.rs:510-535
-- [ ] not seen · Step 1, IPsec: "How the gateway proves itself" (A key / Its certificate) ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Step 1, IPsec: "How the gateway proves itself" (A key / Its certificate) ·
   new_tunnel/ipsec_proof.rs:69-131
-- [ ] not seen · Step 1, IPsec: "Gateway's key" field · new_tunnel/ipsec.rs:290-408
-- [ ] not seen · Step 1, IPsec: "IT's certificate authority" file · new_tunnel/ipsec_proof.rs:133-216
-- [ ] not seen · Step 1, IPsec: "Company domains" · new_tunnel/ipsec.rs:391-401
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · Step 1, IPsec: "Gateway's key" field · new_tunnel/ipsec.rs:290-408
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Step 1, IPsec: "IT's certificate authority" file · new_tunnel/ipsec_proof.rs:133-216
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Step 1, IPsec: "Company domains" · new_tunnel/ipsec.rs:391-401
 - [ ] not seen · Step 1, IPsec: strongSwan install command with Copy · new_tunnel/ipsec.rs:228-288
-- [ ] not seen · Step 2 Sign-in: "How do you sign in?", method cards, detail, Advanced, "Stay
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); Advanced folded · Step 2 Sign-in: "How do you sign in?", method cards, detail, Advanced, "Stay
   signed in for 12 hours, if the gateway allows it" · new_tunnel/sign_in.rs:6-229
 - [ ] not seen · Step 2, OpenVPN: "As the profile says" · new_tunnel/sign_in.rs:12-30
-- [ ] not seen · Step 2, IPsec: methods, username, identity, certificate file ·
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · Step 2, IPsec: methods, username, identity, certificate file ·
   new_tunnel/ipsec.rs:410-546, new_tunnel/ipsec_proof.rs:273-328
-- [ ] not seen · Step 3 Routing: "What should go through it?", mode cards, list editor, "The
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); "The gateway suggests" not seen · Step 3 Routing: "What should go through it?", mode cards, list editor, "The
   gateway suggests", "Forget hosts unused for", summary sentence · new_tunnel/routing.rs:7-242
 - [ ] not seen · Problem line (red) under the body · new_tunnel/view.rs:215
-- [ ] not seen · Footer: Back, "Step n of 3", Continue / Add and connect / Save ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Footer: Back, "Step n of 3", Continue / Add and connect / Save ·
   new_tunnel/view.rs:230-290
 
 ### Sign-in: stages
@@ -443,48 +443,48 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### New tunnel
 
-- [ ] not seen · New: title "New tunnel", last button "Add and connect" · new_tunnel/view.rs:132-145
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · New: title "New tunnel", last button "Add and connect" · new_tunnel/view.rs:132-145
 - [ ] not seen · Editing: title "Edit <name>", last button "Save" · new_tunnel/view.rs:132-145
 - [ ] not seen · Detection idle: "Crake asks the gateway." · new_tunnel/server.rs:112-139
 - [ ] not seen · Detection asking: dashed head, "Asking the gateway…", then with seconds ·
   new_tunnel/server.rs:198, :615-623
-- [ ] not seen · Detection found AnyConnect, with the certificate sentence (expired / expires /
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); valid only · Detection found AnyConnect, with the certificate sentence (expired / expires /
   valid until) · new_tunnel/server.rs:112-139, detect.rs:60-76
 - [ ] not seen · Detection answered but unknown: "It answered, but not as AnyConnect. Pick its
   protocol below." · new_tunnel/server.rs:129
 - [ ] not seen · Detection unreachable: "No answer from that gateway. Check the name, or pick the
   protocol below." · new_tunnel/server.rs:131-134
-- [ ] not seen · Protocol list unfolded: "Used with real gateways" and "Beta: not yet tried with a
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); scrolls past the screen's height · Protocol list unfolded: "Used with real gateways" and "Beta: not yet tried with a
   real gateway" · new_tunnel/server.rs:268-358
-- [ ] not seen · Protocol list folded: "Choose the protocol yourself", "<n> more" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Protocol list folded: "Choose the protocol yourself", "<n> more" ·
   new_tunnel/server.rs:361-396
-- [ ] not seen · Protocol list after an import: "From the profile you imported" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Protocol list after an import: "From the profile you imported" ·
   new_tunnel/server.rs:268-358
-- [ ] not seen · Protocol tag "Recommended" · new_tunnel/server.rs:442-457
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Protocol tag "Recommended" · new_tunnel/server.rs:442-457
 - [ ] not seen · Protocol tag "Beta" · new_tunnel/server.rs:442-457, :588-613
 - [ ] not seen · Protocol tag "Not installed" · new_tunnel/server.rs:442-457
-- [ ] not seen · Protocol tag "Not available" (IPsec off Linux) · new_tunnel/server.rs:442-457
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · Protocol tag "Not available" (IPsec off Linux) · new_tunnel/server.rs:442-457
 - [ ] not seen · Missing-engine sentence per protocol and platform · engines.rs:105-139
 - [ ] not seen · Beta note for the chosen protocol · new_tunnel/server.rs:237-244
 - [ ] not seen · OpenVPN, no profile: the Import action only · new_tunnel/server.rs:13-109
 - [ ] not seen · OpenVPN, OpenVPN 3 profiles listed, locked ones marked · new_tunnel/server.rs:30-66
-- [ ] not seen · OpenVPN, imported: "From <file>. Crake keeps its own copy…" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light) · OpenVPN, imported: "From <file>. Crake keeps its own copy…" ·
   new_tunnel/import.rs:89-128
 - [ ] not seen · OpenVPN, import failed: the sentence · new_tunnel/import.rs:54-67, :140-145
-- [ ] not seen · Group row, only when the gateway offered groups: "The gateway offers <n> groups.
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Group row, only when the gateway offered groups: "The gateway offers <n> groups.
   Ask your IT team if you're not sure." · new_tunnel/server.rs:537-578
 - [ ] not seen · Sign-in method unavailable: "Not available" tag · new_tunnel/sign_in.rs:35-39,
   engines.rs:79-100
 - [ ] not seen · Certificate from: "Smart card (PKCS#11)" · new_tunnel/sign_in.rs:152-209
 - [ ] not seen · Certificate from: "System keyring" · new_tunnel/sign_in.rs:152-209
-- [ ] not seen · Certificate from: "A file…", none chosen ("Choose a file…") ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Certificate from: "A file…", none chosen ("Choose a file…") ·
   new_tunnel/sign_in.rs:152-209
 - [ ] not seen · Certificate from: "A file…", chosen ("Choose another…") ·
   new_tunnel/sign_in.rs:152-209
-- [ ] not seen · Advanced folded · new_tunnel/sign_in.rs:73-124
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Advanced folded · new_tunnel/sign_in.rs:73-124
 - [ ] not seen · Advanced unfolded ("Report a different client version", "Allow weak ciphers") ·
   new_tunnel/sign_in.rs:73-124
-- [ ] not seen · IPsec key: empty · new_tunnel/ipsec.rs:290-353
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · IPsec key: empty · new_tunnel/ipsec.rs:290-353
 - [ ] not seen · IPsec key: typed, shown or hidden · new_tunnel/ipsec.rs:290-353
 - [ ] not seen · IPsec key: "Kept by Crake's service" (Change…, "Keep the old key") ·
   new_tunnel/ipsec.rs:290-353
@@ -492,7 +492,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   new_tunnel/ipsec_proof.rs:150-189
 - [ ] not seen · IPsec certificate file: none / chosen / "Kept in your keyring" ·
   new_tunnel/ipsec_proof.rs:273-305
-- [ ] not seen · Routing "Only what I list": list editor (chips, input, add) ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); no chips in the demo, they were seen in Settings · Routing "Only what I list": list editor (chips, input, add) ·
   new_tunnel/routing.rs:40-117
 - [ ] not seen · Routing: "The gateway suggests" box, when editing a tunnel whose gateway pushed
   networks · new_tunnel/routing.rs:147-160
@@ -504,7 +504,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · File errors: "Couldn't read that file: <why>", "“<x>” isn't a certificate…" ·
   new_tunnel/steps.rs:229, new_tunnel/ipsec_proof.rs:258-262
 - [ ] not seen · A dropdown open (one at a time; Esc closes it first) · new_tunnel/view.rs:191-197
-- [ ] not seen · macOS: "Don't add it" on the right, no × · new_tunnel/view.rs:74-97
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · macOS: "Don't add it" on the right, no × · new_tunnel/view.rs:74-97
 - [ ] not seen · Linux only: IPsec, with the strongSwan install command per distribution ·
   new_tunnel/server.rs:219-224, engines.rs:174-195
 
@@ -901,47 +901,47 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 
 ### New tunnel (none of these takes the keyboard's focus ring; see "Found on the way")
 
-- [ ] not seen · Step tab: current (bold, underlined), done (dot with ✓), ahead (muted) ·
+- [x] matches, as redrawn (captured 2026-12-01, macOS, demo, light and dark): current 600 and underlined, done with the check, ahead muted · Step tab: current (bold, underlined), done (dot with ✓), ahead (muted) ·
   new_tunnel/view.rs:14-70
 - [ ] not seen · Header "Don't add it" (hover surface) · new_tunnel/view.rs:79-92
-- [ ] not seen · Footer Back · new_tunnel/view.rs:242-250
-- [ ] not seen · Footer Continue / Add and connect / Save · new_tunnel/view.rs:270-287
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Footer Back · new_tunnel/view.rs:242-250
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); Save not seen · Footer Continue / Add and connect / Save · new_tunnel/view.rs:270-287
 - [ ] not seen · Text field (42 px, optional mono; the focus look is the toolkit's) ·
   new_tunnel/widgets.rs:121-134
-- [ ] not seen · Field use: Name · new_tunnel/server.rs:154
-- [ ] not seen · Field use: Gateway (two layouts) · new_tunnel/server.rs:170, :174
-- [ ] not seen · Field use: Username · new_tunnel/sign_in.rs:139
-- [ ] not seen · Field use: Gateway's key · new_tunnel/ipsec.rs:324
-- [ ] not seen · Field use: Company domains · new_tunnel/ipsec.rs:399
-- [ ] not seen · Field use: IPsec username · new_tunnel/ipsec.rs:464
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Field use: Name · new_tunnel/server.rs:154
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Field use: Gateway (two layouts) · new_tunnel/server.rs:170, :174
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Field use: Username · new_tunnel/sign_in.rs:139
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · Field use: Gateway's key · new_tunnel/ipsec.rs:324
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Field use: Company domains · new_tunnel/ipsec.rs:399
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · Field use: IPsec username · new_tunnel/ipsec.rs:464
 - [ ] not seen · Field use: Gateway's identity · new_tunnel/ipsec.rs:531
 - [ ] not seen · List input ("Send these through") · new_tunnel/routing.rs:82
 - [ ] not seen · Dropdown (42 px; the open list scrolls past 240 px; option hover) ·
   new_tunnel/widgets.rs:8-100
 - [ ] not seen · Dropdown use: OpenVPN 3 profile · new_tunnel/server.rs:61
-- [ ] not seen · Dropdown use: Group · new_tunnel/server.rs:553
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark), closed · Dropdown use: Group · new_tunnel/server.rs:553
 - [ ] not seen · Dropdown use: Certificate from · new_tunnel/sign_in.rs:153
-- [ ] not seen · Dropdown use: Forget hosts unused for · new_tunnel/routing.rs:181
-- [ ] not seen · Radio: off (strong line), on (accent with dot) · new_tunnel/widgets.rs:136-149
-- [ ] not seen · Radio use: protocol card · new_tunnel/server.rs:425
-- [ ] not seen · Radio use: choice card · new_tunnel/widgets.rs:177
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark), closed · Dropdown use: Forget hosts unused for · new_tunnel/routing.rs:181
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Radio: off (strong line), on (accent with dot) · new_tunnel/widgets.rs:136-149
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Radio use: protocol card · new_tunnel/server.rs:425
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Radio use: choice card · new_tunnel/widgets.rs:177
 - [ ] not seen · Choice card: off 1 px edge, on 2 px accent edge, optional tag ·
   new_tunnel/widgets.rs:152-203
-- [ ] not seen · Card use: sign-in methods · new_tunnel/sign_in.rs:37
-- [ ] not seen · Card use: routing modes · new_tunnel/routing.rs:15
-- [ ] not seen · Card use: "A key" · new_tunnel/ipsec_proof.rs:86
-- [ ] not seen · Card use: "Its certificate" · new_tunnel/ipsec_proof.rs:103
-- [ ] not seen · Card use: IPsec sign-in methods · new_tunnel/ipsec.rs:435
-- [ ] not seen · Protocol card: chosen or not, with tags · new_tunnel/server.rs:400-484
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Card use: sign-in methods · new_tunnel/sign_in.rs:37
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Card use: routing modes · new_tunnel/routing.rs:15
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Card use: "A key" · new_tunnel/ipsec_proof.rs:86
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Card use: "Its certificate" · new_tunnel/ipsec_proof.rs:103
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · Card use: IPsec sign-in methods · new_tunnel/ipsec.rs:435
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Protocol card: chosen or not, with tags · new_tunnel/server.rs:400-484
 - [ ] not seen · Checkbox (New tunnel's own): off outlined 1.5 px, on accent with a 12 px check ·
   new_tunnel/widgets.rs:206-241
 - [ ] not seen · Checkbox use: "Report a different client version" · new_tunnel/sign_in.rs:97
 - [ ] not seen · Checkbox use: "Allow weak ciphers" · new_tunnel/sign_in.rs:110
-- [ ] not seen · Checkbox use: "Stay signed in for 12 hours, if the gateway allows it" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark), on · Checkbox use: "Stay signed in for 12 hours, if the gateway allows it" ·
   new_tunnel/sign_in.rs:215
 - [ ] not seen · Checkbox use: "Send these through from the start, without waiting" ·
   new_tunnel/routing.rs:151
-- [ ] not seen · "Choose a file…" / "Choose another…" buttons · new_tunnel/sign_in.rs:191,
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Choose a file…" / "Choose another…" buttons · new_tunnel/sign_in.rs:191,
   new_tunnel/ipsec_proof.rs:150-152, :296-298
 - [ ] not seen · strongSwan command chip with Copy → "Copied" · new_tunnel/ipsec.rs:228-288
 
