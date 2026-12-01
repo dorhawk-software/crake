@@ -489,9 +489,25 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     systemd, its registration with EMS and a browser for SAML, and EMS
     reads the kernel and the antivirus process it finds (on a Mac or
     Windows, Docker's own VM's).
-  - How the packets get there: Linux routes to a container directly;
-    Docker on macOS and Windows doesn't, so a WireGuard link (or the like)
-    into it, answered by NAT in the container.
+  - How the packets get there. Until 2026-12-01 thought to need a WireGuard
+    link, as Docker on macOS and Windows doesn't route to a container.
+    Proven that day (Docker in Colima on a Mac, throwaway containers, a
+    stand-in for the VPN): a container of Crake's own started with
+    `--network container:<the client's>`, every capability dropped and not
+    root, sees the client's link, routes, DNS server and domains, and
+    answers over Docker's own stream (`docker run -i`) with no port opened,
+    also when the client takes every route: 0.27 ms there and back
+    (median of 280), 104 MB/s or more. A TCP connection bound to a stand-in
+    link (`SO_BINDTODEVICE`) went nowhere else. **Trap:** after the
+    client's container restarts, the helper stays in the old network, and
+    a container made anew is another one (Docker keeps its ID, not its
+    name). Not tried: both together, UDP, IPv6, Linux, Docker Desktop on
+    Windows, a VM, a real client. Crake must keep to the VPN's link, or a
+    host the client leaves direct comes back to Crake.
+  - Which containers can hold a VPN: `NET_ADMIN` with `/dev/net/tun` finds
+    most; `mknod`, kernel WireGuard and PPP need no tun, so "usually".
+    One on `--network host` mustn't be offered.
+  - The design: design/proposals/another-machine.html (four questions).
   - Its licence: no vendor client may be handed out by Crake; the person
     builds the image from their own copy.
   - **What its check then vouches for:** EMS would pass the container, and

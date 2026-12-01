@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Another machine, to click through</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;display=swap">
+<style>
+/* Layout: one window on the desk, the prototype's own controls in a bar over it. Tokens and sizes: design/DESIGN.md and design/screens/. */
+:root { --desk:#DCDCD8; --panel:#FFFFFF; --surface:#F1F1EE; --line:#E2E2DE; --lineStrong:#BDBDB8; --ink:#1A1C1E; --muted:#5A5F64; --bars:#D8D9D5; --accent:#0F766E; --accentInk:#FFFFFF; --accentSoft:#E2F1EF; --warning:#BF7E12; --warningSoft:#FCF4E4; --warningLine:#EFD9AE; --onWarning:#1A1C1E; --danger:#B42318; --onDanger:#FFFFFF; --track:#BDBDB8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk:#121314; --panel:#1E2022; --surface:#2A2D30; --line:#33363A; --lineStrong:#4A4E53; --ink:#ECEDEE; --muted:#A9AEB4; --bars:#3E4246; --accent:#2DD4BF; --accentInk:#0B1514; --accentSoft:#17332F; --warning:#F5B740; --warningSoft:#2C2618; --warningLine:#5C4A22; --onWarning:#1A1408; --danger:#F97066; --onDanger:#0B1514; --track:#4A4E53; color-scheme: dark } }
+:root[data-theme="dark"] { --desk:#121314; --panel:#1E2022; --surface:#2A2D30; --line:#33363A; --lineStrong:#4A4E53; --ink:#ECEDEE; --muted:#A9AEB4; --bars:#3E4246; --accent:#2DD4BF; --accentInk:#0B1514; --accentSoft:#17332F; --warning:#F5B740; --warningSoft:#2C2618; --warningLine:#5C4A22; --onWarning:#1A1408; --danger:#F97066; --onDanger:#0B1514; --track:#4A4E53; color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit }
+button { cursor: pointer }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+b.mono, span.mono { overflow-wrap: anywhere }
+.nw { white-space: nowrap; overflow-wrap: normal }
+.mono { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace }
+.desk { padding: 24px 16px 48px }
+.win { max-width: 720px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.35); overflow: hidden }
+.win.wide { max-width: 900px }
+.win.panel { max-width: 452px; border-radius: 10px; box-shadow: 0 24px 50px -20px rgba(0,0,0,.35) }
+.title { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 20px; border-bottom: 1px solid var(--line) }
+.title .n { flex: 1; font-size: 17px; font-weight: 700 }
+.box { height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 13px; font-weight: 600; white-space: nowrap }
+.box.d { padding: 0 14px; font-size: 14px }
+.box.s { height: 30px; padding: 0 11px; flex: none }
+.x { margin-left: 8px; width: 32px; height: 32px; border: none; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; padding: 0; flex: none }
+.tabs { display: flex; gap: 34px; margin: 0 28px; border-bottom: 1px solid var(--line) }
+.tab { display: flex; align-items: center; gap: 8px; padding: 13px 0; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: var(--muted); font-weight: 600 }
+.tab.cur { border-color: var(--accent); color: var(--ink) }
+.tab.done { color: var(--ink); font-weight: 400 }
+.tab .mono { font-size: 13px; font-weight: 400; color: var(--muted) }
+.body { padding: 22px 28px 20px }
+h2.q { margin: 0; overflow-wrap: anywhere; font-size: 22px; font-weight: 700; min-height: 30px }
+.lab { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px }
+.field { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--lineStrong); border-radius: 6px; background: var(--panel); font-size: 14px }
+.two { display: grid; grid-template-columns: 240px minmax(0,1fr); gap: 14px; margin-top: 18px }
+.block { display: flex; flex-direction: column; gap: 2px; border-radius: 8px; overflow: hidden; margin-top: 6px }
+.choice { width: 100%; display: flex; gap: 12px; align-items: center; padding: 11px 14px; border: none; background: var(--surface); text-align: left }
+.choice.on { background: var(--accentSoft) }
+.choice .ring { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.6px solid var(--muted); display: flex; align-items: center; justify-content: center }
+.choice.on .ring { border-color: var(--accent) }
+.choice.on .ring::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
+.choice .t { flex: 1; min-width: 0 }
+.choice .t b { display: block; font-weight: 600; line-height: 20px }
+.choice .t b.mono { overflow-wrap: anywhere }
+.choice .t i { font-style: normal; margin-left: 8px; font-size: 12px; color: var(--accent) }
+.choice .t > span { display: block; font-size: 13px; line-height: 19px; color: var(--muted); overflow-wrap: anywhere }
+.choice .code { font-size: 12px; color: var(--muted) }
+.grp { padding: 10px 14px 4px 17px; background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted) }
+.fold { width: 100%; height: 44px; border: none; background: var(--surface); display: flex; align-items: center; gap: 12px; padding: 0 14px 0 17px }
+.fold b { flex: 1; text-align: left; font-weight: 400 }
+.fold span { font-size: 13px; color: var(--muted) }
+.say { margin: 10px 0 0; font-size: 13px; line-height: 19px; color: var(--muted) }
+.tint { margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: var(--surface) }
+.st { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 19px }
+.st svg { flex: none }
+.cmd { display: flex; align-items: center; gap: 8px; margin-top: 6px }
+.cmd code { flex: 1; min-width: 0; height: 30px; padding: 0 10px; display: flex; align-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 13px; white-space: nowrap; overflow-x: auto; scrollbar-width: none }
+@media (max-width: 480px) { .cmd code { white-space: normal; height: auto; min-height: 30px; padding: 5px 10px } }
+.seg { display: inline-flex }
+.seg button { height: 34px; padding: 0 14px; border: 1px solid var(--lineStrong); background: var(--panel); font-size: 13px }
+.seg button:first-child { border-radius: 6px 0 0 6px } .seg button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px }
+.seg button.on { background: var(--accent); color: var(--accentInk); border-color: var(--accent); position: relative }
+.warn { padding: 12px 14px; border-radius: 8px; background: var(--warningSoft); border: 1px solid var(--warningLine); display: flex; gap: 10px; font-size: 13px; line-height: 20px; margin-top: 16px }
+.warn b, .tint > b { display: block; font-size: 14px; font-weight: 600; color: var(--ink) }
+.warn p, .tint > p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 20px }
+.foot { display: flex; align-items: center; gap: 14px; padding: 14px 28px; border-top: 1px solid var(--line) }
+.foot .of { font-size: 13px; color: var(--muted) }
+.prim { height: 36px; padding: 0 16px; border: none; border-radius: 6px; background: var(--accent); color: var(--accentInk); font-weight: 700; white-space: nowrap }
+.prim:disabled { background: var(--surface); color: var(--muted); cursor: default }
+.tickrow { display: flex; align-items: center; gap: 10px; margin-top: 12px; cursor: pointer }
+.tickrow input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none }
+/* the panel */
+.ph { display: flex; align-items: center; gap: 10px; padding: 14px 14px 12px 18px }
+.gear { width: 36px; height: 36px; border: none; border-radius: 6px; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; padding: 0 }
+.more { padding: 0; border: none; background: none; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px }
+.q1 { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px }
+.ph b { font-size: 17px; font-weight: 700 }
+.ph .l { margin-left: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted) }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent) }
+.sec { padding: 12px 18px 4px; font-size: 13px; font-weight: 600 }
+.tun { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 9px 18px }
+.tun .a { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.tun .a b { font-size: 15px; font-weight: 700 }
+.chip { padding: 1px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font-size: 12px; line-height: 16px; font-weight: 400 }
+.tun .need { margin: 2px 0 0 21px; font-size: 13px; line-height: 19px }
+.tun .a > span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted) }
+.tun .p { display: flex; align-items: flex-start; gap: 6px; margin-top: 2px; font-size: 13px; line-height: 19px; color: var(--muted) }
+.tun .p svg { flex: none; margin-top: 2px }
+.tun.two-line { align-items: start } .tun.two-line .sw { margin-top: 9px }
+.tun.off .a b { color: var(--muted) }
+.sw { width: 46px; height: 26px; border: none; border-radius: 13px; padding: 3px; background: var(--track); display: flex; justify-content: flex-start }
+.sw.on { background: var(--accent); justify-content: flex-end }
+.sw span { width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3) }
+.pf { display: flex; background: var(--surface); margin-top: 8px }
+.pf button { flex: 1 1 0; height: 48px; border: none; background: none; font-size: 14px; font-weight: 600; white-space: nowrap; padding: 0 }
+.pf i { width: 1px; margin: 12px 0; background: var(--line) }
+.did { position: relative; margin: 0 18px; padding: 0 0 14px 46px; overflow: hidden }
+.did > svg { position: absolute; left: 0; top: 0; overflow: visible }
+.did .r { display: flex; gap: 12px; align-items: flex-start }
+.did .r > span:first-child { flex: 1; min-width: 0; line-height: 20px }
+.did .r .mono.t { font-size: 13px; line-height: 20px; color: var(--muted) }
+.did .w { font-size: 13px; line-height: 19px; color: var(--muted); margin-top: 2px }
+/* tunnel detail */
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 20px; margin: 16px 0 0; padding: 6px 0 18px; border-bottom: 1px solid var(--line) }
+dt { font-size: 12px; color: var(--muted) } dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere }
+.pol { display: flex; gap: 10px; align-items: flex-start; padding: 16px 0 }
+.pol + .pol { padding-top: 0 }
+.pol svg { flex: none; margin-top: 1px } .pol b { display: block; font-weight: 700 } .pol span.m { font-size: 13px; color: var(--muted) }
+.host { display: grid; grid-template-columns: 18px minmax(0,1fr) 80px 150px; gap: 14px; align-items: center; padding: 13px 0 }
+.host .h { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.host .m { font-size: 13px; color: var(--muted) }
+.host .b { display: flex; gap: 8px; justify-content: flex-end }
+/* the prototype's own bar */
+.proto { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; max-width: 900px; margin: 0 auto 16px; font-size: 13px }
+.proto a, .proto button { height: 32px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px dashed var(--lineStrong); border-radius: 6px; background: none; color: var(--ink); text-decoration: none }
+.proto button[aria-pressed="true"] { border-style: solid; border-color: var(--ink) }
+.proto .k { color: var(--muted) }
+.shot .proto { display: none } .shot .desk { padding: 24px }
+@keyframes go { to { stroke-dashoffset: -7 } }
+.head path { animation: go .7s linear infinite }
+@media (prefers-reduced-motion: reduce) { .head path { animation: none } }
+@media (max-width: 640px) {
+  .two { grid-template-columns: 1fr } .tabs { gap: 20px; margin: 0 18px } .body { padding: 18px 18px 18px } .foot { padding: 14px 18px }
+  .title { padding-left: 18px }
+  .host { grid-template-columns: 18px minmax(0,1fr) auto } .host .u { display: none }
+}
+</style>
+</head>
+<body data-allow="reviewed: its screens are the boards of another-machine.html, each reviewed there">
+<div class="desk" data-allow="icon: Crake’s buttons are words only, as DESIGN.md’s Buttons says (the user, 2026-11-16)"><nav class="proto" aria-label="The prototype's own controls" id="bar"></nav><div id="app"></div></div>
+<script>
+const ART = {"head": "<span style=\"position: relative; width: 22px; height: 22px; flex: 0 0 auto\"><svg width=\"22\" height=\"22\" style=\"display: block\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"var(--ink)\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><defs><mask stroke=\"none\" id=\"m-q4\" maskUnits=\"userSpaceOnUse\" x=\"-8\" y=\"-8\" width=\"40\" height=\"40\"><rect x=\"-8\" y=\"-8\" width=\"40\" height=\"40\" fill=\"#fff\"/><rect x=\"10\" y=\"4\" width=\"2\" height=\"2.00\" fill=\"#000\"/><path d=\"M5.25 15.00L6.75 15.00L11.25 24.00L9.75 24.00Z\" fill=\"#000\"/><\/mask><mask stroke=\"none\" id=\"c-q4\" maskUnits=\"userSpaceOnUse\" x=\"-8\" y=\"-8\" width=\"40\" height=\"40\"><rect x=\"-8\" y=\"-8\" width=\"40\" height=\"40\" fill=\"#fff\"/><\/mask><\/defs><g stroke=\"none\" mask=\"url(#m-q4)\" fill=\"var(--ink)\" opacity=\"1.00\"><path d=\"M4.82 15.30L3.09 12.73C1.16 7.45 2.73 4.08 6.61 2.67L9.78 1.52C11.19 1.00 12.77 1.63 13.52 3.03L19.35 2.58L15.00 4.89L15.25 5.59L19.81 4.73L15.32 7.96L14.81 9.42L14.94 12.41L14.62 16.88C14.62 19.88 19.50 21.38 21.75 24.00L1.50 24.00L3.38 16.50Z\"/><\/g><\/svg><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" style=\"position: absolute; left: 0; top: 0\"><path d=\"M18.50 12.22L24.43 23.00H12.57Z\" fill=\"var(--warning)\" stroke=\"var(--warningSoft)\" stroke-width=\"2\" stroke-linejoin=\"round\" paint-order=\"stroke\"/><rect x=\"18\" y=\"17\" width=\"1\" height=\"3\" fill=\"var(--onWarning)\"/><rect x=\"18\" y=\"21\" width=\"1\" height=\"1\" fill=\"var(--onWarning)\"/><\/svg><\/span>", "bird": "<span style=\"position: relative; width: 24px; height: 24px; flex: 0 0 auto\"><svg width=\"24\" height=\"24\" style=\"display: block\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"var(--ink)\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><defs><mask stroke=\"none\" id=\"m-n4\" maskUnits=\"userSpaceOnUse\" x=\"-8\" y=\"-8\" width=\"40\" height=\"40\"><rect x=\"-8\" y=\"-8\" width=\"40\" height=\"40\" fill=\"#fff\"/><rect x=\"10\" y=\"4\" width=\"2\" height=\"2.00\" fill=\"#000\"/><path d=\"M5.25 15.00L6.75 15.00L11.25 24.00L9.75 24.00Z\" fill=\"#000\"/><\/mask><mask stroke=\"none\" id=\"c-n4\" maskUnits=\"userSpaceOnUse\" x=\"-8\" y=\"-8\" width=\"40\" height=\"40\"><rect x=\"-8\" y=\"-8\" width=\"40\" height=\"40\" fill=\"#fff\"/><\/mask><\/defs><g stroke=\"none\" mask=\"url(#m-n4)\" fill=\"var(--ink)\" opacity=\"1.00\"><path d=\"M4.82 15.30L3.09 12.73C1.16 7.45 2.73 4.08 6.61 2.67L9.78 1.52C11.19 1.00 12.77 1.63 13.52 3.03L19.35 2.58L15.00 4.89L15.25 5.59L19.81 4.73L15.32 7.96L14.81 9.42L14.94 12.41L14.62 16.88C14.62 19.88 19.50 21.38 21.75 24.00L1.50 24.00L3.38 16.50Z\"/><\/g><path d=\"M20.85 3.30L22.80 1.35\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0\"/><path d=\"M21.15 6.30L22.80 5.81\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\"0\"/><\/svg><\/span>", "under": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><path d=\"M6.42 20.39L4.11 16.98C1.55 9.93 3.64 5.44 8.81 3.56L13.04 2.02C14.92 1.34 17.03 2.17 18.03 4.04L26.27 4.76L20.42 10.62L19.75 12.56L19.92 16.55L19.50 22.50C19.50 26.50 26.00 28.50 29.00 32.00L2.00 32.00L4.50 22.00Z\" fill=\"none\" stroke=\"var(--ink)\" stroke-width=\"2.4\" stroke-linejoin=\"round\" stroke-dasharray=\"4 3\"><\/path><\/svg>"};
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+if (q.get('shot')) document.body.classList.add('shot');
+const START = { view: 'new', step: 1, proto: 'auto', open: false, machine: 'acme-vpn', vm: 'wait', os: 'Windows', docker: 'on', it: false, name: '', forget: '7 days', others: false, note: '', mode: 'learn', tun: 'wait', entry: 'A', link: 'C', said: 'E', sw: 'G' };
+let s = Object.assign({}, START);
+s.was = ['on', 'lost', 'stopped', 'off'].includes(q.get('tun')); s.ran = false; s.gone = false; s.before = ''; s.halted = q.get('tun') === 'stopped';
+for (const k of Object.keys(START)) if (q.get(k) !== null) s[k] = typeof START[k] === 'number' ? Number(q.get(k)) : typeof START[k] === 'boolean' ? q.get(k) === 'true' : q.get(k);
+const check = '<svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.2 3.2L14 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+const x = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+const down = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const head = ART.under.replace('<svg ', '<svg class="head" ');
+const m = t => `<span class="mono${t.length < 26 ? ' nw' : ''}">${t}</span>`;
+const link = () => 'crake-link-' + where();
+const undo = '<button type="button" class="box s" data-go="undo">Undo</button>';
+const LONG = q.get('long') ? 'acme-corporate-remote-access-forticlient-7-4-ems' : 'acme-vpn';
+const esc = v => v.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const who = () => esc(s.name) || (s.machine === 'nordbank-vpn' ? 'Nordbank' : 'ACME');
+const dom = () => s.machine === 'nordbank-vpn' ? 'nordbank.internal' : 'acme.internal';
+const MODE = { learn: 'Learn as it goes', ask: 'Ask me first', list: 'Only what I list' };
+const where = () => s.machine === 'vm' ? (s.os === 'Windows' ? 'WIN-ACME' : 'acme-box') : s.machine === 'acme-vpn' ? LONG : s.machine;
+const act = (fn, label, cls = 'box') => `<button type="button" class="${cls}" data-go="${fn}">${label}</button>`;
+const choice = (on, name, sub, set, { mono = false, tag = '', code = '' } = {}) => `<button type="button" class="choice${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-set='${JSON.stringify(set)}'><span class="ring"></span><span class="t"><b class="${mono ? 'mono' : ''}">${name}${tag ? `<i>${tag}</i>` : ''}</b><span>${sub}</span></span>${code ? `<span class="mono code">${code}</span>` : ''}</button>`;
+
+const machineRow = on => choice(on, 'Another machine', 'A container or a virtual machine with its own VPN client.', { proto: 'machine', open: false });
+function protocols() {
+  const auto = choice(s.proto === 'auto', 'Detect automatically', 'Crake asks the gateway.', { proto: 'auto' }, { tag: 'Recommended' });
+  if (s.proto === 'machine' && !s.open) return machineRow(true) + `<button type="button" class="fold" data-set='{"open":true}'>${down}<b>Choose the protocol yourself</b><span>9 more</span></button>`;
+  const tried = [['Cisco AnyConnect / ocserv', 'Most corporate gateways', 'anyconnect'], ['OpenVPN', 'A .ovpn profile from your IT team', 'openvpn']];
+  const beta = [['Palo Alto GlobalProtect', 'Portal and gateway', 'gp'], ['Ivanti Connect Secure (Pulse)', 'Newer Pulse servers', 'pulse'], ['Juniper Network Connect', 'Older Juniper servers', 'nc'], ['Fortinet SSL VPN', 'FortiClient’s “SSL-VPN”', 'fortinet'], ['IPsec (IKEv2)', 'FortiClient’s “IPsec VPN”, and other IKEv2 gateways', 'ipsec'], ['F5 BIG-IP', 'Access Policy Manager', 'f5'], ['Array Networks', 'AG / vxAG', 'array']];
+  const rows = a => a.map(([n, d, c]) => choice(false, n, d, { note: 'That isn’t part of the prototype.' }, { code: c })).join('');
+  const list = `<div class="grp">Used with real gateways</div>${rows(tried)}<div class="grp">Beta: not yet tried with a real gateway</div>${rows(beta)}`;
+  if (s.entry === 'B') return auto + machineRow(s.proto === 'machine') + (s.open ? list : `<button type="button" class="fold" data-set='{"open":true}'>${down}<b>Choose the protocol yourself</b><span>9 more</span></button>`);
+  return auto + (s.open ? list + `<div class="grp">Connected by another program</div>` + machineRow(s.proto === 'machine') : `<button type="button" class="fold" data-set='{"open":true}'>${down}<b>Choose the protocol yourself</b><span>10 more</span></button>`);
+}
+function machines() {
+  const vm = choice(s.machine === 'vm', 'A virtual machine', 'On this computer. You run one command in it.', s.machine === 'vm' ? {} : { machine: 'vm', vm: 'wait', it: false });
+  const off = s.sw === 'G' ? 'Container, not running. Switching the tunnel on starts it.' : 'Container, not running. You start it yourself.';
+  const rows = s.docker === 'on'
+    ? choice(s.machine === 'acme-vpn', LONG, `Container, running · ${m('forticlient-acme:7.4')}`, s.machine === 'acme-vpn' ? {} : { machine: 'acme-vpn', it: false, ran: false }, { mono: true }) + choice(s.machine === 'nordbank-vpn', 'nordbank-vpn', off, s.machine === 'nordbank-vpn' ? {} : { machine: 'nordbank-vpn', it: false, ran: false }, { mono: true })
+      + (s.others ? choice(false, 'postgres', 'Container, running · usually can’t hold a VPN', { note: 'That isn’t part of the prototype.' }, { mono: true }) : '')
+    : '';
+  const none = { off: 'Docker isn’t running, so Crake can’t see any containers. Start it and they appear here.', none: 'Crake didn’t find Docker here. A container needs it; a virtual machine doesn’t.', denied: 'Docker didn’t let Crake see its containers: your account isn’t allowed to use it.' }[s.docker];
+  const not = s.others ? `<p class="say"><button type="button" class="more" data-set='{"others":false}'>Hide containers that usually can’t hold a VPN</button></p>` : `<p class="say">Containers that usually can’t hold a VPN are left out. <button type="button" class="more" data-set='{"others":true}'>Show them</button></p>`;
+  let after = s.docker === 'on' ? '' : `<p class="say">${none}</p>`;
+  if (s.machine === 'vm') {
+    const exe = s.os === 'Windows' ? 'crake-link.exe' : 'crake-link';
+    const st = {
+      wait: `${head}<span>Waiting for it to answer…</span>`,
+      found: `<span style="color:var(--muted);display:inline-flex">${check}</span><span style="color:var(--muted)">Found ${s.os === 'Windows' ? `${m('WIN-ACME')}, Windows 11` : `${m('acme-box')}, Ubuntu 24.04`}.</span>`,
+      none: `<span style="flex:1">Nothing answered in 2 minutes. A firewall may be in the way, or the code was used.</span>${act('code', 'New code', 'box s')}`
+    }[s.vm];
+    after += `<div class="tint"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="font-weight:600">It runs</span><span class="seg" role="radiogroup" aria-label="It runs">${['Windows', 'Linux'].map(o => `<button type="button" role="radio" aria-checked="${s.os === o}" class="${s.os === o ? 'on' : ''}" data-set='${s.os === o ? '{}' : `{"os":"${o}","vm":"wait","it":false}`}'>${o}</button>`).join('')}</span></div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span style="flex:1">Copy ${m(exe)} into it.</span>${act('', 'Show in folder', 'box s')}</div>
+      <div style="margin-top:12px">Then run it there${s.os === 'Windows' ? ' as an administrator' : ' with sudo'}. The code works once.</div>
+      <div class="cmd"><code class="mono">${exe} 4K7M-QX2P 192.0.2.10:47810</code>${act('', 'Copy', 'box s')}</div>
+      <p class="say">It stays there and answers again after a restart. <span class="mono nw">${exe} remove</span> takes it out.</p>
+      <div class="st" role="status" style="margin-top:12px">${st}</div></div>`;
+  } else if (s.docker === 'on') {
+    const runs = s.machine === 'nordbank-vpn' ? `Once ${m(where())} runs` : 'When you add the tunnel';
+    after += s.link === 'C'
+      ? `<p class="say">${runs}, Crake puts a container of its own beside ${m(where())}: ${m(link())}. ${m(where())} isn’t changed, and removing the tunnel removes Crake’s container.</p>${not}`
+      : `<div class="tint"><div>${s.machine === 'nordbank-vpn' ? `Start ${m(where())}, then run this in a terminal` : 'Run this in a terminal'}, and again whenever ${m(where())} restarts. The command puts Crake’s container beside it.</div><div class="cmd"><code class="mono">crake link ${where()}</code>${act('', 'Copy', 'box s')}</div><div class="st" role="status" style="margin-top:14px">${s.ran ? `<span style="color:var(--muted);display:inline-flex">${check}</span><span style="color:var(--muted)">${m(link())} answers.</span>` : `${head}<span>Waiting for ${m(link())}…</span>`}</div></div>${not}`;
+  }
+  return `<div data-part="machine" style="margin-top:18px"><span class="lab">Machine</span><div class="block" role="radiogroup" aria-label="Machine">${rows}${vm}</div>${after}</div>`;
+}
+function step1() {
+  const mach = s.proto === 'machine';
+  return `<div class="q1"><h2 class="q">Where does it connect?</h2>${mach ? '' : act('', 'Import .ovpn…', 'box s')}</div>
+  <div class="two"><div><label class="lab" for="n">Name</label><input class="field" id="n" value="${who()}"></div>${mach ? '' : `<div><label class="lab" for="g">Gateway</label><input class="field mono" id="g" placeholder="vpn.example.com"></div>`}</div>
+  <div data-part="protocol" style="margin-top:18px"><span class="lab">Protocol</span><div class="block" role="radiogroup" aria-label="Protocol">${protocols()}</div></div>${mach ? machines() : ''}`;
+}
+function step2() {
+  const w = m(where());
+  const b = `The company’s check sees ${w}, not this computer.`;
+  const p = `Some companies check a computer before they let it in (FortiClient with EMS, Cisco’s posture check). Their check covers ${w}, while what you open comes from this computer, which it never saw. Their IT may see that as going round the check, and you are the one held to it. Ask them first. Going on is your decision.`;
+  return `<h2 class="q">You sign in inside ${w}</h2><p style="margin:10px 0 0;line-height:21px">Its VPN client asks there, in its own window or terminal. Crake takes no part in that sign-in.</p><div class="warn" data-part="said">${ART.head}<div><b>${b}</b><p>${p}</p>${s.said === 'F' ? `<label class="tickrow"><input type="checkbox" data-tick="it" ${s.it ? 'checked' : ''}>I’ve read this and I’m going on</label>` : ''}</div></div>`;
+}
+function step3() {
+  const w = m(where());
+  const rows = [['learn', 'Learn as it goes', 'Only hosts that don’t answer directly.', 'Recommended'], ['ask', 'Ask me first', 'A notification for each new host.', ''], ['list', 'Only what I list', 'Names and networks you add, nothing else.', '']].map(([k, n, d, t]) => choice(s.mode === k, n, d, { mode: k }, { tag: t })).join('');
+  const r = { learn: 'learn which hosts need it as it goes', ask: 'ask you before sending any host through', list: 'send only what you list' }[s.mode];
+  return `<h2 class="q">What should go through it?</h2><div class="block" role="radiogroup" aria-label="Routing" style="margin-top:16px">${rows}</div>
+  <p class="say">It can’t take everything: the VPN in ${w} reaches its gateway through this computer, and that could go into the tunnel too.</p>
+  <div style="display:flex;align-items:center;gap:14px;margin-top:16px"><label for="forget" style="font-weight:600">Forget hosts unused for</label><select id="forget" class="field" data-keep="forget" style="width:140px">${['1 day', '7 days', '30 days', 'Never'].map(o => `<option${o === s.forget ? ' selected' : ''}>${o}</option>`).join('')}</select></div>
+  <p style="margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);line-height:21px">${who()} will use the VPN in ${w} and ${r}.</p>`;
+}
+function newTunnel() {
+  const names = ['Server', 'Sign-in', 'Routing'];
+  const tabs = names.map((n, i) => { const k = i + 1, c = k === s.step, d = k < s.step; return `<button type="button" class="tab${c ? ' cur' : d ? ' done' : ''}" data-set='{"step":${d ? k : s.step}}'>${d ? check : m(k)}${n}</button>`; }).join('');
+  const ready = s.step === 1 ? s.proto === 'machine' && (s.machine === 'vm' ? s.vm === 'found' : s.docker === 'on' && (s.link === 'C' || s.ran)) : s.step === 2 ? s.said === 'E' || s.it : true;
+  return `<div class="win" data-win><div class="title"><span class="n">New tunnel</span>${act('', 'Don’t add it')}<button type="button" class="x" aria-label="Close">${x}</button></div><div class="tabs">${tabs}</div><div class="body">${[step1, step2, step3][s.step - 1]()}</div><div class="foot">${s.step > 1 ? act('back', 'Back') : ''}<span style="flex:1"></span><span class="of">Step ${s.step} of 3</span><button type="button" class="prim" data-go="next" ${ready ? '' : 'disabled'}>${s.step === 3 ? 'Add and connect' : 'Continue'}</button></div></div>`;
+}
+const person = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.7a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6zM5 20a7 7 0 0 1 14 0"/></svg>';
+function tunRow() {
+  const w = m(where()), vm = s.machine === 'vm', canStart = s.sw === 'G' && !vm;
+  const back = 'What goes through it can’t be reached until it’s back.';
+  const T = {
+    link: ['Waiting for you', '', `Run <span class="mono nw">crake link ${where()}</span> again: ${w} restarted.`],
+    start: ['Starting…', head, `Then you sign in inside ${w}.`],
+    wait: ['Waiting for you', '', `Sign in inside ${w}.`],
+    on: [s.gone ? 'Connected' : 'Connected · 1 host', '', ''],
+    lost: ['Its VPN is down', '', `If ${w} asks, sign in there. ${back}`],
+    down: ['Waiting for you', '', `Start ${w}, then sign in there.`],
+    stopped: ['Stopped', '', `${w} isn’t running. ${vm || s.sw === 'H' ? 'Start it, then sign in there. ' : ''}${back}`],
+    off: ['Off', '', '']
+  }[s.tun], up = s.tun !== 'off';
+  const extra = (T[2] ? `<div class="need">${T[2]}</div>` : '') + (s.tun === 'stopped' && canStart ? `<div style="margin:6px 0 2px 21px">${act('startit', 'Start it', 'box s')}</div>` : '');
+  const dis = s.tun === 'stopped' ? `<button type="button" class="chip" data-go="dismiss">Dismiss</button>` : '';
+  return `<div class="tun${up ? '' : ' off'}${extra ? ' two-line' : ''}" data-part="row"><div style="min-width:0"><div class="a"><b data-go="detail" style="cursor:pointer">${who()}</b><span>${T[1]}${T[0]}</span>${dis}</div><div class="p">${person}<span>Your profile · ${MODE[s.mode]}</span></div>${extra}</div><button type="button" class="sw${up ? ' on' : ''}" role="switch" aria-checked="${up}" aria-label="${who()}" data-go="switch"><span></span></button></div>`;
+}
+function didRows() {
+  const row = (icon, ink, text, why, t, branch, last) => `<div class="did"${last ? ' style="padding-bottom:6px"' : ''}><svg width="46" height="200" viewBox="0 0 46 200" aria-hidden="true"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--lineStrong)"/><stop offset="1" stop-color="var(--lineStrong)" stop-opacity="0"/></linearGradient></defs><path d="M12.75 0V${last ? 56 : 200}" stroke="${last ? 'url(#fade)' : 'var(--lineStrong)'}" stroke-width="1.5"/>${branch ? '<path d="M12.75 2V5a8 8 0 0 0 8 8h1.2" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" fill="none"/>' : ''}${icon === 'dot' ? '<circle cx="12.75" cy="10" r="4.25" fill="var(--ink)" stroke="var(--panel)" stroke-width="2"/>' : `<path d="${icon}" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" fill="none"/>`}</svg><div class="r"><span>${text}</span><span class="mono t">${t}</span></div><div class="r" style="margin-top:2px"><span class="w" style="margin:0">${why}</span>${branch ? undo : ''}</div></div>`;
+  const w = m(where()); const tick = 'M26.5 14V4.5M32 14V8';
+  const rows = [], n = who();
+  if (s.tun === 'lost') rows.push(['dot', '', `The VPN in ${w} is down.`, `What goes through ${n} can’t be reached until it’s back. Everything else is as it was.`, '13:24']);
+  if (s.tun === 'stopped') rows.push(['dot', '', `${w} stopped.`, `What goes through ${n} can’t be reached until it runs again. Everything else is as it was.`, '13:24']);
+  if (s.was) { rows.push([tick, 'var(--accent)', `Sent ${m('git.' + dom())} through ${n}.`, `It didn’t answer directly. Through ${n} it answered in 41 ms.`, '13:21', true]);
+    rows.push(['dot', '', `${n} connected.`, `The VPN in ${w} is up. Names under ${m(dom())} are asked there.`, '13:18']); }
+  else if (s.machine === 'vm') rows.push(['dot', '', `${n} added.`, `Crake reaches ${w} through ${m('crake-link')} in it.`, '13:17']);
+  else if (s.tun === 'start' || s.tun === 'down') rows.push(['dot', '', `${n} added.`, `It goes through ${w} once that runs.`, '13:17']);
+  else rows.push(['dot', '', `${n} added.`, s.link === 'D' ? `It goes through ${m(link())}, which you put beside ${w}.` : `Crake put ${m(link())} beside ${w}, and removes it with the tunnel.`, '13:17']);
+  return rows.map((r, i) => row(r[0], r[1], r[2], r[3], r[4], !!r[5], i === rows.length - 1)).join('');
+}
+function chart() {
+  let k = 5; const rnd = () => { k = (k * 9301 + 49297) % 233280; return k / 233280; }; let bars = '';
+  for (let i = 0; i <= 60; i++) { const px = 2 + i * 6.8, busy = (i > 8 && i < 22) || (i > 40 && i < 52); bars += 'M' + px.toFixed(1) + ' 72V' + (72 - 3 - rnd() * (busy ? 22 : 9)).toFixed(1); }
+  const bar = (bx, top, w) => `M${bx - w / 2} 72V${top + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V72Z`, at = 2 + 57 * 6.8, on = s.was;
+  return `<div style="padding:0 18px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;font-weight:600">Last hour</span><span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)"><svg width="3" height="10" viewBox="0 0 3 10" aria-hidden="true"><path d="M0 10V1.5a1.5 1.5 0 0 1 3 0V10Z" fill="var(--bars)"/></svg>direct<svg width="8" height="11" viewBox="0 0 8 11" aria-hidden="true" style="margin-left:8px"><path d="M0 11V1.5a1.5 1.5 0 0 1 3 0V11ZM5 11V4.5a1.5 1.5 0 0 1 3 0V11Z" fill="var(--accent)"/></svg>routed<svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true" style="margin-left:8px"><circle cx="4.5" cy="4.5" r="4" fill="none" stroke="var(--muted)"/></svg>left alone</span></div><svg viewBox="0 0 416 96" role="img" aria-label="Last hour: direct traffic${on ? `, a host routed through ${who()} at 13:21` : ''}" style="display:block;width:100%;height:auto;margin-top:8px"><path d="${bars}" stroke="var(--bars)" stroke-width="3.6"/><line x1="0" y1="72" x2="416" y2="72" stroke="var(--lineStrong)"/>${on ? `<path d="${bar(at, 30, 3.2)}${bar(at + 5, 40, 3.2)}" fill="var(--accent)" stroke="var(--panel)" stroke-width="3" paint-order="stroke"/>` : ''}<g font-family="Atkinson Hyperlegible Mono, monospace" font-size="11" fill="var(--muted)"><text x="0" y="90">12:24</text><text x="208" y="90" text-anchor="middle">12:54</text><text x="416" y="90" text-anchor="end">now</text></g></svg></div>`;
+}
+function panel() {
+  const up = ['on', 'off'].includes(s.tun);
+  return `<div class="win panel" data-win><div class="ph"><span style="position:relative;display:inline-flex">${ART.bird}${s.tun === 'stopped' ? TROUBLE : ['wait', 'down', 'link'].includes(s.tun) ? NEEDS : ''}</span><b>Crake</b><span class="l"><span class="dot"></span>Listening</span><span style="flex:1"></span><button type="button" class="gear" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M16 9v11M5.6 9.5h4.8M13.6 15h4.8"/></svg></button></div>
+  ${chart()}
+  <div class="sec" style="padding-top:14px;padding-bottom:10px">What Crake did</div>${didRows()}
+  <div data-part="tunnels" style="border-top:1px solid var(--line);margin-top:6px"><div class="sec">Tunnels</div>${tunRow()}
+  <div class="tun"><div style="min-width:0"><div class="a"><b>Home lab</b><span>Connected · 2 hosts</span></div><div class="p">${person}<span>Your profile · Learn as it goes</span></div></div><button type="button" class="sw on" role="switch" aria-checked="true" aria-label="Home lab"><span></span></button></div></div>
+  <div class="pf"><button type="button">Traffic</button><i></i><button type="button">Full log</button><i></i><button type="button">Copy for helpdesk</button></div></div>`;
+}
+function detail() {
+  const up = s.tun === 'on';
+  const w = m(where());
+  return `<div class="win wide" data-win><div style="display:flex;align-items:center;gap:10px;padding:10px 12px 10px 10px;border-bottom:1px solid var(--line)"><button type="button" data-go="panel" style="height:36px;padding:0 10px 0 6px;border:none;background:none;font-weight:600;display:flex;align-items:center;gap:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tunnels</button><span style="flex:1"></span>${act('switch', s.tun === 'off' ? 'Switch on' : 'Switch off', 'box d')}<button type="button" class="x" aria-label="Close" style="margin-left:0">${x}</button></div>
+  <div class="body" style="padding-top:24px"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px"><h1 style="margin:0;font-size:28px;font-weight:700">${who()}</h1><span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)">${up ? '<span class="dot"></span>' : ''}${{ on: 'Connected', start: 'Starting…', wait: 'Waiting for you', link: 'Waiting for you', down: 'Waiting for you', lost: 'Its VPN is down', stopped: 'Stopped', off: 'Off' }[s.tun]}</span></div>
+  <div data-part="facts"><dl>${up ? `<div><dt>Connected for</dt><dd>6 min</dd></div><div><dt>Your address</dt><dd class="mono">10.40.12.7</dd></div>` : ""}<div><dt>Protocol</dt><dd>Its own VPN client</dd></div><div><dt>${s.machine === "vm" ? "Virtual machine" : "Container"}</dt><dd class="mono">${where()}</dd></div></dl>
+  <div class="pol"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.7a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6zM5 20a7 7 0 0 1 14 0"/></svg><div><b>Your profile, ${{ learn: 'learning as it goes', ask: 'asking before each host', list: 'sending only what you list' }[s.mode]}.</b><span class="m">The company’s check sees ${w}, not this computer.</span></div></div></div>
+</div></div><p class="say proto" style="max-width:900px;margin:10px auto 0">The prototype stops here: the day’s chart, Add a host, the tabs and the hosts are as today.</p>`;
+}
+const NEEDS = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="M18.50 12.22L24.43 23.00H12.57Z" fill="var(--warning)" stroke="var(--panel)" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/><rect x="18" y="17" width="1" height="3" fill="var(--onWarning)"/><rect x="18" y="21" width="1" height="1" fill="var(--onWarning)"/></svg>';
+const TROUBLE = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style="position:absolute;left:0;top:0"><circle cx="18.5" cy="18.5" r="5.5" fill="var(--danger)" stroke="var(--panel)" stroke-width="2" paint-order="stroke"/><rect x="18" y="16" width="1" height="4" fill="var(--onDanger)"/><rect x="18" y="21" width="1" height="1" fill="var(--onDanger)"/></svg>';
+const FIRST = () => s.machine === 'nordbank-vpn' ? (s.sw === 'G' ? 'start' : 'down') : 'wait';
+const DO = {
+  next() { if (s.step < 3) s.step++; else { s.view = 'panel'; s.tun = FIRST(); s.halted = s.machine === 'nordbank-vpn'; } },
+  back() { s.step--; }, panel() { s.view = 'panel'; }, detail() { s.view = 'detail'; },
+  switch() {
+    if (s.tun !== 'off') { s.before = s.tun; s.tun = 'off'; }
+    else s.tun = s.halted ? (s.sw === 'G' && s.machine !== 'vm' ? 'start' : 'down') : s.before === 'on' || s.before === 'lost' ? s.before : s.before === 'link' ? 'link' : 'wait';
+    s.view = 'panel';
+  },
+  startit() { s.tun = 'start'; }, dismiss() { s.tun = 'off'; }, code() { s.vm = 'wait'; },
+  undo() { s.gone = true; s.note = 'Undo sends git direct again, as for every tunnel.'; },
+  again() { const keep = { entry: s.entry, link: s.link, said: s.said, sw: s.sw }; s = Object.assign({}, START, keep, { was: false, ran: false, halted: false, gone: false, before: '' }); }
+};
+function bar() {
+  const b = (label, set, on) => `<button type="button" data-set='${JSON.stringify(set)}' ${on === undefined ? '' : `aria-pressed="${on}"`}>${label}</button>`;
+  let out = `<span class="k">This bar isn’t Crake’s. Options:</span>`;
+  out += [['entry', 'A', 'B'], ['link', 'C', 'D'], ['said', 'E', 'F'], ['sw', 'G', 'H']].map(([k, a, c]) => b(a, { [k]: a }, s[k] === a) + b(c, { [k]: c }, s[k] === c)).join('');
+  if (s.view === 'new' && s.proto === 'machine' && s.step === 1) out += s.machine === 'vm' ? b('It answers', { vm: 'found' }) + b('Nothing answers', { vm: 'none' }) : '';
+  if (s.view === 'new' && s.proto === 'machine' && s.step === 1) out += [['on', 'Docker runs'], ['off', 'isn’t running'], ['none', 'isn’t there'], ['denied', 'isn’t allowed']].map(([k, l]) => b(l, { docker: k }, s.docker === k)).join('');
+  if (s.view === 'new' && s.link === 'D' && s.step === 1 && s.machine !== 'vm') out += b('The command is run', { ran: true });
+  if (s.view === 'panel' && s.tun !== 'off') out += (s.tun === 'start' ? b('It started', { tun: s.link === 'D' && s.machine !== 'vm' ? 'link' : 'wait', halted: false }) : '') + (['wait', 'lost'].includes(s.tun) ? b('You sign in', { tun: 'on', was: true }) : '') + (s.tun === 'down' ? b('You start it', { tun: s.link === 'D' && s.machine !== 'vm' ? 'link' : 'wait', halted: false }) : '') + (s.tun === 'on' ? b('Its VPN drops', { tun: 'lost' }) : '') + (['on', 'wait', 'lost'].includes(s.tun) ? b('The machine stops', { tun: 'stopped', halted: true }) : '');
+  if (s.view === 'panel' && s.tun === 'link') out += b('The command is run', { tun: 'wait' });
+  if (s.note) out += `<span role="status">${s.note}</span>`;
+  if (s.view !== 'new') out += `<button type="button" data-go="again">From the start</button>`;
+  return out;
+}
+function draw() {
+  document.getElementById('app').innerHTML = { new: newTunnel, panel, detail }[s.view]();
+  document.getElementById('bar').innerHTML = bar();
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-set],[data-go]');
+  if (!el && e.target.closest('#app button:not(:disabled), #app [role=radio]')) { s.note = 'That isn’t part of the prototype.'; draw(); return; }
+  if (!el || el.disabled) return;
+  s.note = '';
+  if (el.dataset.set) Object.assign(s, JSON.parse(el.dataset.set));
+  else if (DO[el.dataset.go]) DO[el.dataset.go]();
+  else if (el.dataset.go === '') s.note = 'That isn’t part of the prototype.';
+  draw();
+});
+document.addEventListener('input', e => { if (e.target.id === 'n') s.name = e.target.value; });
+document.addEventListener('change', e => { if (e.target.dataset.keep) s[e.target.dataset.keep] = e.target.value; if (e.target.dataset.tick) { s.it = e.target.checked; draw(); } });
+draw();
+</script>
+</body>
+</html>

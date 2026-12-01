@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Another machine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+main ul { padding-left: 20px } main li { margin: 6px 0 } main code { font: inherit; font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace } 
+main code { overflow-wrap: anywhere } figure { margin: 14px 0 0 } main p a, main li a { color: inherit; font-weight: 600 }
+</style>
+</head>
+<body>
+<main>
+<h1>A tunnel that is another machine</h1>
+<p class="lede">The company’s own VPN client runs in a container or a virtual machine, and Crake sends only the hosts that need it there. Nothing of it is built. Press a picture for its full size, or <a href="another-machine/prototype.html">click through the prototype</a>: the bar over its window switches every option below and makes things happen.</p>
+
+<section>
+<h2>How it would work</h2>
+<p>Beside the client’s container Crake puts one of its own on the same network, <code>crake-link-acme-vpn</code>. It sees the VPN the client brings up and opens connections over that VPN’s link only, never past it. The client and its image stay as they are, and Crake hands nobody a client.</p>
+<p>Tried on 1 December 2026 with made-up containers (Docker in Colima on a Mac, Ubuntu images, a stand-in for the VPN):</p>
+<ul>
+<li>With every capability dropped and not as root, it read the VPN’s link, networks, DNS server and domains, and reached a server only that container could reach. In a second try, a TCP connection held to a stand-in link went nowhere else.</li>
+<li>It answered over Docker’s own stream, with no port opened, while the client’s container sent every route into its VPN: 0.27 ms there and back (median of 280), at least 100 MB/s. That is the way through Docker, not a VPN’s speed.</li>
+<li>When the client’s container restarts, Crake’s is left in the old network. Crake has to put it there again.</li>
+</ul>
+<p>Not tried, and to find out before anything is built:</p>
+<ul>
+<li>Whether FortiClient under EMS runs in a container at all: a <a href="https://community.fortinet.com/t5/FortiClient/Troubleshooting-Tip-FortiClient-installed-on-an-unattended/ta-p/416655">Fortinet support article</a> says that registering it with SAML needs a person and a browser.</li>
+<li>Reaching a server through a held link, all of it together.</li>
+<li>Linux, and Windows with Docker Desktop.</li>
+<li>A virtual machine: which address it reaches this computer at (each program that runs one has its own), whether its client closes the local network, and whether an unsigned <code>crake-link.exe</code> is stopped there. Its open port has to be safe: both sides prove themselves, the code runs out, guessing is limited, and no other machine can use it.</li>
+<li>Real traffic: UDP, ping and IPv6 (only outgoing connections would work), a day of use, sleep and wake.</li>
+<li>That the company’s gateway and sign-in pages always stay direct, or the VPN would go round in a circle. On a Mac and in a virtual machine the client’s packets look like this computer’s own.</li>
+</ul>
+</section>
+
+<section>
+<h2>1. Where it is in New tunnel</h2>
+<p class="where">New tunnel, step 1. Depends on nothing else.</p>
+<figure data-mock="a" data-reviewed="independent-design-review 2026-12-01 2bfaa2ba"><figcaption class="tag">A, recommended, drawn opened (at rest only “9 more” becomes “10 more”): last in the list behind “Choose the protocol yourself”, under a heading of its own. Cost: the last of 10 rows, so only someone looking for it finds it</figcaption><a href="another-machine/a.webp?v=20c6521a"><picture><source media="(max-width: 640px)" srcset="another-machine/a-phone.webp?v=c78993b1"><img src="another-machine/a.webp?v=20c6521a" alt="New tunnel with the protocol list open, ending with Connected by another program: Another machine" style="max-width:752px"></picture></a></figure>
+<figure data-mock="a-dark" data-reviewed="independent-design-review 2026-12-01 690615ea"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/a-dark.webp?v=6922b41b"><picture><source media="(max-width: 640px)" srcset="another-machine/a-dark-phone.webp?v=624b7a74"><img src="another-machine/a-dark.webp?v=6922b41b" alt="New tunnel with the protocol list open, ending with Connected by another program: Another machine, dark" style="max-width:752px"></picture></a></figure>
+
+<figure data-mock="b" data-reviewed="independent-design-review 2026-12-01 b4a5a76a"><figcaption class="tag">B: always in sight, under Detect automatically, with the list folded. Cost: everyone who adds a tunnel reads it, and few need it</figcaption><a href="another-machine/b.webp?v=dc9b39d8"><picture><source media="(max-width: 640px)" srcset="another-machine/b-phone.webp?v=f9a8e50d"><img src="another-machine/b.webp?v=dc9b39d8" alt="New tunnel with two rows, Detect automatically and Another machine, and the folded list" style="max-width:752px"></picture></a></figure>
+<figure data-mock="b-dark" data-reviewed="independent-design-review 2026-12-01 63c3b0b3"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/b-dark.webp?v=ba352f09"><picture><source media="(max-width: 640px)" srcset="another-machine/b-dark-phone.webp?v=bdad5414"><img src="another-machine/b-dark.webp?v=ba352f09" alt="New tunnel with two rows, Detect automatically and Another machine, and the folded list, dark" style="max-width:752px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>2. Who puts Crake’s container there</h2>
+<p class="where">New tunnel, step 1, Another machine chosen. The line of a stopped container is question 4’s answer G.</p>
+<p>The gateway’s field leaves and Machine takes its place; the list of protocols folds, as with IPsec. Crake looks for containers through your own Docker.</p>
+<figure data-mock="pick" data-reviewed="independent-design-review 2026-12-01 e704c05e"><figcaption class="tag">C, recommended: Crake, when you add the tunnel, and again after a restart. Cost: Crake uses your Docker while its app runs; quit the app and this tunnel stops, unlike the others. On Linux, who may use Docker can do anything on the computer; Crake adds no new right</figcaption><a href="another-machine/pick.webp?v=d14b2d2a"><picture><source media="(max-width: 640px)" srcset="another-machine/pick-phone.webp?v=0479a5f6"><img src="another-machine/pick.webp?v=d14b2d2a" alt="Another machine chosen, acme-vpn picked from two containers and A virtual machine, and a sentence about Crake’s container" style="max-width:752px"></picture></a></figure>
+<figure data-mock="pick-dark" data-reviewed="independent-design-review 2026-12-01 e3c96d92"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/pick-dark.webp?v=a0d98c0b"><picture><source media="(max-width: 640px)" srcset="another-machine/pick-dark-phone.webp?v=7ff90fc9"><img src="another-machine/pick-dark.webp?v=a0d98c0b" alt="Another machine chosen, acme-vpn picked from two containers and A virtual machine, and a sentence about Crake’s container, dark" style="max-width:752px"></picture></a></figure>
+
+<figure data-mock="d" data-reviewed="independent-reviewer 2026-12-01 b5fdc9d6"><figcaption class="tag">D: you, with a command. Cost: you run it again each time the container restarts, under G too</figcaption><a href="another-machine/d.webp?v=4ace5ed0"><picture><source media="(max-width: 640px)" srcset="another-machine/d-phone.webp?v=f3569188"><img src="another-machine/d.webp?v=4ace5ed0" alt="The same list with a box holding the command crake link acme-vpn, Copy, and Waiting for crake-link-acme-vpn" style="max-width:678px"></picture></a></figure>
+<figure data-mock="d-dark" data-reviewed="independent-reviewer 2026-12-01 4afbbe00"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/d-dark.webp?v=ebbe8b91"><picture><source media="(max-width: 640px)" srcset="another-machine/d-dark-phone.webp?v=86737f08"><img src="another-machine/d-dark.webp?v=ebbe8b91" alt="The same list with a box holding the command crake link acme-vpn, Copy, and Waiting for crake-link-acme-vpn, dark" style="max-width:678px"></picture></a></figure>
+
+<figure data-mock="vm" data-reviewed="independent-design-review 2026-12-01 22bd7418"><figcaption class="tag">A virtual machine, with C or D: Crake can’t reach into it, so one command is run there. This computer opens a port for it and its firewall may ask</figcaption><a href="another-machine/vm.webp?v=f74ed34c"><picture><source media="(max-width: 640px)" srcset="another-machine/vm-phone.webp?v=ca10487a"><img src="another-machine/vm.webp?v=f74ed34c" alt="A virtual machine chosen: Windows or Linux, crake-link.exe to copy into it, the command with a code, and Waiting for it to answer" style="max-width:678px"></picture></a></figure>
+<figure data-mock="vm-dark" data-reviewed="independent-design-review 2026-12-01 9d511c2e"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/vm-dark.webp?v=ea798c8d"><picture><source media="(max-width: 640px)" srcset="another-machine/vm-dark-phone.webp?v=cebb5699"><img src="another-machine/vm-dark.webp?v=ea798c8d" alt="A virtual machine chosen: Windows or Linux, crake-link.exe to copy into it, the command with a code, and Waiting for it to answer, dark" style="max-width:678px"></picture></a></figure>
+
+<figure data-mock="vmnone" data-reviewed="independent-design-review 2026-12-01 db49e9b5"><figcaption class="tag">Nothing answered</figcaption><a href="another-machine/vmnone.webp?v=4fe2239f"><picture><source media="(max-width: 640px)" srcset="another-machine/vmnone-phone.webp?v=c810e9af"><img src="another-machine/vmnone.webp?v=4fe2239f" alt="The same box saying Nothing answered in 2 minutes, with New code" style="max-width:678px"></picture></a></figure>
+<figure data-mock="vmnone-dark" data-reviewed="independent-design-review 2026-12-01 ca70b356"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/vmnone-dark.webp?v=6bf84f8a"><picture><source media="(max-width: 640px)" srcset="another-machine/vmnone-dark-phone.webp?v=60f64ff7"><img src="another-machine/vmnone-dark.webp?v=6bf84f8a" alt="The same box saying Nothing answered in 2 minutes, with New code, dark" style="max-width:678px"></picture></a></figure>
+
+<figure data-mock="none" data-reviewed="independent-design-review 2026-12-01 0ecadaf9"><figcaption class="tag">Docker isn’t running. Two more sentences say that Docker isn’t there, or doesn’t let your account in (the prototype shows them)</figcaption><a href="another-machine/none.webp?v=ee194928"><picture><source media="(max-width: 640px)" srcset="another-machine/none-phone.webp?v=90056be8"><img src="another-machine/none.webp?v=ee194928" alt="Only A virtual machine is listed, with: Docker isn’t running, so Crake can’t see any containers. Start it and they appear here." style="max-width:678px"></picture></a></figure>
+<figure data-mock="none-dark" data-reviewed="independent-design-review 2026-12-01 cf11d1e1"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/none-dark.webp?v=1a107c8b"><picture><source media="(max-width: 640px)" srcset="another-machine/none-dark-phone.webp?v=a8efc0d8"><img src="another-machine/none-dark.webp?v=1a107c8b" alt="Only A virtual machine is listed, with: Docker isn’t running, so Crake can’t see any containers. Start it and they appear here., dark" style="max-width:678px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>3. Saying what the company’s check covers</h2>
+<p class="where">New tunnel, step 2. Depends on nothing else.</p>
+<p>Agreed on 1 December: Crake says it plainly, asks you to get your IT’s word first, and going on is your own decision. Crake answers no check itself. The sentence stays in the tunnel’s window (5).</p>
+<figure data-mock="e" data-reviewed="independent-design-review 2026-12-01 19b7ccf7"><figcaption class="tag">E, recommended: the notice, and Continue. Cost: Continue can be pressed unread</figcaption><a href="another-machine/e.webp?v=ac20312b"><picture><source media="(max-width: 640px)" srcset="another-machine/e-phone.webp?v=3774b84e"><img src="another-machine/e.webp?v=ac20312b" alt="Step 2, You sign in inside acme-vpn, with an amber notice: The company’s check sees acme-vpn, not this computer" style="max-width:752px"></picture></a></figure>
+<figure data-mock="e-dark" data-reviewed="independent-design-review 2026-12-01 453137ad"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/e-dark.webp?v=d1715e37"><picture><source media="(max-width: 640px)" srcset="another-machine/e-dark-phone.webp?v=1896513a"><img src="another-machine/e-dark.webp?v=d1715e37" alt="Step 2, You sign in inside acme-vpn, with an amber notice: The company’s check sees acme-vpn, not this computer, dark" style="max-width:752px"></picture></a></figure>
+
+<figure data-mock="f" data-reviewed="independent-design-review 2026-12-01 5bff619e"><figcaption class="tag">F: the same notice with a box to tick before Continue. Cost: one more press, for companies that check nothing too</figcaption><a href="another-machine/f.webp?v=0e5b16ac"><picture><source media="(max-width: 640px)" srcset="another-machine/f-phone.webp?v=e6ac4ba0"><img src="another-machine/f.webp?v=0e5b16ac" alt="The same notice with an unticked box: I’ve read this and I’m going on; Continue is off" style="max-width:752px"></picture></a></figure>
+<figure data-mock="f-dark" data-reviewed="independent-design-review 2026-12-01 e14210e4"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/f-dark.webp?v=5fb8dfcc"><picture><source media="(max-width: 640px)" srcset="another-machine/f-dark-phone.webp?v=af293ddb"><img src="another-machine/f-dark.webp?v=5fb8dfcc" alt="The same notice with an unticked box: I’ve read this and I’m going on; Continue is off, dark" style="max-width:752px"></picture></a></figure>
+
+<p>Step 3 is as today without Everything, and without what the gateway suggests, since nothing is known of it yet.</p>
+<figure data-mock="route" data-reviewed="independent-design-review 2026-12-01 93621b52"><figcaption class="tag">Step 3</figcaption><a href="another-machine/route.webp?v=2df1235c"><picture><source media="(max-width: 640px)" srcset="another-machine/route-phone.webp?v=4ea6bc37"><img src="another-machine/route.webp?v=2df1235c" alt="Step 3 with Learn as it goes, Ask me first and Only what I list, why it can’t take everything, and Forget hosts unused for" style="max-width:752px"></picture></a></figure>
+<figure data-mock="route-dark" data-reviewed="independent-design-review 2026-12-01 5d4d7235"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/route-dark.webp?v=24bba8c1"><picture><source media="(max-width: 640px)" srcset="another-machine/route-dark-phone.webp?v=432786e1"><img src="another-machine/route-dark.webp?v=24bba8c1" alt="Step 3 with Learn as it goes, Ask me first and Only what I list, why it can’t take everything, and Forget hosts unused for, dark" style="max-width:752px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>4. What the switch does when the container isn’t running</h2>
+<p class="where">The panel, Tunnels. A virtual machine is never started by Crake. Switching a tunnel off leaves its container running, signed in, with either answer.</p>
+<figure data-mock="g" data-reviewed="independent-design-review 2026-12-01 49d6f319"><figcaption class="tag">G, recommended: switching on starts it. Cost: what is in it runs, and may sign in with what it has saved, also when Crake switches on the tunnels you left on</figcaption><a href="another-machine/g.webp?v=4635eb3e"><picture><source media="(max-width: 640px)" srcset="another-machine/g-phone.webp?v=b11ffa04"><img src="another-machine/g.webp?v=4635eb3e" alt="Nordbank, Starting, Then you sign in inside nordbank-vpn" style="max-width:452px"></picture></a></figure>
+<figure data-mock="g-dark" data-reviewed="independent-design-review 2026-12-01 4878fc3d"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/g-dark.webp?v=5c742394"><picture><source media="(max-width: 640px)" srcset="another-machine/g-dark-phone.webp?v=380322be"><img src="another-machine/g-dark.webp?v=5c742394" alt="Nordbank, Starting, Then you sign in inside nordbank-vpn, dark" style="max-width:452px"></picture></a></figure>
+
+<figure data-mock="h" data-reviewed="independent-design-review 2026-12-01 df831647"><figcaption class="tag">H: Crake never starts or stops it. Cost: two things to switch on</figcaption><a href="another-machine/h.webp?v=0a9d2fa5"><picture><source media="(max-width: 640px)" srcset="another-machine/h-phone.webp?v=77d246ae"><img src="another-machine/h.webp?v=0a9d2fa5" alt="Nordbank, Waiting for you, Start nordbank-vpn, then sign in there" style="max-width:452px"></picture></a></figure>
+<figure data-mock="h-dark" data-reviewed="independent-design-review 2026-12-01 17affa9b"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/h-dark.webp?v=664c3487"><picture><source media="(max-width: 640px)" srcset="another-machine/h-dark-phone.webp?v=e8162be6"><img src="another-machine/h-dark.webp?v=664c3487" alt="Nordbank, Waiting for you, Start nordbank-vpn, then sign in there, dark" style="max-width:452px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>5. Using it, with A, C, E and G</h2>
+<p class="where">The panel. While it waits for you to sign in the bird wears the amber triangle, and one notification says so: “ACME waits for you. Sign in inside acme-vpn.”</p>
+<figure data-mock="wait" data-reviewed="independent-design-review 2026-12-01 06618a89"><figcaption class="tag">Just added: you sign in inside the container</figcaption><a href="another-machine/wait.webp?v=4088e001"><picture><source media="(max-width: 640px)" srcset="another-machine/wait-phone.webp?v=84d954f9"><img src="another-machine/wait.webp?v=4088e001" alt="The panel with the amber triangle on the bird: ACME, Waiting for you, Sign in inside acme-vpn" style="max-width:484px"></picture></a></figure>
+<figure data-mock="wait-dark" data-reviewed="independent-design-review 2026-12-01 5bf6b945"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/wait-dark.webp?v=07bac6a3"><picture><source media="(max-width: 640px)" srcset="another-machine/wait-dark-phone.webp?v=ebd847cb"><img src="another-machine/wait-dark.webp?v=07bac6a3" alt="The panel with the amber triangle on the bird: ACME, Waiting for you, Sign in inside acme-vpn, dark" style="max-width:484px"></picture></a></figure>
+
+<figure data-mock="on" data-reviewed="independent-design-review 2026-12-01 c702df19"><figcaption class="tag">Connected</figcaption><a href="another-machine/on.webp?v=190560b8"><picture><source media="(max-width: 640px)" srcset="another-machine/on-phone.webp?v=e8e599a1"><img src="another-machine/on.webp?v=190560b8" alt="The panel: ACME connected with 1 host, which Crake sent through it, with Undo" style="max-width:484px"></picture></a></figure>
+<figure data-mock="on-dark" data-reviewed="independent-design-review 2026-12-01 6f5c6c7d"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/on-dark.webp?v=ef10035a"><picture><source media="(max-width: 640px)" srcset="another-machine/on-dark-phone.webp?v=e6ffcdcf"><img src="another-machine/on-dark.webp?v=ef10035a" alt="The panel: ACME connected with 1 host, which Crake sent through it, with Undo, dark" style="max-width:484px"></picture></a></figure>
+
+<figure data-mock="lost" data-reviewed="independent-design-review 2026-12-01 825f9d54"><figcaption class="tag">Its client signed out or lost its gateway</figcaption><a href="another-machine/lost.webp?v=efe23104"><picture><source media="(max-width: 640px)" srcset="another-machine/lost-phone.webp?v=0d0e2fec"><img src="another-machine/lost.webp?v=efe23104" alt="The panel: ACME, Its VPN is down; if acme-vpn asks, sign in there" style="max-width:484px"></picture></a></figure>
+<figure data-mock="lost-dark" data-reviewed="independent-design-review 2026-12-01 6f9804d0"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/lost-dark.webp?v=2b1f4944"><picture><source media="(max-width: 640px)" srcset="another-machine/lost-dark-phone.webp?v=b153db5f"><img src="another-machine/lost-dark.webp?v=2b1f4944" alt="The panel: ACME, Its VPN is down; if acme-vpn asks, sign in there, dark" style="max-width:484px"></picture></a></figure>
+
+<figure data-mock="stopped" data-reviewed="independent-design-review 2026-12-01 2fa23383"><figcaption class="tag">The container was stopped while the tunnel was on</figcaption><a href="another-machine/stopped.webp?v=9fa47bf1"><picture><source media="(max-width: 640px)" srcset="another-machine/stopped-phone.webp?v=fcfbd982"><img src="another-machine/stopped.webp?v=9fa47bf1" alt="The panel with the red badge on the bird: ACME stopped, Dismiss, acme-vpn isn’t running, Start it" style="max-width:484px"></picture></a></figure>
+<figure data-mock="stopped-dark" data-reviewed="independent-design-review 2026-12-01 9e80aa72"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/stopped-dark.webp?v=017e67c5"><picture><source media="(max-width: 640px)" srcset="another-machine/stopped-dark-phone.webp?v=3c6b16c0"><img src="another-machine/stopped-dark.webp?v=017e67c5" alt="The panel with the red badge on the bird: ACME stopped, Dismiss, acme-vpn isn’t running, Start it, dark" style="max-width:484px"></picture></a></figure>
+
+<p class="where" style="margin-top:20px">Tunnel detail: what differs. The chart, Add a host, the tabs and the hosts are as today.</p>
+<figure data-mock="detail" data-reviewed="independent-design-review 2026-12-01 9f7d97bd"><figcaption class="tag">The facts, and what the check sees</figcaption><a href="another-machine/detail.webp?v=b6ec43e6"><picture><source media="(max-width: 640px)" srcset="another-machine/detail-phone.webp?v=8e88c892"><img src="another-machine/detail.webp?v=b6ec43e6" alt="Tunnel detail of ACME: connected for 6 min, your address, protocol Its own VPN client, container acme-vpn, and that the company’s check sees acme-vpn" style="max-width:932px"></picture></a></figure>
+<figure data-mock="detail-dark" data-reviewed="independent-design-review 2026-12-01 f2b92a3e"><figcaption class="tag">The same, dark</figcaption><a href="another-machine/detail-dark.webp?v=40f4ff08"><picture><source media="(max-width: 640px)" srcset="another-machine/detail-dark-phone.webp?v=1049c2b6"><img src="another-machine/detail-dark.webp?v=40f4ff08" alt="Tunnel detail of ACME: connected for 6 min, your address, protocol Its own VPN client, container acme-vpn, and that the company’s check sees acme-vpn, dark" style="max-width:932px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>The usual questions, and what changes in the design</h2>
+<ul>
+<li><b>Who needs it, how often:</b> few people; once when they add it, then at each sign-in.</li>
+<li><b>What sits next to it:</b> the same steps, panel rows and tunnel window as every tunnel.</li>
+<li><b>What moves:</b> the gateway’s field leaves; a panel row gets a third line whenever it has something to say: starting, waiting for you, down, stopped (that one a button too).</li>
+<li><b>How you see it’s working:</b> the dashed head while Crake starts it; “Waiting for you” and the amber triangle when it’s your turn.</li>
+<li><b>A sign that exists:</b> all of them do; none is new.</li>
+<li><b>Personal data:</b> container and image names, in a report and a helpdesk copy.</li>
+<li><b>DESIGN.md changes:</b> the protocol list’s two groups become three (A); “needs you” gets one more use, a tunnel that waits for you to sign in; the panel’s row may have a third line; step 3 without Everything for this kind.</li>
+</ul>
+</section>
+
+<section>
+<h2>What comes with it, whichever you pick</h2>
+<ul>
+<li>One more kind of tunnel: learning, pins, added names, Undo, the log and Traffic. Its networks and names are suggestions, as a gateway’s are. Crake takes none that are too wide (everything, a whole <code>.com</code>) or another tunnel’s.</li>
+<li>Its own networks and names are known only where the client writes them down for its container; some don’t.</li>
+<li>Crake trusts what runs in that container. Other people and apps on this computer use the tunnel too, as with any tunnel, and the company’s check never saw them either.</li>
+<li>Containers that use this computer’s own network aren’t offered: there is nothing between them and it. Those that usually can’t hold a VPN are under “Show them”.</li>
+<li>Crake’s container comes with Crake, nothing is downloaded, and its name says whose it is. Removing the tunnel removes it.</li>
+<li>Crake’s service gets no right to use Docker; the app asks it, as you.</li>
+<li>A gateway that turns Crake away doesn’t suggest this. On a company computer, connecting FortiClient on the machine itself and routing on top of it stays the first road.</li>
+<li>IT can forbid it on managed computers (a new, machine-wide line, to build).</li>
+<li>“Copy for helpdesk” says the tunnel is another machine, and of which kind; container and image names go as host names do.</li>
+</ul>
+</section>
+
+<section>
+<h2>Answered when it’s built, not now</h2>
+<ul>
+<li>The container doesn’t start, or its client never signs in: said, with what Docker said, and no endless waiting.</li>
+<li>Switching off stops Crake’s container; the computer restarts with the tunnel on; the virtual machine is off or asleep; a tunnel is removed while Docker is off; IT’s line arrives while it’s on.</li>
+<li>The names the client looks up to sign in aren’t learned or logged.</li>
+<li>A container made anew under the same name (an upgrade): Crake recognises it by name and image, and asks when the image is another one.</li>
+<li>Docker quits, the container is paused or removed, or Crake’s own container dies, while the tunnel is on: “Stopped”, with the reason and what to do.</li>
+<li>The computer sleeps and wakes: the tunnel counts as down until its link answers.</li>
+<li>Two tunnels on one container, or two VPNs in one: refused, and said.</li>
+<li>Crake is upgraded: its container is replaced; in a virtual machine the old one is told apart and says to copy the new one.</li>
+<li>Crake is uninstalled while tunnels exist: what is left, and how to remove it.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
