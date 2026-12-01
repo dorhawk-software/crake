@@ -4,7 +4,7 @@
 //! attempts while holding the first SYN"). The nftables rule (`routing`)
 //! queues only SYNs worth racing (a tunnel's scope, or a private address
 //! not on the local network); craked races a direct attempt against the
-//! tunnels (`race_held`), learns the host if a tunnel takes it, then lets
+//! tunnels (`direct_first`), learns the host if a tunnel takes it, then lets
 //! the SYN through — now routed. `bypass`: if craked isn't listening, SYNs
 //! pass untouched; each is handled on its own task. New UDP conversations'
 //! first datagrams to the same addresses come here too: copied and let go
@@ -76,7 +76,7 @@ async fn handle(mgr: &Arc<Manager>, mut msg: Message) -> Message {
         // Routes the host (populates the tunnel's set) if a tunnel takes it,
         // so the SYN we now let through is marked and routed by the output
         // chain. Direct or down: let it through unchanged.
-        mgr.race_held(flow).await;
+        mgr.direct_first(flow).await;
     } else if let Some((flow, payload)) = crate::probe::udp_first(msg.get_payload()) {
         // Copied before it goes (its conntrack entry is made after): the
         // probe's way to try a UDP host through the tunnels.

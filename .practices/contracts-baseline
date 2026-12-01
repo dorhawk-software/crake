@@ -853,8 +853,6 @@ crates/craked/tests/macos_openvpn.rs	until	let server = std::fs::read_to_string(
 crates/craked/tests/netns.rs	goes_through_tunnel6	let Ok(sock) = std::net::UdpSocket::bind("[::]:0") else {
 crates/craked/tests/netns.rs	routes_only_what_it_is_told	!links.contains("crake-hush") && !links.contains("crake-keep"),
 crates/craked/tests/netns.rs	tcp_to	match std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(500)) {
-crates/craked/tests/probe_netns.rs	a_public_host_isnt_learned_while_the_network_is_in_trouble	let log = || std::fs::read_to_string(&path).unwrap_or_default();
-crates/craked/tests/probe_netns.rs	a_public_host_that_answers_directly_on_a_second_try_isnt_learned	let log = || std::fs::read_to_string(&path).unwrap_or_default();
 crates/craked/tests/probe_netns.rs	connections_that_fail_directly_are_tried_through_the_tunnel	std::fs::read_to_string(dir.path().join("log")).unwrap_or_default()
 crates/craked/tests/probe_netns.rs	connections_that_fail_directly_are_tried_through_the_tunnel	std::fs::read_to_string(dir.path().join("log")).unwrap_or_default()
 crates/craked/tests/probe_netns.rs	sum16	.map(|c| u32::from(u16::from_be_bytes([c[0], c.get(1).copied().unwrap_or(0)])))

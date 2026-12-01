@@ -198,12 +198,13 @@ impl Manager {
 
     /// The first SYN to `flow.dst` was held in NFQUEUE (`syn_queue`): race a
     /// direct attempt against the tunnels and route it before the SYN is
-    /// ever sent, so even the first connection succeeds. Direct is preferred
+    /// ever sent, so even the first connection succeeds. Or its connection
+    /// ended, and nothing says how (`flows::Kind::Gone`). Direct is preferred
     /// when it works; it gets a short window (a slow but reachable host
     /// answers within it), then the tunnels are raced. Returns true when a
     /// tunnel took it (the held SYN is then let through and routes); false
     /// for a direct or down host (let through direct).
-    pub async fn race_held(&self, flow: crate::conntrack::Flow) -> bool {
+    pub async fn direct_first(&self, flow: crate::conntrack::Flow) -> bool {
         let Some(candidates) = self.probe_candidacy(flow.dst, flow.src) else {
             return false;
         };
@@ -391,6 +392,13 @@ impl Manager {
         // unprobed for PROBED_FOR. Not said; probed again at the next try.
         if !steady(&ups_before, &self.tunnel_ups(&candidates)) {
             self.probed.lock().unwrap().remove(&dst);
+            return false;
+        }
+        // A public host that answered directly meanwhile isn't in trouble:
+        // nothing to say.
+        if let Some(second) = second
+            && let Ok(crate::probe::DirectTry::Answered(_)) = second.await
+        {
             return false;
         }
         // UDP that no one answers is often meant so (logs, metrics): not

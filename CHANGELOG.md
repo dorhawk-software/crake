@@ -92,6 +92,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   seconds, three lines each, and a Diagnostics report had little else.
 - **Copy for helpdesk dates other days.** Yesterday’s decisions, and a tunnel up since yesterday,
   had a time alone and read as today’s.
+- **Fewer rings for hosts that work (macOS and Windows).** A connection its app closed itself, as
+  browsers do with the ones they don’t need, was logged as “Refused directly”, for Google or
+  1Password many times a day. Crake now tries the host directly first, and says nothing when it
+  answers.
 
 ## 0.18.2 (2026-11-10)
 

@@ -128,7 +128,7 @@ list.
 **First-SYN race (built, Linux).** Even the first connection to a host that
 needs a tunnel succeeds: craked holds the first SYN in NFQUEUE (an `syn_race`
 `type route hook output` chain, queue 7301, `bypass`), races a direct attempt
-against the tunnels (`race_held`), learns the host if a tunnel takes it, then
+against the tunnels (`direct_first`), learns the host if a tunnel takes it, then
 lets the SYN through — the output chain marks it and re-routes it through the
 tunnel (the re-injected SYN really does re-route; netns-proven, and a mutation
 makes the first connection take the probe wait again). Direct is preferred when
@@ -315,7 +315,8 @@ one line each:
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
-  the user's roadmap: open is what its endpoint check would vouch for.
+  the user's roadmap: Crake says what its check vouches for; the person
+  decides.
 - A tunnel made with the removed "System keyring": Edit says it's kept.
 - New tunnel once captured squashed as it opened (macOS): not looked into.
 - Untried on real systems: the checklist below.

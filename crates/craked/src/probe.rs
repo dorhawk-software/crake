@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 use tokio::net::TcpSocket;
 
-use crate::conntrack::{Events, Flow, Kind, TcpState};
+use crate::conntrack::{Event, Events, Flow, Kind, TcpState};
 use crate::hosts::Target;
 use crate::manager::Manager;
 use crate::packet;
@@ -145,7 +145,7 @@ pub async fn udp_through_tunnel(
     }
 }
 
-/// The direct attempt's outcome in the first-SYN race (`race_held`).
+/// The direct attempt's outcome in the first-SYN race (`direct_first`).
 pub enum DirectTry {
     /// Direct works: the host is reachable without a tunnel.
     Answered(Duration),
@@ -203,54 +203,88 @@ pub const KNOWN_INSIDE_WAIT: Duration = Duration::from_millis(300);
 /// How often the connections still waiting for an answer are looked at.
 const PENDING_CHECK: Duration = Duration::from_millis(100);
 
+/// The connections waiting for an answer: since when, and how long each
+/// may take.
+type Pending = HashMap<Flow, (Instant, Duration)>;
+
+/// What an event says of a connection that waits for an answer.
+#[derive(Debug, PartialEq, Eq)]
+enum Said {
+    Answered,
+    /// A reset before it was ever answered. The kernel usually drops such
+    /// an entry at once (a destroy without state); an unanswered SYN can't
+    /// time out this soon, so a destroy here means refused.
+    Refused,
+    /// Closed, and nothing says why: a browser opens several connections
+    /// and closes those it doesn't need (the user's Mac, 2026-12-01: 173
+    /// "Refused directly" in a day were Google, 1Password and the like).
+    Closed,
+    /// A UDP entry that timed out: nothing was refused.
+    TimedOut,
+}
+
+fn said(ev: &Event) -> Option<Said> {
+    match (ev.kind, ev.state) {
+        (Kind::Destroy, _) if ev.flow.udp => Some(Said::TimedOut),
+        (Kind::Update, Some(TcpState::Close)) | (Kind::Destroy, _) => Some(Said::Refused),
+        (Kind::Gone, _) => Some(Said::Closed),
+        (Kind::Update, Some(TcpState::Answered)) => Some(Said::Answered),
+        _ => None,
+    }
+}
+
+/// A new connection waits for its answer, unless it can't be tried.
+fn waits(mgr: &Manager, ev: &Event) -> Option<Duration> {
+    if (ev.kind, ev.state) != (Kind::New, Some(TcpState::SynSent)) || !mgr.any_routed() {
+        return None;
+    }
+    // A UDP conversation can only be tried with its first datagram, copied
+    // as it left (`udp_first`).
+    if ev.flow.udp && !mgr.has_datagram(&ev.flow) {
+        return None;
+    }
+    if mgr.known_inside(ev.flow.dst) {
+        return Some(KNOWN_INSIDE_WAIT);
+    }
+    // Read each time: Settings can change it.
+    Some(mgr.probe_wait())
+}
+
+fn heard(mgr: &Arc<Manager>, pending: &mut Pending, ev: &Event) {
+    if let Some(wait) = waits(mgr, ev) {
+        pending.insert(ev.flow, (Instant::now(), wait));
+        return;
+    }
+    let Some(said) = said(ev) else {
+        return;
+    };
+    if pending.remove(&ev.flow).is_none() {
+        return;
+    }
+    let (mgr, flow) = (Arc::clone(mgr), ev.flow);
+    match said {
+        Said::Answered | Said::TimedOut => {}
+        Said::Refused => {
+            tokio::spawn(async move { mgr.probe(flow, Direct::Refused).await });
+        }
+        Said::Closed => {
+            tokio::spawn(async move { mgr.direct_first(flow).await });
+        }
+    }
+}
+
 /// Watch for the daemon's lifetime.
 pub fn spawn(mgr: Arc<Manager>) -> Result<()> {
     let mut events = Events::open()?;
     tokio::spawn(async move {
-        // Each stuck connection: since when, and how long it may take.
-        let mut pending: HashMap<Flow, (Instant, Duration)> = HashMap::new();
+        let mut pending = Pending::new();
         let mut tick = tokio::time::interval(PENDING_CHECK);
         loop {
             tokio::select! {
                 batch = events.next() => match batch {
                     Ok(batch) => {
-                        for ev in batch {
-                            match (ev.kind, ev.state) {
-                                // A UDP conversation can only be tried with its
-                                // first datagram, copied as it left (`udp_first`).
-                                (Kind::New, Some(TcpState::SynSent))
-                                    if ev.flow.udp && !mgr.has_datagram(&ev.flow) => {}
-                                (Kind::New, Some(TcpState::SynSent)) => {
-                                    if mgr.any_routed() {
-                                        // Read each time: Settings can change it.
-                                        let wait = if mgr.known_inside(ev.flow.dst) {
-                                            KNOWN_INSIDE_WAIT
-                                        } else {
-                                            mgr.probe_wait()
-                                        };
-                                        pending.insert(ev.flow, (Instant::now(), wait));
-                                    }
-                                }
-                                // A reset before it was ever answered: refused. The
-                                // kernel usually drops such an entry at once (a
-                                // destroy without state); an unanswered SYN can't
-                                // time out this soon, so a destroy here means refused.
-                                // A UDP entry ends when it times out: nothing
-                                // was refused.
-                                (Kind::Destroy, _) if ev.flow.udp => {
-                                    pending.remove(&ev.flow);
-                                }
-                                (Kind::Update, Some(TcpState::Close)) | (Kind::Destroy, _) => {
-                                    if pending.remove(&ev.flow).is_some() {
-                                        let mgr = Arc::clone(&mgr);
-                                        tokio::spawn(async move { mgr.probe(ev.flow, Direct::Refused).await });
-                                    }
-                                }
-                                (Kind::Update, Some(TcpState::Answered)) => {
-                                    pending.remove(&ev.flow);
-                                }
-                                _ => {}
-                            }
+                        for ev in &batch {
+                            heard(&mgr, &mut pending, ev);
                         }
                     }
                     Err(e) => {
@@ -386,6 +420,28 @@ impl Local {
 
 #[cfg(test)]
 mod tests {
+    /// Looked at in a table, a connection that's gone wasn't refused;
+    /// conntrack's dropped one was.
+    #[test]
+    fn a_connection_closed_by_its_app_isnt_refused() {
+        let ev = |kind, state, udp| Event {
+            kind,
+            state,
+            flow: Flow {
+                src: [192, 168, 0, 242].into(),
+                dst: [198, 51, 100, 7].into(),
+                sport: 40001,
+                dport: 443,
+                udp,
+            },
+        };
+        assert_eq!(said(&ev(Kind::Gone, None, false)), Some(Said::Closed));
+        assert_eq!(said(&ev(Kind::Destroy, None, false)), Some(Said::Refused));
+        let reset = ev(Kind::Update, Some(TcpState::Close), false);
+        assert_eq!(said(&reset), Some(Said::Refused));
+        assert_eq!(said(&ev(Kind::Destroy, None, true)), Some(Said::TimedOut));
+    }
+
     use super::*;
 
     /// An ICMP "destination unreachable" (`code`) about a SYN from

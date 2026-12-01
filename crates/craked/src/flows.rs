@@ -30,7 +30,10 @@ pub struct Flow {
 pub enum Kind {
     New,
     Update,
+    /// The kernel dropped it: conntrack says so on a reset.
     Destroy,
+    /// Not in the table any more. Refused, or the app closed it itself.
+    Gone,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,7 +69,7 @@ pub fn changes(
             .keys()
             .filter(|f| !now.contains_key(f))
             .map(|flow| Event {
-                kind: Kind::Destroy,
+                kind: Kind::Gone,
                 flow: *flow,
                 state: None,
             }),
@@ -107,8 +110,9 @@ mod tests {
         assert_eq!(
             seen,
             vec![
-                // Gone without an answer: refused, or given up on.
-                (40001, Kind::Destroy, None),
+                // No answer seen: refused, given up on, or opened and
+                // closed between two looks.
+                (40001, Kind::Gone, None),
                 (40002, Kind::Update, Some(TcpState::Answered)),
                 (40004, Kind::New, Some(TcpState::SynSent)),
             ]

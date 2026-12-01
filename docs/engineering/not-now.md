@@ -481,11 +481,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   - Its licence: no vendor client may be handed out by Crake; the person
     builds the image from their own copy.
   - **What its check then vouches for:** EMS would pass the container, and
-    the machine behind it, unchecked, would use its tunnel. That is the
-    operator's control gone around, in effect what "never spoof a managed
-    client" (7f) rules out, unless their IT agrees to it. A client whose
-    check is of the machine itself runs on it (7f's adopting). Decided
-    when it's taken up; until then nothing public promises it.
+    the machine behind it, unchecked, would use its tunnel: the company's
+    IT may see its check gone round, and the person is the one held to it.
+    Decided (the user, 2026-12-01): Crake offers the general thing (a
+    tunnel that is another machine) and says this plainly, asking them to
+    get their IT's word first; going on is the person's own decision
+    ("we informed the user and it was their own decision to continue
+    anyway"). Crake itself never answers a check (7f: never spoof). 7f's
+    adopting of FortiClient on the machine itself stays the first road.
 - **A squashed frame of New tunnel (2026-12-01).** One capture on macOS,
   opened by `CRAKE_SHOW` straight on step 2, showed the window's words
   squashed vertically; the next capture of the same didn't. A frame between
