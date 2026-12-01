@@ -62,7 +62,7 @@ button,input,select{font:inherit}
 <div style="padding: 22px 28px 0">
 <div role="tablist" aria-label="Hosts" data-allow="same-look: the selected tab is bold, the others semibold" style="display: flex; gap: 22px; border-bottom: 1px solid {{c.line}}">
 <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
-<button type="button" role="tab" aria-selected="{{t.aria}}" onClick="{{t.pick}}" style="height: 42px; padding: 0; border: none; border-bottom: 2px solid {{t.bar}}; margin-bottom: -1px; background: transparent; color: {{t.fg}}; font-weight: {{t.weight}}; cursor: pointer">{{t.label}} <span class="mono" style="font-size: 12px; color: {{c.muted}}">{{t.n}}</span></button>
+<button type="button" role="tab" aria-selected="{{t.aria}}" onClick="{{t.pick}}" style="height: 42px; padding: 0; border: none; border-bottom: 2px solid {{t.bar}}; margin-bottom: -1px; background: transparent; color: {{t.fg}}; font-weight: 600; cursor: pointer">{{t.label}} <span style="font-weight: 400; color: {{c.muted}}">{{t.n}}</span></button>
 </sc-for>
 </div>
 <sc-if value="{{lifetime}}" hint-placeholder-val="{{true}}">
@@ -137,7 +137,7 @@ class Component extends DCLogic {
     const tabs = [['learned', 'Learned'], ['pinned', 'Pinned'], ['gateway', 'From the gateway'], ['short', 'Short names']].filter(([id]) => id !== 'short' || shortTab).map(([id, label]) => {
       const on = st.tab === id;
       return { label, n: live.filter(h => inTab(h, id)).length, aria: on ? 'true' : 'false', bar: on ? c.accent : 'transparent',
-        fg: on ? c.ink : c.muted, weight: on ? 700 : 600, pick: () => this.setState({ tab: id }) };
+        fg: on ? c.ink : c.muted, pick: () => this.setState({ tab: id }) };
     });
     const rows = live.filter(h => inTab(h, st.tab)).map(h => {
       const p = pinned(h), gw = h.src === 'gateway', sh = h.src === 'short';

@@ -111,16 +111,16 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Tunnel detail: parts
 
-- [ ] not seen · Header: "Tunnels" back, Switch on/off, close · tunnel_detail/mod.rs:138-205
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); macOS has its own buttons for the × · Header: "Tunnels" back, Switch on/off, close · tunnel_detail/mod.rs:138-205
 - [x] matches (captured 2026-11-30, macOS, demo, light) · Title row: name, state dot and words, Managed chip · tunnel_detail/facts.rs:6-61
 - [ ] not seen · "Why" sentence under the title · tunnel_detail/facts.rs:330-366
 - [x] matches (captured 2026-11-30, macOS, demo, light) · Facts: Connected for, Your address, Protocol, Gateway or Profile ·
   tunnel_detail/facts.rs:68-180
 - [x] matches (captured 2026-11-30, macOS, demo, light) · Policy card (who decides) · tunnel_detail/facts.rs:186-287
 - [x] drifts (captured 2026-11-30, macOS, demo, light): a count stands over two hosts in one bar; not on the canvas · "Today through <tunnel>" chart · tunnel_detail/chart.rs:9-83
-- [x] matches (captured 2026-11-30, macOS, demo, light; Learned open) · Host tabs with counts: Learned, Pinned, From the gateway, Short names ·
+- [x] redrawn 2026-12-01 (the first grading missed that the counts were small and in mono and the open tab bold), captured macOS, demo, light and dark; the count is regular on every tab, the board draws it so on the open one · Host tabs with counts: Learned, Pinned, From the gateway, Short names ·
   tunnel_detail/hosts.rs:44-95
-- [ ] not seen · "Kept" line under the tabs · tunnel_detail/hosts.rs:421-432
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark), Learned open · "Kept" line under the tabs · tunnel_detail/hosts.rs:421-432
 - [x] matches (captured 2026-11-30, macOS, demo, light); its pin is the icons board's, the Tunnel board draws the older one · Host row (mark, name, how learned, last used, Pin/Unpin, Forget) ·
   tunnel_detail/hosts.rs:330-404
 - [ ] not seen · Gateway rows (DNS server, pushed networks) · tunnel_detail/hosts.rs:277-296,
@@ -187,13 +187,13 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Traffic: parts
 
-- [ ] not seen · Header: "Traffic", "Live", "<rate> in all", close · traffic_view/mod.rs:484-516
-- [ ] not seen · Graph: "This computer", the ways out (Direct and tunnels), destinations, routed
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); macOS has its own buttons for the × · Header: "Traffic", "Live", "<rate> in all", close · traffic_view/mod.rs:484-516
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Graph: "This computer", the ways out (Direct and tunnels), destinations, routed
   ticks, moving dots · traffic_view/mod.rs:126-293, painting traffic_view/graph.rs:413
-- [ ] not seen · "Last 5 minutes" strip with legend · traffic_view/mod.rs:295-370, paint
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Last 5 minutes" strip with legend · traffic_view/mod.rs:295-370, paint
   traffic_view/strip.rs:86
-- [ ] not seen · Tabs "Right now" / "Where things go" with counts · traffic_view/mod.rs:372-429
-- [ ] not seen · Table "Right now" (Destination, Way, Now, Since) · traffic_view/mod.rs:448-453,
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); the count is regular on both · Tabs "Right now" / "Where things go" with counts · traffic_view/mod.rs:372-429
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Table "Right now" (Destination, Way, Now, Since) · traffic_view/mod.rs:448-453,
   traffic_view/tables.rs:180-255
 - [ ] not seen · Table "Where things go" (Destination, Way, Why) · traffic_view/mod.rs:455
 
@@ -386,10 +386,10 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Tunnel detail
 
-- [ ] not seen · Tunnel removed meanwhile: an empty window · tunnel_detail/mod.rs:95-96
+- [x] fixed 2026-12-01: the window closes (a headless test) · Tunnel removed meanwhile: an empty window · tunnel_detail/mod.rs:95-96
 - [ ] not seen · Before the service answers: no loading state, the rows are empty until it does ·
   tunnel_detail/mod.rs:98-102
-- [ ] not seen · Title: Connected · tunnel_detail/facts.rs:7-14
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Title: Connected · tunnel_detail/facts.rs:7-14
 - [ ] not seen · Title: "Connected · its DNS doesn't answer" · tunnel_detail/facts.rs:7-14
 - [ ] not seen · Title: "Connecting…" · tunnel_detail/facts.rs:7-14
 - [ ] not seen · Title: trouble words · tunnel_detail/facts.rs:7-14
@@ -402,7 +402,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Facts, OpenVPN 3 tunnel, locked profile: "Locked" · tunnel_detail/facts.rs:149-161
 - [ ] not seen · Policy card: managed full tunnel · tunnel_detail/facts.rs:232-260
 - [ ] not seen · Policy card: own full tunnel · tunnel_detail/facts.rs:232-260
-- [ ] not seen · Policy card: managed learn list ("You can pin and forget hosts, but not widen the
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Policy card: managed learn list ("You can pin and forget hosts, but not widen the
   rule.") · tunnel_detail/facts.rs:232-260, :246
 - [ ] not seen · Policy card: own list ("Only these go through") · tunnel_detail/facts.rs:232-260
 - [ ] not seen · Policy card: ask first · tunnel_detail/facts.rs:232-260
@@ -415,12 +415,12 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Tab empty: "Nothing here." · tunnel_detail/hosts.rs:107-109
 - [ ] not seen · Kept line per tab (a day, <n> days, until forgotten, pinned, gateway, short
   names) · tunnel_detail/hosts.rs:421-432
-- [ ] not seen · Host row last used: "Used now" · tunnel_detail/hosts.rs:339-349
-- [ ] not seen · Host row last used: "<n> min ago" · tunnel_detail/hosts.rs:339-349
-- [ ] not seen · Host row last used: "<n> h ago" · tunnel_detail/hosts.rs:339-349
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Host row last used: "Used now" · tunnel_detail/hosts.rs:339-349
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Host row last used: "<n> min ago" · tunnel_detail/hosts.rs:339-349
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Host row last used: "<n> h ago" · tunnel_detail/hosts.rs:339-349
 - [ ] not seen · Host row last used: "Yesterday" · tunnel_detail/hosts.rs:339-349
 - [ ] not seen · Host row last used: "<n> days ago" · tunnel_detail/hosts.rs:339-349
-- [ ] not seen · Host row pinned: "Pinned · kept until you forget it" · tunnel_detail/hosts.rs:339-349
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); the board gives it a last use, the service doesn't count one · Host row pinned: "Pinned · kept until you forget it" · tunnel_detail/hosts.rs:339-349
 - [ ] not seen · Host row's learned-how line (its variants) · tunnel_detail/hosts.rs:646-672
 - [ ] not seen · Host shown from the log: tab chosen, row tinted, scrolled into view ·
   tunnel_detail/mod.rs:363-377, tunnel_detail/hosts.rs:232-250
@@ -439,7 +439,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   tunnel_detail/hosts.rs:203
 - [ ] not seen · Refreshes every 5 s while open · tunnel_detail/mod.rs:42, :300-312
 - [ ] not seen · Service out of reach: no state of its own · tunnel_detail/mod.rs:85
-- [ ] not seen · macOS: header after the system's buttons, no × · tunnel_detail/mod.rs:138-152, :195
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · macOS: header after the system's buttons, no × · tunnel_detail/mod.rs:138-152, :195
 
 ### New tunnel
 

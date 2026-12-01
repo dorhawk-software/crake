@@ -798,6 +798,10 @@ Built so far (the rest of the app still shows the old look):
   bushes (busier, the wing a nick at rest); C, no grass; blades across the
   bird (noise at 56 px). A short name a question is about is in mono.
 
+- 2026-12-01, a tab's label is 600 whether it's open or not, its count
+  regular in the same face and size (tunnel detail's was 12 px mono, the
+  open tab bold, which moved the others when it was pressed).
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

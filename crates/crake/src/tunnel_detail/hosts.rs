@@ -66,17 +66,11 @@ impl TunnelDetail {
                         gpui_kit::transparent_black().into()
                     })
                     .text_color(if on { t.ink } else { t.muted })
-                    .font_weight(if on {
-                        FontWeight::BOLD
-                    } else {
-                        FontWeight::SEMIBOLD
-                    })
+                    .font_weight(FontWeight::SEMIBOLD)
                     .cursor_pointer()
                     .child(label)
                     .child(
                         div()
-                            .font_family(fonts::MONO)
-                            .text_size(px(12.))
                             .font_weight(FontWeight::NORMAL)
                             .text_color(t.muted)
                             .child(counts[i].to_string()),
