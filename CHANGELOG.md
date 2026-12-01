@@ -112,6 +112,14 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **A pinned host keeps its way (macOS and Windows).** Pinning a host Crake had learned, or
   unpinning one, sent it direct until the tunnel was switched on again.
 
+### Underneath
+
+- **The libraries Crake is built on are up to date.** On Linux, oo7 0.7, which keeps passwords in
+  the GNOME keyring: if the keyring doesn't agree to an encrypted session, it falls back as it
+  should. Everywhere resvg 0.50 (the drawings), zbus 6.5 (between Crake and its service), toml
+  1.2.3, sha2 0.11.3, hickory-proto 0.26.4 (DNS), clap 4.6.10, notify-rust 4.19, ksni 0.3.8 (the
+  tray icon on Linux) and anyhow 1.0.105: fixes and small additions, nothing you'd notice.
+
 ## 0.18.2 (2026-11-10)
 
 ### Underneath
