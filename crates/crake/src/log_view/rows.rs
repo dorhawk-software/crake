@@ -1,7 +1,9 @@
 //! The log's rows: one decision or event each, with its reason and time.
 //! A routed row, pointed at or reached with the keyboard, shows "Show in
-//! ACME" in its badge's place (design/screens/log.html?pointed=13:21).
+//! ACME" in its badge's place (design/screens/log.html?pointed=13:21); a
+//! press on one that was raced opens the race (`race`).
 
+use super::line::TIME;
 use super::*;
 
 impl Log {
@@ -17,27 +19,22 @@ impl Log {
     ) -> Div {
         let mut list = div().px(px(LIST_INSET));
         if rows.is_empty() && !empty.is_empty() {
-            return list.child(
-                div()
-                    .py(px(20.))
-                    .border_t_1()
-                    .border_color(t.line)
-                    .text_color(t.muted)
-                    .child(empty),
-            );
+            return list.child(nothing(empty, t));
         }
         let last = rows.len().saturating_sub(1);
         for (i, r) in rows.into_iter().enumerate() {
             let last = i == last;
             let routed = r.show_in.clone().map(|(tunnel, host)| {
-                let key = key(day, &r);
+                let key = RowKey::of(day, &r);
                 let focus = self
                     .row_focus
                     .entry(key.clone())
                     .or_insert_with(|| cx.focus_handle())
                     .clone();
-                let lit = self.pointed.as_deref() == Some(key.as_str()) || focus.is_focused(window);
+                let open = self.opened.contains(&key);
+                let lit = open || self.pointed.as_ref() == Some(&key) || focus.is_focused(window);
                 Routed {
+                    open,
                     key,
                     focus,
                     lit,
@@ -49,14 +46,39 @@ impl Log {
                 .question
                 .as_ref()
                 .filter(|q| !q.choices.is_empty())
-                .map(|q| uses(&key(day, &r), q, t, cx));
+                .map(|q| uses(&RowKey::of(day, &r), q, t, cx));
             list = list.child(match routed {
                 Some(routed) => self.routed_row(r, routed, last, t, cx),
-                None => row(r, None, uses.map(IntoElement::into_any_element), last, t)
-                    .into_any_element(),
+                None => row(
+                    r,
+                    None,
+                    None,
+                    uses.map(IntoElement::into_any_element),
+                    last,
+                    t,
+                )
+                .into_any_element(),
             });
         }
         list
+    }
+
+    /// The pointer came over a routed row, or left it.
+    fn point(&mut self, key: &RowKey, over: bool, cx: &mut Context<Self>) {
+        if over {
+            self.pointed = Some(key.clone());
+        } else if self.pointed.as_ref() == Some(key) {
+            self.pointed = None;
+        }
+        cx.notify();
+    }
+
+    /// A press on a raced row: its race is shown, or its sentence again.
+    fn open_or_close(&mut self, key: &RowKey, cx: &mut Context<Self>) {
+        if !self.opened.remove(key) {
+            self.opened.insert(key.clone());
+        }
+        cx.notify();
     }
 
     /// A routed row: the pointer over it, or the keyboard on it, tints it to
@@ -71,6 +93,7 @@ impl Log {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let Routed {
+            open,
             key,
             focus,
             lit,
@@ -90,13 +113,20 @@ impl Log {
         .track_focus(&focus)
         .keys()
         .on_click(cx.listener(move |_, _, _, cx| {
+            // Its own press: it doesn't open or close the row.
+            cx.stop_propagation();
             cx.emit(ShowIn(tunnel.clone(), host.clone()));
         }))
         .test_support()
         .into_any_element();
         let pointed = key.clone();
+        let opens = key.clone();
         let nav_hover = t.nav_hover;
-        row(r, Some(stop), None, last, t)
+        let race = r.race;
+        let opened = race
+            .filter(|_| open)
+            .map(|race| race::lanes(race, &r.badge, t));
+        row(r, opened, Some(stop), None, last, t)
             .id(gpui_kit::SharedString::from(format!("row:{key}")))
             .when(lit, |row| {
                 // The tint runs under the list's inset to the window's edges;
@@ -107,21 +137,32 @@ impl Log {
                 ])
             })
             .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                if *hovered {
-                    this.pointed = Some(pointed.clone());
-                } else if this.pointed.as_deref() == Some(pointed.as_str()) {
-                    this.pointed = None;
-                }
-                cx.notify();
+                this.point(&pointed, *hovered, cx);
             }))
+            .when(race.is_some(), |row| {
+                row.keys()
+                    .on_click(cx.listener(move |this, _, _, cx| this.open_or_close(&opens, cx)))
+            })
+            .test_support()
             .into_any_element()
     }
 }
 
-/// A routed row's tunnel and host, and whether it's lit (pointed at, or
-/// the keyboard on it).
+/// A day with no rows says so.
+fn nothing(text: &'static str, t: &Theme) -> Div {
+    div()
+        .py(px(20.))
+        .border_t_1()
+        .border_color(t.line)
+        .text_color(t.muted)
+        .child(text)
+}
+
+/// A routed row's tunnel and host, whether it's lit (pointed at, the
+/// keyboard on it, or open), and whether its race is open.
 struct Routed {
-    key: String,
+    open: bool,
+    key: RowKey,
     focus: FocusHandle,
     lit: bool,
     tunnel: String,
@@ -131,9 +172,31 @@ struct Routed {
 /// The rows' inset from the window's edges (px).
 const LIST_INSET: f32 = 20.;
 
-/// A row's key, kept while new rows come in above it.
-fn key(day: &str, r: &Row) -> String {
-    format!("{day}|{}|{}", r.time, r.text)
+/// Which row: the same one while new rows come in above it.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(super) struct RowKey(String);
+
+impl RowKey {
+    pub(super) fn of(day_title: &str, r: &Row) -> Self {
+        Self(format!("{day_title}|{}|{}", r.time, r.text))
+    }
+}
+
+impl std::fmt::Display for RowKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// The keys of every row that was raced.
+pub(super) fn raced(model: &Model) -> std::collections::HashSet<RowKey> {
+    model
+        .log_days(Show::Everything, None, "")
+        .iter()
+        .flat_map(|d| d.rows.iter().map(|r| (&d.title, r)))
+        .filter(|(_, r)| r.race.is_some())
+        .map(|(day, r)| RowKey::of(day, r))
+        .collect()
 }
 
 /// The tint's copy beside the row, `dx` px across.
@@ -152,7 +215,7 @@ fn edge(color: gpui_kit::Rgba, dx: f32) -> gpui_kit::BoxShadow {
 /// can still be answered (waiting-for-you.html). Drawn over the row's
 /// reason.
 fn uses(
-    row: &str,
+    row: &RowKey,
     q: &crate::model::Question,
     t: &Theme,
     cx: &mut Context<Log>,
@@ -174,11 +237,13 @@ fn uses(
     actions
 }
 
-/// One row; `stop` takes the badge's place (a routed row's badge or "Show
-/// in"); `under`: what goes under its reason (a question's Use actions).
+/// One row; `opened`: its race, in its reason's place; `stop` takes the
+/// badge's place (a routed row's badge or "Show in"); `under`: what goes
+/// under its reason (a question's Use actions).
 /// The day's last row lets the line fade under it.
 pub(super) fn row(
     r: Row,
+    opened: Option<Div>,
     stop: Option<AnyElement>,
     under: Option<AnyElement>,
     last: bool,
@@ -219,29 +284,11 @@ pub(super) fn row(
             .size(px(18.))
             .text_color(color)
     };
-    let line = div().absolute().left(px(TIME + LINE_X)).top_0().w(px(LINE));
-    let line = if last {
-        line.h(px(LINE_FADES)).bg(gpui_kit::linear_gradient(
-            DOWN,
-            gpui_kit::linear_color_stop(t.line_strong, 0.),
-            // To the line's own colour, clear: to clear black it
-            // ended in a dark tail on a dark panel (2026-11-30).
-            gpui_kit::linear_color_stop(
-                gpui_kit::Rgba {
-                    a: 0.,
-                    ..t.line_strong
-                },
-                1.,
-            ),
-        ))
-    } else {
-        line.bottom_0().bg(t.line_strong)
-    };
     let row = div()
         .relative()
         .flex()
         .items_start()
-        .child(line)
+        .child(line::line(r.dotted, last, t))
         .child(mark)
         .child(
             div()
@@ -262,14 +309,7 @@ pub(super) fn row(
                 .text_size(px(14.))
                 .line_height(px(20.))
                 .child(crate::said::said(&r.text))
-                .child(
-                    div()
-                        .mt(px(1.))
-                        .text_size(px(13.))
-                        .line_height(px(19.))
-                        .text_color(t.muted)
-                        .child(crate::said::said(&r.why)),
-                )
+                .child(opened.unwrap_or_else(|| reason(&r.why, t.muted)))
                 .children(under),
         );
     let end = |e: AnyElement| div().flex_none().pt(px(11.)).pl(px(16.)).child(e);
@@ -290,17 +330,19 @@ pub(super) fn row(
     })
 }
 
-/// The time's column, and the gutter beside it where the line and what
-/// leaves it are drawn (the panel's, panel/decisions.rs).
-const TIME: f32 = 56.;
+/// Why it happened, under its sentence.
+fn reason(text: &str, ink: gpui_kit::Rgba) -> Div {
+    div()
+        .mt(px(1.))
+        .text_size(px(13.))
+        .line_height(px(19.))
+        .text_color(ink)
+        .child(crate::said::said(text))
+}
+
+/// The gutter where the line and what leaves it are drawn (the panel's,
+/// panel/decisions.rs), beside the time's column.
 const GUTTER: f32 = 46.;
-/// The line: its left edge in the gutter and its weight.
-const LINE_X: f32 = 12.;
-const LINE: f32 = 1.5;
-/// How far the line runs under a day's last row before it has faded, and
-/// a gradient's angle that runs top to bottom.
-const LINE_FADES: f32 = 56.;
-const DOWN: f32 = 180.;
 /// A drawing on the line: its height, and how far under the row's top.
 const MARK: f32 = 20.;
 const MARK_TOP: f32 = 10.;

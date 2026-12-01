@@ -35,7 +35,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   a time) · windows.rs:381, view new_tunnel/view.rs:123
 - [x] drawn on the canvas 2026-11-27, built 2026-11-30 (the code's boxes not): · Sign-in ("Sign in to <tunnel>", 340 wide, fits its card, minimizable, one per
   tunnel) · windows.rs:444 (options :672), view signin_view/mod.rs:138
-- [x] drifts (captured 2026-11-30, macOS, demo, light and dark): the line, the marks and the filters match; the race and the dotted stretch are not built (not-now.md) · Log ("Crake log", 980 wide) · windows.rs:492, view log_view/mod.rs:79
+- [x] drifts (captured 2026-11-30 and 2026-12-01, macOS, demo, light and dark): the line, the marks, the filters, the race and the dotted stretch match; the day's summary and "Show in ACME" as a small box are not built (not-now.md) · Log ("Crake log", 980 wide) · windows.rs:492, view log_view/mod.rs:79
 - [x] drawn on the canvas, built 2026-11-30 · Traffic ("Crake traffic", 920 × 860) · windows.rs:553, view traffic_view/mod.rs:469
 - [x] drawn on the canvas, built 2026-11-30 · Profile editor ("<tunnel>'s profile", 820 × 640, the only resizable window) ·
   windows.rs:622 (`is_resizable: true` :634), view profile_editor/mod.rs:447

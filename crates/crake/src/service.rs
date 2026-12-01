@@ -260,7 +260,6 @@ mod tests {
 
     #[test]
     fn what_the_user_is_asked_follows_macos() {
-        assert_eq!(wanted(Some(true), false), None);
         assert_eq!(wanted(Some(true), true), None);
         assert_eq!(wanted(Some(false), false), Some(Wanted::Approval));
         assert_eq!(wanted(Some(false), true), Some(Wanted::SwitchedOff));

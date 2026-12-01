@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The log shows the race and the outage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body data-allow="reviewed: the pictures are captures of the running app, not drawn mocks; the design they follow was reviewed on the canvas">
+<main>
+<h1>The log shows the race and the outage</h1>
+<p class="lede">The race and the dotted stretch, as agreed on the canvas (2026-11-27); a press opens a row, pressing again closes it (the user, 2026-11-30). Renders of design/screens/log.html.</p>
+
+<section>
+<h2>A routed row, opened by a press</h2>
+<p class="where">Log, a row Crake raced (design/screens/log.html?opened=13:21)</p>
+<div class="pair">
+<div><div class="tag">Before: the sentence only</div><img src="2026-12-01-log-race/race-before.png" alt="A routed row, opened by a press, before: the sentence only"></div>
+<div><div class="tag">After: two lanes in the sentence’s place</div><img src="2026-12-01-log-race/race-after.png" alt="A routed row, opened by a press, after: two lanes in the sentence’s place"></div>
+</div>
+</section>
+<section>
+<h2>A row whose direct attempt was refused</h2>
+<p class="where">Log (design/screens/log.html?opened=11:04); the board draws no such lane, as settled 2026-12-01</p>
+<div class="pair">
+<div><div class="tag">Before: the sentence only</div><img src="2026-12-01-log-race/refused-before.png" alt="A row whose direct attempt was refused, before: the sentence only"></div>
+<div><div class="tag">After: a short dotted lane, no time</div><img src="2026-12-01-log-race/refused-after.png" alt="A row whose direct attempt was refused, after: a short dotted lane, no time"></div>
+</div>
+</section>
+<section>
+<h2>A tunnel lost and back</h2>
+<p class="where">Log, the two events’ rows</p>
+<div class="pair">
+<div><div class="tag">Before: a whole line between the dots</div><img src="2026-12-01-log-race/outage-before.png" alt="A tunnel lost and back, before: a whole line between the dots"></div>
+<div><div class="tag">After: a dotted line between them</div><img src="2026-12-01-log-race/outage-after.png" alt="A tunnel lost and back, after: a dotted line between them"></div>
+</div>
+</section>
+</main>
+</body>
+</html>

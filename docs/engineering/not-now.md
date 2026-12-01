@@ -425,14 +425,10 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   (never on Windows or macOS); the Restart notice can't be put away.
   They are fixed with the identity's build, or sooner if one bites.
 - **The log's line, what isn't built of it (2026-11-30).** The rows are
-  on the line (the tick's branch, the bar, the return, the dot). Still as
-  before: a tunnel lost is not yet a dotted stretch between its two dots,
-  and an opened routed row has no race (the two timed lanes). Both need
-  the entry to say it in fields (which tunnel was lost and came back, what
-  each path answered and when); today craked's log holds only the
-  sentence, and reading numbers back out of a sentence would break with
-  its wording. Also as before: the filters without their drawings, the
-  day's summary without "ACME gone for 42 s", "Show in ACME" as underlined
+  on the line (the tick's branch, the bar, the return, the dot), and
+  since 2026-12-01 a tunnel lost is a dotted stretch and an opened row
+  shows its race (entries written before then have neither). Still as
+  before: the day's summary without "ACME gone for 42 s", "Show in ACME" as underlined
   words where the canvas has a small box.
 - **The practices' baselines (2026-11-30).** 1.23.1 was adopted with what
   it found that day as the baseline: 504 simple-code findings in 175 files

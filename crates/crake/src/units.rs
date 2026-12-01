@@ -1,6 +1,8 @@
 //! The units the app counts time in. Charts place minutes along an axis as
 //! floats, hence the float twins.
 
+pub const MILLIS_PER_SEC: u64 = 1000;
+pub const MILLIS_PER_SEC_F: f64 = 1000.;
 pub const SECS_PER_MINUTE: u64 = 60;
 pub const MINUTES_PER_HOUR: u64 = 60;
 pub const HOURS_PER_DAY: u64 = 24;

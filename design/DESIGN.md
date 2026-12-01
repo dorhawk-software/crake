@@ -673,9 +673,20 @@ Built so far (the rest of the app still shows the old look):
 
 - 2026-11-30, the log's rows: on the line, with the dot for a tunnel's
   own event and the tunnel's name on its chip (no "System" chip; an event
-  of no one tunnel has none). `log.html` changed with it. Not built: the
-  dotted stretch and the race, which need fields the log's entries don't
-  have (docs/engineering/not-now.md).
+  of no one tunnel has none). `log.html` changed with it.
+
+- 2026-12-01, the log's race and dotted stretch: craked writes both into
+  the entry (crake-proto `line.rs`), so nothing is read back out of a
+  sentence, and an older entry keeps its sentence. A press (or Enter) on a
+  raced row opens its race, another closes it; pointing only tints it and
+  offers "Show in ACME" (the user, 2026-11-30). A stretch is drawn only
+  with both its dots shown. `log.html` changed with it
+  (`?opened=13:21`). Compared by eye with the canvas's Log board from
+  captures of the running app, light and dark. A direct attempt
+  refused or unreachable is the same dotted lane as no answer, only short
+  and with no time: one look for every failed attempt (the owner,
+  2026-12-01; rejected: a short whole line, no line). The board doesn't
+  draw it.
 
 - 2026-11-30, tunnel detail: the facts are four columns over one
   hairline, the policy plain beside its shield, hosts without hairlines,

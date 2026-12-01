@@ -68,6 +68,18 @@ impl Opened {
         cx.run_until_parked();
     }
 
+    /// Enter pressed and let go: GPUI clicks the control in focus then.
+    fn enter(&self, cx: &mut TestAppContext) {
+        cx.simulate_keystrokes(self.window, "enter");
+        let keystroke = gpui_kit::Keystroke::parse("enter").unwrap();
+        cx.update_window(self.window, |_, window, cx| {
+            let up = gpui_kit::PlatformInput::KeyUp(gpui_kit::KeyUpEvent { keystroke });
+            window.dispatch_event(up, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
     fn shown(&self, cx: &mut TestAppContext) -> Vec<(String, Vec<String>)> {
         self.view.update(cx, |log, cx| texts(&log.days(cx)))
     }
@@ -230,7 +242,7 @@ fn a_routed_row_shows_its_host_in_its_tunnel(cx: &mut TestAppContext) {
             .into_iter()
             .find_map(|d| {
                 d.rows.into_iter().find_map(|r| {
-                    let key = format!("{}|{}|{}", d.title, r.time, r.text);
+                    let key = rows::RowKey::of(&d.title, &r);
                     r.show_in.map(|s| (key, s))
                 })
             })
@@ -263,7 +275,7 @@ fn a_question_can_be_answered_from_its_row(cx: &mut TestAppContext) {
         w.view.update(cx, |log, cx| {
             log.days(cx).into_iter().find_map(|d| {
                 d.rows.into_iter().find_map(|r| {
-                    let key = format!("{}|{}|{}", d.title, r.time, r.text);
+                    let key = rows::RowKey::of(&d.title, &r);
                     r.question.map(|q| (key, q))
                 })
             })
@@ -301,4 +313,51 @@ fn a_question_can_be_answered_from_its_row(cx: &mut TestAppContext) {
     let (_, q) = question(cx).unwrap();
     assert!(!q.waiting);
     assert_eq!(q.choices.len(), 2);
+}
+
+/// A raced row opens to its race and closes again by a press (the user,
+/// 2026-11-30), or by Enter on it; "Show in ACME" on it does neither.
+#[gpui_kit::test]
+fn a_press_opens_a_rows_race(cx: &mut TestAppContext) {
+    let w = open(cx);
+    let key = {
+        let raced = w.model.read_with(cx, |m, _| rows::raced(m));
+        raced
+            .into_iter()
+            .find(|k| k.to_string().contains("git.acme.internal"))
+            .expect("the sample raced a host")
+    };
+    let opened = |cx: &mut TestAppContext| w.view.read_with(cx, |l, _| l.opened.contains(&key));
+    let row = gpui_kit::SharedString::from(format!("row:{key}"));
+    let show_in = gpui_kit::SharedString::from(format!("show-in:{key}"));
+    w.click(row.clone(), cx);
+    assert!(opened(cx), "the press opens it");
+    w.enter(cx);
+    assert!(!opened(cx), "Enter on the row closes it");
+    w.click(row.clone(), cx);
+    w.click(show_in, cx);
+    assert!(opened(cx), "Show in ACME leaves it open");
+    w.click(row, cx);
+    assert!(!opened(cx), "a press closes it");
+}
+
+/// The line is dotted from where the sample's tunnel came back to where it
+/// was lost, and whole where the events are filtered away.
+#[gpui_kit::test]
+fn a_lost_tunnel_is_a_dotted_stretch(cx: &mut TestAppContext) {
+    let w = open(cx);
+    let dotted = |show: Show, cx: &mut TestAppContext| {
+        w.model.read_with(cx, |m, _| {
+            let days = m.log_days(show, None, "");
+            let rows = days.into_iter().flat_map(|d| d.rows);
+            rows.filter(|r| r.dotted != Default::default())
+                .map(|r| r.text)
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(
+        dotted(Show::Everything, cx),
+        ["ACME is back.", "ACME lost the gateway. Trying again."]
+    );
+    assert!(dotted(Show::Routed, cx).is_empty());
 }

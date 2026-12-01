@@ -428,11 +428,6 @@ fn main() {
             if std::env::var("CRAKE_SHOW").is_ok_and(|v| v.starts_with("settings")) {
                 open_settings(cx);
             }
-            // CRAKE_SHOW=log[:saved] (development): open the log; ":saved",
-            // with a report just saved (its row under the title).
-            if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "log") {
-                open_log(cx);
-            }
             // CRAKE_SHOW=whatsnew (development): What's new since the version seen.
             if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "whatsnew") {
                 whats_new::open(cx.global::<prefs::Prefs>().seen_version.clone(), cx);
@@ -499,9 +494,8 @@ fn main() {
                 })
                 .detach();
             }
-            // CRAKE_SHOW=log (development): open the log at start.
-            // CRAKE_SHOW=log@540-660: zoomed to those minutes.
-            if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "log" || v.starts_with("log@")) {
+            // CRAKE_SHOW=log… (development): open the log at start.
+            if log_view::AtStart::asked().is_some() {
                 open_log(cx);
             }
             // CRAKE_SHOW=signin:<tunnel> (development): open that window at start.

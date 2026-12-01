@@ -1,7 +1,35 @@
 //! The log by day: what's shown, its rows, and today's summary, events and
 //! traffic.
 
+use super::outage::{Dotted, Shown};
 use super::*;
+
+impl Show {
+    pub const ALL: [Show; 4] = [
+        Show::Everything,
+        Show::Routed,
+        Show::LeftAlone,
+        Show::Undone,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Show::Everything => "Everything",
+            Show::Routed => "Routed",
+            Show::LeftAlone => "Left alone",
+            Show::Undone => "Undone",
+        }
+    }
+
+    pub(super) fn keeps(self, kind: LogKind) -> bool {
+        match self {
+            Show::Everything => true,
+            Show::Routed => kind == LogKind::Routed,
+            Show::LeftAlone => kind == LogKind::LeftAlone,
+            Show::Undone => kind == LogKind::Undone,
+        }
+    }
+}
 
 impl Model {
     pub fn display_of(&self, tunnel: Option<&str>) -> String {
@@ -23,6 +51,7 @@ impl Model {
         let today = jiff::Zoned::now().date();
         let words: Vec<String> = search.split_whitespace().map(str::to_lowercase).collect();
         let mut days: Vec<(jiff::civil::Date, Day)> = Vec::new();
+        let mut shown: Vec<Shown> = Vec::new();
         let notices: Vec<String> = self.waiting().into_iter().map(|w| w.key).collect();
         for e in self.log.iter().rev() {
             if !show.keeps(e.kind) || tunnel.is_some_and(|t| e.tunnel.as_deref() != Some(t)) {
@@ -64,7 +93,10 @@ impl Model {
                     _ => None,
                 },
                 question: self.row_question(e, &notices),
+                race: e.race,
+                dotted: Dotted::default(),
             };
+            shown.push(Shown { at: ts, entry: e });
             let date = at.date();
             match days.last_mut() {
                 Some((d, day)) if *d == date => day.rows.push(row),
@@ -85,6 +117,10 @@ impl Model {
                     ));
                 }
             }
+        }
+        let rows = days.iter_mut().flat_map(|(_, day)| &mut day.rows);
+        for (row, dotted) in rows.zip(super::outage::dotted(&shown)) {
+            row.dotted = dotted;
         }
         days.into_iter().map(|(_, d)| d).collect()
     }
@@ -185,6 +221,10 @@ pub struct Row {
     pub show_in: Option<(String, String)>,
     /// A short name's question (its tags, its Use actions).
     pub question: Option<Question>,
+    /// A routed row's race, drawn when it's opened.
+    pub race: Option<crake_proto::line::Race>,
+    /// Where the line beside it is dotted (a tunnel was lost).
+    pub dotted: Dotted,
 }
 
 /// A short name's question in the log (waiting-for-you.html): each

@@ -5,8 +5,8 @@
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClipboardItem, Context, Div, Entity, FocusHandle, FontWeight, PathBuilder, Pixels,
-    Stateful, Subscription, TestSupportExt, Window, canvas, div, point, px, svg,
+    AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, FontWeight, PathBuilder,
+    Pixels, Stateful, Subscription, TestSupportExt, Window, canvas, div, point, px, svg,
 };
 
 use crake_proto::{LogEntry, LogKind};
@@ -15,6 +15,8 @@ use crate::model::{Day, Model, Row, Show};
 use crate::theme::{Theme, fonts};
 
 mod day_chart;
+mod line;
+mod race;
 mod rows;
 
 #[cfg(test)]
@@ -50,13 +52,37 @@ pub struct Log {
     /// The chart's left edge and width (window pixels), from its last paint.
     chart_geometry: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
     focus: FocusHandle,
-    /// The routed row under the pointer (`rows::key`): it shows "Show in
+    /// The routed row under the pointer : it shows "Show in
     /// ACME" in its badge's place.
-    pointed: Option<String>,
+    pointed: Option<rows::RowKey>,
+    /// The routed rows opened to their race.
+    opened: std::collections::HashSet<rows::RowKey>,
     /// The routed rows' focus, kept by row: a row the keyboard is on shows
     /// "Show in ACME" too.
-    row_focus: std::collections::HashMap<String, FocusHandle>,
+    row_focus: std::collections::HashMap<rows::RowKey, FocusHandle>,
     _subscriptions: Vec<Subscription>,
+}
+
+/// How the log opens at start (development).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AtStart {
+    /// CRAKE_SHOW=log
+    Log,
+    /// CRAKE_SHOW=log:raced: the races open.
+    Raced,
+    /// CRAKE_SHOW=log@540-660: zoomed to those minutes.
+    Zoomed,
+}
+
+impl AtStart {
+    pub fn asked() -> Option<Self> {
+        match std::env::var("CRAKE_SHOW").as_deref() {
+            Ok("log") => Some(Self::Log),
+            Ok("log:raced") => Some(Self::Raced),
+            Ok(other) => other.strip_prefix("log@").map(|_| Self::Zoomed),
+            Err(_) => None,
+        }
+    }
 }
 
 /// Asks the app to close the window.
@@ -243,6 +269,10 @@ impl Log {
                 cx.notify();
             }),
         ];
+        let opened = match AtStart::asked() {
+            Some(AtStart::Raced) => rows::raced(model.read(cx)),
+            _ => Default::default(),
+        };
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         Self {
@@ -262,6 +292,7 @@ impl Log {
             chart_geometry: Default::default(),
             focus,
             pointed: None,
+            opened,
             row_focus: std::collections::HashMap::new(),
             _subscriptions: subscriptions,
         }

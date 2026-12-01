@@ -14,6 +14,7 @@ mod helpdesk;
 mod kept;
 pub mod live;
 mod moments;
+pub mod outage;
 mod scrub;
 // Which decisions still stand (undo, redo), for the charts.
 mod standing;
@@ -334,33 +335,6 @@ pub fn tunnel_state(t: &Tunnel) -> String {
         "connecting" => "Connecting…".into(),
         "trouble" => trouble_words(t).into(),
         _ => "Off".into(),
-    }
-}
-
-impl Show {
-    pub const ALL: [Show; 4] = [
-        Show::Everything,
-        Show::Routed,
-        Show::LeftAlone,
-        Show::Undone,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Show::Everything => "Everything",
-            Show::Routed => "Routed",
-            Show::LeftAlone => "Left alone",
-            Show::Undone => "Undone",
-        }
-    }
-
-    fn keeps(self, kind: LogKind) -> bool {
-        match self {
-            Show::Everything => true,
-            Show::Routed => kind == LogKind::Routed,
-            Show::LeftAlone => kind == LogKind::LeftAlone,
-            Show::Undone => kind == LogKind::Undone,
-        }
     }
 }
 

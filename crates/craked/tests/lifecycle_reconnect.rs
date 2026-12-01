@@ -4,8 +4,6 @@
 
 #![cfg(target_os = "linux")]
 
-use std::time::Duration;
-
 use crake_proto::TunnelState;
 use craked::hook_server;
 use craked::manager::Manager;
@@ -50,7 +48,6 @@ async fn a_tunnel_that_lost_its_gateway_says_what_waits_and_for_how_long() {
     assert!(since.is_some());
     assert_eq!(mgr.get("acme").unwrap().since, since);
     wait_for(&mgr, "acme", TunnelState::Connected).await;
-    tokio::time::sleep(Duration::from_millis(300)).await;
 
     let log = std::fs::read_to_string(dir.path().join("log")).unwrap();
     assert!(
@@ -64,6 +61,9 @@ async fn a_tunnel_that_lost_its_gateway_says_what_waits_and_for_how_long() {
         "{log}"
     );
     assert!(log.contains("ACME is back."), "{log}");
+    // What the log's dotted stretch is drawn from, once each.
+    assert_eq!(log.matches(r#""outage":"lost""#).count(), 1, "{log}");
+    assert_eq!(log.matches(r#""gone_secs":"#).count(), 1, "{log}");
     assert!(log.contains("Gone for "), "{log}");
     assert!(
         log.contains(" s. Its 1 host goes through it again."),

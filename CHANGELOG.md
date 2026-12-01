@@ -54,6 +54,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   names and commands stand in their own typeface.
 - **A code of six digits has a box for each.** Where the gateway says it is six
   digits; type it or paste it.
+- **The log draws what happened.** Press a host Crake tried both ways and its row shows how the
+  direct attempt went beside the tunnel’s answer, each with its time. From where a tunnel lost
+  its gateway to where it came back, the day’s line is dotted.
 
 ### Fixed
 

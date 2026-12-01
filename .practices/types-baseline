@@ -606,7 +606,6 @@ crates/crake/src/log_view/mod.rs	literal	"never" => "Not kept: only this session
 crates/crake/src/log_view/mod.rs	literal	LogKind::System if r.badge == "\u{2014}" => "System",
 crates/crake/src/log_view/mod.rs	literal	let today_rows = if days.peek().is_some_and(|d| d.title == "Today") {
 crates/crake/src/log_view/mod.rs	literal	} else if e.keystroke.key == "escape" {
-crates/crake/src/log_view/mod.rs	map	row_focus: std::collections::HashMap<String, FocusHandle>,
 crates/crake/src/log_view/mod.rs	number	hover: Option<f32>,
 crates/crake/src/log_view/mod.rs	pair	chart_geometry: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
 crates/crake/src/log_view/mod.rs	pair	drag: Option<(f32, (f32, f32))>,
@@ -614,15 +613,11 @@ crates/crake/src/log_view/mod.rs	pair	let mut options: Vec<(Option<String>, Stri
 crates/crake/src/log_view/mod.rs	pair	view: Option<(f32, f32)>,
 crates/crake/src/log_view/mod.rs	swap	fn outline_button(
 crates/crake/src/log_view/mod.rs	text	fn kept_for(days: &str) -> String {
-crates/crake/src/log_view/mod.rs	text	pointed: Option<String>,
 crates/crake/src/log_view/mod.rs	text	tunnel: Option<String>,
 crates/crake/src/log_view/rows.rs	date	day: &str,
-crates/crake/src/log_view/rows.rs	date	fn key(day: &str, r: &Row) -> String {
 crates/crake/src/log_view/rows.rs	literal	row.when(r.badge != "\u{2014}", |row| {
 crates/crake/src/log_view/rows.rs	text	empty: &'static str,
 crates/crake/src/log_view/rows.rs	text	host: String,
-crates/crake/src/log_view/rows.rs	text	key: String,
-crates/crake/src/log_view/rows.rs	text	row: &str,
 crates/crake/src/log_view/rows.rs	text	tunnel: String,
 crates/crake/src/log_view/tests.rs	list	) -> Vec<(String, Vec<String>)> {
 crates/crake/src/log_view/tests.rs	list	fn shown(&self, cx: &mut TestAppContext) -> Vec<(String, Vec<String>)> {
@@ -662,8 +657,6 @@ crates/crake/src/main.rs	list	Send(String, Vec<String>),
 crates/crake/src/main.rs	list	Undo(String, Vec<String>),
 crates/crake/src/main.rs	list	adding: Option<Option<Vec<u8>>>,
 crates/crake/src/main.rs	literal	autostart: std::env::args().any(|a| a == autostart::FLAG),
-crates/crake/src/main.rs	literal	if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "log" || v.starts_with("log@")) {
-crates/crake/src/main.rs	literal	if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "log") {
 crates/crake/src/main.rs	literal	if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "panel" || v.starts_with("hover:")) {
 crates/crake/src/main.rs	literal	if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "traffic") {
 crates/crake/src/main.rs	literal	if std::env::var("CRAKE_SHOW").is_ok_and(|v| v == "whatsnew") {
