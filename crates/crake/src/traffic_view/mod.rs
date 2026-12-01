@@ -49,10 +49,43 @@ const SIDE: f32 = 20.;
 /// What it holds starts here: the graph's own edge.
 const BODY: f32 = 28.;
 
+/// What CRAKE_OPEN calls "Where things go".
+const PLACES: &str = "places";
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
     Now,
     Rules,
+}
+
+impl Tab {
+    /// Its name and how many it lists; a count nobody has isn't 0, none is
+    /// said.
+    fn drawn(self, open: Self, count: Option<usize>, t: &Theme) -> Stateful<Div> {
+        let (id, label) = match self {
+            Self::Now => ("tab-now", "Right now"),
+            Self::Rules => ("tab-rules", "Where things go"),
+        };
+        div()
+            .id(id)
+            .py(px(10.))
+            .flex()
+            .items_baseline()
+            .gap(px(4.))
+            .cursor_pointer()
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(if self == open { t.ink } else { t.muted })
+            .when(self == open, |d| d.border_b_2().border_color(t.accent))
+            .child(label)
+            .children(count.map(|n| {
+                div()
+                    .id((id, n))
+                    .font_weight(FontWeight::NORMAL)
+                    .text_color(t.muted)
+                    .child(n.to_string())
+                    .test_support()
+            }))
+    }
 }
 
 pub struct Traffic {
@@ -114,7 +147,7 @@ impl Traffic {
         .detach();
         Self {
             model,
-            tab: Tab::Now,
+            tab: at_start(),
             flows: Flows::default(),
             settled: false,
             unfolded: HashSet::new(),
@@ -374,57 +407,31 @@ impl Traffic {
 
     fn tabs(
         &self,
-        now: &[now::Row],
+        listed: Option<&[now::Row]>,
         rules: &[tables::Row],
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> Div {
-        let tab = |id: &'static str, label: &'static str, n: usize, on: bool| {
-            div()
-                .id(id)
-                .py(px(10.))
-                .flex()
-                .items_baseline()
-                .gap(px(4.))
-                .cursor_pointer()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(if on { t.ink } else { t.muted })
-                .when(on, |d| d.border_b_2().border_color(t.accent))
-                .child(label)
-                .child(
-                    div()
-                        .font_weight(FontWeight::NORMAL)
-                        .text_color(t.muted)
-                        .child(n.to_string()),
-                )
-        };
-        crate::controls::tab_bar(t.line)
+        let mut bar = crate::controls::tab_bar(t.line)
             .mx(px(BODY))
             .mt(px(8.))
-            .gap(px(22.))
-            .child(
-                tab("tab-now", "Right now", now.len(), self.tab == Tab::Now)
+            .gap(px(22.));
+        for tab in [Tab::Now, Tab::Rules] {
+            let count = match tab {
+                Tab::Now => listed.map(<[_]>::len),
+                Tab::Rules => Some(rules.len()),
+            };
+            bar = bar.child(
+                tab.drawn(self.tab, count, t)
                     .keys()
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.tab = Tab::Now;
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.tab = tab;
                         cx.notify();
                     }))
                     .test_support(),
-            )
-            .child(
-                tab(
-                    "tab-rules",
-                    "Where things go",
-                    rules.len(),
-                    self.tab == Tab::Rules,
-                )
-                .keys()
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.tab = Tab::Rules;
-                    cx.notify();
-                }))
-                .test_support(),
-            )
+            );
+        }
+        bar
     }
 
     fn detail(
@@ -451,6 +458,14 @@ impl Traffic {
     }
 }
 
+/// Right now; CRAKE_OPEN=places (development): "Where things go".
+fn at_start() -> Tab {
+    match crate::controls::opened() {
+        Some(PLACES) => Tab::Rules,
+        _ => Tab::Now,
+    }
+}
+
 /// A line where a table would be.
 fn note(text: &'static str, t: &Theme) -> Div {
     div()
@@ -465,6 +480,7 @@ impl Render for Traffic {
         let t = Theme::current(cx);
         let model = self.model.read(cx).clone();
         let now_rows = now::right_now(&model, Instant::now());
+        let listed = (model.live.lists_connections() == Some(true)).then_some(now_rows.as_slice());
         let rule_rows = tables::where_things_go(&model);
         let total = model
             .live
@@ -520,7 +536,7 @@ impl Render for Traffic {
             .track_scroll(&body_scroll)
             .child(div().pt(px(16.)).child(graph))
             .child(self.strip(&model, &t))
-            .child(self.tabs(&now_rows, &rule_rows, &t, cx))
+            .child(self.tabs(listed, &rule_rows, &t, cx))
             .child(self.detail(&model, &now_rows, &rule_rows, &t, cx));
         let body = crate::controls::over("body", body, &body_scroll, window, cx);
         div()

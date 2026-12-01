@@ -4,7 +4,7 @@
 # in no test without root (tests/macos.rs and the journey run as root in
 # CI), and Linux's own code isn't built there. CI holds Linux's.
 # crate folder         linux  macos
-crates/crake           73     67
+crates/crake           73     75
 crates/craked          63     54
 crates/crake-os        70     41
 crates/crake-proto     98     98

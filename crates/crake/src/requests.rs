@@ -229,9 +229,7 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
                     // craked first, then the session: ended first, its
                     // device went before craked knew it was meant
                     // ("stopped unexpectedly", 2026-10-16).
-                    if openvpn3 {
-                        send(Command::Detach(t.clone(), String::new()));
-                    }
+                    send(Command::Detach(t.clone(), String::new()));
                     control.send_blocking(signin::Reply::Cancel).ok();
                 }
                 // Started before this app did: at least stop routing it.
@@ -258,12 +256,17 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
                     // last five minutes, a look every few seconds.
                     if live.history.is_empty() {
                         for ago in (1..=DEMO_HEAD_START).rev().step_by(DEMO_LOOK_EVERY) {
-                            if let Some(at) = now.checked_sub(std::time::Duration::from_secs(ago)) {
-                                live.add(crate::model::live::demo(second - ago), at);
+                            if let Some(at) = now.checked_sub(std::time::Duration::from_secs(ago))
+                                && let Some(counters) =
+                                    demo_counters(crate::model::live::demo(second - ago))
+                            {
+                                live.add(counters, at);
                             }
                         }
                     }
-                    live.add(crate::model::live::demo(second), now);
+                    if let Some(counters) = demo_counters(crate::model::live::demo(second)) {
+                        live.add(counters, now);
+                    }
                     // Opened at different times, as real connections are.
                     let mut keys: Vec<_> = live.first_seen.keys().cloned().collect();
                     keys.sort();
@@ -585,6 +588,14 @@ fn reconnect(tunnel: String, cx: &mut App) {
 /// How long a reconnect waits for the tunnel to go off, and how often it looks.
 const RECONNECT_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
 const RECONNECT_POLL: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// The demo's counters, in the state CRAKE_DEMO names.
+fn demo_counters(live: crake_proto::live::Live) -> Option<crake_proto::live::Live> {
+    match crate::model::DemoState::asked() {
+        Some(state) => state.counters(live),
+        None => Some(live),
+    }
+}
 
 #[cfg(test)]
 mod session_tests {

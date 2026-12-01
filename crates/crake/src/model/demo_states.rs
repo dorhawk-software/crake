@@ -8,9 +8,10 @@ use serde::Deserialize;
 use serde::de::IntoDeserializer;
 use serde::de::value::Error;
 
-use super::Model;
+use super::{HostRow, Model, RowKind};
 use crate::client::Tunnel;
 use crate::service::{Stopped, Wanted};
+use crake_proto::live::{Connection, Live};
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -34,6 +35,11 @@ pub enum DemoState {
     Rows,
     /// Nothing decided yet.
     Nothing,
+    /// Traffic: the connections can't be listed, none is open, or there
+    /// are more than it lists.
+    Unlisted,
+    Idle,
+    Crowded,
 }
 
 impl DemoState {
@@ -50,8 +56,14 @@ impl DemoState {
                 let said = "Turn ACME off to use Home lab. Both use 10.40.0.2 for DNS.";
                 m.failed = Some((said.into(), Instant::now()));
             }
-            Self::Rows => rows(&mut m.tunnels),
+            Self::Rows => {
+                rows(&mut m.tunnels);
+                for hosts in m.host_rows.values_mut() {
+                    hosts.extend([RowKind::Pinned, RowKind::Direct].map(of_kind));
+                }
+            }
             Self::Nothing => m.log.clear(),
+            Self::Unlisted | Self::Idle | Self::Crowded => {}
             away => {
                 m.tunnels.clear();
                 m.reachable = match away {
@@ -63,6 +75,19 @@ impl DemoState {
             }
         }
         m
+    }
+
+    /// Traffic's counters, the sample's: none while the service is looked
+    /// for.
+    pub fn counters(self, mut live: Live) -> Option<Live> {
+        match self {
+            Self::Looking => return None,
+            Self::Unlisted => live.connections = None,
+            Self::Idle => live.connections = Some(vec![]),
+            Self::Crowded => crowd(live.connections.as_mut().expect("the sample's")),
+            _ => {}
+        }
+        Some(live)
     }
 
     fn wanted(self) -> Option<Wanted> {
@@ -83,6 +108,32 @@ impl DemoState {
             Self::Crashed => Stopped::Crashed,
             _ => return None,
         })
+    }
+}
+
+/// More destinations than Traffic's table and graph hold.
+// literal: the sample's: how many, their ports, a few bytes a second each
+fn crowd(connections: &mut Vec<Connection>) {
+    for n in 1..=120_u16 {
+        let mut one = connections[0].clone();
+        one.sport = 50_000 + n;
+        one.name = Some(format!("agent-{n}.build.acme.internal"));
+        one.bytes /= u64::from(n) * 40;
+        connections.push(one);
+    }
+}
+
+/// A host the sample doesn't have.
+fn of_kind(kind: RowKind) -> HostRow {
+    let name = match kind {
+        RowKind::Pinned => "ci.acme.internal",
+        _ => "status.acme.example",
+    };
+    HostRow {
+        target: "10.40.1.77".into(),
+        name: Some(name.into()),
+        kind,
+        ..HostRow::default()
     }
 }
 

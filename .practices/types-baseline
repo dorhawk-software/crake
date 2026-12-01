@@ -2007,7 +2007,6 @@ crates/crake/src/traffic_view/graph.rs	text	pub fn drawn(&self, key: &str, now: 
 crates/crake/src/traffic_view/graph.rs	text	pub fn learned_labels(model: &Model, tunnel: Option<&str>) -> HashSet<String> {
 crates/crake/src/traffic_view/graph.rs	text	pub key: String,
 crates/crake/src/traffic_view/graph.rs	text	pub tunnel: Option<String>,
-crates/crake/src/traffic_view/mod.rs	id	let tab = |id: &'static str, label: &'static str, n: usize, on: bool| {
 crates/crake/src/traffic_view/mod.rs	list	let names: Vec<String> = tunnels.read_with(cx, |m, _| {
 crates/crake/src/traffic_view/mod.rs	literal	if e.keystroke.key == "escape" || crate::focus::closes_window(e) {
 crates/crake/src/traffic_view/strip.rs	number	let mark = |ago: f32, routed: bool, undone: bool| crate::model::Mark {

@@ -147,6 +147,23 @@ fn the_tabs_list_connections_and_rules(cx: &mut TestAppContext) {
     assert!(w.view.read_with(cx, |v, _| v.tab == Tab::Now));
 }
 
+/// Connections nobody has listed aren't "0": the tab has no number until
+/// they are (2026-12-01).
+#[gpui_kit::test]
+fn a_count_nobody_has_isnt_0(cx: &mut TestAppContext) {
+    let w = open(cx);
+    assert!(!w.shows(("tab-now", 0_usize), cx), "still looking");
+    w.model.update(cx, |m, cx| {
+        let mut unlisted = crate::model::live::demo(100);
+        unlisted.connections = None;
+        std::sync::Arc::make_mut(&mut m.live).add(unlisted, Instant::now());
+        cx.notify();
+    });
+    assert!(!w.shows(("tab-now", 0_usize), cx), "they can't be listed");
+    w.feed(cx);
+    assert!(w.shows(("tab-now", 10_usize), cx));
+}
+
 /// A destination's arrow opens its addresses, and closes them; one with a
 /// single address has none, only its count.
 #[gpui_kit::test]

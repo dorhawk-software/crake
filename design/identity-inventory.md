@@ -195,7 +195,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark); the count is regular on both · Tabs "Right now" / "Where things go" with counts · traffic_view/mod.rs:372-429
 - [x] redrawn 2026-12-01: a row for each destination, its count and arrow (captured, macOS, demo, light and dark) · Table "Right now" (Destination, Way, Now, Since) · traffic_view/mod.rs:448-453,
   traffic_view/tables.rs:180-255
-- [ ] not seen · Table "Where things go" (Destination, Way, Why) · traffic_view/mod.rs:455
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Table "Where things go" (Destination, Way, Why) · traffic_view/mod.rs:455
 
 ### Profile editor: parts
 
@@ -575,7 +575,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Log
 
-- [ ] not seen · Today empty: "Nothing to tell today. No host needed a decision." ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Today empty: "Nothing to tell today. No host needed a decision." ·
   log_view/mod.rs:87-106
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Earlier days: one shown, the rest behind "Show earlier days" ·
   log_view/mod.rs:112-141
@@ -606,14 +606,14 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Traffic
 
-- [ ] not seen · Before the first counters: "Looking…" · traffic_view/mod.rs:446
-- [ ] not seen · No connections: "No connections open." · traffic_view/mod.rs:447
-- [ ] not seen · Connections can't be listed: "Crake couldn't list the connections. The ways out
+- [x] fixed 2026-12-01: no count while there is none (captured, macOS, demo, light) · Before the first counters: "Looking…" · traffic_view/mod.rs:446
+- [x] matches (captured 2026-12-01, macOS, demo, light) · No connections: "No connections open." · traffic_view/mod.rs:447
+- [x] fixed 2026-12-01: no count while there is none (captured, macOS, demo, light and dark) · Connections can't be listed: "Crake couldn't list the connections. The ways out
   above are live." · traffic_view/mod.rs:443
-- [ ] not seen · Graph over its limit: "and <n> more" · traffic_view/graph.rs:111-200
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Graph over its limit: "and <n> more" · traffic_view/graph.rs:111-200
 - [ ] not seen · Table over its limit: "and <n> more" · traffic_view/tables.rs:250
-- [ ] not seen · "Where things go" reason: learned, through <tunnel> · traffic_view/tables.rs:87-150
-- [ ] not seen · Reason: "Pinned" · traffic_view/tables.rs:87-150
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Where things go" reason: learned, through <tunnel> · traffic_view/tables.rs:87-150
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Reason: "Pinned" · traffic_view/tables.rs:87-150
 - [ ] not seen · Reason: "You sent it direct with Undo" · traffic_view/tables.rs:87-150
 - [ ] not seen · Reason: tunnel off or not connected ("direct for now") ·
   traffic_view/tables.rs:87-150
@@ -633,8 +633,8 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Unreadable: "OpenVPN 3 has no profile called <x> any more." ·
   profile_editor/mod.rs:201-205
 - [ ] not seen · Unreadable: "Couldn't read it from OpenVPN 3: <why>" · profile_editor/mod.rs:201-205
-- [ ] not seen · Editing, unchanged: Save at lowered opacity, inert · profile_editor/mod.rs:413, :37
-- [ ] not seen · Editing, changed: changed lines tinted, folded blocks muted, footer "Saving gives
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Editing, unchanged: Save at lowered opacity, inert · profile_editor/mod.rs:413, :37
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Editing, changed: changed lines tinted, folded blocks muted, footer "Saving gives
   OpenVPN 3 the new text…" · profile_editor/mod.rs:211-262, :382
 - [ ] not seen · Saving: "Giving OpenVPN 3 the new text…" · profile_editor/mod.rs:379
 - [ ] not seen · Refused: "OpenVPN 3 refused it: “…”. Nothing was changed." (red) ·
@@ -642,11 +642,11 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Refused: the old profile wasn't removed · ovpn3/profile.rs:165
 - [ ] not seen · A folded line was edited: "The folded <tag> line was changed, so it can't be put
   back…" · profile_editor/text.rs:86
-- [ ] not seen · Leaving with changes: "Leave without saving?" · profile_editor/mod.rs:333-374
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Leaving with changes: "Leave without saving?" · profile_editor/mod.rs:333-374
 
 ### What's new
 
-- [ ] not seen · Since a version (from the panel's notice): the header says so ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Since a version (from the panel's notice): the header says so ·
   whats_new/view.rs:103-106, whats_new/mod.rs:103
 - [ ] not seen · This version only (from About) · whats_new/view.rs:103-106
 - [ ] not seen · Earlier versions folded · whats_new/view.rs:192-216
@@ -773,28 +773,28 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 - [ ] not seen · Tab / Shift+Tab move the focus · focus.rs:56-65
 - [ ] not seen · Switch: off (track colour), on (accent), slides on a spring, pill-shaped focus
   ring; no hover, no pressed, no disabled look of its own · panel/mod.rs:363-399
-- [ ] not seen · Switch use: a tunnel in the panel · panel/tunnels.rs:112
-- [ ] not seen · Switch use: a tunnel in Settings · settings_view/tunnels.rs:240
-- [ ] not seen · Switch use: Start when you log in · settings_view/general.rs:59
-- [ ] not seen · Switch use: Switch on the tunnels you left on (dimmed and inert when the row is) ·
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: a tunnel in the panel · panel/tunnels.rs:112
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: a tunnel in Settings · settings_view/tunnels.rs:240
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Start when you log in · settings_view/general.rs:59
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Switch on the tunnels you left on (dimmed and inert when the row is) ·
   settings_view/general.rs:79
 - [ ] not seen · Switch use: Tell me when there's a new version · settings_view/general.rs:103
-- [ ] not seen · Switch use: Keep internal names private · settings_view/names.rs:55
-- [ ] not seen · Switch use: Ask every tunnel when a name is unknown · settings_view/names.rs:67
-- [ ] not seen · Switch use: Hide names and addresses when sharing · settings_view/privacy.rs:141
-- [ ] not seen · Switch use: Show the bird · settings_view/tray_row.rs:133
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Keep internal names private · settings_view/names.rs:55
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Ask every tunnel when a name is unknown · settings_view/names.rs:67
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Hide names and addresses when sharing · settings_view/privacy.rs:141
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Show the bird · settings_view/tray_row.rs:133
 - [ ] not seen · Segmented control: chosen has accent fill, frame and ink; hand cursor; no hover,
   pressed or disabled · controls.rs:18-48
-- [ ] not seen · Segmented use: the log's Show filter (4) · log_view/mod.rs:387
-- [ ] not seen · Segmented use: Wait for a direct answer (1 / 2 / 3 / 5 s) ·
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Segmented use: the log's Show filter (4) · log_view/mod.rs:387
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Segmented use: Wait for a direct answer (1 / 2 / 3 / 5 s) ·
   settings_view/learning.rs:22
 - [ ] not seen · Small action (`controls::action`): ink, 13 px semibold, underlined, hand; no
   hover or pressed; focus only where the caller adds it · controls.rs:53-67
 - [ ] not seen · Action use: "Show in <tunnel>" · log_view/rows.rs:77
 - [ ] not seen · Action use: "Use <tunnel>'s" in the log · log_view/rows.rs:161
-- [ ] not seen · Action use: "Use <tunnel>'s" in the panel · panel/decisions.rs:272
-- [ ] not seen · Action use: "Use <tunnel>" · panel/moments.rs:116
-- [ ] not seen · Action use: "Edit…" · tunnel_detail/facts.rs:157
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Action use: "Use <tunnel>'s" in the panel · panel/decisions.rs:272
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Action use: "Use <tunnel>" · panel/moments.rs:116
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Action use: "Edit…" · tunnel_detail/facts.rs:157
 - [ ] not seen · Action use: "Change…" · new_tunnel/ipsec.rs:293
 - [ ] not seen · Action use: "Show" / "Hide" · new_tunnel/ipsec.rs:300
 - [ ] not seen · Action use: "Keep the old key" · new_tunnel/ipsec.rs:339
@@ -825,17 +825,17 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 - [ ] not seen · Close use: What's new · whats_new/view.rs:112
 - [ ] not seen · Dashed head "under way" (16 px, dashes going round) · head.rs:88-107
 - [ ] not seen · Dashed head use: asking the gateway · new_tunnel/server.rs:198
-- [ ] not seen · Dashed head use: a tunnel reconnecting · panel/tunnels.rs:251
-- [ ] not seen · Dashed head use: saving the report · settings_view/diagnostics.rs:169
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Dashed head use: a tunnel reconnecting · panel/tunnels.rs:251
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Dashed head use: saving the report · settings_view/diagnostics.rs:169
 - [ ] not seen · Host name: mono, cut with "…"; hover underline; after a moment a card; click
   copies; "Copied" 3 s; keyboard reachable · full_name.rs:38-100
-- [ ] not seen · Host name use: gateway or profile fact · tunnel_detail/facts.rs:171
-- [ ] not seen · Host name use: host rows · tunnel_detail/hosts.rs:465
-- [ ] not seen · Host name use: Traffic graph destinations · traffic_view/mod.rs:263
-- [ ] not seen · Host name use: Traffic tables · traffic_view/tables.rs:217
-- [ ] not seen · Amber warning icon use: leftover notice · panel/leftover.rs:59
-- [ ] not seen · Amber warning icon use: question notice · panel/question.rs:99
-- [ ] not seen · Amber warning icon use: staying notice · panel/staying.rs:51
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Host name use: gateway or profile fact · tunnel_detail/facts.rs:171
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Host name use: host rows · tunnel_detail/hosts.rs:465
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Host name use: Traffic graph destinations · traffic_view/mod.rs:263
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Host name use: Traffic tables · traffic_view/tables.rs:217
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Amber warning icon use: leftover notice · panel/leftover.rs:59
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Amber warning icon use: question notice · panel/question.rs:99
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Amber warning icon use: staying notice · panel/staying.rs:51
 
 ### Panel
 
@@ -983,36 +983,36 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 ### Tunnel detail, log, Traffic, profile editor, What's new
 
 - [ ] not seen · Detail header button · tunnel_detail/mod.rs:258-272
-- [ ] not seen · Header button use: "Tunnels" (back) · tunnel_detail/mod.rs:160
-- [ ] not seen · Header button use: Switch on / Switch off · tunnel_detail/mod.rs:180
-- [ ] not seen · Detail tab: selected (ink, bold, accent underline), others muted, with a count ·
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Header button use: "Tunnels" (back) · tunnel_detail/mod.rs:160
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Header button use: Switch on / Switch off · tunnel_detail/mod.rs:180
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Detail tab: selected (ink, bold, accent underline), others muted, with a count ·
   tunnel_detail/hosts.rs:56-93
 - [ ] not seen · Detail row button: quiet at rest, hover surface · tunnel_detail/hosts.rs:624-644
-- [ ] not seen · Row button use: Pin / Unpin · tunnel_detail/hosts.rs:367
-- [ ] not seen · Row button use: Forget (turns red on hover) · tunnel_detail/hosts.rs:381
-- [ ] not seen · Row button use: "Forget all…" · tunnel_detail/hosts.rs:515
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Row button use: Pin / Unpin · tunnel_detail/hosts.rs:367
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Row button use: Forget (turns red on hover) · tunnel_detail/hosts.rs:381
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Row button use: "Forget all…" · tunnel_detail/hosts.rs:515
 - [ ] not seen · Row button use: Forget (a short name) · tunnel_detail/short_names.rs:41
-- [ ] not seen · "Add a host" field and "Send through <tunnel>" button ·
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · "Add a host" field and "Send through <tunnel>" button ·
   tunnel_detail/hosts.rs:180-200
 - [ ] not seen · Log outline button (hover surface) · log_view/mod.rs:204-228
 - [ ] not seen · Log outline use: "Whole day" · log_view/day_chart.rs:81
 - [ ] not seen · Log outline use: "Show earlier days" · log_view/mod.rs:133
-- [ ] not seen · Log outline use: "Copy for helpdesk" · log_view/mod.rs:356
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Log outline use: "Copy for helpdesk" · log_view/mod.rs:356
 - [ ] not seen · Log tunnel picker and its options (option hover, chosen accent-soft) ·
   log_view/mod.rs:408-471
-- [ ] not seen · Log search field ("Host, address or tunnel") · log_view/mod.rs:498-505
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Log search field ("Host, address or tunnel") · log_view/mod.rs:498-505
 - [ ] not seen · Log routed row: rest; hover or focus tinted · log_view/rows.rs:97-116
 - [ ] not seen · Day chart: zoom by scroll, drag to move, double-click, pointer readout ·
   log_view/day_chart.rs:205-270
-- [ ] not seen · Traffic tab: selected (ink, accent underline) or not, with a count ·
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Traffic tab: selected (ink, accent underline) or not, with a count ·
   traffic_view/mod.rs:381-404
-- [ ] not seen · Profile editor button: primary or plain; primary unavailable at lowered opacity
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Profile editor button: primary or plain; primary unavailable at lowered opacity
   with the default cursor · profile_editor/mod.rs:421-446, :413
-- [ ] not seen · Profile editor button use: "Keep editing" · profile_editor/mod.rs:360
-- [ ] not seen · Profile editor button use: "Discard changes" · profile_editor/mod.rs:368
-- [ ] not seen · Profile editor button use: "Cancel" · profile_editor/mod.rs:406
-- [ ] not seen · Profile editor button use: "Save and reconnect" · profile_editor/mod.rs:412
-- [ ] not seen · Profile editor's code editor with line numbers (the toolkit's) ·
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Profile editor button use: "Keep editing" · profile_editor/mod.rs:360
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Profile editor button use: "Discard changes" · profile_editor/mod.rs:368
+- [x] renamed 2026-11-30: "Don't save" with changes, "Close" without (captured, macOS, demo, light and dark) · Profile editor button use: "Cancel" · profile_editor/mod.rs:406
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Profile editor button use: "Save and reconnect" · profile_editor/mod.rs:412
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Profile editor's code editor with line numbers (the toolkit's) ·
   profile_editor/mod.rs:129-133, :508
 - [ ] not seen · What's new: the arrow keys, Page Up and Down, Home and End scroll ·
   whats_new/view.rs:54
@@ -1020,12 +1020,12 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 ### States a control can be in, across the app
 
 - [ ] not seen · Busy: "Asking the gateway…" · new_tunnel/server.rs:617
-- [ ] not seen · Busy: "Saving the report…" · settings_view/diagnostics.rs:312
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Busy: "Saving the report…" · settings_view/diagnostics.rs:312
 - [ ] not seen · Busy: "Giving OpenVPN 3 the new text…" · profile_editor/mod.rs:379
-- [ ] not seen · Busy: a sign-in step's dots · signin_view/widgets.rs:96
-- [ ] not seen · Disabled: the reconnect switch, dimmed 0.6 · settings_view/general.rs:75
-- [ ] not seen · Disabled: "Save a report…" muted while saving · settings_view/diagnostics.rs:102-106
-- [ ] not seen · Disabled: "Save and reconnect" at lowered opacity · profile_editor/mod.rs:413
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Busy: a sign-in step's dots · signin_view/widgets.rs:96
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Disabled: the reconnect switch, dimmed 0.6 · settings_view/general.rs:75
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Disabled: "Save a report…" muted while saving · settings_view/diagnostics.rs:102-106
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Disabled: "Save and reconnect" at lowered opacity · profile_editor/mod.rs:413
 - [ ] not seen · Pressed: no control has one · (grep in section 8)
 
 ## 4. Transient surfaces

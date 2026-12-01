@@ -118,6 +118,7 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **A window on a Mac doesn't stretch its words as it grows.** For a moment the old drawing was
   pulled to the window's new size.
 - **A long profile's name stays inside the sign-in window.** It ran past its edge.
+- **Traffic doesn't say 0 connections when it can't list them.** The number comes once there is one.
 
 ### Underneath
 
