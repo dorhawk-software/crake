@@ -74,6 +74,7 @@ What's new in each Crake release, for the people using it. The newest is at the 
   again under the day’s first route, because Crake looked only at the part of the log it had
   open. Now it also looks at the hosts your tunnels already hold.
 - **The bird on the empty panel stands between its grass.** The blades lay over its chest, and its base left the ground when it peeked out.
+- **A removed tunnel’s window closes.** It stayed open, empty and see-through.
 
 ## 0.18.2 (2026-11-10)
 

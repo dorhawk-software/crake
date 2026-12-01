@@ -750,6 +750,27 @@ mod tests {
         }
     }
 
+    /// Until 2026-12-01 the window of a tunnel that was removed stayed
+    /// open, empty and see-through.
+    #[gpui_kit::test]
+    fn a_removed_tunnels_window_closes(cx: &mut TestAppContext) {
+        start_app(cx);
+        let acme = client::Tunnel {
+            name: "acme".into(),
+            ..Default::default()
+        };
+        cx.update(|cx| open_detail("acme".into(), None, cx));
+        let shown = |cx: &mut TestAppContext| cx.update(|cx| cx.global::<Shell>().detail.is_some());
+        let lists = |tunnels, cx: &mut TestAppContext| {
+            cx.update(|cx| crate::updates::on_update(client::Update::Tunnels(tunnels), cx));
+            cx.run_until_parked();
+        };
+        lists(vec![acme], cx);
+        assert!(shown(cx), "ACME is still there");
+        lists(Vec::new(), cx);
+        assert!(!shown(cx), "ACME was removed");
+    }
+
     /// On a Mac, Crake is in the Dock while a window of its own is open,
     /// and only then: not for the panel, and out again once the last
     /// window closes, whichever closes last.

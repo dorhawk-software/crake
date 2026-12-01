@@ -420,7 +420,7 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   tunnel's and sign-in's); the help text for "Try tunnels in this order"
   has nowhere to show; Settings, the log, tunnel detail and Traffic say
   nothing when the service is out of reach (an open tunnel detail goes
-  blank); no word when the app fails to start, a window fails to open
+  blank; a removed tunnel's closes since 2026-12-01); no word when the app fails to start, a window fails to open
   or a Restart doesn't start; reduced motion is read from GNOME only
   (never on Windows or macOS); the Restart notice can't be put away.
   They are fixed with the identity's build, or sooner if one bites.

@@ -77,6 +77,26 @@ pub struct TunnelDetail {
     _subscriptions: Vec<Subscription>,
 }
 
+/// The open window closed when its tunnel isn't in the list any more.
+pub(crate) fn close_removed(cx: &mut gpui_kit::App) {
+    let shell = cx.global::<crate::Shell>();
+    let Some((shown, handle)) = &shell.detail else {
+        return;
+    };
+    let handle = *handle;
+    if shell
+        .model
+        .read(cx)
+        .tunnels
+        .iter()
+        .any(|t| t.name == *shown)
+    {
+        return;
+    }
+    cx.global_mut::<crate::Shell>().detail = None;
+    let _ = handle.update(cx, |_, window, _| window.remove_window());
+}
+
 /// Asks the app to close the window.
 pub struct Close;
 
@@ -92,7 +112,8 @@ impl Render for TunnelDetail {
             .find(|x| x.name == self.tunnel)
             .cloned()
         else {
-            // Removed meanwhile.
+            // The service is out of reach (a removed tunnel's window closes:
+            // `close_removed`).
             return div().id("tunnel-detail").into_any_element();
         };
         let rows = model

@@ -750,7 +750,8 @@ Built so far (the rest of the app still shows the old look):
   muted words, every Copy a word (New tunnel's NixOS line and Settings'
   tray command too), the first run's sizes, and the notification's "Keep
   ACME". `tray-panel.html` changed with it. Kept: the first run's bird in
-  its grass, peeking (first-run-bird.html, B); the board draws it still.
+  its grass, peeking (first-run-bird.html, B); the board drew it still
+  until 2026-12-01.
   Not taken: the two-answered notification's own sentences (the app shows
   the log's).
 

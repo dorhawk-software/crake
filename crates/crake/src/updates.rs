@@ -57,8 +57,9 @@ pub(super) fn on_update(update: client::Update, cx: &mut App) {
         cx.notify();
         new
     });
-    // An OpenVPN tunnel up after a sign-in: what was typed is kept.
     if tunnels {
+        crate::tunnel_detail::close_removed(cx);
+        // An OpenVPN tunnel up after a sign-in: what was typed is kept.
         crate::openvpn::up(cx);
     }
     if let Some(entry) = appended {
