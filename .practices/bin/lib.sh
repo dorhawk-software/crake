@@ -61,6 +61,10 @@ NPM_TEST='test'
 # found in the usual places).
 UI_BOARDS=':(glob)design/**/*.html'
 UI_WIDTHS='1100 1440'
+# The folder a site is served from, when its pages link from the root ("/app/app.css"); empty: boards open as files.
+UI_ROOT=''
+# Files the design tool supplies when it shows a board, by name ("support.js"): not missing when they don't load here.
+UI_SUPPLIED=''
 UI_THEMES='light dark'
 UI_TARGETS='button, a[href], [role=button], input, select, textarea, summary'
 UI_STATES='focus hover active pressed'
@@ -93,6 +97,8 @@ COPY_RULES='.practices/copy-rules'
 # common/gates.md). Empty: off. The environment may set it, as the
 # practices repository's own commit-msg hook does.
 CHECK_FILES=${CHECK_FILES-}
+# What bench measured of each, a line per check (check-cost).
+COSTS=${COSTS:-.practices/costs}
 # The permission-button gate (check-permission-words): the code files it
 # reads besides the copy files (VOICE_FILES), tests left out, and more
 # verbs and permission nouns as regex alternations (a language it doesn't
@@ -152,15 +158,29 @@ SIMPLE_PARAMS=4
 SIMPLE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/generated/** :(exclude,glob)**/build/** :(exclude,glob)**/target/** :(exclude,glob)**/*.min.js :(exclude,glob)**/*.generated.* :(exclude,glob)**/vendor/**'
 SIMPLE_BASELINE='.practices/simple-baseline'
 SIMPLE_OFF=''
+# The types gate (check-types, common/typed-code.md): the files that read an
+# outside format, each with its reason; more names that carry a closed set,
+# and more that are wording; the ratchet of lines not typed yet; a reason that turns it off. No
+# exclude hides a file from it (types_files).
+TYPES_BOUNDARY='.practices/types-boundary'
+TYPES_CLOSED=''
+TYPES_WORDING=''
+TYPES_BASELINE='.practices/types-baseline'
+TYPES_OFF=''
+# The disk-writes gate (check-scratch, common/scratch.md): the scripts read
+# are the shell, JavaScript and Python files git tracks; a reason that turns
+# it off.
+SCRATCH_OFF=''
 # The contracts gate (check-contracts, common/simple-code.md): the model it
-# asks (empty: the claude CLI's default), its time per call in seconds, how
+# asks (empty: the claude CLI's own default), its time per call in seconds, how
 # many files it asks about at once, how many lines a call judges, the
 # project's specifications (git pathspecs), and a reason that turns it off.
 # The verdicts are cached by content in the git directory.
-CONTRACTS_MODEL=''
-CONTRACTS_TIMEOUT=300
+CONTRACTS_MODEL='sonnet'
+CONTRACTS_TIMEOUT=900
 CONTRACTS_JOBS=4
 CONTRACTS_PART=25
+CONTRACTS_CALLS=${CONTRACTS_CALLS:-20}
 CONTRACTS_SPECS=':(icase,glob)**/spec*.md :(exclude,glob).practices/** :(exclude,glob)**/node_modules/**'
 CONTRACTS_BASELINE='.practices/contracts-baseline'
 CONTRACTS_OFF=''
@@ -322,6 +342,49 @@ simple_files() {
     git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
         '*.java' '*.kt' '*.kts' '*.swift' '*.rs' '*.go' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' '*.py' \
         ${spec[@]+"${spec[@]}"}
+}
+
+# The code files check-types reads. A project's excludes don't apply: they
+# would leave a file out unsaid. Code that isn't the project's own is named
+# in .gitattributes, linguist-vendored or linguist-generated.
+types_files() {
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        '*.java' '*.kt' '*.kts' '*.swift' '*.rs' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' \
+        ':(exclude,glob).practices/**' ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/build/**' ':(exclude,glob)**/target/**' ':(exclude,glob)**/*.min.js' |
+        git -c core.quotePath=false check-attr --stdin linguist-vendored linguist-generated |
+        awk -F': linguist-' '{ split($2, v, ": "); if (!($1 in own)) order[++n] = $1; own[$1] += (v[2] == "set" || v[2] == "true") }
+            END { for (i = 1; i <= n; i++) if (!own[order[i]]) print order[i] }'
+}
+
+# The scripts check-scratch reads: the shell, JavaScript and Python files git
+# knows, by their ending or their first line, without the kit's own.
+scratch_files() {
+    local spec f
+    read -r -a spec <<<"$SIMPLE_EXCLUDE $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- . ${spec[@]+"${spec[@]}"} | while IFS= read -r f; do
+        case $f in
+        *.sh | *.bash | *.zsh | *.mjs | *.cjs | *.js | *.ts | *.mts | *.py) printf '%s\n' "$f" ;;
+        */*.* | *.*) ;;
+        *) [ -f "$f" ] && LC_ALL=C head -c 2 "$f" 2>/dev/null | grep -q '^#!' && printf '%s\n' "$f" ;;
+        esac
+    done
+}
+
+# left_out LIST NAME: the files LIST (simple_files) would read without NAME
+# (SIMPLE_EXCLUDE) and EXCLUDE, counted by folder; nothing when none. The
+# kit's own files and installed packages aren't the project's: not counted.
+left_out() {
+    local kept
+    kept=$("$1" | LC_ALL=C sort)
+    local EXCLUDE='' "$2=:(exclude,glob).practices/** :(exclude,glob)**/node_modules/**"
+    "$1" | LC_ALL=C sort | LC_ALL=C comm -23 - <(printf '%s\n' "$kept") | awk -v name="$2" '
+        { n++; dir = $0; if (!sub(/\/[^\/]*$/, "", dir)) dir = "."; if (!(dir in by)) order[++k] = dir; by[dir]++ }
+        END {
+            if (!n) exit
+            for (i = 1; i <= k && i <= 5; i++) list = list (i > 1 ? ", " : "") (order[i] " " by[order[i]])
+            if (k > 5) list = list ", and " (k - 5) " more folders"
+            printf "Left out: %d file%s by %s or EXCLUDE (%s).\n", n, (n == 1 ? "" : "s"), name, list
+        }'
 }
 
 # The specifications check-contracts shows the model (CONTRACTS_SPECS).

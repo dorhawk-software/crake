@@ -55,6 +55,8 @@ as a pull request the project's own workflow opens.
 | [The product's voice](common/voice.md) | The product speaks as itself or names who acts, never "we" (a companion's inclusive "we" is marked); each language's grammar checked by its own rules (`check-voice`, `check-copy`). |
 | [Code in English](common/english-code.md) | Every name a developer reads is English (identifiers, files, events, screens, boards, stories, keys, tests), even when the product speaks one other language; the copy stays in its language (`check-english`). |
 | [Simple code](common/simple-code.md) | KISS first, SOLID so it never turns to spaghetti, in main code and tests: trust the contract (no guard against what the callee, its doc or its OpenAPI specification rules out), take what you use, return early, functions under their ceilings |
+| [Typed code](common/typed-code.md) | A type says what it holds: no map for a structure, no string for a closed set, no bare number for a time or an ID, no pair or packed string for a record; the outside format is turned into types in one named file (`check-types`). |
+| [What a check writes](common/scratch.md) | Big output goes to one scratch place, the machine's external disk when it has one; a run removes what it wrote; a headless Chrome downloads nothing (`check-scratch`). |
 | [A product's website](common/product-site.md) | The site states its facts (price, system, who it's for) in the text it serves, the same everywhere, and shuts out no answer crawler (`check-site`). |
 | [Someone else's project](common/outside-projects.md) | The identity is the maintainer's; faults first, then two drawn options; account, email and fork agreed before the push; their rules win, and the kit stays out of their repository. |
 | [Not now](common/not-now.md) | Whatever is deferred is written down in the same commit; stubs fail loudly. |
@@ -166,7 +168,17 @@ own extra checks in `.practices/lint.d/`.
 | `english-audit.py` | check-english's reading half (python3, no packages; reads translation values with voice-audit.py) |
 | `check-simple` | each function under its ceilings (complexity 10, nesting 3, 60 lines, 4 parameters), with early returns, taking the values it reads rather than the object holding them; Java, Kotlin, Swift, JS/TS, Rust, Go, Python; a ratchet for today's code |
 | `simple-audit.py` | check-simple's reading half (python3, no packages) |
-| `code_scan.py` | the functions in source code and what check-simple measures (Python through ast, the brace languages with comments and strings blanked); shared by both audits |
+| `code_scan.py` | the functions in source code and what check-simple measures (Python through ast, the brace languages with comments and strings blanked); shared by the three audits |
+| `check-types` | strings, numbers, maps, lists and pairs where a type of the program's own belongs; Kotlin, Java, Swift, JavaScript, TypeScript, Rust |
+| `types-audit.py` | check-types' reading half (python3, no packages) |
+| `check-scratch` | scripts that leave temp folders, put big output on the internal disk, or start a Chrome that downloads |
+| `scratch-audit.py` | check-scratch's reading half (python3, no packages) |
+| `bench` | what a check costs: its time, and each model call, turn and token; writes the costs file |
+| `check-cost` | checks changed without a benchmark or over a ceiling, and model calls that can't be metered |
+| `cost-audit.py` | check-cost's reading half (python3, no packages) |
+| `cost_scan.py` | which files a check runs and which of their lines ask a model; shared by bench and check-cost |
+| `scratch` | a new folder for a run's big output, on the machine's scratch disk; sweeps the ended runs |
+| `chrome-quiet.mjs` | the flags of a headless Chrome that downloads nothing |
 | `check-contracts` | no guard against what the called code rules out: each language's redundant-condition rule on as an error, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed |
 | `contracts-audit.py` | check-contracts' reading half: the contracts gathered, the model asked, the verdicts cached (python3, no packages) |
 | `check-site` | a website's facts in the text it serves: each price and system version of a page's JSON-LD, the prices in the `llms.txt` beside it, and no search or answer crawler shut out by `robots.txt` |
@@ -176,13 +188,15 @@ own extra checks in `.practices/lint.d/`.
 | `check-xcode` | each Xcode target that ships: built for the declared device family, and the entitlement for every gated framework its sources import (Family Controls, HealthKit, HomeKit); reads `project.pbxproj`, no Xcode needed |
 | `check-ios-artefact` | a built `.ipa`, `.app` or `.xcarchive`: each bundle's `UIDeviceFamily`, and each binary's linked frameworks (`otool -L`) against its signed entitlements (macOS) |
 | `xcode-audit.py` | check-xcode's and check-ios-artefact's reading half (python3, no packages) |
-| `check-ui-tests` | XCUITests that pin the app's language, run Xcode's accessibility audit (exceptions name their element, each screen keeps its picture) on every screen state the app can be launched in, launch the app offline once, and run on an iPhone SE simulator at a large text size |
+| `check-ui-tests` | XCUITests that pin the app's language, run Xcode's accessibility audit (exceptions name their element, each screen keeps its picture) on every screen state the app can be launched in, launch the app offline once, run on an iPhone SE simulator at a large text size, and have their pictures measured by check-bands |
 | `check-motion` | no selection animated in Swift (`withAnimation` setting it, `.animation(_:value:)` following it), so the old and the new choice never cross-fade; a deliberate slide is marked `practices-allow motion: reason` |
 | `motion-audit.py` | check-motion's reading half (python3, no packages) |
 | `check-asked` | the questionnaire gate: a turn whose last message asks the person in prose, with no question-dialog call, is sent back to ask there; run by claude-hook when the agent's turn ends, on the session's transcript |
 | `asked-audit.py` | check-asked's reading half (python3, no packages) |
-| `check-views` | SwiftUI views: no joined line (`Text("this week · 18 in all")`) that may wrap at its separator, no two alike buttons stacked loose, no `Menu` or menu-style `Picker` built from a `ForEach`, no stripe down one side of a box, no edge swipe as the only way back, no button that asks the person to load; a deliberate one is marked `practices-allow join|stack|menu|stripe|back|load: reason` |
+| `check-views` | SwiftUI views: no joined line (`Text("this week · 18 in all")`) that may wrap at its separator, no two alike buttons stacked loose, no `Menu` or menu-style `Picker` built from a `ForEach`, no stripe down one side of a box, no edge swipe as the only way back, no button that asks the person to load, no Screen Time app name whose height nothing fixes; a deliberate one is marked `practices-allow join|stack|menu|stripe|back|load|stretch: reason` |
 | `view-audit.py` | check-views' reading half (python3, no packages) |
+| `check-bands` | the pictures an app's UI tests keep: no empty band between two pieces of content taller than 48 pt (a stretched row, a padded sheet), screens meant to be emptier listed with a reason; `bands-audit.mjs` measures |
+| `bands-audit.mjs` | check-bands' measuring half (Node, no packages) |
 | `check-shots` | a screen shot after a live switch (theme, language, text size) against the same screen after a fresh start: every region that differs, with `--skip-top` for the status bar; with `--only-top PX`, a placeholder against its loaded page over the top band; `shots-diff.mjs` measures |
 | `shots-diff.mjs` | check-shots' measuring half (Node, no packages) |
 | `check-size` | 700 lines per Rust, TS or JS file, 1000 per test file, a shrinking allowlist |
@@ -197,6 +211,8 @@ own extra checks in `.practices/lint.d/`.
 | `page-audit.mjs` | check-page's measuring half (Node, no packages; drives Chrome with ui-chrome.mjs) |
 | `ui-audit.mjs` | check-ui's measuring half (Node, no packages; drives Chrome over a pipe) |
 | `ui-chrome.mjs` | check-ui's Chrome: started headless, spoken to over a pipe, its first page opened or retried, each board loaded under the media features asked for |
+| `ui-serve.mjs` | check-ui's and check-page's server for `UI_ROOT`: on this machine only, and nothing outside that folder |
+| `ui-report.mjs` | check-ui's report: its findings grouped by rule, one line per fault with every render it showed in |
 | `ui-board.mjs` | check-ui's tables: each rule's doc and fix, a board's own width, whether it has dark rules |
 | `ui-pixels.mjs` | check-ui's pixels: Chrome's screenshots decoded, contrast measured on gradients and drawings |
 | `ui-mark.mjs` | check-ui's mark check: each `svg[data-mark]` drawn alone and large, measured from its pixels at the smallest size the board shows |

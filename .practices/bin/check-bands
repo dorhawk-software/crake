@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# A row is as tall as what it holds (ui/visual-craft.md): no screenshot
+# has an empty band between two pieces of content taller than it should
+# be. A stretched row, a card or a sheet padded out to the screen shows as
+# one; a glyph, an icon or an edge across ends it.
+#
+#   .practices/bin/check-bands SHOTS
+#   .practices/bin/check-bands [--max PT] [--scale N] [--allow FILE] [--list] SHOTS
+#
+# SHOTS is a PNG or a folder of them, named by screen: the pictures the
+# UI tests keep (xcrun xcresulttool export attachments). Shoot them on the
+# tallest phone at the standard text size: on a small one, or at a large
+# size, there is no spare height to find.
+#
+# --max PT: the tallest band allowed, 48 pt by default.
+# --scale N: pixels per point; by default 3 above 900 px wide, 2 above 500.
+# --allow FILE: screens meant to be emptier, "Screen | why", one per line,
+#   the reason three words or more. A listed screen that is measured and
+#   has no such band any more is a finding, until its line is deleted.
+# --list: print each screen's tallest bands, to choose the limit by.
+#
+# The margins above the first content and below the last aren't bands, and
+# neither is a fade: a row of pixels is empty when it repeats the one
+# above. It doesn't see a small row stretched by less than the limit.
+#
+# Why: on 30 Nov 2026 an iPhone app's sheet drew two 58 pt rows 154 pt
+# tall each. The system's own app-name label takes all the height it's
+# offered; the demo's stand-in text didn't, and no check measured the
+# space. The owner found it. Its bands were 52 to 61 pt. On 33 of that
+# app's 43 screens, shot on its tallest phone, no band passes 43 pt; the
+# other ten are 51 to 417 pt.
+#
+# Needs Node 18+; without it it fails, never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if ! command -v node >/dev/null; then
+    echo "check-bands: needs Node 18 or newer, and there is no node on PATH." >&2
+    exit 2
+fi
+exec node "$(dirname "$0")/bands-audit.mjs" "$@"

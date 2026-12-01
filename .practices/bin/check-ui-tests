@@ -21,6 +21,9 @@
 #   - each file that audits keeps a picture of each screen
 #     (XCTAttachment(screenshot:)), for the eye check of spacing and
 #     clipping that no audit makes;
+#   - something that runs measures those pictures for empty bands
+#     (check-bands, named in a script, workflow or Makefile; Swift and
+#     the kit's own copy don't count);
 #   - every screen state the app's code can be launched in (a switch
 #     matching UITEST_STATES, `arguments.contains("-AcmeTour")` by default)
 #     is passed by a test that runs the audit, unless its line or the one
@@ -110,6 +113,9 @@ $(printf '%s\n' "$pictureless" | sed 's/^/    /')
     Fix: in the helper that audits, let shot = XCTAttachment(screenshot: app.screenshot()); shot.lifetime = .keepAlways; add(shot). Then look at the pictures from the iPhone SE run at xxLarge. Why: no audit measures spacing; a row whose wrapped line touched its edges passed every check (25 Nov 2026).")
     fi
 fi
+if [ -n "$audited" ] && ! git grep --untracked -q -F -e 'check-bands' -- "${runs[@]}" ':!*.swift' ':!.practices' ${spec[@]+"${spec[@]}"} 2>/dev/null; then
+    findings+=("nothing measures the pictures the audit keeps for empty space. Fix: in the script that runs the UI tests, on the tallest phone at the standard text size, xcrun xcresulttool export attachments --path RESULT --output-path DIR, name each PNG by its screen, then .practices/bin/check-bands DIR. Why: a sheet drew two 58 pt rows 154 pt tall, and the owner found it, not a check (30 Nov 2026).")
+fi
 # Every state the app can be launched in is audited, or says why not.
 app_files=$(git grep --untracked -l -E -e "$UITEST_STATES" -- '*.swift' ${spec[@]+"${spec[@]}"} 2>/dev/null |
     grep -v -x -F -e "$(printf '%s' "$tests")" | grep -v -E '(^|/)[^/]*Tests?(/|\.swift$)')
@@ -154,7 +160,7 @@ if [ -n "$stale" ]; then
     findings+=("$UITEST_STATES_BASELINE lists states that no longer need it:$stale. Fix: delete their lines; at zero, delete the file. Why: a baseline that isn't lowered lets the count climb back (common/gates.md).")
 fi
 if [ ${#findings[@]} -gt 0 ]; then
-    echo "[ui-tests] ${#findings[@]} finding(s). Rules: Every screen fits a small iPhone at a large text size; Xcode's accessibility audit runs on every screen; An audit exception names its element; Every screen state is audited before it's built; UI tests pin the app's language (.practices/docs/mobile/app-review.md); The first screen never waits on the network (.practices/docs/mobile/lifecycle.md)."
+    echo "[ui-tests] ${#findings[@]} finding(s). Rules: Every screen fits a small iPhone at a large text size; Xcode's accessibility audit runs on every screen; An audit exception names its element; Every screen state is audited before it's built; UI tests pin the app's language (.practices/docs/mobile/app-review.md); A row is as tall as what it holds (.practices/docs/ui/visual-craft.md); The first screen never waits on the network (.practices/docs/mobile/lifecycle.md)."
     printf '  - %s\n' "${findings[@]}"
     exit 1
 fi

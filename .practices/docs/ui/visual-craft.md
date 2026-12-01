@@ -356,6 +356,43 @@ something done.
 **Check.** No band of empty space above the first content, and none at
 the bottom of a board.
 
+## A row is as tall as what it holds
+
+**What.** Spare height goes to one place the design names, never into a
+row, a card or a gap between two pieces of content. A sheet is as tall
+as its content, up to the screen. A demo's stand-in stretches the way
+the real thing does, so its pictures show what a phone shows.
+
+**Why.** On 2026-11-30 an iPhone app's sheet drew its two rows 154 pt
+tall each, for one line of text. The system's app-name label
+(`Label(token)`) takes all the height it's offered. The demo drew plain
+text there, which doesn't, so every picture and audit was of a compact
+sheet. The audit also ran on a small phone at a large text size, where
+no height is spare. The rule above this one was written and nothing
+measured it. The owner found it: "way too much whitespace". With the rows
+fixed, the full-height sheet still left about 250 pt empty above its
+button.
+
+**Apply.**
+1. Fix the height of a view that takes what it's offered, once, where
+   it's drawn: `.fixedSize(horizontal: false, vertical: true)`.
+2. Measure a sheet's content and give the sheet that height
+   (`.presentationDetents([.height(measured)])`). It scrolls only once it
+   can't grow. Keep the room of what arrives later, so it doesn't jump.
+3. Give a stand-in the real view's layout (`.frame(maxHeight:
+   .infinity)`), not only its words.
+4. Shoot each screen on the tallest phone, at the standard text size, with
+   one row and with several.
+
+**Check.** `check-bands` measures the pictures the UI tests keep. A band
+between two pieces of content, over 48 pt, where each row of pixels
+repeats the one above, is a finding. A screen meant to be emptier is
+listed with its reason. `check-ui-tests` fails an audited app where no
+script runs it. `check-views` (stretch) finds a `Label` made from a
+Screen Time token whose height nothing fixes; both run in lint,
+claude-hook and pre-commit. Whether a stand-in is laid out like the real
+view is review.
+
 ## Nothing runs past its surface
 
 **What.** Every button, label and line sits inside the surface it is

@@ -21,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+from dataclasses import dataclass
 
 sys.dont_write_bytecode = True   # nothing left beside the kit's scripts in a project
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -272,7 +273,10 @@ def ask(prompt, model, timeout):
     """The model's answer, or an error string. The child's own hooks are told who it is, so the practices hook
     inside it doesn't call this check again."""
     cmd = ['claude', '-p', '--output-format', 'json', '--json-schema', json.dumps(SCHEMA),
-           '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read,Grep,Glob', '--no-session-persistence']
+           '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read,Grep,Glob', '--no-session-persistence',
+           # --tools limits the built-in tools only: without this, each call carries every MCP server's (201,344
+           # tokens of context on one machine, 16,019 with it; 2026-11-30).
+           '--strict-mcp-config']
     if model:
         cmd += ['--model', model]
     env = dict(os.environ, PRACTICES_CONTRACTS_CHILD='1')
@@ -297,9 +301,14 @@ def ask(prompt, model, timeout):
         return None, f"the model's answer isn't the findings' JSON ({e}): {run.stdout[:200]}"
 
 
+def kept(prompt, path, model, cache):
+    """Where the answer to the prompt is kept."""
+    return os.path.join(cache, hashlib.sha256('\0'.join((VERSION, model, path, prompt)).encode()).hexdigest() + '.json')
+
+
 def asked_once(prompt, path, model, cache, timeout):
     """The cached answer to the prompt, or the model's, cached."""
-    hit = os.path.join(cache, hashlib.sha256('\0'.join((VERSION, model, path, prompt)).encode()).hexdigest() + '.json')
+    hit = kept(prompt, path, model, cache)
     if os.path.isfile(hit):
         try:
             return json.load(open(hit, encoding='utf-8')), None
@@ -363,32 +372,48 @@ def parts_of(lines, text, lang, size):
     return list(zip(chunks, starts, ends))
 
 
-def audit(path, env):
-    """The file's findings on the lines asked about, or an error."""
+@dataclass(frozen=True)
+class Part:
+    """Some of a file's judged lines, asked about in one call."""
+    base: str
+    cand: list
+    mine: set
+    first: int
+    last: int
+
+    def prompt(self, todo):
+        return (self.base.replace('{first}', str(self.first)).replace('{last}', str(self.last)).replace('{ranges}', ranges_of(self.mine))
+                .replace('{lines}', ', '.join(map(str, todo)) or '(none listed: look for a call made as a guard)'))
+
+
+def file_parts(path, env):
     lang = code_scan.LANG.get(os.path.splitext(path)[1])
     text = read(path)
     if not lang or not text.strip():
-        return path, [], None
+        return []
     all_lines = set(range(1, text.count('\n') + 2))
     lines = all_lines if env['whole'] else changed_lines(path, text, lang)
     if not any(text.split('\n')[n - 1].strip() for n in lines):
-        return path, [], None
+        return []
     base = (PROMPT.replace('{path}', path)
             .replace('{numbered}', '\n'.join(f"{i + 1:5} {ln}" for i, ln in enumerate(text.split('\n'))))
             .replace('{context}', context_for(path, text, lang, env['schemas'], env['operations'], env['functions']))
             .replace('{spec}', spec_context(text, env['specs'])))
+    return [Part(base, cand, {n for n in lines if first <= n <= last}, first, last)
+            for cand, first, last in parts_of(lines, text, lang, env['part'])]
+
+
+def audit(path, parts, env):
+    """The file's findings on the lines asked about, or an error."""
     found = {}
-    for cand, first, last in parts_of(lines, text, lang, env['part']):
-        mine = {n for n in lines if first <= n <= last}
-        todo = cand
+    for part in parts:
+        todo = part.cand
         for attempt in (1, 2):
-            prompt = (base.replace('{first}', str(first)).replace('{last}', str(last)).replace('{ranges}', ranges_of(mine))
-                      .replace('{lines}', ', '.join(map(str, todo)) or '(none listed: look for a call made as a guard)'))
-            answer, err = asked_once(prompt, path, env['model'], env['cache'], env['timeout'])
+            answer, err = asked_once(part.prompt(todo), path, env['model'], env['cache'], env['timeout'])
             if err:
                 return path, None, err
             for f in answer['findings']:
-                if f.get('line') in mine:
+                if f.get('line') in part.mine:
                     found.setdefault(f['line'], f)
             todo = sorted(set(todo) - {f.get('line') for f in answer['findings'] + answer['needed']})
             if not todo:
@@ -465,6 +490,8 @@ def new_guards(path, items, known):
     return out
 
 
+# What a call took, measured over six files (2026-11-30).
+TOKENS = 90_000
 MARK = re.compile(r'practices-allow contracts:\s*(.*?)\s*(\*/|-->|$)')
 
 
@@ -498,9 +525,15 @@ def gather(files, tracked, specs, cache, whole):
     env = {'schemas': schemas, 'operations': operations, 'functions': function_index(code), 'specs': specs, 'cache': cache, 'whole': whole,
            'model': os.environ.get('CONTRACTS_MODEL', ''), 'timeout': int(os.environ.get('CONTRACTS_TIMEOUT') or 300),
            'part': max(1, int(os.environ.get('CONTRACTS_PART') or 25))}
+    parts = {p: file_parts(p, env) for p in files}
+    calls = sum(not os.path.isfile(kept(part.prompt(part.cand), p, env['model'], cache)) for p in files for part in parts[p])
+    most = int(os.environ.get('CONTRACTS_CALLS') or 20)
+    if calls > most:
+        return {}, [f"this would ask the model {calls} times, about {calls * TOKENS:,} tokens, and {most} is the most for one run (CONTRACTS_CALLS). "
+                    f"Nothing was asked. Commit fewer files at once; or, when the person whose limit it is says yes, run it with CONTRACTS_CALLS={calls}."]
     found, errors = {}, []
     with concurrent.futures.ThreadPoolExecutor(max(1, int(os.environ.get('CONTRACTS_JOBS') or 4))) as pool:
-        for path, items, err in pool.map(lambda p: audit(p, env), files):
+        for path, items, err in pool.map(lambda p: audit(p, parts[p], env), files):
             if err:
                 errors.append(f"{path}: {err}")
             elif items and unmarked(path, items):

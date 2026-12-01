@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The views gate: SwiftUI views read for six rules. In the Swift
+# The views gate: SwiftUI views read for seven rules. In the Swift
 # files (MOTION_FILES, the same files check-motion reads) it finds:
 # - join (ui/visual-craft.md, "A joined line breaks between its parts"):
 #   a Text joining parts with " · " or " | " that may wrap at the dot;
@@ -12,7 +12,9 @@
 # - back (ui/visual-craft.md, "A way back is a button you can see"): a
 #   swipe from the screen's edge that calls what no Button calls;
 # - load (common/it-just-works.md, "The app loads it by itself"): a Button
-#   that asks the person to load, or the only caller of a load…().
+#   that asks the person to load, or the only caller of a load…();
+# - stretch (ui/visual-craft.md, "A row is as tall as what it holds"): a
+#   Label from a Screen Time token whose height nothing fixes.
 # The reading is in view-audit.py; design boards are measured by check-ui
 # (join, stack, menu, stripe).
 #
@@ -25,6 +27,7 @@
 #   // practices-allow menu: the flock's members, six at most
 #   // practices-allow back: the screen closes by itself in two seconds
 #   // practices-allow load: the person picks the file to load
+#   // practices-allow stretch: the label fills its card on purpose
 #
 # Why: one iPhone app on 25 Nov 2026. Today read "tento týden ·" over
 # "celkem 18"; the Focus card had "Close all until 04:00" and "Until a

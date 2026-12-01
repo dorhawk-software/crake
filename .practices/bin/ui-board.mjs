@@ -8,6 +8,7 @@ import { basename, dirname, join, relative } from "node:path";
 
 // What each rule is for, where it is written, and how to fix it (common/gates.md: every finding says how to fix it).
 export const RULE = {
+  missing: ["A page is measured with its style, scripts and fonts", "Link it so it loads from here: relatively (app.css), or from the site's root with UI_ROOT=<the folder the site is served from> in .practices/config. Nothing else was measured on this page.", "-", "common/gates.md"],
   align: ["Buttons follow the column", "Start the row where the text starts (main action first, escape last), or fill the column with equal parts; one forward action may sit at the trailing edge.", "A surface the platform draws (a macOS alert)"],
   contain: ["Nothing runs past the surface it is drawn on", "Make the surface wider, let the row wrap, or shorten the words.", "A badge or tooltip that hangs over an edge on purpose"],
   clip: ["Nothing is cut off by a box too small for it", "Make the box fit its content, or let the content wrap.", "A list that scrolls, drawn mid-scroll"],

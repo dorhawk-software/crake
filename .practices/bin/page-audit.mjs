@@ -27,11 +27,11 @@
 // it "kinda ai sloppy" on the device, with a broken corner.
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { startChrome } from "./ui-chrome.mjs";
+import { missingText, startChrome, unsupplied } from "./ui-chrome.mjs";
+import { serve } from "./ui-serve.mjs";
 import { loadRules } from "./copy-audit.mjs";
 
-const opts = { chrome: "", widths: "375 390", lang: "", "copy-rules": "" };
+const opts = { chrome: "", widths: "375 390", lang: "", "copy-rules": "", root: "", supplied: "" };
 const files = [];
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
@@ -50,6 +50,8 @@ try { ({ langs } = await loadRules(opts["copy-rules"])); } catch (err) { die(`a 
 const tie = Object.entries(langs).filter(([, l]) => l.rules.some((r) => r.id === "one-letter-end")).map(([k]) => k);
 
 const RULE = {
+  missing: ["a page is measured with its style, scripts and fonts",
+    "link it so it loads from here: relatively (app.css), or from the site's root with UI_ROOT=<the folder the site is served from> in .practices/config."],
   sideways: ["nothing scrolls sideways on a phone",
     "keep every block within the column: max-width: 100%, no fixed width over the screen's; a wide table goes in its own overflow-x: auto box."],
   "one-letter-end": ["no one-letter word ends a line where the language ties it, an option's letter included",
@@ -126,6 +128,7 @@ const PROBE = (W, tieLangs, fallback) => `(() => {
 })()`;
 
 const { send, openPage, load, cleanup } = startChrome(opts.chrome, die);
+const { urlOf } = await serve(opts.root, die);
 const findings = [];
 try {
   const session = await openPage(["Page"]);
@@ -139,7 +142,9 @@ try {
     if (!/<meta\s+charset=["']?utf-8/i.test(src.slice(0, 1024))) add("charset", 'no <meta charset="utf-8"> in its first 1024 bytes');
     for (const W of widths) {
       await s("Emulation.setDeviceMetricsOverride", { width: W, height: 812, deviceScaleFactor: 2, mobile: true });
-      await load(session, pathToFileURL(path).href, {}, page);
+      const { missing } = unsupplied(await load(session, urlOf(path), {}, page), opts.supplied);
+      for (const m of missing) add("missing", missingText(m), W);
+      if (missing.length) break; // it isn't the page: nothing else about it is true
       const r = await s("Runtime.evaluate", { expression: PROBE(W, tie, opts.lang), returnByValue: true });
       if (r.exceptionDetails) die(`${page} couldn't be measured: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
       for (const f of r.result.value) add(f.rule, f.text, W);

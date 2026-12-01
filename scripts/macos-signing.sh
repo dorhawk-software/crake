@@ -15,6 +15,7 @@
 set -eu
 case ${1:-} in
 setup)
+  # practices-allow scratch: the keychain outlives this script; its CI runner is thrown away
   dir=$(mktemp -d)
   keychain=$dir/crake-signing.keychain-db
   pass=$(openssl rand -hex 16)

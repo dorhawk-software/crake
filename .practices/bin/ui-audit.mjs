@@ -19,19 +19,20 @@
 // Exit 0: no findings. 1: findings. 2: it couldn't measure: never "clean".
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { startChrome } from "./ui-chrome.mjs";
+import { missingText, startChrome, unsupplied } from "./ui-chrome.mjs";
+import { serve } from "./ui-serve.mjs";
 import { markAudit } from "./ui-mark.mjs";
 import { motionAudit } from "./ui-motion.mjs";
 import { typeAudit } from "./ui-type.mjs";
 import { eachRender } from "./ui-each.mjs";
 import { familyAudit } from "./ui-family.mjs";
 import { decodePng, pixelContrast } from "./ui-pixels.mjs";
-import { RULE, fixedWidth, THEMED } from "./ui-board.mjs";
+import { fixedWidth, THEMED } from "./ui-board.mjs";
+import { report } from "./ui-report.mjs";
 import { loadRules } from "./copy-audit.mjs";
 
 const opts = { widths: "1100 1440", themes: "light dark", targets: "button, a[href], [role=button], input, select, textarea, summary",
-  states: "focus hover active pressed", "min-text": "11", gap: "8", halo: "16", chrome: "",
+  states: "focus hover active pressed", "min-text": "11", gap: "8", halo: "16", chrome: "", root: "", supplied: "",
   "safe-top": "54", "safe-bottom": "34", "safe-gap": "8", "copy-rules": "",
   "mark-stroke": "1", "mark-brand": "10", "mark-small": "24" };
 const files = [];
@@ -611,22 +612,34 @@ function audit(cfg) {
 }
 
 // --- Run every board at every width and theme.
+const { urlOf } = await serve(opts.root, die);
+const without = new Set(); // boards measured without a file the design tool supplies
 const runs = [], marks = new Map(), types = new Map(), motions = new Map(), families = new Map(), rendersOf = new Map();
 const { vague, load: loadWords, retry: retryWords } = await loadRules(opts["copy-rules"]);
 try {
   const sessionId = await openPage(["Page", "Runtime", "Animation"]);
   const s = (m, p) => send(m, p, sessionId);
   for (const file of files) {
-    const url = pathToFileURL(resolve(file)).href;
+    const url = urlOf(file);
     const own = fixedWidth(file);
     const widths = own ? [own] : opts.widths.split(/\s+/).filter(Boolean).map(Number);
     const themes = opts.themes.split(/\s+/).filter(Boolean);
     let themed = true;
     rendersOf.set(file, 0);
+    let missing = [];
     for (const theme of themes) for (const width of widths) {
+      if (missing.length) break; // it isn't the page: nothing else about it is true
       if (theme !== themes[0] && !themed) continue; // no dark rules: the other theme draws the same pixels
       await s("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-      await load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "reduce" }, file);
+      const got = unsupplied(await load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "reduce" }, file), opts.supplied);
+      missing = got.missing;
+      if (got.left) without.add(file);
+      if (missing.length) {
+        rendersOf.set(file, 1);
+        const findings = missing.map((m) => ({ rule: "missing", text: missingText(m), key: m.url, y: 0, where: "" }));
+        runs.push({ file, theme, width, findings, measured: { contrastMeasured: 0, contrastSkipped: 0, pending: [] } });
+        break;
+      }
       if (theme === themes[0] && rendersOf.get(file) === 0) {
         const t = await s("Runtime.evaluate", { expression: THEMED, returnByValue: true });
         themed = t.exceptionDetails ? true : t.result.value !== false;
@@ -658,40 +671,5 @@ try {
   die(err.message);
 }
 
-// --- Report: grouped by rule, one line per fault with every render it showed in.
-const grouped = new Map();
-let measured = 0, skipped = 0;
-for (const run of runs) {
-  measured += run.measured.contrastMeasured;
-  skipped += run.measured.contrastSkipped;
-  for (const f of run.findings) {
-    const k = `${run.file}|${f.rule}|${f.key}`;
-    if (!grouped.has(k)) grouped.set(k, { ...f, file: run.file, seen: new Set(), copies: 0 });
-    const g = grouped.get(k);
-    const render = `${run.theme} ${run.width}`;
-    if (!g.seen.has(render)) g.seen.add(render); else if (g.seen.size === 1) g.copies++;
-  }
-}
-const order = Object.keys(RULE);
-const list = [...grouped.values()].sort((a, b) => order.indexOf(a.rule) - order.indexOf(b.rule) || a.file.localeCompare(b.file) || a.y - b.y);
-let last = "";
-for (const g of list) {
-  if (g.rule !== last) {
-    last = g.rule;
-    const [rule, fix, deliberate] = RULE[g.rule];
-    const n = list.filter((x) => x.rule === g.rule).length;
-    console.log(`\n[${g.rule}] ${n} finding${n > 1 ? "s" : ""}. Rule: ${rule} (.practices/docs/${RULE[g.rule][3] || "ui/visual-craft.md"}).`);
-    console.log(`  Fix: ${fix}`);
-    if (deliberate !== "-") console.log(`  Deliberate (${deliberate})? Mark the element or its group: data-allow="${g.rule}: <the reason>".`);
-  }
-  const seen = g.seen.size === rendersOf.get(g.file) ? "" : ` [${[...g.seen].join(", ")}]`;
-  const copies = g.copies ? ` (and ${g.copies} more like it)` : "";
-  console.log(`  - ${g.file}, ${g.y} px down: ${g.text}${copies}${g.where ? " " + g.where : ""}${seen}`);
-}
-const n = grouped.size;
-const full = opts.themes.split(/\s+/).filter(Boolean).length * opts.widths.split(/\s+/).filter(Boolean).length * files.length;
-const fewer = runs.length < full ? `; fixed-width boards at their own width, boards with no dark rules in one theme` : "";
-console.log(`\ncheck-ui: ${files.length} board${files.length > 1 ? "s" : ""}, ${runs.length} render${runs.length > 1 ? "s" : ""} (${opts.themes} × ${opts.widths} px${fewer}): ${n ? n + " finding" + (n > 1 ? "s" : "") : "no findings"}.`);
-console.log(`check-ui: contrast measured on ${measured} text runs${skipped ? `; ${skipped} could not be measured` : ""}.`);
 cleanup();
-process.exit(n ? 1 : 0);
+process.exit(report({ runs, rendersOf, without, files, opts }) ? 1 : 0);

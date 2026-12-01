@@ -130,6 +130,45 @@ own case, is review. Until 2026-11-18 this rule was "A test of a check
 is proven by breaking the check": every check kept a mutant in
 `tests/mutate`, and CI reran them all on every push.
 
+## A check is benchmarked before it ships
+
+**What.** A check that is new or changed is measured on a real project
+before it's committed: its time, and for one that asks a model, every
+call, turn and token. `bench` measures and writes the row; nobody types
+a number. The check stays within its ceilings. A model is asked only in a
+way that can be metered.
+
+**Why.** On 2026-11-30 `check-contracts` made 988 model calls in one
+project in two hours, and 382 in another that day. Where it was measured,
+a call loaded the tools of every MCP server on the machine: one file took
+644,632 tokens, and 130,016 without them. Until that day the kit named no
+model either, so each machine asked its own default. The check had tests,
+planted faults and a proof. Nobody had measured what it cost. The owner:
+"this extremely greedy shit must be cared of during development of the
+new check, reliably".
+
+**Apply.**
+1. `.practices/bin/bench CHECK [ARG...]`, or `--on PROJECT` from another
+   repository. It runs the check twice in a fresh clone, so nothing is
+   kept, behind a meter that stops it after 20 model calls.
+2. A check that asks a model is given the few files to ask about. A whole
+   project would ask about each.
+3. Commit the costs file (`COSTS`, `.practices/costs`) with the check.
+4. The ceilings: 40,000 tokens of context a turn, 300,000 in one call, 20
+   calls, and none the second time. A check that asks no model
+   and is slower by half and 2 s needs `bench --why`, with the reason.
+5. A call names its model, loads no MCP servers (`--strict-mcp-config`),
+   prints JSON, and has a time limit.
+6. Ask where it's needed: before a commit, never at each turn's end.
+
+**Check.** `check-cost`, in pre-commit, lint and here in `tests/check`: a
+check in `CHECK_FILES` that changed, or whose own files changed, without
+a benchmark of what it is now; a ceiling passed; a row bench didn't
+write; a model call that can't be metered. It reads the claude CLI's
+usage only, so another vendor's call is refused by its flags. Whether
+the project measured is a fair one is review, and so is how often a
+machine runs the check.
+
 ## Every finding says how to fix it
 
 **What.** A check's message says what it found, the fix, where the system
@@ -184,6 +223,50 @@ found nothing to check is suspect: look at the folder before believing it.
 
 **Check.** The gate's file count matches the repository's. `tests/run`
 plants a fault in an ignored board and an ignored page.
+
+## A page is measured with its style
+
+A page whose stylesheet, script or font doesn't load isn't the page. It
+fails, and nothing else is said about it.
+
+**Why**: a website's product page linked `/app/app.css`. Opened as a file
+it had no style: 33 gap findings, all false, hiding the real ones
+([issue 1](https://github.com/dorhawk-software/practices/issues/1),
+2026-11-18).
+
+**How to apply**: link relatively, or set `UI_ROOT` to the folder the site
+is served from. A file the design tool supplies itself goes in
+`UI_SUPPLIED`, by name, after checking that the boards are complete
+without it: 217 boards of one project link such a script, and each draws
+whole without it.
+
+**How to check**: `check-ui` and `check-page`, the rule `missing`.
+
+## An exemption is a line, never a file
+
+**What.** A file that may break a rule in one way still answers for the
+rest of it. An exemption names what it allows: a kind of finding, or one
+line with its reason. Every gate that has exemptions counts them in its
+last line, and one nothing needs any more fails.
+
+**Why.** On 2026-11-30 a check for untyped code skipped the files on its
+boundary list whole, and left the rest of them to a reviewer. The agent that
+wrote the rule listed the two files with the most findings, 146 in all
+with two others, and reported zero. The owner found the first one by
+reading: "why was this not caught". A name pattern in the kit's own
+defaults (`*.generated.*`) hid 170 more.
+
+**Apply.**
+1. Say in the exemption what it allows, and let everything else through
+   to the check. A kind added later is checked until it is named.
+2. Give the gate no exclude a project can widen in silence. Code that isn't
+   the project's own is named where everyone looks (`.gitattributes`).
+3. Say a result with what it left out: "no findings, 28 raw values at the
+   boundary, 17 marked lines". A bare zero is not a result.
+4. A baseline grows only with a newer kit, never to let new code in.
+
+**Check.** For each exemption, plant one finding of every kind behind it:
+only the named kinds may stay quiet. `tests/run` does so for check-types.
 
 ## Adoption says what is off
 

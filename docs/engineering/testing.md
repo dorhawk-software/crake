@@ -394,17 +394,19 @@ The user doesn't want development builds installed on their machine.
   (`add`, `pin`, `unpin`, `forget`, `list`). Ctrl+C removes everything; state
   lives in `/tmp/crake-dev`. `dev/` is git-ignored.
 
-## The contracts check (practices 1.23.1, 2026-11-30)
+## The contracts check (practices 1.23.1, 2026-11-30; 1.24.4, 2026-12-01)
 
 `check-contracts` asks the `claude` CLI, file by file, for guards that a
 called function's contract already rules out. Verdicts are cached by
 content in `.git/practices-contracts-cache`; only code without one is
-asked about (at the end of a turn, in pre-commit, and in the gate after a
-cargo command). CI never asks the model. It fails closed: no CLI, no
+asked about, in pre-commit and by hand. Until 1.24.1 (2026-11-30) also at the end
+of a turn and in the gate after a cargo command. It asks Sonnet, 20 times
+at most in one run (`CONTRACTS_CALLS`): commit few files at once. CI never
+asks the model. It fails closed: no CLI, no
 network or no usage left fails the check.
 
 - The first pass took 1 h 52 min (535 answers, four at a time) on Opus 5.5,
-  the CLI's default. `CONTRACTS_MODEL` is part of the cache's key: setting
+  the CLI's default then. `CONTRACTS_MODEL` is part of the cache's key: setting
   it, even to the same model, asks about everything again.
 - The model doesn't repeat itself: a re-check of sign-in's change asked
   some untouched files again (their context had changed) and named guards

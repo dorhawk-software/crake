@@ -48,8 +48,48 @@ class Function:
     body: str = ''             # the stripped body, for contracts-audit.py
 
 
-def strip(src: str, lang: str) -> str:
-    """Comments and string contents blanked to spaces, newlines kept; the quotes stay."""
+INTERP = {'kotlin': '${', 'swift': '\\(', 'js': '${', 'ts': '${'}
+
+
+def _string_end(src: str, i: int, lang: str, interp: bool):
+    """A one-quote string opening at i: (its closing quote's index, the code ranges interpolated inside it). With
+    `interp`, the code between `${`/`\\(` and its bracket is read past, quotes and all."""
+    quote, j, n, code = src[i], i + 1, len(src), []
+    mark = INTERP.get(lang, '') if interp and (quote == '`' or lang in ('kotlin', 'swift')) else ''
+    while j < n and src[j] != quote:
+        if mark and src.startswith(mark, j):
+            k = _interp_end(src, j + len(mark), lang, mark[-1])
+            code.append((j + len(mark), k)); j = k + 1
+            continue
+        if src[j] == '\\':
+            j += 1
+        elif src[j] == '\n' and quote != '`':
+            break
+        j += 1
+    return j, code
+
+
+def _interp_end(src: str, j: int, lang: str, open_c: str) -> int:
+    """The index of the bracket closing an interpolation whose code starts at j."""
+    close_c, depth = {'{': '}', '(': ')'}[open_c], 1
+    while j < len(src):
+        if src[j] == '"' or src[j] == '`' and lang in ('js', 'ts'):
+            j = _string_end(src, j, lang, True)[0]
+        elif src[j] == open_c:
+            depth += 1
+        elif src[j] == close_c:
+            depth -= 1
+            if not depth:
+                return j
+        elif src[j] == '\n':
+            return j
+        j += 1
+    return j
+
+
+def strip(src: str, lang: str, interp: bool = False) -> str:
+    """Comments and string contents blanked to spaces, newlines kept; the quotes stay. With `interp`, code inside
+    an interpolation (`${…}`, `\\(…)`) is kept as code."""
     out, i, n = [], 0, len(src)
     keep = lambda s: ''.join('\n' if c == '\n' else ' ' for c in s)
     while i < n:
@@ -79,14 +119,12 @@ def strip(src: str, lang: str) -> str:
             j = n if j < 0 else j + 1 + len(hashes)
             out.append(keep(src[i:j])); i = j
         elif c == '"' or c == '`' and lang in ('js', 'ts', 'go') or c == "'" and lang in ('js', 'ts', 'java', 'kotlin', 'go', 'python'):
-            j = i + 1
-            while j < n and src[j] != c:
-                if src[j] == '\\':
-                    j += 1
-                elif src[j] == '\n' and c != '`':
-                    break
-                j += 1
-            out.append(c + keep(src[i + 1:j]) + (c if j < n and src[j] == c else '')); i = j + 1
+            j, code = _string_end(src, i, lang, interp)
+            inner, at = [], i + 1
+            for a, b in code:
+                inner += [keep(src[at:a]), strip(src[a:b], lang, True)]; at = b
+            inner.append(keep(src[at:j]))
+            out.append(c + ''.join(inner) + (src[j] if j < n and src[j] in (c, '\n') else '')); i = j + 1
         elif c == "'" and lang == 'rust':
             m = re.match(r"'(\\.[^']*|[^\\'])'", src[i:])
             if m:

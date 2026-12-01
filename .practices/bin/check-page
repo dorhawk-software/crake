@@ -62,5 +62,5 @@ done <<EOF
 $pages
 EOF
 
-nice -n 10 node "$PRACTICES_BIN/page-audit.mjs" --chrome "$chrome" --widths "$PAGE_WIDTHS" \
+nice -n 10 node "$PRACTICES_BIN/page-audit.mjs" --chrome "$chrome" --root "$UI_ROOT" --supplied "$UI_SUPPLIED" --widths "$PAGE_WIDTHS" \
     --lang "$COPY_LANG" --copy-rules "$COPY_RULES" "${list[@]}"

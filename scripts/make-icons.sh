@@ -15,6 +15,7 @@ docker run --rm -v "$PWD/assets/icons/app:/icons" -e HOST_UID="$(id -u)" -e HOST
     rsvg-convert -w $s -h $s crake.svg -o crake-$s.png
   done
   icotool -c -o crake.ico crake-16.png crake-24.png crake-32.png crake-48.png crake-64.png -r crake-256.png
+  # practices-allow scratch: in a container removed at its end (--rm)
   mac=$(mktemp -d)
   # The same drawing, nested at 824 points with a 100-point margin.
   inner=$(sed -e "s/^<svg[^>]*>//" -e "s#</svg>\$##" crake.svg)

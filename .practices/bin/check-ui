@@ -73,5 +73,5 @@ done <<EOF
 $boards
 EOF
 
-nice -n 10 node "$PRACTICES_BIN/ui-audit.mjs" --chrome "$chrome" --widths "$UI_WIDTHS" \
+nice -n 10 node "$PRACTICES_BIN/ui-audit.mjs" --chrome "$chrome" --root "$UI_ROOT" --supplied "$UI_SUPPLIED" --widths "$UI_WIDTHS" \
     --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" "${list[@]}"

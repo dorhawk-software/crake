@@ -76,3 +76,7 @@ words=
 [ -f "$ENGLISH_WORDS" ] && words=$ENGLISH_WORDS
 python3 "$PRACTICES_BIN/english-audit.py" --words "$words" --catalogs "$work/catalogs" \
     --baseline "$ENGLISH_BASELINE" --files "$work/here" ${whole:+"$whole"} ${write:+"$write"}
+status=$?
+# An exclude leaves nothing out unsaid (common/gates.md).
+left_out english_files ENGLISH_EXCLUDE
+exit $status

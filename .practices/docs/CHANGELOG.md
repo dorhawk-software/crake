@@ -3,6 +3,104 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## 1.24.4 (2026-12-01)
+
+### New
+
+- **A row is as tall as what it holds** (`ui/visual-craft.md`). Spare
+  height goes into no row, card or gap, and a demo's stand-in stretches
+  the way the real view does. `check-bands` measures the pictures an
+  app's UI tests keep for empty bands, and `check-views` (stretch) finds
+  a Screen Time app name whose height nothing fixes. An app whose UI
+  tests run the accessibility audit fails `check-ui-tests` after this
+  update, until a script runs `check-bands`.
+
+## 1.24.3 (2026-12-01)
+
+### New
+
+- **`UI_ROOT`**: the folder a site is served from. A page that links from
+  the root (`/app/app.css`) is measured as it is served, by a server on
+  this machine only.
+- **`UI_SUPPLIED`**: the files a design tool supplies to its boards, by
+  name. They aren't missing, and the run says on how many boards they
+  were left out.
+
+### Fixed
+
+- `check-ui` and `check-page` fail a page whose stylesheet, script or font
+  doesn't load, and report nothing else about it. They measured it
+  unstyled, and the findings looked real
+  ([issue 1](https://github.com/dorhawk-software/practices/issues/1)).
+  A board that links a file only its design tool has now needs
+  `UI_SUPPLIED`.
+
+## 1.24.2 (2026-11-30)
+
+### New
+
+- **A check is benchmarked before it ships** (`common/gates.md`). `bench`
+  measures a check's time and, behind a meter, each model call, turn and
+  token. `check-cost` refuses a changed check with no benchmark, a ceiling
+  passed, and a model call that names no model, loads MCP servers, prints
+  no JSON or has no time limit. It runs in pre-commit and lint. A
+  project's own checks are the ones in `CHECK_FILES`.
+
+- **check-contracts asks 20 times at most in one run** (`CONTRACTS_CALLS`).
+  Over it, nothing is asked, and it says how many calls and about how many
+  tokens the run would take. A commit of many changed files may be refused
+  after this update: commit fewer at once, or allow the number it names.
+  `lint` never asks the model, by hand either. Kept verdicts stay valid.
+
+### Fixed
+
+- **1.24.1's numbers.** It said each turn carried 201,344 tokens. That was
+  a call of one turn. Measured on one file with `bench`, a call took
+  644,632 tokens with the MCP servers, and 130,016 without.
+
+## 1.24.1 (2026-11-30)
+
+### Fixed
+
+- **check-contracts asks without the machine's MCP servers.** Each turn of
+  a call carried every MCP tool: 201,344 tokens of context on one machine,
+  16,019 without them. Kept verdicts stay valid.
+
+## 1.24.0 (2026-11-30)
+
+### New
+
+- **Typed code** (`common/typed-code.md`). A type says what it holds: no
+  map for a structure, no string for a closed set, no bare number for a
+  time or an ID, no pair or packed string for a record. `check-types`
+  finds them in Kotlin, Java, Swift, JavaScript, TypeScript and Rust, in
+  lint, pre-commit and the Claude hook. A project with findings runs
+  `check-types --write-baseline` once after this update, and lists the
+  files that read an outside format in `.practices/types-boundary`.
+  Such a file may hold raw values, nothing more. No exclude hides code from
+  it: vendored code is named in `.gitattributes`. Its baseline grows only
+  with a kit update, and its last line counts what was left out.
+
+- **An exemption is a line, never a file** (`common/gates.md`). An exemption
+  names what it allows, and the rest of the file is still checked.
+  check-simple, check-english and check-site now end with the files an
+  exclude left out, by folder.
+
+- **check-contracts asks Sonnet, and in pre-commit.** The kit named no
+  model, so it asked the CLI's own default. `CONTRACTS_MODEL` is `sonnet`
+  now and `CONTRACTS_TIMEOUT` 900. claude-hook runs its first layer only;
+  the model is asked before a commit and by hand. A project's own settings
+  stay. A changed model asks each file once again.
+
+- **check-simple leaves a one-value type alone**: a parameter whose type
+  holds one value isn't asked to become that value.
+
+- **What a check writes** (`common/scratch.md`). `scratch` gives a run its
+  folder on the machine's scratch disk (`~/.config/practices/scratch`) and
+  sweeps ended runs. check-ui's Chrome downloads nothing and keeps its
+  profile there: 33 MB a start instead of 132. `check-scratch` holds a
+  project's own scripts to it.
+
 ## 1.23.1 (2026-11-30)
 
 ### Fixed

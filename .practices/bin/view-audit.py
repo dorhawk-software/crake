@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-views' reading half: SwiftUI views read for six of the craft
+"""check-views' reading half: SwiftUI views read for seven of the craft
 rules. Each finding names its rule.
 
 - join (ui/visual-craft.md, "A joined line breaks between its parts"): a
@@ -32,6 +32,10 @@ rules. Each finding names its rule.
 - load (common/it-just-works.md, "The app loads it by itself"): a Button
   whose words ("Load …", its own or its key's in a String Catalog) ask the
   person to fetch, or the only caller of a load…() or fetch…() function.
+- stretch (ui/visual-craft.md, "A row is as tall as what it holds"): a
+  Label made from a Screen Time token (Label(token), Label(app.token)),
+  not .iconOnly, in a struct that never fixes its height. The system's
+  label takes all the height it's offered, and its row with it.
 
     view-audit.py [--buttons LIST] [--catalogs LIST] FILE...
 
@@ -48,6 +52,7 @@ of three words or more:
     // practices-allow stripe: a progress bar along the bottom
     // practices-allow back: the screen closes by itself in two seconds
     // practices-allow load: the person picks the file to load
+    // practices-allow stretch: the label fills its card on purpose
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: 25 Nov 2026, one iPhone app. Its Today read "tento týden ·" over
@@ -71,7 +76,7 @@ _motion = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_motion)
 strip, matching, line_of = _motion.strip, _motion.matching, _motion.line_of
 
-ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load")}
+ALLOW = {rule: re.compile(r"practices-allow\s+" + rule + r"\s*:\s*(.*)") for rule in ("join", "stack", "menu", "stripe", "back", "load", "stretch")}
 TEXT = re.compile(r"(?<![\w.])Text\s*\(")
 # A separator beside an ordinary space, where a line may break. Tied with no-break spaces
 # (U+00A0) on both sides, it can't: that passes, the fix for a dot inside a sentence.
@@ -449,6 +454,31 @@ def load_audit(text, code, lines, project):
     return out
 
 
+TOKEN_LABEL = re.compile(r"(?<![\w.])Label\s*\(\s*(?:\w+\.)*(?:token|\w+Token)\s*\)")
+STRUCT = re.compile(r"(?<![\w.])struct\s+\w+[^{]*\{")
+FIXED = re.compile(r"\.fixedSize\(\s*\)|\.fixedSize\([^)]*vertical\s*:\s*true")
+
+
+def stretch_audit(text, code, lines):
+    out = []
+    structs = [(m.start(), matching(code, m.end() - 1, "{", "}")) for m in STRUCT.finditer(code)]
+    for m in TOKEN_LABEL.finditer(code):
+        mods, _ = chain(code, m.end())
+        if any(x.startswith("labelStyle(.iconOnly") for x in mods):
+            continue
+        # The innermost struct that holds it: a Group around the switch may fix the height for both cases.
+        holders = [(a, b) for a, b in structs if a <= m.start() < b]
+        start, end = max(holders, default=(0, len(code)))
+        if FIXED.search(code[start:end]):
+            continue
+        ln = line_of(code, m.start())
+        label = re.sub(r"\s+", "", m.group(0))
+        f = judged("stretch", lines, ln, f"{label} draws the app's name as the system does, taking all the height it's offered: its row stretches where there is height to spare.")
+        if f:
+            out.append(f)
+    return out
+
+
 def calls_elsewhere(code):
     """What the file calls outside its Buttons (a .task, an init, another function), its own declarations left out."""
     spans = [(m.start(), button_end(code, m.start())[1]) for m in BUTTON.finditer(code)]
@@ -473,7 +503,8 @@ def audit(text, project):
     lines = text.split("\n")
     return (join_audit(text, code, lines) + stack_audit(text, code, lines) + menu_audit(text, code, lines)
             + stripe_audit(text, code, lines) + back_audit(text, code, lines, project["buttons"] | button_calls(code))
-            + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code))))
+            + load_audit(text, code, lines, dict(project, elsewhere=project["elsewhere"] | calls_elsewhere(code)))
+            + stretch_audit(text, code, lines))
 
 
 def project_calls(listing):
@@ -511,6 +542,9 @@ RULES = {
     "load": ("The app loads it by itself", "common/it-just-works.md",
              "load it when the screen opens (.task, .onAppear) or with the model, show the work, and drop the button; keep one for a retry after a failure.",
              "an app's plan would have offered \"Načíst\" each time a child's age moved it to a new band (29 Nov 2026). The owner: \"it must load automatically, reducing the total count of interactions\"."),
+    "stretch": ("A row is as tall as what it holds", "ui/visual-craft.md",
+                "fix the name's height once, where it's drawn: Group { the label, and the demo's stand-in as Text(name).frame(maxHeight: .infinity) }.fixedSize(horizontal: false, vertical: true).",
+                "a sheet's two 58 pt rows were 154 pt tall each on a phone (30 Nov 2026); the demo's text doesn't stretch, so no picture showed it."),
 }
 
 

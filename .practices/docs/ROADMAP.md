@@ -308,6 +308,15 @@ rows are this list's source; the most valuable first.
     and "take what you use"; `check-contracts` asks the claude CLI which
     guards the callees' docs and the OpenAPI specification rule out, and
     checks each language's redundant-condition rule is on (Unreleased).
+  - [x] Typed code: `check-types` finds maps, strings, numbers, lists and
+    pairs where a type belongs, in Kotlin, Java, Swift, JavaScript,
+    TypeScript and Rust (Unreleased).
+  - [x] What a check writes: `scratch` and `check-scratch` (Unreleased).
+  - [x] What a check costs: `bench` and `check-cost` (Unreleased).
+  - [x] A ceiling while a check runs: `check-contracts` says how many calls
+    a run would make, and asks nothing over it (Unreleased).
+  - [ ] check-types reads Go and Python, and a TypeScript project's
+    compiler options (`strict`).
   - [x] A product's website: `check-site` reads the prices and system
     versions of a page's JSON-LD against its served text and its
     `llms.txt`, and `robots.txt` (Unreleased).
@@ -427,6 +436,13 @@ rows are this list's source; the most valuable first.
     Chrome and app shots, each kept under a key of what it is made of,
     `--only` for iterating, each phase timed (common/gates.md,
     ui/design-before-build.md). Until then it lives in that project.
+  - [x] A row is as tall as what it holds: `check-bands` on the pictures,
+    `check-views` (stretch) on Screen Time names (Unreleased).
+  - [ ] check-bands runs on design boards too, on check-ui's own
+    screenshots (Compact, not breathy).
+  - [ ] check-ui-tests reads states chosen by a value after a switch
+    (`-AcmeMoment stepped`): on 30 Nov 2026 four of one app's five values
+    were never audited, and the gate saw only the switch.
   - [ ] check-shots takes a dither tolerance (`--dither 2`), so it can
     serve as a screenshot gate's switch guard (ui/design-before-build.md,
     "A screenshot gate launches the app once").
