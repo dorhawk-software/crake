@@ -56,7 +56,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark; no red badge seen) · Header: bird with its marks (call, red badge, amber triangle), "Crake", status dot
   and word, settings button; drags the window · panel/mod.rs:519-594, marks :147-160
-- [ ] not seen · No-tray note above everything ("Crake has no icon in the tray.") ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); its command as the Notices board since the same day · No-tray note above everything ("Crake has no icon in the tray.") ·
   panel/no_tray.rs:10-73
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark), but the board draws no grass · First-run body: bird in grass, "No tunnels yet", sentence, "Add a tunnel…" ·
   panel/first_run.rs:69-139
@@ -64,20 +64,20 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Scrolling middle, in order: questions, version, leftovers, staying, chart,
   decisions, tunnels · panel/mod.rs:198-219
 - [x] matches (captured 2026-11-30, macOS, demo, light) · Question notice (a short name waiting) · panel/question.rs:14-117
-- [ ] not seen · Version notice · panel/version.rs:9-83
+- [x] matches (captured 2026-12-01, macOS, demo, light: What's new; Restart and "is out" not) · Version notice · panel/version.rs:9-83
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark) · Leftover OpenVPN 3 process notice with its command chip · panel/leftover.rs:13-110,
   chip :115
-- [ ] not seen · "Stays on OpenVPN 3" notice · panel/staying.rs:10-103
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Stays on OpenVPN 3" notice · panel/staying.rs:10-103
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark) · "Last hour" chart with its legend (direct, routed) · panel/chart.rs:18-85, element
   timeline.rs:167
-- [ ] not seen · "What Crake did" heading with its "?" · panel/decisions.rs:71-141
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark; its help not opened) · "What Crake did" heading with its "?" · panel/decisions.rs:71-141
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark; every routed row offers Undo, settled with the user) · Decision rows (at most 3) · panel/decisions.rs:143-256, limit panel/mod.rs:69
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark) · First-route notice under its decision · panel/moments.rs:13-87
 - [ ] not seen · "<X> answers for it too." line under a route · panel/moments.rs:91-143
 - [ ] not seen · Short-name choices on a decision row · panel/decisions.rs:261-287
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark) · "Tunnels" section: a row per tunnel (name, state line, Dismiss, Managed chip,
   policy line, switch) · panel/tunnels.rs:6-118
-- [ ] not seen · "Acts as AnyConnect" notice under a tunnel · panel/tunnels.rs:122-163
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Acts as AnyConnect" notice under a tunnel · panel/tunnels.rs:122-163
 - [ ] not seen · Browser DNS-over-HTTPS notice under the first learning tunnel ·
   panel/tunnels.rs:167-208, text :267-293
 - [ ] not seen · Failure sentence at the foot (red, 8 s) · panel/mod.rs:224-235
@@ -683,18 +683,18 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   untouched · main.rs:337-402, model/demo.rs:9
 - [ ] not seen · `CRAKE_DEMO=empty` (first run) · main.rs:360
 - [ ] not seen · `CRAKE_DEMO=log` · main.rs:356, model/demo.rs:406
-- [ ] not seen · `CRAKE_DEMO=expired` · main.rs:375, model/demo.rs:198
-- [ ] not seen · `CRAKE_DEMO=openvpn3` · main.rs:376, model/demo.rs:267
-- [ ] not seen · `CRAKE_DEMO=leftover` · main.rs:377, model/demo.rs:243
-- [ ] not seen · `CRAKE_DEMO=staying` · main.rs:379, model/demo.rs:255
-- [ ] not seen · `CRAKE_DEMO=long` (names on two lines) · main.rs:381, model/demo.rs:213
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=expired` · main.rs:375, model/demo.rs:198
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=openvpn3` · main.rs:376, model/demo.rs:267
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=leftover` · main.rs:377, model/demo.rs:243
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=staying` · main.rs:379, model/demo.rs:255
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=long` (names on two lines) · main.rs:381, model/demo.rs:213
 - [ ] not seen · `CRAKE_DEMO=first|back|ask|short` (the panel's moments) · main.rs:383,
   model/moments.rs:79
-- [ ] not seen · `CRAKE_DEMO=anyconnect` (the acts-as notice) · main.rs:338
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=anyconnect` (the acts-as notice) · main.rs:338
 - [ ] not seen · `CRAKE_DEMO=arrive` (a decision every 8 s) · main.rs:454
 - [ ] not seen · `CRAKE_DEMO=busy` (a merged tick) · model/demo.rs:140
-- [ ] not seen · `CRAKE_DEMO=whatsnew` · whats_new/mod.rs:136
-- [ ] not seen · `CRAKE_DEMO=notray:…` · no_tray.rs:136
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=whatsnew` · whats_new/mod.rs:136
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=notray:…` · no_tray.rs:136
 - [ ] not seen · Demo differences: switching on just connects; settings change locally; Undo writes
   its own entry; Dismiss just says Off; Traffic moves a sample · requests.rs:203-212, :289-295,
   :478-506, :527-535, :250-276

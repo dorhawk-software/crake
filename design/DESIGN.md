@@ -784,6 +784,11 @@ Built so far (the rest of the app still shows the old look):
   (`settings.html` too). Still apart: the rows' grips and arrows in
   Tunnels, and no words under "When two tunnels answer".
 
+- 2026-12-01, the no-tray note's command is the Notices board's: its own
+  box and Copy beside it, one drawing with the leftover notice
+  (`controls::command_box`); "Not now" first on its line starts where the
+  note's words do.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

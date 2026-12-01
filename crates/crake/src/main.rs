@@ -306,6 +306,11 @@ struct Shell {
 
 impl Global for Shell {}
 
+/// CRAKE_APPEARANCE=light|dark (development): pin the theme.
+fn demo_appearance() -> String {
+    std::env::var("CRAKE_APPEARANCE").unwrap_or_else(|_| "system".into())
+}
+
 fn main() {
     // `crake report`: the file, no window.
     if let Some(code) = report::cli(&std::env::args().skip(1).collect::<Vec<_>>()) {
@@ -339,13 +344,12 @@ fn main() {
                 Ok("anyconnect") => prefs::Prefs {
                     user_agents: [("vpn.globex.example".into(), signin::ANYCONNECT.into())].into(),
                     scratch: true,
+                    appearance: demo_appearance(),
                     ..Default::default()
                 },
-                // CRAKE_APPEARANCE=light|dark (development): pin the theme.
                 Ok(_) => prefs::Prefs {
                     scratch: true,
-                    appearance: std::env::var("CRAKE_APPEARANCE")
-                        .unwrap_or_else(|_| "system".into()),
+                    appearance: demo_appearance(),
                     ..Default::default()
                 },
                 Err(_) => prefs::Prefs::load(),

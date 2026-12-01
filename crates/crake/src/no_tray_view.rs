@@ -1,18 +1,18 @@
 //! What brings the bird back, as Settings' row and the panel's note show it
 //! (design/proposals/no-tray-after.html): a bordered button when Crake can
 //! do it (switch the extension on, open GNOME's Extensions), or the command
-//! to install it, on one line with Copy inside ("Copied" for a moment).
+//! to install it, on one line with Copy beside it ("Copied" for a moment).
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClipboardItem, FontWeight, TestSupportExt, div, px};
+use gpui_kit::{AnyElement, ClipboardItem, TestSupportExt, div, px};
 
 use crate::Request;
 use crate::focus::Keys as _;
 use crate::no_tray::{OPEN_EXTENSIONS, Remedy, SWITCH_ON};
-use crate::theme::{Theme, fonts};
+use crate::theme::Theme;
 use crate::tray_host::Event;
 
 /// How long "Copied" stays after Copy.
@@ -74,59 +74,40 @@ fn button(
         .test_support()
 }
 
-/// The command on one line (it scrolls rather than breaks), Copy inside.
+/// The command, Copy beside it ("Copied" for a moment after).
 fn chip(command: &str, t: &Theme) -> impl IntoElement + use<> {
     let text = command.to_owned();
     let done = copied();
-    let ink = if done { t.muted } else { t.ink };
+    let copy = crate::controls::notice_box(
+        "no-tray-copy",
+        if done { "Copied" } else { "Copy" },
+        t.line,
+        t,
+    )
+    .when(done, |b| b.text_color(t.muted))
+    .keys()
+    .on_click(move |_, _, cx| {
+        cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+        if let Ok(mut at) = COPIED.lock() {
+            *at = Some(Instant::now());
+        }
+        cx.refresh_windows();
+        cx.spawn(async move |cx| {
+            cx.background_executor().timer(COPIED_FOR).await;
+            cx.update(|cx| cx.refresh_windows());
+        })
+        .detach();
+    })
+    .test_support();
     div()
         .w_full()
         .flex()
-        .text_size(px(13.))
-        .border_1()
-        .border_color(t.line)
-        .rounded(px(6.))
-        // practices-allow clip: a long command stays inside; no child paints a corner
-        .overflow_hidden()
-        .child(
-            div()
-                .id("no-tray-command")
-                .flex_1()
-                .min_w_0()
-                .px(px(9.))
-                .py(px(6.))
-                .font_family(fonts::MONO)
-                .whitespace_nowrap()
-                .overflow_x_scroll()
-                .child(text.clone()),
-        )
-        .child(
-            div()
-                .id("no-tray-copy")
-                .flex_none()
-                .flex()
-                .items_center()
-                .gap(px(6.))
-                .px(px(10.))
-                .border_l_1()
-                .border_color(t.line)
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(ink)
-                .cursor_pointer()
-                .child(if done { "Copied" } else { "Copy" })
-                .keys()
-                .on_click(move |_, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                    if let Ok(mut at) = COPIED.lock() {
-                        *at = Some(Instant::now());
-                    }
-                    cx.refresh_windows();
-                    cx.spawn(async move |cx| {
-                        cx.background_executor().timer(COPIED_FOR).await;
-                        cx.update(|cx| cx.refresh_windows());
-                    })
-                    .detach();
-                })
-                .test_support(),
-        )
+        .gap(px(8.))
+        .child(crate::controls::command_box(
+            "no-tray-command",
+            command.to_owned(),
+            t.line,
+            t.panel,
+        ))
+        .child(copy)
 }

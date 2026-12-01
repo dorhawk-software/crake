@@ -79,7 +79,12 @@ impl Panel {
                             .flex()
                             .items_center()
                             .gap(px(8.))
-                            .child(command_box(&command, t))
+                            .child(crate::controls::command_box(
+                                ("leftover-command", i),
+                                command.clone(),
+                                t.warning_line,
+                                t.panel,
+                            ))
                             .child(self.copy_button(i, &command, pid, copied, t, cx))
                             .child(
                                 crate::controls::notice_box(
@@ -139,24 +144,6 @@ impl Panel {
         }))
         .test_support()
     }
-}
-
-/// The command in its own box.
-fn command_box(command: &str, t: &Theme) -> Div {
-    div()
-        .flex_1()
-        .min_w_0()
-        .h(px(30.))
-        .px(px(10.))
-        .flex()
-        .items_center()
-        .bg(t.panel)
-        .border_1()
-        .border_color(t.warning_line)
-        .rounded(px(6.))
-        .font_family(fonts::MONO)
-        .whitespace_nowrap()
-        .child(command.to_owned())
 }
 
 /// The bird's head with an amber triangle: three layers, each one colour.

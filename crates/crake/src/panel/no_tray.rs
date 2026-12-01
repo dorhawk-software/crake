@@ -21,7 +21,10 @@ impl Panel {
         let action = crate::no_tray_view::remedy(remedy, &self.requests, t);
         // The command takes the whole line; "Not now" goes under it.
         let wide = remedy.command().is_some();
+        // First on its line, its words start where the note's do.
+        let first = wide || action.is_none();
         let later = crate::controls::not_now("no-tray-later", t)
+            .when(first, |b| b.ml(-crate::controls::NOT_NOW_PAD))
             .keys()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.send(Request::NoTray(crate::tray_host::Event::Quiet));

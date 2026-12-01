@@ -10,7 +10,7 @@ use gpui_kit::{
     TestSupportExt as _, Window, div, px,
 };
 
-use crate::theme::Theme;
+use crate::theme::{Theme, fonts};
 
 /// One segment of a segmented control (`count` of them, `chosen` filled
 /// teal). Each segment draws its own edges and the chosen one is framed in
@@ -138,12 +138,42 @@ pub fn notice_box(
         .child(label.into())
 }
 
+/// A notice's command in its own box, on one line: it scrolls rather than
+/// breaks. On `paper`, its edge `line`; its Copy is a `notice_box` beside it.
+pub fn command_box(
+    id: impl Into<gpui_kit::ElementId>,
+    command: impl Into<gpui_kit::SharedString>,
+    line: gpui_kit::Rgba,
+    paper: gpui_kit::Rgba,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex_1()
+        .min_w_0()
+        .h(px(30.))
+        .px(px(10.))
+        .flex()
+        .items_center()
+        .bg(paper)
+        .border_1()
+        .border_color(line)
+        .rounded(px(6.))
+        .font_family(fonts::MONO)
+        .text_size(px(13.))
+        .whitespace_nowrap()
+        .overflow_x_scroll()
+        .child(command.into())
+}
+
+/// Around a way out's words, so it is easy to press.
+pub const NOT_NOW_PAD: gpui_kit::Pixels = px(8.);
+
 /// A notice's way out: muted words without a box.
 pub fn not_now(id: impl Into<gpui_kit::ElementId>, t: &Theme) -> Stateful<Div> {
     div()
         .id(id)
         .h(px(30.))
-        .px(px(8.))
+        .px(NOT_NOW_PAD)
         .flex()
         .flex_none()
         .items_center()

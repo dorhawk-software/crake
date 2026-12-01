@@ -1347,7 +1347,6 @@ crates/crake/src/panel/first_run.rs	pair	fn bird_now(&mut self, window: &mut Win
 crates/crake/src/panel/first_run.rs	pair	pub(super) fn peek(at: Duration) -> (f32, f32) {
 crates/crake/src/panel/leftover.rs	number	pid: u32,
 crates/crake/src/panel/leftover.rs	text	command: &str,
-crates/crake/src/panel/leftover.rs	text	fn command_box(command: &str, t: &Theme) -> Div {
 crates/crake/src/panel/mod.rs	id	let part = |id: &'static str, label: &'static str, t: &Theme| {
 crates/crake/src/panel/mod.rs	literal	let listening = model.status() == "Listening";
 crates/crake/src/panel/mod.rs	map	arrived: RefCell<HashMap<String, Instant>>,
