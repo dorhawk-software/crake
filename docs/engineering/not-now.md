@@ -513,6 +513,25 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     added, and again after a restart; E, the amber notice with Continue
     open, no tick; G, switching on starts a stopped container (never a
     virtual machine). Not built; the page lists what is answered only then.
+  - **Nothing for the person to do in the container** (the user, 2026-12-01:
+    "i would not want to do the user anything in the container, crake should
+    communicate with it through cli on its own"; agreed the same day):
+    Crake runs the client's own command in its container (`docker exec` with
+    a terminal) and shows what it asks in Crake's sign-in window. It relays
+    the person's answers; it answers no check, and keeps no one-time code.
+    A virtual machine still signs in inside it. Cisco first (documented in
+    Docker from 5.1.10); FortiClient only after a trial shows its command
+    line can sign in (single sign-on there isn't documented).
+    Proven that day with a stand-in client: username, password and code
+    asked and answered; `stty` on the terminal says which answer is secret
+    (echo off); the password in none of `docker logs`, `inspect`, `events`
+    or the screen; a wrong one's exit code; a prompt it doesn't know. The
+    browser: a stand-in `xdg-open` first in the exec's PATH gives the
+    address, the new listener on 127.0.0.1 is read from the helper's
+    /proc/net/tcp, and the browser's answer is carried to it through the
+    helper (0.09 s). **Limits:** a client whose service opens the browser
+    by itself, or by a full path, gets past the stand-in; the port on this
+    computer must be free; uutils' `tty` writes no newline.
   - Its licence: no vendor client may be handed out by Crake; the person
     builds the image from their own copy.
   - **What its check then vouches for:** EMS would pass the container, and
@@ -540,3 +559,50 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   (2026-12-01, read in the code).** `rescue_answer` keeps it in `unknown`
   also when a tunnel's DNS didn't answer within `TUNNEL_DNS_WAIT`. Only a
   tunnel that said no should count.
+- **Security: the steps (the user, 2026-12-01: "add necessary steps to
+  roadmap"), in order.** What is there: cargo deny at every gate run,
+  unsafe in crake-os only, craked's few capabilities with AppArmor or
+  SELinux on Linux, every call to craked checked, no telemetry.
+  1. **A way to report a hole.** SECURITY.md (what is supported, where to
+     write, what to expect), GitHub's private vulnerability reporting,
+     secret scanning with push protection and Dependabot's security
+     updates switched on. The settings are the user's to switch on. Done:
+     GitHub's Security tab offers "Report a vulnerability".
+  2. **Advisories every day.** `cargo deny check advisories` on a daily
+     schedule on main's lock file, an issue when it finds something; today
+     it runs only with a push. Done: a run with a known-bad crate (on a
+     branch) opened one.
+  3. **Actions pinned by commit.** The third-party ones by tag today:
+     Swatinem/rust-cache, dtolnay/rust-toolchain (by branch),
+     msys2/setup-msys2, nixbuild/nix-quick-install-action,
+     cachix/cachix-action; Dependabot moves them. Done: a lint step refuses
+     a third-party action that isn't, proven by breaking it once.
+  4. **Fuzzing what comes from outside**, cargo-fuzz targets, first in what
+     runs privileged: DNS messages and what craked's DNS server answers
+     from (`dns.rs`, `dns_ask.rs`, `dns_tcp.rs`, `packet.rs`), the hook's
+     socket (`hook_server.rs`), the engines' output (openconnect, OpenVPN's
+     management `openvpn/mgmt.rs`, charon's), the systems' tools' output
+     (`sys/output.rs`, conntrack, adapters), settings and IT's TOML; then
+     the app's .ovpn and profile readers. Short on each push, hours every
+     week; a crash becomes a test. Done: each target ran 24 h in all.
+  5. **A code scanner.** CodeQL for Rust and for the workflows (check what
+     its Rust support finds before keeping it). Done: it runs weekly and
+     its findings are answered or said to be wrong, each with the reason.
+  6. **crake-os.** Unit tests of its Windows and macOS parts on their
+     runners, Miri where no system call is made, and one line at each
+     `unsafe` block on why it holds (clippy's
+     `undocumented_unsafe_blocks`). 110 lines name it today.
+  7. **Less power on macOS and Windows.** craked runs there without
+     Linux's confinement. Find out what each allows (a sandbox profile for
+     a launchd daemon; a service with its own account and only the
+     privileges it needs, where Wintun and NRPT allow it); Linux: more of
+     systemd's (`systemd-analyze security craked` says what's left).
+  8. **The Windows installer signed**: SignPath's item above.
+  9. **A threat model, written.** Who is on the other side (another user of
+     the computer, a gateway that lies, a network in between, a .ovpn file
+     from a stranger), what each could reach, what stops it, per system.
+     `docs/engineering/security.md`; then a review against it.
+  10. **An independent review**, of craked first, after 1-9: somebody not
+     its author. Free for open source where it can be had (look at what
+     OSTIF, the Open Technology Fund and NLnet offer then), paid otherwise:
+     the user's call. Every finding is fixed or written down.

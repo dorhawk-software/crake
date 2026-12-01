@@ -317,6 +317,8 @@ one line each:
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
   the user's roadmap: designed, decided (A, C, E, G), not built; Crake says
   what its check vouches for, the person decides.
+- Security: ten steps in order (SECURITY.md and daily advisories first,
+  fuzzing, a threat model, an independent review last).
 - A tunnel made with the removed "System keyring": Edit says it's kept.
 - A Diagnostics report doesn't say how the settings stand (Find unknown names…).
 - Untried on real systems: the checklist below.
