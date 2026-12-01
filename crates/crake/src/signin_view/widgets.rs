@@ -15,7 +15,7 @@ pub(super) fn para(text: String, color: gpui_kit::Rgba) -> Div {
         .mt(px(6.))
         .line_height(px(21.))
         .text_color(color)
-        .child(text)
+        .child(crate::said::said(&text))
 }
 
 /// What a gateway's field is called in Crake's sentence: "ACME asks for

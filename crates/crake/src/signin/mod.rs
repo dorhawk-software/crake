@@ -622,7 +622,7 @@ pub fn classify(question: &str, lines: &[String]) -> Prompt {
                 retry: false,
                 kept: false,
             },
-            label: "Certificate password".into(),
+            label: "Password".into(),
             words: None,
             refused: false,
         };

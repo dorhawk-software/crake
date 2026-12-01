@@ -171,15 +171,31 @@ pub mod fonts {
     }
 }
 
+/// A name of at most so many characters fits a line of the narrowest card
+/// (sign-in's, in mono), and moves to the next one whole.
+const WHOLE: usize = 28;
+
 /// Where GPUI may break a line, a long host name was broken mid-label
 /// ("…germanywestcentral.a" / "zmk8s.io"): a zero-width space after each
-/// dot inside a name lets it break after the dot instead. Addresses
-/// (a digit before the dot) stay whole. Only for drawing: copied text
-/// comes from the model.
+/// dot inside a name too long for a line lets it break after the dot
+/// instead. Addresses (a digit before the dot) stay whole. Only for
+/// drawing: copied text comes from the model.
 pub fn breakable(text: &str) -> String {
+    text.split_inclusive(char::is_whitespace)
+        .map(|word| {
+            if word.chars().count() > WHOLE {
+                broken_at_dots(word)
+            } else {
+                word.to_owned()
+            }
+        })
+        .collect()
+}
+
+fn broken_at_dots(word: &str) -> String {
     const BREAK: char = '\u{200B}';
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
+    let mut out = String::with_capacity(word.len());
+    let mut chars = word.chars().peekable();
     let mut prev = ' ';
     while let Some(c) = chars.next() {
         out.push(c);
@@ -200,6 +216,9 @@ mod tests {
             super::breakable("Sent aks-a.prod.privatelink.azmk8s.io through ACME."),
             "Sent aks-a.\u{200B}prod.\u{200B}privatelink.\u{200B}azmk8s.\u{200B}io through ACME."
         );
+        // A name that fits a line moves to the next one whole.
+        let fits = "Your internet works, but vpn.acme.example isn't a name it knows.";
+        assert_eq!(super::breakable(fits), fits);
         // Addresses, sentences' full stops and decimals stay as they are.
         let plain = "DNS did (10.0.161.4). Routed in 3.5 s. Done.";
         assert_eq!(super::breakable(plain), plain);

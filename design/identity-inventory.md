@@ -161,16 +161,16 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Sign-in: stages
 
-- [ ] not seen · Progress card with the steps list and "Don't connect" · signin_view/mod.rs:182-193,
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Progress card with the steps list and "Don't connect" · signin_view/mod.rs:182-193,
   steps signin_view/widgets.rs:47-115
 - [ ] not seen · Browser card · signin_view/mod.rs:153-181
-- [ ] not seen · Question card: a choice list · signin_view/question.rs:34-66
-- [ ] not seen · Question card: certificate password · signin_view/question.rs:67-89
-- [ ] not seen · Question card: secret or text answer · signin_view/question.rs:90-136
-- [ ] not seen · Question card: remember and keep checkboxes · signin_view/question.rs:141-190
-- [ ] not seen · Trust question card · signin_view/question.rs:211-268
-- [ ] not seen · Failed card · signin_view/failed.rs:9-80
-- [ ] not seen · Failed card's checks list · signin_view/failed.rs:113-148, rows
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Question card: a choice list · signin_view/question.rs:34-66
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark: the field says "Password"; "Keep a copy" not seen · Question card: certificate password · signin_view/question.rs:67-89
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Question card: secret or text answer · signin_view/question.rs:90-136
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark), remember only · Question card: remember and keep checkboxes · signin_view/question.rs:141-190
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light and dark); its fingerprint breaks after "pin-" · Trust question card · signin_view/question.rs:211-268
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed card · signin_view/failed.rs:9-80
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed card's checks list · signin_view/failed.rs:113-148, rows
   signin_view/checks.rs:73-110
 
 ### Log: parts
@@ -510,30 +510,30 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Sign-in
 
-- [ ] not seen · Reaching · signin_view/mod.rs:41-71
-- [ ] not seen · Signing in · signin_view/mod.rs:41-71
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Reaching · signin_view/mod.rs:41-71
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Signing in · signin_view/mod.rs:41-71
 - [ ] not seen · Bringing the tunnel up · signin_view/mod.rs:41-71
 - [ ] not seen · "Tunnel up", shown 0.9 s, then the window closes · signin_view/mod.rs:31-32, :380
 - [ ] not seen · Browser: "Finish in the browser tab Crake opened. This window updates by itself.",
   "Waiting for you in <browser>", "Open the page again" · signin_view/mod.rs:153-175
-- [ ] not seen · Asking: a choice · signin_view/question.rs:34-66
-- [ ] not seen · Asking: certificate password, first time ("Unlock your certificate") ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Asking: a choice · signin_view/question.rs:34-66
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark · Asking: certificate password, first time ("Unlock your certificate") ·
   signin_view/question.rs:67-86
 - [ ] not seen · Asking: certificate password, wrong ("That password didn't open it. Type it
   again.") · signin_view/question.rs:67-86
 - [ ] not seen · Asking: certificate password, the keyring's didn't open it ·
   signin_view/question.rs:67-86
-- [ ] not seen · Asking: a secret (with the mask toggle) · signin_view/question.rs:90-136
-- [ ] not seen · Asking: plain text · signin_view/question.rs:90-136
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Asking: a secret (with the mask toggle) · signin_view/question.rs:90-136
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Asking: plain text · signin_view/question.rs:90-136
 - [ ] not seen · Asked again after a refusal: "<X> didn't accept that username or password." ·
   signin_view/question.rs:98-100
-- [ ] not seen · The gateway's own words quoted · signin_view/question.rs:40-42, :104-106
-- [ ] not seen · Trust, unknown authority: "Its certificate isn't signed by an authority this
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · The gateway's own words quoted · signin_view/question.rs:40-42, :104-106
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light and dark) · Trust, unknown authority: "Its certificate isn't signed by an authority this
   computer knows. Trust it only if your IT says this is the right one." ·
   signin_view/question.rs:227-230
 - [ ] not seen · Trust, changed: "It shows a different certificate from the one you trusted on
   <day>. Trust it only if your IT says it was renewed." · signin_view/question.rs:219-226
-- [ ] not seen · Failed at a step: red cross on that row, later rows dropped ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed at a step: red cross on that row, later rows dropped ·
   signin_view/widgets.rs:82-91
 - [ ] not seen · Failed, OpenVPN 3 has no such profile: "Couldn't start <tunnel>" ·
   signin_view/explain.rs:21
@@ -543,22 +543,22 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   signin_view/explain.rs:42
 - [ ] not seen · Failed, OpenVPN 3 otherwise: "<tunnel> didn't come up" · signin_view/explain.rs:51
 - [ ] not seen · Failed: "openconnect isn't installed" · signin_view/explain.rs:70
-- [ ] not seen · Failed: "Couldn't reach <tunnel>" · signin_view/explain.rs:93
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark: the host in mono · Failed: "Couldn't reach <tunnel>" · signin_view/explain.rs:93
 - [ ] not seen · Failed: "<tunnel> didn't stay up" · signin_view/explain.rs:101
 - [ ] not seen · Failed, the certificate didn't open: "Couldn't sign in to <tunnel>" ·
   signin_view/explain.rs:114
-- [ ] not seen · Failed, sign-in not accepted: "Couldn't sign in to <tunnel>" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed, sign-in not accepted: "Couldn't sign in to <tunnel>" ·
   signin_view/explain.rs:121
 - [ ] not seen · Failed: "<tunnel> accepted the sign-in, but the tunnel didn't stay up." ·
   signin_view/mod.rs:399
 - [ ] not seen · Failed, unreachable, checks under way ("Checking the internet", "Looking up",
   "Trying port <n>") · signin_view/checks.rs:82-106
-- [ ] not seen · Failed, unreachable, checks done ("No internet", "Internet is up", "Name not
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); name not found only · Failed, unreachable, checks done ("No internet", "Internet is up", "Name not
   found:", "Name found:", "Port <n> answers", "Refused on port <n>", "No answer on port <n>") ·
   signin_view/checks.rs:82-106
 - [ ] not seen · Failed, unreachable, the sentence (7 variants) · signin_view/checks.rs:112-134
-- [ ] not seen · Failed: "<program> said: <reason>" · signin_view/failed.rs:34
-- [ ] not seen · Failed: "Other tunnels are unaffected. <X> is/are still connected." ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed: "<program> said: <reason>" · signin_view/failed.rs:34
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed: "Other tunnels are unaffected. <X> is/are still connected." ·
   signin_view/failed.rs:84-109
 - [ ] not seen · Failed with a key mismatch: "Change the key…" in place of "Try again" ·
   signin_view/failed.rs:65-76

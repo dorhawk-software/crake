@@ -811,6 +811,12 @@ Built so far (the rest of the app still shows the old look):
   chart's hint, shown while it's pointed at, is at the right end under the
   axis (until then its empty line held the list 22 px lower).
 
+- 2026-12-01, sign-in: a host in a sentence is in mono; a certificate's
+  field says "Password". A name of 28 characters or fewer moves to the next
+  line whole, everywhere; a longer one breaks after a dot. The gateway's
+  own words are muted on every card (the board of stages draws the code's
+  in ink, the board of questions all in muted).
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

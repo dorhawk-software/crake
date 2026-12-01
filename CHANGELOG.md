@@ -62,6 +62,7 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **The host tabs stay where they are when you press one.** Their counts are easier to read too.
 - **The open tab’s underline shows whole.** Half of it was covered. And New tunnel’s name field lines up with its group.
 - **The log starts right under its chart.** An empty line held it down.
+- **A host’s name stays on one line where it fits.** Sentences broke it after a dot. Sign-in’s sentences write it in mono too, as the rest of Crake.
 
 ### Fixed
 
