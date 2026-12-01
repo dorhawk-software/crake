@@ -55,6 +55,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 - **Pin and Forget sit a little further apart.** In a tunnel's list of hosts, one is no longer
   pressed for the other. The log's "Show earlier days" is as tall as the buttons beside it.
+- **On a Mac, Crake leaves macOS alone once its service is running.** It used to ask every two
+  seconds whether the service may run, and macOS checked Crake's signature each time; now it
+  asks once a minute while all is well, and still at once when something changes.
 - **Staying signed in can be switched off for every way of signing in.** New tunnel showed the
   choice only for the browser, though Crake keeps the session with a password or a certificate too.
 - **What's new reads more calmly.** Its lines are a little closer, and

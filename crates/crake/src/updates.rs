@@ -10,7 +10,8 @@ use super::*;
 const AFTER_TUNNELS: Duration = Duration::from_millis(400);
 const ROUTED_SHOWN: Duration = Duration::from_secs(5);
 const OPENVPN3_LOOK: Duration = Duration::from_secs(3);
-/// How often macOS is asked whether Crake's service may run.
+/// How often the app looks whether to ask macOS if Crake's service may run
+/// (`service::ask_again`: a minute apart once all is well).
 const SERVICE_LOOK: Duration = Duration::from_secs(2);
 /// How often Windows' service events are read while craked is out of reach.
 const STOPPED_LOOK: Duration = Duration::from_secs(30);
@@ -135,21 +136,30 @@ pub(super) fn on_update(update: client::Update, cx: &mut App) {
 
 /// macOS: whether Crake's service is registered and switched on (the app
 /// registers it, SMAppService; macOS asks the user to switch it on once):
-/// looked at every SERVICE_LOOK, and the panel told what to ask of the user;
-/// registered again when it's on but craked stays out of reach. Elsewhere
-/// the package runs it.
+/// asked when `service::ask_again` says so (each SERVICE_LOOK while
+/// something is pending, a minute apart once all is well), and the panel
+/// told what to ask of the user; registered again when it's on but craked
+/// stays out of reach. Elsewhere the package runs it.
 pub(super) fn watch_service(cx: &mut App) {
     watch_stopped(cx);
     if !cfg!(target_os = "macos") || cx.global::<Shell>().demo {
         return;
     }
     cx.spawn(async move |cx| {
+        let mut last: Option<(std::time::Instant, crate::service::Asked)> = None;
         loop {
             let reachable = cx.update(|cx| cx.global::<Shell>().model.read(cx).reachable);
+            let ago = last.map_or(Duration::ZERO, |(at, _)| at.elapsed());
+            if !crate::service::ask_again(last.map(|(_, a)| a), ago, reachable) {
+                cx.background_executor().timer(SERVICE_LOOK).await;
+                continue;
+            }
             let on = cx
                 .background_executor()
                 .spawn(async move { crate::sys::service::on(reachable) })
                 .await;
+            let asked = crate::service::Asked { on, reachable };
+            last = Some((std::time::Instant::now(), asked));
             cx.update(|cx| {
                 if on == Some(true) && !cx.global::<prefs::Prefs>().service_was_on {
                     cx.global_mut::<prefs::Prefs>().service_was_on = true;

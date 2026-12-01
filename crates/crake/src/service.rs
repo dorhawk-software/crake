@@ -5,7 +5,6 @@
 //! with a button to that page (design/proposals/macos-service-approval.html,
 //! option A). Elsewhere the package runs it: nothing to ask.
 
-#[cfg(any(target_os = "macos", test))]
 use std::time::Duration;
 
 /// How long craked may be out of reach while macOS says it's switched on
@@ -62,6 +61,35 @@ pub fn wanted(on: Option<bool>, was_on: bool) -> Option<Wanted> {
         Some(false) => Some(Wanted::Approval),
         _ => None,
     }
+}
+
+/// How long the app goes without asking macOS again while all is well
+/// (craked switched on, or not the system's to switch, and in reach).
+/// Asked every 2 s, macOS's backgroundtaskmanagementd checked Crake's
+/// signature each time and saved its records again: 54 asks in 2 minutes,
+/// all day (found 2026-11-22).
+pub const SETTLED_LOOK: Duration = Duration::from_secs(60);
+
+/// What macOS last said (`on`, as `sys::service::on`) and whether craked
+/// was in reach then.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Asked {
+    pub on: Option<bool>,
+    pub reachable: Option<bool>,
+}
+
+/// Whether to ask macOS again whether craked may run: `last`, what was
+/// asked `ago` (None: not yet this run); `reachable`, now. At every look
+/// while the user is to switch it on, or while craked is out of reach
+/// (`revive` counts on that); once it's on and in reach, when reach
+/// changes (switched off in System Settings, launchd stops it) or after
+/// SETTLED_LOOK.
+pub fn ask_again(last: Option<Asked>, ago: Duration, reachable: Option<bool>) -> bool {
+    let Some(last) = last else {
+        return true;
+    };
+    let settled = last.on != Some(false) && last.reachable == Some(true);
+    !settled || reachable != last.reachable || ago >= SETTLED_LOOK
 }
 
 /// Why Windows says Crake's service isn't running, from its service
@@ -264,6 +292,32 @@ mod tests {
         assert_eq!(wanted(Some(false), false), Some(Wanted::Approval));
         assert_eq!(wanted(Some(false), true), Some(Wanted::SwitchedOff));
         assert_eq!(wanted(None, false), None);
+    }
+
+    #[test]
+    fn macos_is_asked_often_only_while_something_is_pending() {
+        let secs = Duration::from_secs;
+        let asked = |on, reachable| Some(Asked { on, reachable });
+        assert!(ask_again(None, secs(0), None), "the first look asks");
+        // On and in reach: left alone until reach changes or a minute passes.
+        let settled = asked(Some(true), Some(true));
+        assert!(!ask_again(settled, secs(2), Some(true)));
+        assert!(ask_again(settled, secs(2), Some(false)), "out of reach");
+        assert!(ask_again(settled, SETTLED_LOOK, Some(true)));
+        // A development build macOS can't register is settled as well.
+        assert!(!ask_again(asked(None, Some(true)), secs(2), Some(true)));
+        // Waiting for the user's OK, or craked out of reach: every look.
+        assert!(ask_again(
+            asked(Some(false), Some(true)),
+            secs(2),
+            Some(true)
+        ));
+        assert!(ask_again(
+            asked(Some(true), Some(false)),
+            secs(2),
+            Some(false)
+        ));
+        assert!(ask_again(asked(Some(true), None), secs(2), None));
     }
 
     #[test]
