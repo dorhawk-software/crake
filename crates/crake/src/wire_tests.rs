@@ -217,19 +217,7 @@ async fn the_app_and_craked_work_together_over_dbus() {
     app.until("the new wait", |m| m.setting("probe_wait_secs") == "2")
         .await;
 
-    // Something craked refuses comes back as its own sentence.
-    app.send(Command::AddHosts("nosuch".into(), vec!["10.81.1.5".into()]));
-    let end = Instant::now() + Duration::from_secs(5);
-    let refused = loop {
-        match tokio::time::timeout(end - Instant::now(), app.updates.recv()).await {
-            Ok(Ok(Update::Failed(text))) => break text,
-            Ok(Ok(u)) => {
-                app.model.apply(u);
-            }
-            _ => panic!("no refusal came back"),
-        }
-    };
-    assert!(!refused.is_empty());
+    refused(&mut app).await;
 
     // The session ends; then the tunnel is removed.
     app.send(Command::Detach("initech".into(), String::new()));
@@ -315,6 +303,22 @@ async fn the_app_and_craked_work_together_over_dbus() {
         Some("off"),
         "ACME untouched throughout"
     );
+}
+
+/// Something craked refuses comes back as its own sentence.
+async fn refused(app: &mut App) {
+    app.send(Command::AddHosts("nosuch".into(), vec!["10.81.1.5".into()]));
+    let end = Instant::now() + Duration::from_secs(5);
+    let refused = loop {
+        match tokio::time::timeout(end - Instant::now(), app.updates.recv()).await {
+            Ok(Ok(Update::Failed(text))) => break text,
+            Ok(Ok(u)) => {
+                app.model.apply(u);
+            }
+            _ => panic!("no refusal came back"),
+        }
+    };
+    assert!(!refused.is_empty());
 }
 
 /// Tunnel detail's "Add": a name is kept, a row of its own, until it's

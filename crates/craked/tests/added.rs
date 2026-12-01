@@ -9,8 +9,10 @@ use std::net::IpAddr;
 
 use crake_proto::TunnelState;
 use craked::added::What;
+use craked::config::Config;
 use craked::hook_server;
 use craked::manager::Manager;
+use craked::own::OwnTunnel;
 use hickory_proto::op::{Message, OpCode, Query, ResponseCode};
 use hickory_proto::rr::{Name, RData, Record, RecordType};
 
@@ -93,7 +95,10 @@ struct Up {
 }
 
 async fn up(dir: &tempfile::TempDir) -> Up {
-    let cfg = setup(dir.path(), &FAKE.replace("$DEVICE", DEVICE));
+    start(setup(dir.path(), &FAKE.replace("$DEVICE", DEVICE))).await
+}
+
+async fn start(cfg: Config) -> Up {
     let socket = cfg.hook_socket.clone();
     let mgr = Manager::new(cfg).unwrap();
     let hook = hook_server::serve(std::sync::Arc::clone(&mgr), &socket).unwrap();
@@ -250,4 +255,40 @@ async fn rows_a_name_already_has_become_part_of_it() {
     mgr.learn_from_dns("acme", answer("ci.acme.internal", "10.40.0.7"))
         .await;
     assert_eq!(addresses(mgr, "*.acme.internal"), 3);
+}
+
+/// "Only what I list" binds what Crake learns, not what you add: only IT's
+/// scope does (CI, 2026-12-01: an address and a name were refused).
+#[tokio::test]
+async fn your_own_list_doesnt_refuse_what_you_add() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = setup(dir.path(), &FAKE.replace("$DEVICE", DEVICE));
+    cfg.tunnels[0].own = Some(
+        serde_json::from_value::<OwnTunnel>(serde_json::json!({
+            "name": "acme",
+            "display_name": "ACME",
+            "gateway": "vpn.acme.example",
+            "protocol": "anyconnect",
+            "mode": "list",
+            "list": ["wiki.acme.internal"],
+        }))
+        .unwrap(),
+    );
+    let up = start(cfg).await;
+    let mgr = &*up.mgr;
+    for text in ["10.40.1.12", "10.41.0.0/16", "dev.nordbank.example"] {
+        mgr.add("acme", &what(text)).await.unwrap();
+    }
+    mgr.add("acme", &what("*.acme.internal")).await.unwrap();
+    answered(mgr, "dev.nordbank.example", "203.0.113.98").await;
+    answered(mgr, "git.acme.internal", "203.0.113.99").await;
+    assert_eq!(addresses(mgr, "dev.nordbank.example"), 1);
+    assert_eq!(addresses(mgr, "*.acme.internal"), 1);
+    // What it doesn't list is still not learned.
+    let other = craked::dns::Answer {
+        name: "www.example.org".to_owned(),
+        addrs: vec!["203.0.113.80".parse().unwrap()],
+    };
+    mgr.learn_from_dns("acme", other).await;
+    assert_eq!(mgr.hosts("acme").await.unwrap().len(), 0);
 }

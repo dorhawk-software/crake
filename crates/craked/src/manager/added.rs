@@ -283,11 +283,11 @@ impl Manager {
         let Ok((label, gw)) = self.prepare(name) else {
             return;
         };
-        let learning = self.learning(name);
+        let may = self.by_hand(name);
         for addr in addrs {
             let target = Target::host(*addr);
             let left = self.is_direct(name, *addr)
-                || !learning.allows(Some(host.as_str()), *addr)
+                || !may.allows(Some(host.as_str()), *addr)
                 || self.never(Some(host.as_str()), *addr)
                 || guard(&label, target, gw, self.routing.routes_ipv6()).is_err();
             if left {
@@ -388,20 +388,31 @@ impl Manager {
         Ok(msg)
     }
 
+    fn by_hand(&self, name: &str) -> Learning {
+        self.tunnels
+            .lock()
+            .unwrap()
+            .get(name)
+            .map(|e| e.config.by_hand())
+            .unwrap_or_default()
+    }
+
     /// What the tunnel's policy says to `what` it doesn't allow.
     fn check_added(&self, name: &str, what: &What) -> Result<()> {
-        let learning = self.learning(name);
-        if learning.allows_added(what) {
+        let may = self.by_hand(name);
+        if may.allows_added(what) {
             return Ok(());
         }
         let map = self.tunnels.lock().unwrap();
         let config = &map.get(name).context("no such tunnel")?.config;
         let label = config.display();
-        if learning == Learning::FullTunnel {
-            bail!("Everything already goes through {label} (full tunnel).");
+        match &config.managed {
+            Some(it) if may != Learning::FullTunnel => {
+                let org = &it.organisation;
+                bail!("{org} only allows {} through {label}.", may.scope())
+            }
+            _ => bail!("Everything already goes through {label} (full tunnel)."),
         }
-        let org = config.managed.as_ref().map_or(label, |m| &m.organisation);
-        bail!("{org} only allows {} through {label}.", learning.scope())
     }
 
     /// What you added to a tunnel, newest first.

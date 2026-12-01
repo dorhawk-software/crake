@@ -210,6 +210,16 @@ impl TunnelConfig {
         self.own.as_ref().map(|o| o.learning()).unwrap_or_default()
     }
 
+    /// What the user may send through it by hand: IT's scope binds that
+    /// too; their own list is only about what Crake learns.
+    pub fn by_hand(&self) -> crate::policy::Learning {
+        use crate::policy::Learning;
+        match (self.learning(), &self.managed) {
+            (Learning::Only { .. }, None) => Learning::Anything,
+            (learning, _) => learning,
+        }
+    }
+
     /// "Ask me first": Crake finds what needs it, then asks before routing.
     pub fn asks(&self) -> bool {
         self.own

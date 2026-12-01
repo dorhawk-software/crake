@@ -196,6 +196,13 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
             .unwrap()
             .contains("crex")
     );
+    // The answer opened Pinned; its row comes with the list asked for next
+    // (NixOS, 2026-12-01: the click came before it).
+    until(cx, "its row", Duration::from_secs(10), |cx| {
+        let rows = model(cx).host_rows;
+        let mut rows = rows.values().flatten();
+        rows.any(|r| r.kind.is_kept())
+    });
     // A host's name copies whole on a click (design/proposals/host-full-name.html).
     click(cx, d, ("host-name", 0usize));
     let copied = cx
