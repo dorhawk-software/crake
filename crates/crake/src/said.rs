@@ -5,7 +5,7 @@
 use std::ops::Range;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{App, StyledText, TextRun, Window};
+use gpui_kit::{App, FontWeight, StyledText, TextRun, Window};
 
 use crate::theme::{breakable, fonts};
 
@@ -16,16 +16,25 @@ pub struct Said {
     /// A short name the sentence is about ("expert"): a host too, though
     /// nothing in its spelling says so.
     short_name: Option<String>,
+    /// The words it starts with that stand out ("Ask me:").
+    lead: &'static str,
 }
 
 pub fn said(text: &str) -> Said {
     Said {
-        text: breakable(text),
+        text: breakable(&apostrophes(text)),
         short_name: None,
+        lead: "",
     }
 }
 
 impl Said {
+    /// Its first words, semibold (they are none of its hosts).
+    pub fn lead(mut self, lead: &'static str) -> Self {
+        self.lead = lead;
+        self
+    }
+
     /// The sentence is about `short_name`.
     pub fn about(mut self, short_name: &str) -> Self {
         self.short_name = Some(short_name.to_owned());
@@ -57,7 +66,10 @@ impl RenderOnce for Said {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let style = window.text_style();
         let mut runs: Vec<TextRun> = Vec::new();
-        let mut at = 0;
+        let mut lead = style.to_run(self.lead.len());
+        lead.font.weight = FontWeight::SEMIBOLD;
+        runs.push(lead);
+        let mut at = self.lead.len();
         for host in self.hosts() {
             runs.push(style.to_run(host.start - at));
             let mut run = style.to_run(host.len());
@@ -69,6 +81,20 @@ impl RenderOnce for Said {
         runs.retain(|r| r.len > 0);
         StyledText::new(self.text).with_runs(runs)
     }
+}
+
+/// The sentences craked writes have the typewriter's mark between two
+/// letters ("doesn't").
+fn apostrophes(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    let mut prev = ' ';
+    while let Some(c) = chars.next() {
+        let inside = prev.is_alphabetic() && chars.peek().is_some_and(|n| n.is_alphabetic());
+        out.push(if c == '\'' && inside { '\u{2019}' } else { c });
+        prev = c;
+    }
+    out
 }
 
 /// A dotted name ("git.acme.internal", "*.acme.internal"), an address or a
@@ -120,6 +146,12 @@ mod tests {
             found("As expert.corp.acme.internal and expert.nordbank.internal. Until you choose"),
             ["expert.corp.acme.internal", "expert.nordbank.internal"]
         );
+    }
+
+    #[test]
+    fn an_apostrophe_is_drawn_as_one() {
+        let drawn = super::said("ACME's DNS doesn't know 'wiki'.").text;
+        assert_eq!(drawn, "ACME\u{2019}s DNS doesn\u{2019}t know 'wiki'.");
     }
 
     #[test]

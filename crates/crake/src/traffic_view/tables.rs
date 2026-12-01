@@ -105,7 +105,7 @@ pub fn where_things_go(model: &Model) -> Vec<Row> {
                 let is = if tunnel.state == "off" {
                     "is off"
                 } else {
-                    "isn't connected"
+                    "isn\u{2019}t connected"
                 };
                 format!("{} {is}: direct for now \u{b7} {why}", tunnel.display)
             } else {
@@ -382,6 +382,6 @@ mod tests {
             .unwrap()
             .state = "connecting".into();
         let rows = where_things_go(&m);
-        assert!(rows[0].cols[0].starts_with(&format!("{display} isn't connected: ")));
+        assert!(rows[0].cols[0].starts_with(&format!("{display} isn\u{2019}t connected: ")));
     }
 }

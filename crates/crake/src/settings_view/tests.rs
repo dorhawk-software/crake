@@ -368,6 +368,18 @@ fn a_question_mark_only_where_its_card_says_more() {
     }
 }
 
+/// Each choice's line stands out: one whose words change here and not in
+/// `LEADS` would quietly lose its weight.
+#[test]
+fn every_choice_of_when_two_tunnels_answer_stands_out() {
+    let card = super::help("When two tunnels answer").expect("it has a card");
+    let choices = card.split("\n\n").nth(1).expect("the choices");
+    assert_eq!(choices.lines().count(), super::LEADS.len());
+    for (line, lead) in choices.lines().zip(super::LEADS) {
+        assert!(line.starts_with(lead), "{line}");
+    }
+}
+
 /// craked for Save a report…, as a test has it: what it says arrives when
 /// the test sends it.
 fn stand_in(cx: &mut TestAppContext) -> async_channel::Sender<crate::report::Gathered> {

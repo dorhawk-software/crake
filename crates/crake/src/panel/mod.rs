@@ -258,12 +258,12 @@ fn not_running(model: &Model, t: &Theme, cx: &mut Context<Panel>) -> impl IntoEl
     const SWITCH_ON: &str = "Switch Crake on in System Settings, under Login Items & Extensions. Nothing is routed until then.";
     let said = |(title, detail): (&str, &str)| (title.to_owned(), detail.to_owned());
     let (title, detail) = match (model.reachable, model.service, &model.stopped) {
-        (None, ..) => said(("Looking for Crake's service…", "")),
+        (None, ..) => said(("Looking for Crake\u{2019}s service…", "")),
         (_, Some(crate::service::Wanted::Approval), _) => {
-            said(("Crake's service needs your OK.", APPROVE))
+            said(("Crake\u{2019}s service needs your OK.", APPROVE))
         }
         (_, Some(crate::service::Wanted::SwitchedOff), _) => {
-            said(("Crake's service is switched off.", SWITCH_ON))
+            said(("Crake\u{2019}s service is switched off.", SWITCH_ON))
         }
         // Windows: why, from its service events (an antivirus, most often).
         (_, _, Some(stopped)) => {
@@ -272,8 +272,8 @@ fn not_running(model: &Model, t: &Theme, cx: &mut Context<Panel>) -> impl IntoEl
             crate::service::said(stopped, &program.unwrap_or_default())
         }
         _ => said((
-            "Crake's service isn't running.",
-            "Nothing is routed. This panel fills in by itself once it's back.",
+            "Crake\u{2019}s service isn\u{2019}t running.",
+            "Nothing is routed. This panel fills in by itself once it\u{2019}s back.",
         )),
     };
     let ask = model.reachable.is_some() && model.service.is_some();

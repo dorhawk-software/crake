@@ -817,6 +817,12 @@ Built so far (the rest of the app still shows the old look):
   own words are muted on every card (the board of stages draws the code's
   in ink, the board of questions all in muted).
 
+- 2026-12-01, help cards and the trust card: the choices a help card
+  explains are semibold and its hosts in mono; the trust card's box starts
+  with the gateway. A sentence drawn through `said` has its apostrophes as
+  ’ (craked writes the typewriter's mark; copies and the log's file keep
+  what was written).
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

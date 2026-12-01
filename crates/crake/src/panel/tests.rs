@@ -307,7 +307,7 @@ fn a_service_windows_wouldnt_start_says_why(cx: &mut TestAppContext) {
         cx.notify();
     });
     cx.run_until_parked();
-    let plain = gpui_kit::ElementId::Name("Crake's service isn't running.".into());
+    let plain = gpui_kit::ElementId::Name("Crake\u{2019}s service isn\u{2019}t running.".into());
     assert!(w.shows_element(plain, cx));
 }
 

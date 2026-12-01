@@ -168,7 +168,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [x] redrawn 2026-12-01, captured macOS, demo, light and dark: the field says "Password"; "Keep a copy" not seen · Question card: certificate password · signin_view/question.rs:67-89
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Question card: secret or text answer · signin_view/question.rs:90-136
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark), remember only · Question card: remember and keep checkboxes · signin_view/question.rs:141-190
-- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light and dark); its fingerprint breaks after "pin-" · Trust question card · signin_view/question.rs:211-268
+- [x] redrawn 2026-12-01 (graded wrongly as not drawn earlier that day), captured macOS, demo, light and dark · Trust question card · signin_view/question.rs:211-268
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed card · signin_view/failed.rs:9-80
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed card's checks list · signin_view/failed.rs:113-148, rows
   signin_view/checks.rs:73-110
@@ -528,7 +528,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Asked again after a refusal: "<X> didn't accept that username or password." ·
   signin_view/question.rs:98-100
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · The gateway's own words quoted · signin_view/question.rs:40-42, :104-106
-- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light and dark) · Trust, unknown authority: "Its certificate isn't signed by an authority this
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark · Trust, unknown authority: "Its certificate isn't signed by an authority this
   computer knows. Trust it only if your IT says this is the right one." ·
   signin_view/question.rs:227-230
 - [ ] not seen · Trust, changed: "It shows a different certificate from the one you trusted on
@@ -1032,7 +1032,7 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 - [x] drawn on the canvas, built 2026-11-30 · "Remove <tunnel>?" + "What Crake learned for it and its saved sign-in go too." →
   "Keep it" / "Remove" · settings_view/tunnels.rs:363-425
 - [x] drawn on the canvas, built 2026-11-30 · "Clear log…" → "Keep it" / "Clear log" · settings_view/privacy.rs:28-62
-- [x] drawn on the canvas, built 2026-11-30 · "Forget the <n> hosts Crake learned for <tunnel>?" → "Cancel" / "Forget all" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Forget the <n> hosts Crake learned for <tunnel>?" → "Cancel" / "Forget all" ·
   tunnel_detail/hosts.rs:537-617
 - [x] drawn on the canvas, built 2026-11-30 · "Leave without saving?" → "Keep editing" / "Discard changes" ·
   profile_editor/mod.rs:333-374
@@ -1141,21 +1141,21 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 - [ ] not seen · Panel "What Crake did" · panel/decisions.rs:71-141, text model/kept.rs:18-69
 - [ ] not seen · "Show the bird in the tray" / "…in the menu bar", with the legend of 6 looks ·
   settings_view/tray_row.rs:33-52, used :145, :152
-- [ ] not seen · "When Crake routes a host" · settings_view/mod.rs:347, used
+- [x] matches (captured 2026-12-01, macOS, demo, light) · "When Crake routes a host" · settings_view/mod.rs:347, used
   settings_view/general.rs:93
 - [ ] not seen · "Wait for a direct answer" · settings_view/mod.rs:350, used
   settings_view/learning.rs:162
-- [ ] not seen · "When two tunnels answer" · settings_view/mod.rs:356, used
+- [x] redrawn 2026-12-01, captured macOS, demo, light and dark · "When two tunnels answer" · settings_view/mod.rs:356, used
   settings_view/learning.rs:169
 - [ ] not seen · "Forget hosts unused for" · settings_view/mod.rs:359, used
   settings_view/learning.rs:170
 - [ ] not seen · "Ask a tunnel's DNS for these names" · settings_view/mod.rs:362, used
   settings_view/names.rs:48
-- [ ] not seen · "Keep internal names private" · settings_view/mod.rs:365, used
+- [x] redrawn 2026-12-01: the host in mono, captured macOS, demo, light · "Keep internal names private" · settings_view/mod.rs:365, used
   settings_view/names.rs:53
 - [ ] not seen · "Ask every tunnel when a name is unknown" · settings_view/mod.rs:368, used
   settings_view/names.rs:65
-- [ ] not seen · "Keep the log for" · settings_view/mod.rs:371, used settings_view/privacy.rs:128
+- [x] matches (captured 2026-12-01, macOS, demo, light) · "Keep the log for" · settings_view/mod.rs:371, used settings_view/privacy.rs:128
 - [ ] not seen · "Hide names and addresses when sharing" · settings_view/mod.rs:374, used
   settings_view/privacy.rs:139
 - [ ] not seen · Titles drawn without a card (6): Start when you log in, Switch on the tunnels you

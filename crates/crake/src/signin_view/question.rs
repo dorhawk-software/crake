@@ -301,8 +301,13 @@ impl SignIn {
                         .bg(t.surface)
                         .font_family(fonts::MONO)
                         .text_size(px(12.))
+                        .line_height(px(18.))
                         .text_color(t.muted)
-                        .child(f.to_owned()),
+                        .child(self.spec.gateway.clone())
+                        .children(
+                            f.split_inclusive(':')
+                                .map(|part| div().child(part.to_owned())),
+                        ),
                 )
             })
             .child(

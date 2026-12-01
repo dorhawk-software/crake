@@ -533,7 +533,7 @@ impl Model {
                     format!("Listening · {names} · {last}{question}")
                 }
             }
-            Some(false) => "Crake isn't running".into(),
+            Some(false) => "Crake isn\u{2019}t running".into(),
             None => "Crake".into(),
         }
     }

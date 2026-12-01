@@ -339,6 +339,16 @@ impl Render for Settings {
     }
 }
 
+/// The choices of "When two tunnels answer", as its card names them.
+const LEADS: [&str; 3] = ["Ask me:", "Faster:", "First in order:"];
+
+/// A line of a "?" card: the choice it explains stands out, as the menu
+/// names it.
+fn help_line(line: &str) -> impl IntoElement {
+    let lead = LEADS.into_iter().find(|choice| line.starts_with(choice));
+    div().child(crate::said::said(line).lead(lead.unwrap_or_default()))
+}
+
 /// What a setting means, in plain words with an example: shown from the
 /// "?" next to its name. Only where the card says more than the line under
 /// the title (design/proposals/audit-2026-10-17.html, 7): a "?" on every
@@ -508,7 +518,7 @@ impl Settings {
                 .line_height(px(19.))
                 .text_color(t.ink);
             for (i, para) in text.split("\n\n").enumerate() {
-                card = card.child(div().child(para.to_owned()));
+                card = card.child(div().children(para.lines().map(help_line)));
                 // The bird's looks, after what it's for.
                 if i == 0 && label == tray_row::TITLE {
                     card = card.child(tray_row::legend(t));
