@@ -347,24 +347,25 @@ fn the_bird_row_says_what_would_bring_it_back(cx: &mut TestAppContext) {
 #[test]
 fn a_question_mark_only_where_its_card_says_more() {
     for kept in [
-        super::tray_row::TITLE,
-        "When Crake routes a host",
-        "Wait for a direct answer",
-        "When two tunnels answer",
-        "Forget hosts unused for",
-        "Keep internal names private",
-        "Keep the log for",
+        Titled::Bird,
+        Titled::RoutesAHost,
+        Titled::DirectWait,
+        Titled::TwoAnswer,
+        Titled::ForgetUnused,
+        Titled::KeepPrivate,
+        Titled::FindUnknown,
+        Titled::KeepLog,
     ] {
-        assert!(super::help(kept).is_some(), "{kept}");
+        assert!(kept.help().is_some(), "{kept:?}");
     }
     for dropped in [
-        "Start when you log in",
-        "Switch on the tunnels you left on",
-        "Tell me when there\u{2019}s a new version",
-        "Never send through a tunnel",
-        "Appearance",
+        Titled::StartAtLogin,
+        Titled::LeftOn,
+        Titled::NewVersion,
+        Titled::Never,
+        Titled::Appearance,
     ] {
-        assert!(super::help(dropped).is_none(), "{dropped}");
+        assert!(dropped.help().is_none(), "{dropped:?}");
     }
 }
 
@@ -372,10 +373,10 @@ fn a_question_mark_only_where_its_card_says_more() {
 /// `LEADS` would quietly lose its weight.
 #[test]
 fn every_choice_of_when_two_tunnels_answer_stands_out() {
-    let card = super::help("When two tunnels answer").expect("it has a card");
+    let card = Titled::TwoAnswer.help().expect("it has a card");
     let choices = card.split("\n\n").nth(1).expect("the choices");
-    assert_eq!(choices.lines().count(), super::LEADS.len());
-    for (line, lead) in choices.lines().zip(super::LEADS) {
+    assert_eq!(choices.lines().count(), super::titles::LEADS.len());
+    for (line, lead) in choices.lines().zip(super::titles::LEADS) {
         assert!(line.starts_with(lead), "{line}");
     }
 }

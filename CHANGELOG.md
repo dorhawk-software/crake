@@ -11,6 +11,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Better
+
+- **"Find unknown names through your tunnels".** Settings, Names said "Ask every tunnel when a name
+  is unknown", which read as asking all of them at once. Crake asks one after another until one
+  knows the name. The setting now says so, and what switching it off costs: an internal name
+  outside the list above it may not be found.
+
 ### Fixed
 
 - **Internal names kept private sooner (Ubuntu 22.04).** When a tunnel was

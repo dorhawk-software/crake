@@ -139,8 +139,8 @@ impl Settings {
             );
         }
 
-        let wait_title = self.title("Wait for a direct answer", t, cx);
-        let never_title = self.title("Never send through a tunnel", t, cx);
+        let wait_title = self.title(Titled::DirectWait, t, cx);
+        let never_title = self.title(Titled::Never, t, cx);
         group()
             .child(
                 div()
@@ -154,14 +154,14 @@ impl Settings {
                     .child(div().flex().child(waits)),
             )
             .child(row(
-                self.title("When two tunnels answer", t, cx),
+                self.title(Titled::TwoAnswer, t, cx),
                 None,
                 both,
                 true,
                 t,
             ))
             .child(row(
-                self.title("Forget hosts unused for", t, cx),
+                self.title(Titled::ForgetUnused, t, cx),
                 Some("Pinned hosts are kept until you forget them."),
                 forget,
                 true,

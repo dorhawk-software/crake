@@ -318,6 +318,7 @@ one line each:
   the user's roadmap: Crake says what its check vouches for; the person
   decides.
 - A tunnel made with the removed "System keyring": Edit says it's kept.
+- A Diagnostics report doesn't say how the settings stand (Find unknown names…).
 - Untried on real systems: the checklist below.
 
 ## Tried by real people (a checklist, ticked one by one)

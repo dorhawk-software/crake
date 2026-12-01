@@ -98,8 +98,8 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   settings_view/general.rs:11-122, bird row settings_view/tray_row.rs:126-156
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark); "Nordbank and ACME both answer for a host." under When two tunnels answer is the board's only · Learning: Wait for a direct answer, When two tunnels answer, Forget hosts unused
   for, Never send through a tunnel · settings_view/learning.rs:7-185
-- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Names: Ask a tunnel's DNS for these names, Keep internal names private, Ask every
-  tunnel when a name is unknown · settings_view/names.rs:7-92
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Names: Ask a tunnel's DNS for these names, Keep internal names private, Find unknown
+  names through your tunnels · settings_view/names.rs:7-92
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Privacy & log: statement card, Keep the log for, Hide names and addresses when
   sharing, Clear the log · settings_view/privacy.rs:7-155
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Managed by IT: a card per managed tunnel, footer sentence ·
@@ -780,7 +780,7 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
   settings_view/general.rs:79
 - [ ] not seen · Switch use: Tell me when there's a new version · settings_view/general.rs:103
 - [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Keep internal names private · settings_view/names.rs:55
-- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Ask every tunnel when a name is unknown · settings_view/names.rs:67
+- [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Find unknown names through your tunnels · settings_view/names.rs:67
 - [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Hide names and addresses when sharing · settings_view/privacy.rs:141
 - [x] matches at rest (captured 2026-12-01, macOS, demo, light and dark) · Switch use: Show the bird · settings_view/tray_row.rs:133
 - [ ] not seen · Segmented control: chosen has accent fill, frame and ink; hand cursor; no hover,
@@ -1156,7 +1156,7 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
   settings_view/names.rs:48
 - [x] redrawn 2026-12-01: the host in mono, captured macOS, demo, light · "Keep internal names private" · settings_view/mod.rs:365, used
   settings_view/names.rs:53
-- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Ask every tunnel when a name is unknown" · settings_view/mod.rs:368, used
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Find unknown names through your tunnels" · settings_view/mod.rs:368, used
   settings_view/names.rs:65
 - [x] matches (captured 2026-12-01, macOS, demo, light) · "Keep the log for" · settings_view/mod.rs:371, used settings_view/privacy.rs:128
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Hide names and addresses when sharing" · settings_view/mod.rs:374, used

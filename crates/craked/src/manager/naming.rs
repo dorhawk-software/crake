@@ -57,7 +57,7 @@ impl Manager {
             }
             return self.split_horizon(payload).await;
         }
-        // Settings: "Ask every tunnel when a name is unknown".
+        // Settings: "Find unknown names through your tunnels".
         if !self.settings.lock().unwrap().ask_unknown {
             return None;
         }

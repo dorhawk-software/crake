@@ -8,7 +8,7 @@ use super::{Up, set};
 /// no other scenario (so no system cache holds it).
 const UNKNOWN: (&str, &str) = ("files.acme.example", "10.40.1.15");
 
-/// With "Ask the tunnels about unknown names" off, a name public DNS
+/// With "Find unknown names through your tunnels" off, a name public DNS
 /// doesn't know stays unknown, and nothing is routed for it.
 pub(crate) async fn with_the_rescue_off_an_unknown_name_stays_unknown(up: &mut Up) {
     set(&mut up.app, "ask_unknown", "false").await;

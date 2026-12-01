@@ -142,15 +142,21 @@ impl super::Settings {
         let missing = self.model.read(cx).no_tray.clone().filter(|_| show);
         match missing {
             Some(remedy) => super::row_below(
-                self.title(TITLE, t, cx),
+                self.title(super::Titled::Bird, t, cx),
                 remedy.line(),
                 switch,
                 crate::no_tray_view::remedy(&remedy, &self.requests, t),
                 t,
             )
             .into_any_element(),
-            None => super::row(self.title(TITLE, t, cx), Some(&LINE), switch, true, t)
-                .into_any_element(),
+            None => super::row(
+                self.title(super::Titled::Bird, t, cx),
+                Some(&LINE),
+                switch,
+                true,
+                t,
+            )
+            .into_any_element(),
         }
     }
 }

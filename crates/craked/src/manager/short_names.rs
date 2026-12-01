@@ -65,8 +65,8 @@ impl Manager {
         crate::hush::reply_code(query, dns::NXDOMAIN)
     }
 
-    /// A public answer with no address for a short name (Settings: "Ask
-    /// every tunnel when a name is unknown"): ask each tunnel that's up, in
+    /// A public answer with no address for a short name (Settings: "Find
+    /// unknown names through your tunnels"): ask each tunnel that's up, in
     /// the background, whether its DNS knows it under one of its domains.
     pub fn offer_short_name(self: &Arc<Self>, public: &[u8]) {
         if dns::no_address(public) {

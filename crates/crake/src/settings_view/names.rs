@@ -44,7 +44,7 @@ impl Settings {
         }
         let private = model.setting("keep_private") == "true";
         let ask = model.setting("ask_unknown") == "true";
-        let pushed = self.title("Ask a tunnel\u{2019}s DNS for these names", t, cx);
+        let pushed = self.title(Titled::TunnelNames, t, cx);
         group()
             .child(
                 div()
@@ -55,7 +55,7 @@ impl Settings {
                     .child(chips),
             )
             .child(row_below(
-                self.title("Keep internal names private", t, cx),
+                self.title(Titled::KeepPrivate, t, cx),
                 "Names like *.acme.internal never go to your internet provider\u{2019}s DNS.",
                 toggle("private", private, t)
                     .keys()
@@ -67,8 +67,10 @@ impl Settings {
                 t,
             ))
             .child(row(
-                self.title("Ask every tunnel when a name is unknown", t, cx),
-                Some("How Crake finds internal names nobody told it about."),
+                self.title(Titled::FindUnknown, t, cx),
+                Some(
+                    "Crake asks one tunnel after another until one knows the name. Off, an internal name outside the list above may not be found.",
+                ),
                 toggle("ask-unknown", ask, t)
                     .keys()
                     .on_click(cx.listener(move |this, _, _, _| {

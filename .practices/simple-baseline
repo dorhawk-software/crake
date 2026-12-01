@@ -75,7 +75,7 @@ crates/crake/src/settings_view/diagnostics.rs 2
 crates/crake/src/settings_view/general.rs 1
 crates/crake/src/settings_view/learning.rs 1
 crates/crake/src/settings_view/managed.rs 3
-crates/crake/src/settings_view/mod.rs 7
+crates/crake/src/settings_view/mod.rs 5
 crates/crake/src/settings_view/names.rs 2
 crates/crake/src/settings_view/privacy.rs 1
 crates/crake/src/settings_view/tray_row.rs 1

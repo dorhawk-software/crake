@@ -509,3 +509,13 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   Names added before the change stay as they were, learned addresses: add
   them again. An app that asks its DNS past the system (DNS over HTTPS in a
   browser, an emulator) isn't seen, so its addresses aren't followed.
+- **A report doesn't say how the settings stand (2026-12-01).** A tester
+  had switched off "Ask every tunnel when a name is unknown" (since renamed
+  "Find unknown names through your tunnels": its old name read as asking
+  all of them at once) and the company's databases no longer resolved;
+  two reports didn't show it. Wanted in the report: Settings' switches,
+  each tunnel's mode, a proxy or PAC, other VPN clients that run.
+- **A name no tunnel answered in time is taken as unknown for 5 minutes
+  (2026-12-01, read in the code).** `rescue_answer` keeps it in `unknown`
+  also when a tunnel's DNS didn't answer within `TUNNEL_DNS_WAIT`. Only a
+  tunnel that said no should count.

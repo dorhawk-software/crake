@@ -22,6 +22,7 @@ mod learning;
 mod managed;
 mod names;
 mod privacy;
+mod titles;
 mod tray_row;
 mod tunnels;
 mod widgets;
@@ -32,6 +33,7 @@ mod tests;
 // What the sections share.
 use self::about::{about, bird};
 use self::managed::managed;
+use self::titles::Titled;
 use self::widgets::{Title, group, row, row_below, select, sub, toggle};
 use crate::controls::{asked, small_button};
 use crate::focus::Keys as _;
@@ -175,8 +177,8 @@ pub struct Settings {
     confirm_clear: bool,
     /// "Remove…" was pressed on this tunnel: ask before removing.
     removing: Option<String>,
-    /// The setting whose plain-words explanation is showing (its label).
-    hint: Option<&'static str>,
+    /// The setting whose plain-words explanation is showing.
+    hint: Option<Titled>,
     /// Diagnostics' report: where it stands, said under its row while
     /// Diagnostics is shown (`Report::left`).
     report: diagnostics::Report,
@@ -339,54 +341,6 @@ impl Render for Settings {
     }
 }
 
-/// The choices of "When two tunnels answer", as its card names them.
-const LEADS: [&str; 3] = ["Ask me:", "Faster:", "First in order:"];
-
-/// A line of a "?" card: the choice it explains stands out, as the menu
-/// names it.
-fn help_line(line: &str) -> impl IntoElement {
-    let lead = LEADS.into_iter().find(|choice| line.starts_with(choice));
-    div().child(crate::said::said(line).lead(lead.unwrap_or_default()))
-}
-
-/// What a setting means, in plain words with an example: shown from the
-/// "?" next to its name. Only where the card says more than the line under
-/// the title (design/proposals/audit-2026-10-17.html, 7): a "?" on every
-/// row marked nothing. Paragraphs are separated by a blank line.
-fn help(label: &str) -> Option<&'static str> {
-    Some(match label {
-        tray_row::TITLE => tray_row::HELP.as_str(),
-        "When Crake routes a host" => {
-            "Each time Crake decides something needs a VPN, it can tell you.\n\nExample: you open wiki.acme.internal. Crake sends it through ACME and says \u{201c}Sent wiki.acme.internal through ACME\u{201d}, with Undo."
-        }
-        "Wait for a direct answer" => {
-            "When you open something, Crake first tries it the normal way, without a VPN. If nothing answers in this time, it tries your VPNs.\n\nExample: with 3 s, a company server that stays silent for 3 seconds gets tried through ACME.\n\nShorter: things open sooner. Longer: slow public sites are less likely to end up in a VPN by mistake."
-        }
-        "When two tunnels answer" => {
-            "Sometimes two VPNs can both reach the same thing.\n\nAsk me: Crake uses the first in the list and asks whether you'd rather use the other.\nFaster: whichever answered first.\nFirst in order: always the one higher in the list."
-        }
-        "Forget hosts unused for" => {
-            "Crake remembers what needs a VPN. If you don't use something for this long, Crake forgets it, and next time tries it the normal way first.\n\nExample: with 7 days, a server you used for one project is forgotten a week later."
-        }
-        "Ask a tunnel\u{2019}s DNS for these names" => {
-            "DNS is the internet's phone book: it turns a name like wiki.acme.internal into an address.\n\nYour VPNs bring their own phone book for company names. Names ending like these are looked up in that VPN's book.\n\nCrake routes addresses. Another name on the same address goes through too."
-        }
-        "Keep internal names private" => {
-            "When a VPN is off, your internet provider doesn't get to see your company's internal names.\n\nExample: with ACME off, looking up git.acme.internal simply fails at once instead of asking your provider."
-        }
-        "Ask every tunnel when a name is unknown" => {
-            "If the normal phone book says a name doesn't exist, Crake asks your VPNs' phone books too. That's how it finds company names nobody told it about.\n\nIt also asks a company's own phone book about the company's public names, in case there's an inside address. Example: portal.acme.example works from inside ACME only."
-        }
-        "Keep the log for" => {
-            "Crake notes every decision: what went through which VPN, and why. This is how long it keeps those notes. They stay on this computer."
-        }
-        "Hide names and addresses when sharing" => {
-            "\u{201c}Copy for helpdesk\u{201d} copies a summary you can send to your IT helpdesk, and a report (Diagnostics) saves a fuller one as a file. With this on, the names and addresses of the servers you reached become \u{201c}a host\u{201d}: you share which VPN and how fast, not where you went. A report keeps this computer's own addresses, its VPNs' and its router's, or its routes would say nothing."
-        }
-        _ => return None,
-    })
-}
-
 impl Settings {
     pub fn new(
         model: Entity<Model>,
@@ -438,7 +392,7 @@ impl Settings {
             // CRAKE_HINT=<setting> (development): that explanation shows.
             hint: std::env::var("CRAKE_HINT")
                 .ok()
-                .map(|h| &*Box::leak(h.into_boxed_str())),
+                .and_then(|h| Titled::named(&h)),
             report: diagnostics::Report::shown(),
             focus,
             _subscriptions: subscriptions,
@@ -456,77 +410,6 @@ impl Settings {
         let prefs = cx.global_mut::<Prefs>();
         change(prefs);
         prefs.save();
-    }
-
-    /// A setting's name, with a "?" that explains it in plain words and an
-    /// example: pressed, it opens in the row (the identity pass; until
-    /// 2026-11-30 a floating card that covered the next setting).
-    fn title(&self, label: &'static str, t: &Theme, cx: &Context<Self>) -> Title {
-        let row = div()
-            .flex()
-            .items_center()
-            .gap(px(6.))
-            .text_size(px(15.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(label)
-            .when(label == tray_row::TITLE, |r| {
-                r.child(tray_row::title_badge())
-            });
-        let Some(text) = help(label) else {
-            return Title {
-                line: row,
-                card: None,
-            };
-        };
-        let open = self.hint == Some(label);
-        let q = div().flex_none().child(
-            div()
-                .id(label)
-                .size(px(18.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded_full()
-                .cursor_pointer()
-                .child(
-                    svg()
-                        .path("crake/help.svg")
-                        .size(px(15.))
-                        .text_color(if open { t.accent } else { t.muted }),
-                )
-                .keys()
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.hint = (this.hint != Some(label)).then_some(label);
-                    cx.notify();
-                }))
-                .test_support(),
-        );
-        let card = open.then(|| {
-            let mut card = div()
-                .mt(px(12.))
-                .py(px(12.))
-                .px(px(14.))
-                .flex()
-                .flex_col()
-                .gap(px(8.))
-                .rounded(px(8.))
-                .bg(t.surface)
-                .text_size(px(13.))
-                .line_height(px(19.))
-                .text_color(t.ink);
-            for (i, para) in text.split("\n\n").enumerate() {
-                card = card.child(div().children(para.lines().map(help_line)));
-                // The bird's looks, after what it's for.
-                if i == 0 && label == tray_row::TITLE {
-                    card = card.child(tray_row::legend(t));
-                }
-            }
-            card
-        });
-        Title {
-            line: row.child(q),
-            card,
-        }
     }
 
     fn nav(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {

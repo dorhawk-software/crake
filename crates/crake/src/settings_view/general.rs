@@ -11,7 +11,7 @@ impl Settings {
     pub(super) fn general(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let prefs = cx.global::<Prefs>().clone();
         let starts = crate::autostart::enabled();
-        let mut left_on = self.title("Switch on the tunnels you left on", t, cx);
+        let mut left_on = self.title(Titled::LeftOn, t, cx);
         if !starts {
             left_on.line = left_on.line.text_color(t.muted);
         }
@@ -56,7 +56,7 @@ impl Settings {
         div().child(
             group()
                 .child(row(
-                    self.title("Start when you log in", t, cx),
+                    self.title(Titled::StartAtLogin, t, cx),
                     Some("The bird is there when you need it."),
                     toggle("startup", starts, t)
                         .keys()
@@ -90,7 +90,7 @@ impl Settings {
                 )
                 .child(self.bird_row(prefs.show_bird, t, cx))
                 .child(row(
-                    self.title("When Crake routes a host", t, cx),
+                    self.title(Titled::RoutesAHost, t, cx),
                     Some("Undo stays in the panel either way."),
                     notify,
                     true,
@@ -98,7 +98,7 @@ impl Settings {
                 ))
                 .when(asks, |g| {
                     g.child(row(
-                        self.title("Tell me when there\u{2019}s a new version", t, cx),
+                        self.title(Titled::NewVersion, t, cx),
                         Some("Once a day Crake asks dorhawk.software which version is the newest."),
                         toggle("versions", prefs.check_versions, t)
                             .keys()
@@ -111,7 +111,7 @@ impl Settings {
                     ))
                 })
                 .child(row(
-                    self.title("Appearance", t, cx),
+                    self.title(Titled::Appearance, t, cx),
                     None,
                     appearance,
                     true,

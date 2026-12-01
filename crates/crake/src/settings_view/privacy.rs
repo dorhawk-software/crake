@@ -63,7 +63,7 @@ impl Settings {
                 .into_any_element()
         } else {
             row(
-                self.title("Clear the log", t, cx),
+                self.title(Titled::ClearLog, t, cx),
                 Some("Learned hosts stay. Only the history goes."),
                 // Red only when it's armed: pointed at, or in the question.
                 small_button("clear-log", "Clear log\u{2026}", t.ink, Some(t.danger), t)
@@ -78,7 +78,7 @@ impl Settings {
             )
             .into_any_element()
         };
-        let keep_title = self.title("Keep the log for", t, cx);
+        let keep_title = self.title(Titled::KeepLog, t, cx);
         div()
             .child(
                 div()
@@ -125,7 +125,7 @@ impl Settings {
                             .children(keep_title.card),
                     )
                     .child(row(
-                        self.title("Hide names and addresses when sharing", t, cx),
+                        self.title(Titled::HideNames, t, cx),
                         Some("Copy for helpdesk and reports leave out the hosts you reached."),
                         toggle("hide-hosts", hide, t)
                             .on_click(cx.listener(move |_, _, _, cx| {

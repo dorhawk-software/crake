@@ -1634,18 +1634,6 @@ crates/crake/src/settings_view/learning.rs	table	("ask", "Ask me"),
 crates/crake/src/settings_view/learning.rs	table	("faster", "Use the faster one"),
 crates/crake/src/settings_view/learning.rs	table	("first", "Use the first in order"),
 crates/crake/src/settings_view/learning.rs	table	("never", "Never"),
-crates/crake/src/settings_view/mod.rs	literal	"Ask a tunnel\u{2019}s DNS for these names" => {
-crates/crake/src/settings_view/mod.rs	literal	"Ask every tunnel when a name is unknown" => {
-crates/crake/src/settings_view/mod.rs	literal	"Forget hosts unused for" => {
-crates/crake/src/settings_view/mod.rs	literal	"Hide names and addresses when sharing" => {
-crates/crake/src/settings_view/mod.rs	literal	"Keep internal names private" => {
-crates/crake/src/settings_view/mod.rs	literal	"Keep the log for" => {
-crates/crake/src/settings_view/mod.rs	literal	"Wait for a direct answer" => {
-crates/crake/src/settings_view/mod.rs	literal	"When Crake routes a host" => {
-crates/crake/src/settings_view/mod.rs	literal	"When two tunnels answer" => {
-crates/crake/src/settings_view/mod.rs	literal	.when(label == tray_row::TITLE, |r| {
-crates/crake/src/settings_view/mod.rs	literal	if i == 0 && label == tray_row::TITLE {
-crates/crake/src/settings_view/mod.rs	literal	tray_row::TITLE => tray_row::HELP.as_str(),
 crates/crake/src/settings_view/mod.rs	literal	} else if e.keystroke.key == "escape" {
 crates/crake/src/settings_view/mod.rs	number	from: usize,
 crates/crake/src/settings_view/mod.rs	pair	fn info(self) -> (&'static str, &'static str, &'static str) {
