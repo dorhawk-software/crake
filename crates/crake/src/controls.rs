@@ -138,6 +138,11 @@ pub fn notice_box(
         .child(label.into())
 }
 
+/// CRAKE_OPEN=<menu> (development): that menu is open from the start.
+pub fn opened() -> Option<&'static str> {
+    std::env::var("CRAKE_OPEN").ok().map(|menu| &*menu.leak())
+}
+
 /// A bar of tabs. Its line lies under them: as the bar's border it would be
 /// painted over the open tab's underline, and half of that would show.
 pub fn tab_bar(line: gpui_kit::Rgba) -> Div {

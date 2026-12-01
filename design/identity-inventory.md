@@ -1042,21 +1042,21 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 
 ### Menus: 10 in windows (3 implementations), 1 tray menu in 2 backends
 
-- [ ] not seen · "When Crake routes a host": Say nothing / Quiet notification / Notification and a
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light); as wide as its control since · "When Crake routes a host": Say nothing / Quiet notification / Notification and a
   “crex crex” · settings_view/general.rs:19
-- [ ] not seen · "Appearance": Follow the system / Light / Dark · settings_view/general.rs:34
-- [ ] not seen · "When two tunnels answer": Ask me / Use the faster one / Use the first in order ·
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · "Appearance": Follow the system / Light / Dark · settings_view/general.rs:34
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light and dark) · "When two tunnels answer": Ask me / Use the faster one / Use the first in order ·
   settings_view/learning.rs:36
-- [ ] not seen · "Forget hosts unused for": 1 day / 7 days / 30 days / Never ·
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · "Forget hosts unused for": 1 day / 7 days / 30 days / Never ·
   settings_view/learning.rs:50
-- [ ] not seen · "Keep the log for": 1 day / 7 days / 30 days / Don't keep a log ·
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · "Keep the log for": 1 day / 7 days / 30 days / Don't keep a log ·
   settings_view/privacy.rs:14
 - [ ] not seen · New tunnel: OpenVPN 3 profile · new_tunnel/server.rs:61
-- [ ] not seen · New tunnel: Group · new_tunnel/server.rs:553
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light); as wide as its control since · New tunnel: Group · new_tunnel/server.rs:553
 - [ ] not seen · New tunnel: Certificate from (Smart card (PKCS#11) / System keyring / A file…) ·
   new_tunnel/sign_in.rs:153
 - [ ] not seen · New tunnel: Forget hosts unused for · new_tunnel/routing.rs:181
-- [ ] not seen · Log tunnel picker ("All tunnels" + the tunnels) · log_view/mod.rs:408-471
+- [x] not drawn in the identity; looks as its alike (captured 2026-12-01, macOS, demo, light) · Log tunnel picker ("All tunnels" + the tunnels) · log_view/mod.rs:408-471
 - [ ] not seen · Tray menu, Linux: summary (disabled), a check item per tunnel, Open Crake, New
   tunnel…, Settings…, Quit · sys/linux/tray.rs:77-146
 - [ ] not seen · Tray menu, Windows and macOS: the same items · sys/menu_tray.rs:83-106

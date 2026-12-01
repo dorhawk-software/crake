@@ -280,7 +280,7 @@ impl Log {
             search,
             show: Show::Everything,
             tunnel: None,
-            picking_tunnel: false,
+            picking_tunnel: crate::controls::opened() == Some("tunnel"),
             earlier_days: false,
             copied: false,
             view: std::env::var("CRAKE_SHOW").ok().and_then(|v| {

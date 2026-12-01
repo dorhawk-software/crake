@@ -433,7 +433,7 @@ impl Settings {
             model,
             requests,
             section,
-            open_select: None,
+            open_select: crate::controls::opened(),
             adding_never: false,
             never_input,
             confirm_clear: false,

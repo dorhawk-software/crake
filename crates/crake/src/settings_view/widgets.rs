@@ -90,6 +90,10 @@ pub(super) fn toggle(id: &'static str, on: bool, t: &Theme) -> Stateful<Div> {
     crate::panel::switch(id, on, t)
 }
 
+/// A menu is at least this wide, and at least as wide as its control: its
+/// edges line up with a wider one's.
+const MENU_NARROWEST: Pixels = px(180.);
+
 /// A drop-down like the design's `<select>`: 34 px, its options below.
 #[allow(clippy::too_many_arguments)] // one control's whole description
 pub(super) fn select(
@@ -143,7 +147,7 @@ pub(super) fn select(
             .absolute()
             .top(px(38.))
             .right_0()
-            .min_w(px(180.))
+            .min_w(width.max(MENU_NARROWEST))
             .py(px(4.))
             .bg(t.panel)
             .border_1()

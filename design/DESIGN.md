@@ -823,6 +823,10 @@ Built so far (the rest of the app still shows the old look):
   ’ (craked writes the typewriter's mark; copies and the log's file keep
   what was written).
 
+- 2026-12-01, menus (the canvas draws none open): a menu is at least as
+  wide as its control, and 180 px; New tunnel's words start under the
+  chosen one.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

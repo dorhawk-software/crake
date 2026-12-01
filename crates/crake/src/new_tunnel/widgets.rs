@@ -65,7 +65,7 @@ impl NewTunnel {
                 menu = menu.child(
                     div()
                         .id((id, i))
-                        .px(px(10.))
+                        .px(px(12.))
                         .py(px(6.))
                         .whitespace_nowrap()
                         .cursor_pointer()
@@ -85,7 +85,8 @@ impl NewTunnel {
                 .absolute()
                 .top(px(44.))
                 .left_0()
-                .min_w(px(180.))
+                .min_w(width.unwrap_or(px(180.)).max(px(180.)))
+                .when(width.is_none(), |menu| menu.right_0())
                 .bg(t.panel)
                 .border_1()
                 .border_color(t.line_strong)

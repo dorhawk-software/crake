@@ -218,12 +218,18 @@ fn refresh_browsers(cx: &mut App) {
 /// Make Crake the active app first, as menu bar apps do, in the Dock while
 /// the window is open (`dock`). (GPUI's `activate_window` only orders the
 /// window front.)
+///
+/// CRAKE_BACK=1 (development): it stays behind the app in front. A window
+/// opened to be captured once took the letters being typed elsewhere
+/// (2026-12-01).
 pub(super) fn to_front(cx: &mut App) {
     cx.global_mut::<Shell>().activations += 1;
-    dock::window_opens(cx);
-    if cfg!(target_os = "macos") {
-        cx.activate(true);
+    if std::env::var_os("CRAKE_BACK").is_some() {
+        return;
     }
+    dock::window_opens(cx);
+    // Nothing to do elsewhere: GPUI's does nothing there.
+    cx.activate(true);
 }
 
 /// Settings (design/screens/settings.html), one window.

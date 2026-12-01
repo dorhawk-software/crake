@@ -205,7 +205,6 @@ crates/crake/src/new_tunnel/mod.rs	new	key: field("protocol") == "ipsec" && fiel
 crates/crake/src/new_tunnel/mod.rs	new	ovpn: (demo && shown_protocol == Some("openvpn")).then(|| import::Chosen {
 crates/crake/src/new_tunnel/mod.rs	new	pending_name: (demo && shown_protocol == Some("openvpn")).then(|| "Initech".into()),
 crates/crake/src/new_tunnel/mod.rs	new	profile_note: (demo && shown_protocol == Some("openvpn")).then(|| {
-crates/crake/src/new_tunnel/mod.rs	new	} else if editing.is_some() {
 crates/crake/src/new_tunnel/routing.rs	summary	"openvpn3" => "OpenVPN 3",
 crates/crake/src/new_tunnel/routing.rs	summary	_ if self.protocol.starts_with("openvpn") => "ask what the profile needs",
 crates/crake/src/new_tunnel/server.rs	beta	!protocol.is_empty() && protocol != "auto" && !TRIED.contains(&protocol)

@@ -437,10 +437,9 @@ impl NewTunnel {
             } else if field("protocol") == "openvpn3" {
                 // Moving to Crake's own OpenVPN (7i, decided 2026-10-18).
                 "openvpn"
-            } else if editing.is_some() {
-                static_of(&PROTOCOLS, &field("protocol"), |p| p.0)
             } else {
-                "auto"
+                // A new one's, with none kept yet, is the first: "auto".
+                static_of(&PROTOCOLS, &field("protocol"), |p| p.0)
             },
             detect: if demo {
                 Detect::Done(Found::AnyConnect {
@@ -480,7 +479,7 @@ impl NewTunnel {
             suggested,
             send_suggested: false,
             forget,
-            open_select: None,
+            open_select: crate::controls::opened(),
             menu_scroll: gpui_kit::ScrollHandle::new(),
             problem: None,
             max_height: crate::place::max_window_height(),
