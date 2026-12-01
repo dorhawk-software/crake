@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.19.1 (2026-12-01)
+
 ### Better
 
 - **"Find unknown names through your tunnels".** Settings, Names said "Ask every tunnel when a name
