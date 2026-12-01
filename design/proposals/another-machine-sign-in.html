@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign-in from Crake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+main ul { padding-left: 20px } main li { margin: 6px 0 } main code { font: inherit; font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace } 
+main code { overflow-wrap: anywhere } figure { margin: 14px 0 0 } main p a, main li a { color: inherit; font-weight: 600 }
+</style>
+</head>
+<body>
+<main>
+<h1>Signing in to a container, from Crake</h1>
+<p class="lede">You do nothing in the container: Crake runs its client’s own command there and shows what it asks. Nothing of it is built. It changes the sign-in of “A tunnel that is another machine” (A, C, E and G stay as picked). Press a picture for its full size, or <a href="another-machine-sign-in/prototype.html">click through the prototype</a>; the bar over its window isn’t Crake’s.</p>
+
+<section>
+<h2>How it would work</h2>
+<p>When you switch the tunnel on and its VPN isn’t up, Crake runs the client’s command in its container through Docker, in a terminal of its own. Your answers are typed into that terminal, never put on a command line or in Crake’s log. The tunnel is up when <code>crake-link</code> sees the VPN, whatever the command said.</p>
+<p>Crake passes answers on. It answers no check of the company’s and accepts no certificate or banner for you, and keeps no one-time code. With a client it doesn’t know it guesses nothing: you see its text and one field until its VPN is up or its command ends, and the only thing Crake tells apart is an answer the client doesn’t echo, which gets dots.</p>
+<p>Tried on 1 December 2026 with made-up clients in a container (Docker in Colima on a Mac):</p>
+<ul>
+<li>A username, a password and a code were asked and answered, and the client said it was connected. Wrong answers ended with the client’s own words and its exit code.</li>
+<li>The terminal doesn’t echo the password, and says so; it echoes the code. The password wasn’t on the screen or in Docker’s events. A second word, put on a command line, was in the events.</li>
+<li>A client that writes what you type to its own log did keep the password there.</li>
+<li>Telling a question from a pause: a client that sleeps and one that asks can be told apart; one that waits for the network looks like one that asks (one kernel, Colima’s). So Crake doesn’t guess.</li>
+<li>The browser: a page the client opened by name was caught, its one new port on 127.0.0.1 found, and the answer carried back into the container; 0.09 s once the address was known. No real browser took part: a script followed the page, and another carried the answer, not <code>crake-link</code>.</li>
+</ul>
+<p>Not tried, and it may not work:</p>
+<ul>
+<li>A real client. Cisco says Secure Client is <a href="https://www.cisco.com/c/en/us/support/docs/security/secure-client-5/223124-configure-secure-client-vpn-for-use-in.html">compatible with Docker from 5.1.10</a>, with its command line only. How a sign-in goes there, or in the browser, it doesn’t say.</li>
+<li>FortiClient’s single sign-on on its command line: not found in its documentation. Until it’s tried, it is a client Crake doesn’t know.</li>
+<li>A client whose background service opens the browser by itself. When Crake’s stand-in for the browser wasn’t asked, the sign-in failed.</li>
+<li>A port that opens later, isn’t on 127.0.0.1, or is taken on this computer; an image without <code>sh</code>, <code>tty</code>, <code>stty</code> and <code>mkfifo</code>; a container that isn’t root.</li>
+<li>An answer typed before the client stops echoing: it may show, or be thrown away. How often Crake may look at the terminal: each look is in Docker’s events too.</li>
+</ul>
+<p>What Crake must keep to:</p>
+<ul>
+<li>The page to open comes from the container: only https, its host shown before it opens, one page in a sign-in. Only the port that page’s answer comes to is carried, and only during that sign-in.</li>
+<li>A kept password is filled in once, for a known client’s exact question, and never after a refusal.</li>
+<li>The client’s text is cut to what fits, its control codes taken out, and what you answered blanked in it.</li>
+<li>The command is yours: kept in your settings, never in IT’s file or an imported profile, run as arguments and not through a shell. Docker on another computer is refused.</li>
+</ul>
+</section>
+
+<section>
+<h2>A client Crake knows</h2>
+<p class="where">New tunnel, step 2, for a container with Cisco Secure Client. Its gateways come from the client’s own list, so Crake asks the container at this step; one that isn’t running gets a field to type the gateway. E’s amber notice stays.</p>
+<figure data-mock="step" data-reviewed="independent-design-review 2026-12-01 02544cbf"><figcaption class="tag">Instead of “You sign in inside acme-vpn”</figcaption><a href="another-machine-sign-in/step.webp?v=71f180f2"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/step-phone.webp?v=42a438a7"><img src="another-machine-sign-in/step.webp?v=71f180f2" alt="Step 2, You sign in from Crake: Crake runs Cisco Secure Client’s own command in acme-vpn and shows you what the client asks; Connect to vpn.acme.example; the amber notice" style="max-width:752px"></picture></a></figure>
+<figure data-mock="step-dark" data-reviewed="independent-design-review 2026-12-01 439ded38"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/step-dark.webp?v=27e43b96"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/step-dark-phone.webp?v=ea0ef524"><img src="another-machine-sign-in/step-dark.webp?v=27e43b96" alt="Step 2, You sign in from Crake: Crake runs Cisco Secure Client’s own command in acme-vpn and shows you what the client asks; Connect to vpn.acme.example; the amber notice, dark" style="max-width:752px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>1. A client Crake doesn’t know</h2>
+<p class="where">New tunnel, step 2, for a container with some other client. J is what I does when its field is left empty; the question is whether the field is there.</p>
+<figure data-mock="i" data-reviewed="independent-design-review 2026-12-01 40654027"><figcaption class="tag">I, recommended: a field for the command. After that nothing to do in the container. Cost: you have to know the command</figcaption><a href="another-machine-sign-in/i.webp?v=9ae13b30"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/i-phone.webp?v=64e91935"><img src="another-machine-sign-in/i.webp?v=9ae13b30" alt="Step 2, How does the client connect, a field for the command in nordbank-vpn, and the amber notice" style="max-width:752px"></picture></a></figure>
+<figure data-mock="i-dark" data-reviewed="independent-design-review 2026-12-01 053d10cd"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/i-dark.webp?v=9035d9fd"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/i-dark-phone.webp?v=a2eb2695"><img src="another-machine-sign-in/i-dark.webp?v=9035d9fd" alt="Step 2, How does the client connect, a field for the command in nordbank-vpn, and the amber notice, dark" style="max-width:752px"></picture></a></figure>
+
+<figure data-mock="j" data-reviewed="independent-design-review 2026-12-01 0df2cfde"><figcaption class="tag">J: no field. Cost: you sign in inside the container each time, which you didn’t want</figcaption><a href="another-machine-sign-in/j.webp?v=cdbda728"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/j-phone.webp?v=c22cde6a"><img src="another-machine-sign-in/j.webp?v=cdbda728" alt="Step 2, You sign in inside nordbank-vpn, and the amber notice" style="max-width:752px"></picture></a></figure>
+<figure data-mock="j-dark" data-reviewed="independent-design-review 2026-12-01 a22d061f"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/j-dark.webp?v=19eb6716"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/j-dark-phone.webp?v=9b4c400a"><img src="another-machine-sign-in/j-dark.webp?v=19eb6716" alt="Step 2, You sign in inside nordbank-vpn, and the amber notice, dark" style="max-width:752px"></picture></a></figure>
+
+<figure data-mock="raw" data-reviewed="independent-design-review 2026-12-01 1fb46d63"><figcaption class="tag">I, when it asks: the client’s text and one field</figcaption><a href="another-machine-sign-in/raw.webp?v=18c0eeb3"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/raw-phone.webp?v=047e9b52"><img src="another-machine-sign-in/raw.webp?v=18c0eeb3" alt="Sign in to Nordbank: Crake doesn’t know this client, its own words, and a field for your answer with dots and Show" style="max-width:452px"></picture></a></figure>
+<figure data-mock="raw-dark" data-reviewed="independent-design-review 2026-12-01 40f071bf"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/raw-dark.webp?v=98191ee6"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/raw-dark-phone.webp?v=618881ad"><img src="another-machine-sign-in/raw-dark.webp?v=98191ee6" alt="Sign in to Nordbank: Crake doesn’t know this client, its own words, and a field for your answer with dots and Show, dark" style="max-width:452px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>2. What a known client’s questions look like</h2>
+<p class="where">The sign-in window, right after you add the tunnel and each time its client asks.</p>
+<figure data-mock="pass" data-reviewed="independent-design-review 2026-12-01 1031235d"><figcaption class="tag">K, recommended: Crake’s own window, as for every tunnel. Cost: Crake has to know the client’s words, and a client’s update can change them; then the question looks like the next board. A question Crake misreads could put a code in the keyring</figcaption><a href="another-machine-sign-in/pass.webp?v=de218bb3"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/pass-phone.webp?v=71dd5597"><img src="another-machine-sign-in/pass.webp?v=de218bb3" alt="ACME asks for your password, the client’s own words, a password field with Show, Remember the password in your keyring, ticked" style="max-width:452px"></picture></a></figure>
+<figure data-mock="pass-dark" data-reviewed="independent-design-review 2026-12-01 26595cd5"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/pass-dark.webp?v=36a59c65"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/pass-dark-phone.webp?v=29556f51"><img src="another-machine-sign-in/pass-dark.webp?v=36a59c65" alt="ACME asks for your password, the client’s own words, a password field with Show, Remember the password in your keyring, ticked, dark" style="max-width:452px"></picture></a></figure>
+
+<figure data-mock="odd" data-reviewed="independent-design-review 2026-12-01 751bdfa3"><figcaption class="tag">K, when the words changed: the client’s text and one field</figcaption><a href="another-machine-sign-in/odd.webp?v=6e096d8f"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/odd-phone.webp?v=18ceed65"><img src="another-machine-sign-in/odd.webp?v=6e096d8f" alt="Sign in to ACME: Crake doesn’t know this question; Pick a profile, 1 Internal, 2 Suppliers, and a field for your answer" style="max-width:452px"></picture></a></figure>
+<figure data-mock="odd-dark" data-reviewed="independent-design-review 2026-12-01 8c62c124"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/odd-dark.webp?v=f323d0c7"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/odd-dark-phone.webp?v=d238165e"><img src="another-machine-sign-in/odd-dark.webp?v=f323d0c7" alt="Sign in to ACME: Crake doesn’t know this question; Pick a profile, 1 Internal, 2 Suppliers, and a field for your answer, dark" style="max-width:452px"></picture></a></figure>
+
+<figure data-mock="l" data-reviewed="independent-design-review 2026-12-01 ea3c987a"><figcaption class="tag">L: always the client’s text and one field. Nothing to keep up with. Cost: no boxes for a code, and no keyring</figcaption><a href="another-machine-sign-in/l.webp?v=299acdab"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/l-phone.webp?v=805bbb38"><img src="another-machine-sign-in/l.webp?v=299acdab" alt="Sign in to ACME, the client’s own words, and a field for your answer with dots and Show" style="max-width:452px"></picture></a></figure>
+<figure data-mock="l-dark" data-reviewed="independent-design-review 2026-12-01 a55472ea"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/l-dark.webp?v=c10b93df"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/l-dark-phone.webp?v=a0c7fdfd"><img src="another-machine-sign-in/l-dark.webp?v=c10b93df" alt="Sign in to ACME, the client’s own words, and a field for your answer with dots and Show, dark" style="max-width:452px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>3. The rest, whichever you pick</h2>
+<p class="where">The sign-in window and the panel. “Don’t connect” ends the client’s command and switches the tunnel off.</p>
+<figure data-mock="code" data-reviewed="independent-design-review 2026-12-01 9d913f93"><figcaption class="tag">A code, with K</figcaption><a href="another-machine-sign-in/code.webp?v=17591b1d"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/code-phone.webp?v=edd9e5b8"><img src="another-machine-sign-in/code.webp?v=17591b1d" alt="ACME asks for a code, six boxes" style="max-width:452px"></picture></a></figure>
+<figure data-mock="code-dark" data-reviewed="independent-design-review 2026-12-01 db300bcd"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/code-dark.webp?v=a4593ffb"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/code-dark-phone.webp?v=b2eb73f9"><img src="another-machine-sign-in/code-dark.webp?v=a4593ffb" alt="ACME asks for a code, six boxes, dark" style="max-width:452px"></picture></a></figure>
+
+<figure data-mock="conn" data-reviewed="independent-design-review 2026-12-01 ffddff74"><figcaption class="tag">Answered, and the VPN isn’t up yet, with K</figcaption><a href="another-machine-sign-in/conn.webp?v=a2d1a660"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/conn-phone.webp?v=a69e9e72"><img src="another-machine-sign-in/conn.webp?v=a2d1a660" alt="Sign in to ACME: asked the client in acme-vpn, waiting for the VPN in acme-vpn" style="max-width:452px"></picture></a></figure>
+<figure data-mock="conn-dark" data-reviewed="independent-design-review 2026-12-01 34e687b3"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/conn-dark.webp?v=b2f27d35"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/conn-dark-phone.webp?v=c59161c6"><img src="another-machine-sign-in/conn-dark.webp?v=b2f27d35" alt="Sign in to ACME: asked the client in acme-vpn, waiting for the VPN in acme-vpn, dark" style="max-width:452px"></picture></a></figure>
+
+<figure data-mock="tab" data-reviewed="independent-design-review 2026-12-01 d9247c73"><figcaption class="tag">Sign-in in the browser</figcaption><a href="another-machine-sign-in/tab.webp?v=6c199277"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/tab-phone.webp?v=990c1fd6"><img src="another-machine-sign-in/tab.webp?v=6c199277" alt="Sign in to ACME: asked the client in acme-vpn, waiting for you in Firefox" style="max-width:452px"></picture></a></figure>
+<figure data-mock="tab-dark" data-reviewed="independent-design-review 2026-12-01 2ec06a23"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/tab-dark.webp?v=d0c55452"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/tab-dark-phone.webp?v=6ef804dc"><img src="another-machine-sign-in/tab-dark.webp?v=d0c55452" alt="Sign in to ACME: asked the client in acme-vpn, waiting for you in Firefox, dark" style="max-width:452px"></picture></a></figure>
+
+<figure data-mock="fail" data-reviewed="independent-design-review 2026-12-01 c226df95"><figcaption class="tag">Refused</figcaption><a href="another-machine-sign-in/fail.webp?v=786f20c0"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/fail-phone.webp?v=93c71033"><img src="another-machine-sign-in/fail.webp?v=786f20c0" alt="Couldn’t sign in to ACME, Sign-in not accepted, Cisco Secure Client said Login failed, Copy for helpdesk" style="max-width:452px"></picture></a></figure>
+<figure data-mock="fail-dark" data-reviewed="independent-design-review 2026-12-01 391f6fde"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/fail-dark.webp?v=b0ad27b5"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/fail-dark-phone.webp?v=c60f42e7"><img src="another-machine-sign-in/fail-dark.webp?v=b0ad27b5" alt="Couldn’t sign in to ACME, Sign-in not accepted, Cisco Secure Client said Login failed, Copy for helpdesk, dark" style="max-width:452px"></picture></a></figure>
+
+<figure data-mock="wait" data-reviewed="independent-design-review 2026-12-01 56648791"><figcaption class="tag">Crake or the container started again while the tunnel is on, and nobody is signed in</figcaption><a href="another-machine-sign-in/wait.webp?v=eee5ce04"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/wait-phone.webp?v=1cbef1e0"><img src="another-machine-sign-in/wait.webp?v=eee5ce04" alt="The panel: ACME, Waiting for you, with Sign in" style="max-width:452px"></picture></a></figure>
+<figure data-mock="wait-dark" data-reviewed="independent-design-review 2026-12-01 cdb0e36d"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/wait-dark.webp?v=a4da3eb5"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/wait-dark-phone.webp?v=a42632d0"><img src="another-machine-sign-in/wait-dark.webp?v=a4da3eb5" alt="The panel: ACME, Waiting for you, with Sign in, dark" style="max-width:452px"></picture></a></figure>
+
+<figure data-mock="lost" data-reviewed="independent-design-review 2026-12-01 e8a183c1"><figcaption class="tag">Its client signed out or lost its gateway</figcaption><a href="another-machine-sign-in/lost.webp?v=d7edfa6b"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/lost-phone.webp?v=be2479e2"><img src="another-machine-sign-in/lost.webp?v=d7edfa6b" alt="The panel: ACME, Its VPN is down, with Sign in again" style="max-width:452px"></picture></a></figure>
+<figure data-mock="lost-dark" data-reviewed="independent-design-review 2026-12-01 46321803"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-sign-in/lost-dark.webp?v=dd76ec76"><picture><source media="(max-width: 640px)" srcset="another-machine-sign-in/lost-dark-phone.webp?v=12a54ae0"><img src="another-machine-sign-in/lost-dark.webp?v=dd76ec76" alt="The panel: ACME, Its VPN is down, with Sign in again, dark" style="max-width:452px"></picture></a></figure>
+
+</section>
+
+<section>
+<h2>The usual questions, and what changes</h2>
+<ul>
+<li><b>Who needs it, how often:</b> the few with a container, at each sign-in.</li>
+<li><b>What sits next to it:</b> the sign-in window every tunnel has.</li>
+<li><b>What moves:</b> step 2 gets a field; “Sign in inside acme-vpn.” in the panel’s row becomes a button, and the notification says “ACME waits for you to sign in.”</li>
+<li><b>How you see it’s working:</b> the sign-in window’s steps and dots.</li>
+<li><b>A sign that exists:</b> all but one; the block with a program’s text, and its field, are new.</li>
+<li><b>Personal data:</b> a password goes to the client in the container, which may log it; to your keyring while “Remember” stays ticked, as for every tunnel. A sign-in’s text isn’t in a report.</li>
+<li><b>What changes of A, C, E and G:</b> in E, “You sign in inside acme-vpn. Its VPN client asks there, in its own window or terminal. Crake takes no part in that sign-in.” stays for a virtual machine and for an empty command. In C, “acme-vpn isn’t changed” becomes: Crake runs commands in it, and during a sign-in keeps a folder of its own in its <code>/tmp</code>. Docker’s rights are the same.</li>
+<li><b>Cisco first;</b> every other client is one Crake doesn’t know until it has been tried.</li>
+</ul>
+</section>
+
+<section>
+<h2>Answered when it’s built, not now</h2>
+<ul>
+<li>The client asks twice, or for a new password; prints and never asks; gives up on an unanswered question.</li>
+<li>The container is stopped when a sign-in starts; Docker quits during one.</li>
+<li>The container restarts or Crake quits during a sign-in: the command ends, the client may go on.</li>
+<li>The client is already connected, or somebody signs in inside it at the same time.</li>
+<li>The command isn’t found; two tunnels ask at once; a session that runs out while nobody is there (a notification, never a window by itself).</li>
+<li>Cisco’s profiles may turn away a sign-in that doesn’t come from a local user.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

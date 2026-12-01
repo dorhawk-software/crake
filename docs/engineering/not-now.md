@@ -522,27 +522,27 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     A virtual machine still signs in inside it. Cisco first (documented in
     Docker from 5.1.10); FortiClient only after a trial shows its command
     line can sign in (single sign-on there isn't documented).
-    Proven that day with a stand-in client: username, password and code
-    asked and answered; `stty` on the terminal says which answer is secret
-    (echo off); the password in none of `docker logs`, `inspect`, `events`
-    or the screen; a wrong one's exit code; a prompt it doesn't know. The
-    browser: a stand-in `xdg-open` first in the exec's PATH gives the
-    address, the new listener on 127.0.0.1 is read from the helper's
-    /proc/net/tcp, and the browser's answer is carried to it through the
-    helper (0.09 s). **Limits:** a client whose service opens the browser
-    by itself, or by a full path, gets past the stand-in; the port on this
-    computer must be free; uutils' `tty` writes no newline.
-  - Its licence: no vendor client may be handed out by Crake; the person
-    builds the image from their own copy.
-  - **What its check then vouches for:** EMS would pass the container, and
-    the machine behind it, unchecked, would use its tunnel: the company's
-    IT may see its check gone round, and the person is the one held to it.
-    Decided (the user, 2026-12-01): Crake offers the general thing (a
-    tunnel that is another machine) and says this plainly, asking them to
-    get their IT's word first; going on is the person's own decision
-    ("we informed the user and it was their own decision to continue
-    anyway"). Crake itself never answers a check (7f: never spoof). 7f's
-    adopting of FortiClient on the machine itself stays the first road.
+    Tried that day with stand-in clients: username, password and code
+    asked and answered; wrong ones end with the client's words and exit
+    code; `stty` says when the answer isn't echoed (a password; a code is).
+    The typed password is neither on the screen nor in Docker's events; on
+    a command line it is in the events, so never there. A client that logs
+    what is typed keeps it. A question can't be told from a pause for sure:
+    the kernel shows a reader (`wchan` wait_woken) and a sleeper apart, but
+    a client waiting for the network looks like a reader, and one in select
+    looks like neither (one kernel, Colima's). So known clients by their exact words, every other
+    as its text and one field. The browser: a stand-in `xdg-open` first in
+    the exec's PATH gives the address, the new listener on 127.0.0.1 is
+    read from the helper's /proc/net/tcp, the answer is carried by a
+    script in the helper (0.09 s once the address is known; another script
+    stood in for the browser).
+    **Limits:** a client whose service opens the browser by itself, or by a
+    full path; the port must be free here; a later, `::1` or 0.0.0.0
+    listener; uutils' `tty` writes no newline. (Until this correction, the
+    same evening, the note said the password was in none of `docker logs`
+    and `inspect`: those can't hold it, so it proved nothing.) Design:
+    design/proposals/another-machine-sign-in.html, with what Crake must
+    keep to (https only, one port, own settings, no shell).
 - **Added names' open ends (2026-12-01).** An added name unused for more
   than 7 days says no time of use. AAAA and HTTPS records are left out only
   of answers on the public path (a tunnel's own DNS answers as it does).
