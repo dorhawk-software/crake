@@ -15,7 +15,7 @@
 //! DNS answers aren't watched here: craked's own DNS server gets public
 //! names (`resolved::set_public`).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::net::IpAddr;
 use std::sync::Mutex;
 
@@ -24,6 +24,7 @@ use anyhow::Result;
 use super::cmd;
 use crate::hosts::Target;
 pub use crate::plan::{ID_BASE, Ids, MARK_BASE, MAX_TUNNELS, Plan, ids};
+use crate::plan::{Routed, Why};
 
 pub struct Routing {
     real: bool,
@@ -37,7 +38,7 @@ struct Routes {
     device: String,
     /// The tunnel has an IPv6 address (a scoped IPv6 default route, NAT).
     ipv6: bool,
-    targets: BTreeSet<Target>,
+    targets: Routed,
     /// A full tunnel's exceptions, routed the way they went before it:
     /// (destination, next hop).
     kept: Vec<(Target, String)>,
@@ -124,7 +125,7 @@ impl Routing {
             Routes {
                 device: plan.device.to_owned(),
                 ipv6: plan.ipv6,
-                targets: BTreeSet::new(),
+                targets: Routed::default(),
                 kept,
                 rejected: Vec::new(),
             },
@@ -159,8 +160,10 @@ impl Routing {
             })
             .into_iter()
             .flatten();
-        for t in plan.pinned.iter().copied().chain(learned).chain(full) {
-            self.add(plan.name, t).await?;
+        let pinned = plan.pinned.iter().map(|t| (*t, Why::Pinned));
+        let learned = learned.map(|t| (t, Why::Learned));
+        for (t, why) in pinned.chain(learned).chain(full.map(|t| (t, Why::Whole))) {
+            self.add(plan.name, t, why).await?;
         }
         Ok(())
     }
@@ -213,7 +216,7 @@ impl Routing {
                 first.get_or_insert(e);
             }
         };
-        for t in routes.targets {
+        for t in routes.targets.targets() {
             note(cmd::route_delete(&t.addr().to_string(), t.prefix_len(), None).await);
         }
         for any in defaults(routes.ipv6) {
@@ -266,20 +269,20 @@ impl Routing {
     }
 
     pub async fn add_learned(&self, name: &str, addr: IpAddr, _timeout: u64) -> Result<()> {
-        self.add(name, Target::host(addr)).await
+        self.add(name, Target::host(addr), Why::Learned).await
     }
 
     pub async fn remove_learned(&self, name: &str, addr: IpAddr) -> Result<()> {
-        self.remove(name, Target::host(addr)).await
+        self.remove(name, Target::host(addr), Why::Learned).await
     }
 
     /// Routes may overlap here, so only `t` changes (`pins`: all of them).
     pub async fn add_pinned(&self, name: &str, t: Target, _pins: &[Target]) -> Result<()> {
-        self.add(name, t).await
+        self.add(name, t, Why::Pinned).await
     }
 
     pub async fn remove_pinned(&self, name: &str, t: Target, _pins: &[Target]) -> Result<()> {
-        self.remove(name, t).await
+        self.remove(name, t, Why::Pinned).await
     }
 
     /// macOS keeps no expiry of its own: craked's store is the record.
@@ -287,7 +290,7 @@ impl Routing {
         Ok(None)
     }
 
-    async fn add(&self, name: &str, t: Target) -> Result<()> {
+    async fn add(&self, name: &str, t: Target, why: Why) -> Result<()> {
         // A tunnel that isn't up has nothing to route through yet; its
         // hosts are routed when it comes up (`up`).
         let Some(device) = self
@@ -303,18 +306,18 @@ impl Routing {
             cmd::route_add(&t.addr().to_string(), t.prefix_len(), &device).await?;
         }
         if let Some(r) = self.tunnels.lock().unwrap().get_mut(name) {
-            r.targets.insert(t);
+            r.targets.add(t, why);
         }
         Ok(())
     }
 
-    async fn remove(&self, name: &str, t: Target) -> Result<()> {
+    async fn remove(&self, name: &str, t: Target, why: Why) -> Result<()> {
         let removed = self
             .tunnels
             .lock()
             .unwrap()
             .get_mut(name)
-            .is_some_and(|r| r.targets.remove(&t));
+            .is_some_and(|r| r.targets.remove(t, why));
         if removed && self.real {
             cmd::route_delete(&t.addr().to_string(), t.prefix_len(), None).await?;
         }

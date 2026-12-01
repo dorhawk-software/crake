@@ -96,6 +96,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   browsers do with the ones they don’t need, was logged as “Refused directly”, for Google or
   1Password many times a day. Crake now tries the host directly first, and says nothing when it
   answers.
+- **A pinned host keeps its way (macOS and Windows).** Pinning a host Crake had learned, or
+  unpinning one, sent it direct until the tunnel was switched on again.
 
 ## 0.18.2 (2026-11-10)
 

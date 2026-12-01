@@ -151,6 +151,26 @@ pub(crate) async fn a_short_name_means_the_tunnels_once_chosen(up: &mut Up) {
     );
 }
 
+/// A learned host stays on the tunnel when it's pinned, and when it's
+/// unpinned (learned again then).
+pub(crate) async fn a_learned_host_stays_through_pin_and_unpin(up: &mut Up) {
+    learn_git(up).await;
+    up.app.send(Command::Pin(up.name.into(), vec![GIT.into()]));
+    until_logged(up, &format!("Pinned {GIT} to")).await;
+    assert_eq!(way(GIT), up.device, "{GIT} once pinned");
+    up.app.send(Command::Unpin(up.name.into(), GIT.into()));
+    until_logged(up, &format!("Unpinned {GIT} from")).await;
+    assert_eq!(way(GIT), up.device, "{GIT} once unpinned");
+}
+
+/// Until Crake has logged something that starts with `message`.
+async fn until_logged(up: &mut Up, message: &str) {
+    up.wait_for(message, |m| {
+        m.log.iter().any(|e| e.message.starts_with(message))
+    })
+    .await;
+}
+
 /// A pinned network goes through as a whole; unpinned, it doesn't.
 pub(crate) async fn a_pinned_network_goes_through_until_unpinned(up: &mut Up) {
     up.app

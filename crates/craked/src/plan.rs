@@ -2,6 +2,7 @@
 //! tunnel gets by its position (mark, routing table, rule priority). What
 //! the operating system's routing (`routing`) puts in place. Portable.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use crate::hosts::Target;
@@ -46,6 +47,45 @@ pub fn outermost(pins: &[Target]) -> Vec<Target> {
         }
     }
     out
+}
+
+/// Why a tunnel has a route.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Why {
+    Learned,
+    Pinned,
+    /// A full tunnel's half of the address space.
+    Whole,
+}
+
+/// The routes craked added through a tunnel, where a route is all there is
+/// (macOS, Windows): one host learned and pinned is one route, and stays
+/// until it is neither. Until 2026-12-01 pinning a learned host took its
+/// route away, as unpinning one did, until the tunnel came up again.
+#[derive(Debug, Default)]
+pub struct Routed(BTreeMap<Target, BTreeSet<Why>>);
+
+impl Routed {
+    pub fn add(&mut self, t: Target, why: Why) {
+        self.0.entry(t).or_default().insert(why);
+    }
+
+    /// `t` isn't wanted for `why` any more. True when nothing else wants it.
+    pub fn remove(&mut self, t: Target, why: Why) -> bool {
+        let Some(whys) = self.0.get_mut(&t) else {
+            return false;
+        };
+        whys.remove(&why);
+        if !whys.is_empty() {
+            return false;
+        }
+        self.0.remove(&t);
+        true
+    }
+
+    pub fn targets(&self) -> impl Iterator<Item = Target> {
+        self.0.keys().copied()
+    }
 }
 
 /// Everything needed to put one tunnel's routing in place.
@@ -163,5 +203,22 @@ mod tests {
                 assert!(!(k >= *first && k <= *last), "{kept} in {first}-{last}");
             }
         }
+    }
+
+    #[test]
+    fn a_route_stays_while_anything_wants_it() {
+        let host = Target::host(Ipv4Addr::new(10, 40, 1, 20));
+        let mut r = Routed::default();
+        // Learned, then pinned: no longer learned, still routed.
+        r.add(host, Why::Learned);
+        r.add(host, Why::Pinned);
+        assert!(!r.remove(host, Why::Learned), "it is pinned");
+        // Unpinned: learned again, still routed, then forgotten.
+        r.add(host, Why::Learned);
+        assert!(!r.remove(host, Why::Pinned), "it is learned");
+        assert_eq!(r.targets().collect::<Vec<_>>(), [host]);
+        assert!(r.remove(host, Why::Learned));
+        assert!(!r.remove(host, Why::Learned), "only once");
+        assert_eq!(r.targets().count(), 0);
     }
 }

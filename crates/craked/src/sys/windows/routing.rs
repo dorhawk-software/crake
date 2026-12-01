@@ -12,7 +12,7 @@
 //! goes around the tunnel. Public DNS answers aren't watched
 //! here: craked's own DNS server gets public names (`resolved::set_public`).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::Mutex;
 
@@ -21,6 +21,7 @@ use anyhow::Result;
 use super::iphelper;
 use crate::hosts::Target;
 pub use crate::plan::{ID_BASE, Ids, MARK_BASE, MAX_TUNNELS, Plan, ids};
+use crate::plan::{Routed, Why};
 
 /// The tunnel's own default route: never better than the real one.
 const PATH_METRIC: u32 = 9000;
@@ -37,7 +38,7 @@ struct Routes {
     ipv6: bool,
     /// A full tunnel without one: IPv6 blocked by the firewall.
     blocked6: bool,
-    targets: BTreeSet<Target>,
+    targets: Routed,
     /// A full tunnel's exceptions, routed the way they went before it.
     kept: Vec<iphelper::Route>,
 }
@@ -114,7 +115,7 @@ impl Routing {
                 device: plan.device.to_owned(),
                 ipv6: plan.ipv6,
                 blocked6,
-                targets: BTreeSet::new(),
+                targets: Routed::default(),
                 kept,
             },
         );
@@ -140,8 +141,10 @@ impl Routing {
             })
             .into_iter()
             .flatten();
-        for t in plan.pinned.iter().copied().chain(learned).chain(full) {
-            self.add(plan.name, t)?;
+        let pinned = plan.pinned.iter().map(|t| (*t, Why::Pinned));
+        let learned = learned.map(|t| (t, Why::Learned));
+        for (t, why) in pinned.chain(learned).chain(full.map(|t| (t, Why::Whole))) {
+            self.add(plan.name, t, why)?;
         }
         Ok(())
     }
@@ -195,7 +198,7 @@ impl Routing {
         let Ok(luid) = iphelper::luid(&routes.device) else {
             return Ok(());
         };
-        for t in routes.targets {
+        for t in routes.targets.targets() {
             iphelper::delete_route(luid, t.addr(), t.prefix_len())?;
         }
         for any in defaults(routes.ipv6) {
@@ -208,20 +211,20 @@ impl Routing {
     }
 
     pub async fn add_learned(&self, name: &str, addr: IpAddr, _timeout: u64) -> Result<()> {
-        self.add(name, Target::host(addr))
+        self.add(name, Target::host(addr), Why::Learned)
     }
 
     pub async fn remove_learned(&self, name: &str, addr: IpAddr) -> Result<()> {
-        self.remove(name, Target::host(addr))
+        self.remove(name, Target::host(addr), Why::Learned)
     }
 
     /// Routes may overlap here, so only `t` changes (`pins`: all of them).
     pub async fn add_pinned(&self, name: &str, t: Target, _pins: &[Target]) -> Result<()> {
-        self.add(name, t)
+        self.add(name, t, Why::Pinned)
     }
 
     pub async fn remove_pinned(&self, name: &str, t: Target, _pins: &[Target]) -> Result<()> {
-        self.remove(name, t)
+        self.remove(name, t, Why::Pinned)
     }
 
     /// Windows keeps no expiry of its own: craked's store is the record.
@@ -229,7 +232,7 @@ impl Routing {
         Ok(None)
     }
 
-    fn add(&self, name: &str, t: Target) -> Result<()> {
+    fn add(&self, name: &str, t: Target, why: Why) -> Result<()> {
         let mut map = self.tunnels.lock().unwrap();
         // A tunnel that isn't up has nothing to route through yet; its
         // hosts are routed when it comes up (`up`).
@@ -239,16 +242,16 @@ impl Routing {
         if self.real {
             iphelper::add_route(iphelper::luid(&routes.device)?, t.addr(), t.prefix_len())?;
         }
-        routes.targets.insert(t);
+        routes.targets.add(t, why);
         Ok(())
     }
 
-    fn remove(&self, name: &str, t: Target) -> Result<()> {
+    fn remove(&self, name: &str, t: Target, why: Why) -> Result<()> {
         let mut map = self.tunnels.lock().unwrap();
         let Some(routes) = map.get_mut(name) else {
             return Ok(());
         };
-        if routes.targets.remove(&t) && self.real {
+        if routes.targets.remove(t, why) && self.real {
             iphelper::delete_route(iphelper::luid(&routes.device)?, t.addr(), t.prefix_len())?;
         }
         Ok(())
