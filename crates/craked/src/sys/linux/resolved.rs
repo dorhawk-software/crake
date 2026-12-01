@@ -10,6 +10,8 @@ use anyhow::{Context, Result, anyhow, bail};
 use tokio::sync::OnceCell;
 use zbus::Connection;
 
+mod busy;
+
 /// How long resolved gets to answer a call. It answers at once when it
 /// works; one that doesn't answer counts as failing, so a tunnel still comes
 /// up (openconnect's hook waits 15 s for craked) and says why.
@@ -84,25 +86,21 @@ impl Resolved {
         if everything {
             domains.push((".", true)); // "~.": every name
         }
-        within(
-            "SetLinkDNS",
-            WAIT,
-            m.call::<_, _, ()>("SetLinkDNS", &(index, servers)),
-        )
-        .await?;
-        within(
-            "SetLinkDomains",
-            WAIT,
-            m.call::<_, _, ()>("SetLinkDomains", &(index, domains)),
-        )
-        .await?;
+        let servers = (index, servers);
+        busy::once_free(|| within("SetLinkDNS", WAIT, m.call("SetLinkDNS", &servers))).await?;
+        let domains = (index, domains);
+        busy::once_free(|| within("SetLinkDomains", WAIT, m.call("SetLinkDomains", &domains)))
+            .await?;
         // Never the place for names outside the tunnel's domains, unless
         // everything goes through it.
-        within(
-            "SetLinkDefaultRoute",
-            WAIT,
-            m.call::<_, _, ()>("SetLinkDefaultRoute", &(index, everything)),
-        )
+        let everything = (index, everything);
+        busy::once_free(|| {
+            within(
+                "SetLinkDefaultRoute",
+                WAIT,
+                m.call("SetLinkDefaultRoute", &everything),
+            )
+        })
         .await?;
         // The tunnel encrypts it already, and a company's DNS rarely speaks
         // TLS: with DNS over TLS on (strict), resolved would ask it over TLS

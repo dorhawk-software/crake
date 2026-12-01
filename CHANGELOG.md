@@ -11,6 +11,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **Internal names kept private sooner (Ubuntu 22.04).** When a tunnel was
+  switched off, the system's DNS could refuse Crake's settings for a moment,
+  and internal names could go to public DNS for up to 2 seconds. Crake now
+  tries again every tenth of a second.
+
 ## 0.19.0 (2026-12-01)
 
 ### New

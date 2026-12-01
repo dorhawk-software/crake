@@ -124,6 +124,12 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   249 re-reading a fresh link's settings (networkd's state, or its own
   saved file) after craked's D-Bus calls. Next time the note shows, the
   two journals' timings say which.
+  On 2026-12-01 (0.19.0's CI, the same VM) the other side of it showed:
+  SetLinkDomains on the link just made was refused, "LinkBusy: Link
+  crake-hush is managed.", as resolved counts a link networkd hasn't yet
+  said isn't its own as networkd's. craked set it 2 s later; since then it
+  tries again every 100 ms, for a second (`resolved/busy.rs`). Not yet
+  known whether the dropped domains have the same cause.
 - **A kept sign-in that ran out, as a scenario (2026-10-28).** Built and
   tested with craked's fake openconnect (`lifecycle.rs`,
   `a_kept_sign_in_that_ran_out_asks_for_a_new_one`) and in the app
