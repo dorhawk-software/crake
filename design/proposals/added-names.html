@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Added names</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+main ul { padding-left: 20px } main li { margin: 6px 0 } main code { font: inherit; font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace } </style>
+</head>
+<body>
+<main>
+<h1>Names you add to a tunnel</h1>
+<p class="lede">Agreed: an added name keeps going through its tunnel whatever addresses it has later, until you forget it, and <code>*.name</code> covers every name under it (not the name itself). This page is how that looks. Nothing of it is built: the pictures are drawn on the tunnel window’s agreed screen. Press one for its full size.</p>
+
+<section>
+<h2>Today</h2>
+<p class="where">Tunnel detail, Learned</p>
+<p>Adding a name sends the IPv4 addresses it has at that moment, a row each, forgotten after 7 days unused (your setting). A new address has to be added again.</p>
+<figure data-mock="now" data-reviewed="independent-design-reviewer 2026-12-01 a1521def" style="margin:14px 0 0"><figcaption class="tag">One name, added three times as its address changed</figcaption><a href="added-names/now.webp?v=e27f6cc3"><picture><source media="(max-width: 640px)" srcset="added-names/now-phone.webp?v=2b31386e"><img src="added-names/now.webp?v=e27f6cc3" alt="The Learned tab with dev.nordbank.example three times, each with Pin and Forget" style="max-width:890px"></picture></a></figure>
+<figure data-mock="now dark" data-reviewed="independent-design-reviewer 2026-12-01 bfc1a5df" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/now-dark.webp?v=e42cf262"><picture><source media="(max-width: 640px)" srcset="added-names/now-dark-phone.webp?v=fd91822e"><img src="added-names/now-dark.webp?v=e42cf262" alt="The Learned tab with dev.nordbank.example three times, each with Pin and Forget, dark" style="max-width:890px"></picture></a></figure>
+</section>
+
+<section>
+<h2>1. Where an added name is listed</h2>
+<p class="where">Tunnel detail</p>
+<p>The newest first. One row holds the name and all its addresses, and says when it was last used, as a learned host’s does. Forget ends it and takes its addresses off the tunnel. It has no Unpin: there is nothing under it to go back to.</p>
+<figure data-mock="A" data-reviewed="independent-design-reviewer 2026-12-01 e56f0df6" style="margin:14px 0 0"><figcaption class="tag">A, recommended: with the pinned hosts, so what you chose to keep is in one place</figcaption><a href="added-names/a.webp?v=f24cf301"><picture><source media="(max-width: 640px)" srcset="added-names/a-phone.webp?v=3f1390aa"><img src="added-names/a.webp?v=f24cf301" alt="The Pinned tab: three added names with Forget, the last one long and cut with dots, and wiki.nordbank.internal with Unpin and Forget" style="max-width:890px"></picture></a></figure>
+<figure data-mock="A dark" data-reviewed="independent-design-reviewer 2026-12-01 e12fb43e" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/a-dark.webp?v=6c726c16"><picture><source media="(max-width: 640px)" srcset="added-names/a-dark-phone.webp?v=2b922305"><img src="added-names/a-dark.webp?v=6c726c16" alt="The Pinned tab: three added names with Forget, the last one long and cut with dots, and wiki.nordbank.internal with Unpin and Forget, dark" style="max-width:890px"></picture></a></figure>
+<figure data-mock="B" data-reviewed="independent-design-reviewer 2026-12-01 2c728212" style="margin:14px 0 0"><figcaption class="tag">B: a tab of their own, last, there once there are any</figcaption><a href="added-names/b.webp?v=4a0be835"><picture><source media="(max-width: 640px)" srcset="added-names/b-phone.webp?v=2e5b469f"><img src="added-names/b.webp?v=4a0be835" alt="A last tab called Added names with the same three names" style="max-width:890px"></picture></a></figure>
+<figure data-mock="B dark" data-reviewed="independent-design-reviewer 2026-12-01 b1a0f451" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/b-dark.webp?v=36c89490"><picture><source media="(max-width: 640px)" srcset="added-names/b-dark-phone.webp?v=313c7397"><img src="added-names/b-dark.webp?v=36c89490" alt="A last tab called Added names with the same three names, dark" style="max-width:890px"></picture></a></figure>
+</section>
+
+<section>
+<h2>2. The moment you add one</h2>
+<p class="where">Tunnel detail, Pinned (with A)</p>
+<p>The window turns to the tab the name is in, with its row tinted, as Show in ACME does. A <code>*.name</code> has no address until something looks one up, so the row says that.</p>
+<figure data-mock="added" data-reviewed="independent-design-reviewer 2026-12-01 cdc26df5" style="margin:14px 0 0"><figcaption class="tag">Just added</figcaption><a href="added-names/new.webp?v=a1614c86"><picture><source media="(max-width: 640px)" srcset="added-names/new-phone.webp?v=c567039f"><img src="added-names/new.webp?v=a1614c86" alt="The Pinned tab with *.api.nordbank.example tinted on top: added by you, every name under it, no address yet" style="max-width:890px"></picture></a></figure>
+<figure data-mock="added dark" data-reviewed="independent-design-reviewer 2026-12-01 8ae73195" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/new-dark.webp?v=d192c1b2"><picture><source media="(max-width: 640px)" srcset="added-names/new-dark-phone.webp?v=47d38e4f"><img src="added-names/new-dark.webp?v=d192c1b2" alt="The Pinned tab with *.api.nordbank.example tinted on top: added by you, every name under it, no address yet, dark" style="max-width:890px"></picture></a></figure>
+</section>
+
+<section>
+<h2>3. How the field says what it takes</h2>
+<p class="where">Tunnel detail, under every tab (a tunnel that takes everything has no field)</p>
+<p>It takes a network already, and nothing says so. Now it takes <code>*.name</code> too.</p>
+<figure data-mock="C" data-reviewed="independent-design-reviewer 2026-12-01 21925d45" style="margin:14px 0 0"><figcaption class="tag">C, recommended: a line under the field, always there, with what the field’s own example doesn’t show</figcaption><a href="added-names/d.webp?v=ac0a6fcb"><picture><source media="(max-width: 640px)" srcset="added-names/d-phone.webp?v=48f88de3"><img src="added-names/d.webp?v=ac0a6fcb" alt="The field with a line under it: *.nordbank.internal takes every name under it, 10.40.0.0/16 a network" style="max-width:890px"></picture></a></figure>
+<figure data-mock="C dark" data-reviewed="independent-design-reviewer 2026-12-01 e1d9b56c" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/d-dark.webp?v=8d40d62d"><picture><source media="(max-width: 640px)" srcset="added-names/d-dark-phone.webp?v=a31eb37d"><img src="added-names/d-dark.webp?v=8d40d62d" alt="The field with a line under it: *.nordbank.internal takes every name under it, 10.40.0.0/16 a network, dark" style="max-width:890px"></picture></a></figure>
+<figure data-mock="C refused" data-reviewed="independent-design-reviewer 2026-12-01 ea1d1238" style="margin:14px 0 0"><figcaption class="tag">C, when Crake can’t take it: the reason in the line’s place, and what you typed stays</figcaption><a href="added-names/no.webp?v=6ca4b0fd"><picture><source media="(max-width: 640px)" srcset="added-names/no-phone.webp?v=4cfe3e5c"><img src="added-names/no.webp?v=6ca4b0fd" alt="The field with *.com and under it in red: *.com covers too much. Use a company’s own domain, like *.nordbank.example" style="max-width:890px"></picture></a></figure>
+<figure data-mock="C refused dark" data-reviewed="independent-design-reviewer 2026-12-01 99be4a70" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/no-dark.webp?v=13f414d8"><picture><source media="(max-width: 640px)" srcset="added-names/no-dark-phone.webp?v=67ffd7d0"><img src="added-names/no-dark.webp?v=13f414d8" alt="The field with *.com and under it in red: *.com covers too much. Use a company’s own domain, like *.nordbank.example, dark" style="max-width:890px"></picture></a></figure>
+<figure data-mock="D" data-reviewed="independent-design-reviewer 2026-12-01 1694e61d" style="margin:14px 0 0"><figcaption class="tag">D: examples in the field, gone at the first letter; a reason appears under it and moves the window</figcaption><a href="added-names/e.webp?v=5fe67d97"><picture><source media="(max-width: 640px)" srcset="added-names/e-phone.webp?v=9716bfe8"><img src="added-names/e.webp?v=5fe67d97" alt="The field with four examples in it" style="max-width:890px"></picture></a></figure>
+<figure data-mock="D dark" data-reviewed="independent-design-reviewer 2026-12-01 3b1a25fa" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/e-dark.webp?v=d839ada7"><picture><source media="(max-width: 640px)" srcset="added-names/e-dark-phone.webp?v=ccaca636"><img src="added-names/e-dark.webp?v=d839ada7" alt="The field with four examples in it, dark" style="max-width:890px"></picture></a></figure>
+</section>
+
+<section>
+<h2>4. An address you add by hand</h2>
+<p class="where">Tunnel detail, Pinned (with A)</p>
+<p>Today an added address goes to Learned and is forgotten when unused, while an added network is pinned. With names kept, only the address would be forgotten.</p>
+<figure data-mock="E" data-reviewed="independent-design-reviewer 2026-12-01 78cb2f78" style="margin:14px 0 0"><figcaption class="tag">E, recommended: a name, an address or a network, whatever you add stays until you forget it, and reads the same</figcaption><a href="added-names/f.webp?v=9b132ade"><picture><source media="(max-width: 640px)" srcset="added-names/f-phone.webp?v=0c0ea5cf"><img src="added-names/f.webp?v=9b132ade" alt="The Pinned tab with an added address 203.0.113.40, an added network 10.40.8.0/24, an added name and a pinned host" style="max-width:890px"></picture></a></figure>
+<figure data-mock="E dark" data-reviewed="independent-design-reviewer 2026-12-01 1cd738fd" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/f-dark.webp?v=6ed36d31"><picture><source media="(max-width: 640px)" srcset="added-names/f-dark-phone.webp?v=0807785f"><img src="added-names/f-dark.webp?v=6ed36d31" alt="The Pinned tab with an added address 203.0.113.40, an added network 10.40.8.0/24, an added name and a pinned host, dark" style="max-width:890px"></picture></a></figure>
+<p>F: an address stays among the learned hosts and a network stays pinned, with Unpin, as today. Nothing changes on the screen.</p>
+</section>
+
+<section>
+<h2>The whole window, with A and C</h2>
+<p class="where">Tunnel detail</p>
+<figure data-mock="window" data-reviewed="independent-design-reviewer 2026-12-01 d4042c68" style="margin:14px 0 0"><figcaption class="tag">Pinned</figcaption><a href="added-names/window.webp?v=5af459d0"><picture><img src="added-names/window.webp?v=5af459d0" alt="The whole tunnel window on its Pinned tab with the added names" style="max-width:890px"></picture></a></figure>
+<figure data-mock="window dark" data-reviewed="independent-design-reviewer 2026-12-01 1c170209" style="margin:14px 0 0"><figcaption class="tag">The same, dark</figcaption><a href="added-names/window-dark.webp?v=80d18718"><picture><img src="added-names/window-dark.webp?v=80d18718" alt="The whole tunnel window on its Pinned tab with the added names, dark" style="max-width:890px"></picture></a></figure>
+</section>
+
+<section>
+<h2>What comes with it, whichever you pick</h2>
+<ul>
+<li>An added name goes through its tunnel over IPv4 and IPv6. While the tunnel is up and has no IPv6, the name’s IPv6 addresses aren’t given out, so an app can’t take them past it.</li>
+<li>With the tunnel off, a public name goes direct; one of the company’s own stays private, as today. You can add a name then too, and one that nothing answers for yet: its row says “no address yet”.</li>
+<li>Other sites at the same public address go through the tunnel with it, as with any address today.</li>
+<li>Your “never send through a tunnel” list wins: a name on it is refused, with the reason under the field, and one under your <code>*.name</code> stays direct. Today adding by hand goes past that list.</li>
+<li>A name belongs to one tunnel. Adding it to another says which one has it. Where one tunnel has <code>*.name</code> and another a name under it, the exact name wins. An address another tunnel already has stays there, and the log says so.</li>
+<li>An IT-managed tunnel takes a name its rule allows, or sends those of its addresses the rule allows.</li>
+<li>Undo in the log, on “You added”, forgets the name. Its later addresses aren’t listed in the log one by one.</li>
+<li>Rows the name already has, learned or pinned, become part of its row when you add it. Forget leaves an address another added name still has. Names added before this change stay as they are until you add them again.</li>
+<li>Forget all… under Learned leaves added names alone. “Hide names and addresses when sharing” hides <code>*.name</code> too.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

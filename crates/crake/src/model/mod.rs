@@ -204,6 +204,13 @@ pub struct Decision {
     pub action: Option<Action>,
 }
 
+impl Decision {
+    /// When it was made.
+    fn at(&self) -> Option<jiff::Timestamp> {
+        self.entry.ts.parse().ok()
+    }
+}
+
 /// Marks closer than this (minutes) merge into one.
 const MERGE_MINUTES: f32 = 1.5;
 
@@ -870,14 +877,14 @@ mod tests {
                 entry(LogKind::Routed, "Sent a through ACME.", &["10.0.0.1"]),
                 entry(LogKind::Routed, "Sent b through ACME.", &["10.0.0.2"]),
                 entry(LogKind::Undone, "a goes direct again.", &["10.0.0.1"]),
-                entry(LogKind::LeftAlone, "Left c alone.", &["10.0.0.3"]),
+                entry(LogKind::LeftAlone, "Left jira alone.", &["10.0.0.3"]),
                 entry(LogKind::System, "ACME is up.", &[]),
             ],
             ..Default::default()
         };
         let d = m.decisions(10);
         assert_eq!(d.len(), 4, "system events aren't decisions");
-        assert_eq!(d[0].entry.message, "Left c alone.");
+        assert_eq!(d[0].entry.message, "Left jira alone.");
         assert_eq!(d[0].action, None);
         assert_eq!(d[1].action, Some(Action::Redo));
         assert_eq!(d[2].action, Some(Action::Undo), "b is still routed");
@@ -1057,6 +1064,41 @@ mod tests {
         }
     }
 
+    /// Yesterday's decisions, and a tunnel up since yesterday, carry their
+    /// date: a time alone reads as today's (a tester's copy, 2026-12-01).
+    #[test]
+    fn the_helpdesk_copy_dates_other_days() {
+        let now = jiff::Zoned::now();
+        let yesterday = now.yesterday().unwrap();
+        let decided = |at: &jiff::Zoned, message: &str| LogEntry {
+            ts: at.timestamp().to_string(),
+            kind: LogKind::LeftAlone,
+            tunnel: None,
+            message: message.into(),
+            reason: None,
+            hosts: vec![],
+            others: Vec::new(),
+            short: None,
+            race: None,
+            outage: None,
+        };
+        let mut m = demo();
+        m.tunnels.truncate(1);
+        m.tunnels[0].since = yesterday.timestamp().as_second().unsigned_abs();
+        m.log = vec![
+            decided(&yesterday, "Left wiki alone."),
+            decided(&yesterday, "Left git alone."),
+            decided(&now, "Left jira alone."),
+        ];
+        let (day, time) = (yesterday.date(), now.strftime("%H:%M"));
+        let copy = m.helpdesk(false);
+        assert!(copy.contains(&format!("since {day} {time}")), "{copy}");
+        let decisions = format!(
+            "  {time}  Left jira alone.\n  {day}\n  {time}  Left git alone.\n  {time}  Left wiki alone.\n"
+        );
+        assert!(copy.contains(&decisions), "{copy}");
+    }
+
     /// The helpdesk copy says what Crake does, and since when each tunnel
     /// is up, to which gateway and with what; hiding names leaves the
     /// gateway and the address out.
@@ -1129,13 +1171,14 @@ mod tests {
         assert!(shown.contains(helpdesk::OPENER), "{shown}");
         assert!(
             shown.contains(
-                "  ACME: Connected · 5 hosts, since 08:31 to vpn.acme.example with openconnect, address 10.40.12.7\n"
+                "  ACME: Connected · 5 hosts, since 2026-10-09 08:31 to vpn.acme.example with openconnect, address 10.40.12.7\n"
             ),
             "{shown}"
         );
         let hidden = m.helpdesk(true);
         assert!(
-            hidden.contains("  ACME: Connected · 5 hosts, since 08:31 with openconnect\n"),
+            hidden
+                .contains("  ACME: Connected · 5 hosts, since 2026-10-09 08:31 with openconnect\n"),
             "{hidden}"
         );
     }

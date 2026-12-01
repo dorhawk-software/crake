@@ -284,7 +284,7 @@ impl Manager {
                     name,
                     &format!("Left {shown} alone."),
                     format!(
-                        "{} Neither did {others} other hosts just now, not even through a tunnel: the network itself seems to be in trouble. Through {label} it answered in {ms}\u{a0}ms; Crake tries again in a minute.",
+                        "{} Just now {others} other hosts answered nowhere, not even through a tunnel: the network itself seems to be in trouble. Through {label} it answered in {ms}\u{a0}ms; Crake tries again in a minute.",
                         why.said()
                     ),
                     vec![dst.to_string()],

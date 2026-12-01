@@ -65,6 +65,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **A host’s name stays on one line where it fits.** Sentences broke it after a dot. Sign-in’s sentences write it in mono too, as the rest of Crake.
 - **The trust question names the gateway.** Its box starts with the gateway’s name, over the certificate’s fingerprint. In Settings, the choices a “?” explains stand out, and apostrophes are drawn as apostrophes.
 - **A list is as wide as its box.** In New tunnel and Settings an open list could be narrower than what opened it.
+- **A network in trouble is said more plainly.** When other hosts answer nowhere either, the log
+  says so in a sentence that reads on from how this one failed.
 
 ### Fixed
 
@@ -86,6 +88,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   then connected without one. It offers a file or a smart card now; Crake
   still keeps the file’s copy in your keyring. A tunnel whose certificate
   isn’t there says so before it connects, with a button to choose it.
+- **A Fortinet gateway’s heartbeats don’t fill the log.** Over UDP they were written every three
+  seconds, three lines each, and a Diagnostics report had little else.
+- **Copy for helpdesk dates other days.** Yesterday’s decisions, and a tunnel up since yesterday,
+  had a time alone and read as today’s.
 
 ## 0.18.2 (2026-11-10)
 

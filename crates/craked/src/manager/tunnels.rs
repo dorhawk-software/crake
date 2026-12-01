@@ -2,6 +2,7 @@
 //! coming up and going down (its hook's calls: `hook`; OpenVPN 3's
 //! sessions: `attached`).
 
+use super::chatter::Chatter;
 use super::*;
 
 /// Leaving: the tunnels get 12 s to log off, looked at every POLL.
@@ -622,39 +623,50 @@ fn script_host_banner(line: &str) -> bool {
 
 pub(super) async fn pump<R: tokio::io::AsyncRead + Unpin>(r: BufReader<R>, o: Output) {
     let mut lines = r.lines();
+    let mut chatter = Chatter::default();
     // Once UDP has worked here, a later hiccup isn't a blocked network.
     let mut udp_worked = false;
     while let Ok(Some(line)) = lines.next_line().await {
         if line.trim().is_empty() || script_host_banner(&line) {
             continue;
         }
-        tracing::info!(target: "openconnect", tunnel = %o.tunnel, "{line}");
-        let worked = crate::networks::udp_worked(&line);
-        udp_worked |= worked;
-        let failed = crate::networks::udp_failed(&line);
-        if !udp_worked && failed {
-            let _ = o.udp_failed.send(());
+        for line in chatter.pass(line) {
+            heard(line, &o, &mut udp_worked);
         }
-        // How packets travel now, for tunnel detail.
-        let now = if worked {
-            Some(if line.starts_with("ESP") {
-                "ESP"
-            } else {
-                "DTLS"
-            })
-        } else if failed || line.contains("using HTTPS instead") {
-            Some("TLS")
-        } else {
-            None
-        };
-        if let Some(how) = now {
-            o.transport
-                .lock()
-                .unwrap()
-                .insert(o.tunnel.clone(), how.to_owned());
-        }
-        *o.last.lock().unwrap() = line;
     }
+    if let Some(line) = chatter.rest() {
+        heard(line, &o, &mut udp_worked);
+    }
+}
+
+/// One line of openconnect's.
+fn heard(line: String, o: &Output, udp_worked: &mut bool) {
+    tracing::info!(target: "openconnect", tunnel = %o.tunnel, "{line}");
+    let worked = crate::networks::udp_worked(&line);
+    *udp_worked |= worked;
+    let failed = crate::networks::udp_failed(&line);
+    if !*udp_worked && failed {
+        let _ = o.udp_failed.send(());
+    }
+    // How packets travel now, for tunnel detail.
+    let now = if worked {
+        Some(if line.starts_with("ESP") {
+            "ESP"
+        } else {
+            "DTLS"
+        })
+    } else if failed || line.contains("using HTTPS instead") {
+        Some("TLS")
+    } else {
+        None
+    };
+    if let Some(how) = now {
+        o.transport
+            .lock()
+            .unwrap()
+            .insert(o.tunnel.clone(), how.to_owned());
+    }
+    *o.last.lock().unwrap() = line;
 }
 
 /// Start openconnect. "Text file busy" (another thread had just forked

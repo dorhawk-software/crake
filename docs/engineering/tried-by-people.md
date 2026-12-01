@@ -123,3 +123,15 @@ so GNOME-only items wait for someone else on Ubuntu.
   only the tunnel reaches it (`naming::route_own`); the site opened.
 - [ ] Each Beta protocol against a real gateway (only AnyConnect and
   OpenVPN 3 have met one; the Beta tag comes off as each is ticked).
+- [ ] Fortinet (SSL-VPN, no EMS) on a real gateway: signed in and used for
+  a day on their own Mac (2026-11-29, a tester, 0.18.2, macOS 26): DTLS,
+  the company's names and hosts learned. Found: a public site behind a CDN
+  that only answers the company's addresses had to be added again for each
+  address it got; an app that took IPv6 went past the tunnel; heartbeats
+  filled the log; the helpdesk copy had no dates; google.com stopped until
+  Crake was off (cause unknown; needs a report made while it happens).
+  Ticked, and Beta taken off, once they have tried the fixes (the user,
+  2026-12-01).
+- [x] A certificate from a file, its password asked, on a real AnyConnect
+  gateway (2026-11-30, a colleague's first tunnel; the system not said).
+  "System keyring", tried first, connected without one: removed.

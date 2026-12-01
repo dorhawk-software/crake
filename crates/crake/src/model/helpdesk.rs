@@ -31,9 +31,13 @@ impl Model {
             if t.state == "connected" && t.since > 0 {
                 let since = jiff::Timestamp::from_second(t.since as i64)
                     .map(|at| {
-                        at.to_zoned(jiff::tz::TimeZone::system())
-                            .strftime("%H:%M")
-                            .to_string()
+                        let at = at.to_zoned(jiff::tz::TimeZone::system());
+                        let day = other_day(at.date(), now.date());
+                        format!(
+                            "{}{}",
+                            day.map(|d| format!("{d} ")).unwrap_or_default(),
+                            at.strftime("%H:%M")
+                        )
                     })
                     .unwrap_or_default();
                 s += &format!(", since {since}");
@@ -52,7 +56,16 @@ impl Model {
         if recent.is_empty() {
             s += "  (none)\n";
         }
+        // Another day's decisions come under their date.
+        let mut day = None;
         for d in recent {
+            let its = d
+                .at()
+                .and_then(|at| other_day(at.to_zoned(now.time_zone().clone()).date(), now.date()));
+            if its != day {
+                s += &its.iter().map(|d| format!("  {d}\n")).collect::<String>();
+                day = its;
+            }
             s += &format!("  {}  {}\n", d.time, say(&d.entry.message));
             if let Some(r) = &d.entry.reason {
                 s += &format!("         {}\n", say(r));
@@ -78,6 +91,11 @@ impl Model {
         }
         s
     }
+}
+
+/// "2026-11-30", for any day but today: a time alone reads as today's.
+fn other_day(day: jiff::civil::Date, today: jiff::civil::Date) -> Option<jiff::civil::Date> {
+    (day != today).then_some(day)
 }
 
 /// What runs a tunnel's protocol, as a helpdesk would know it.

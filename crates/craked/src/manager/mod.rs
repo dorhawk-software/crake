@@ -26,6 +26,7 @@ use hickory_proto::rr::RecordType;
 
 mod app_tunnels;
 mod attached;
+mod chatter;
 mod clash;
 mod diagnostics;
 mod entry;
