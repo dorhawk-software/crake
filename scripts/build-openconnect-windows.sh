@@ -18,7 +18,7 @@ docker run --rm -v "$OUT:/out" -v "$PWD/scripts/windows:/crake:ro" -e VERSION="$
   cd /tmp
   curl -fsSL -o wintun.zip https://www.wintun.net/builds/wintun-0.14.1.zip
   unzip -q wintun.zip
-  curl -fsSL "https://www.infradead.org/openconnect/download/openconnect-$VERSION.tar.gz" | tar xz
+  sh /crake/openconnect-source.sh "$VERSION"
   cd "openconnect-$VERSION"
   cp /tmp/wintun/include/wintun.h .
   # The one change Crake makes (scripts/windows/openconnect-unbuffered.c).

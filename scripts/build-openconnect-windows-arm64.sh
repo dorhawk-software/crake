@@ -20,7 +20,7 @@ mkdir -p "$OUT"
 cd "$WORK"
 curl -fsSL -o wintun.zip https://www.wintun.net/builds/wintun-0.14.1.zip
 unzip -q wintun.zip
-curl -fsSL "https://www.infradead.org/openconnect/download/openconnect-$VERSION.tar.gz" | tar xz
+sh "$REPO/scripts/windows/openconnect-source.sh" "$VERSION"
 cd "openconnect-$VERSION"
 cp ../wintun/include/wintun.h .
 # The one change Crake makes (scripts/windows/openconnect-unbuffered.c).
