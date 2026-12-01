@@ -115,6 +115,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   buttons; it's over it now, below the switches.
 - **A tunnel nothing went through says 0 KB.** It said 1 KB. A full tunnel no longer promises to learn
   something yet, and a tunnel that's still connecting has a grey dot, as in the panel.
+- **A window on a Mac doesn't stretch its words as it grows.** For a moment the old drawing was
+  pulled to the window's new size.
+- **A long profile's name stays inside the sign-in window.** It ran past its edge.
 
 ### Underneath
 

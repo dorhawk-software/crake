@@ -318,7 +318,6 @@ one line each:
   the user's roadmap: Crake says what its check vouches for; the person
   decides.
 - A tunnel made with the removed "System keyring": Edit says it's kept.
-- New tunnel once captured squashed as it opened (macOS): not looked into.
 - Untried on real systems: the checklist below.
 
 ## Tried by real people (a checklist, ticked one by one)

@@ -495,8 +495,3 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   Names added before the change stay as they were, learned addresses: add
   them again. An app that asks its DNS past the system (DNS over HTTPS in a
   browser, an emulator) isn't seen, so its addresses aren't followed.
-- **A squashed frame of New tunnel (2026-12-01).** One capture on macOS,
-  opened by `CRAKE_SHOW` straight on step 2, showed the window's words
-  squashed vertically; the next capture of the same didn't. A frame between
-  two sizes, or the capture itself: record an opening and look at each
-  frame.

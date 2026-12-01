@@ -24,9 +24,8 @@ mod explain;
 mod failed;
 mod question;
 mod widgets;
-
 // Against a fake openconnect, a shell script.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, unix))]
 mod tests;
 
 /// "Connected" shows this long before the window closes.

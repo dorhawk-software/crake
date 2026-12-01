@@ -90,8 +90,13 @@ pub fn private_dir() -> Result<PathBuf, String> {
 }
 
 /// Windows rounds Crake's windows itself; here each card rounds its own
-/// (`chrome::card_edge`).
-pub fn rounded_frame(_window: &gpui_kit::Window, _border: gpui_kit::Rgba) {}
+/// (`chrome::card_edge`). What macOS needs as a window opens: its drawing
+/// keeps its size while the window takes another.
+pub fn rounded_frame(window: &gpui_kit::Window, _border: gpui_kit::Rgba) {
+    if let Ok(handle) = raw_window_handle::HasWindowHandle::window_handle(window) {
+        crake_os::macos::keep_drawing_size(handle);
+    }
+}
 
 /// A command-line program started from the app: on macOS it has no window.
 pub fn no_console(_cmd: &mut std::process::Command) {}

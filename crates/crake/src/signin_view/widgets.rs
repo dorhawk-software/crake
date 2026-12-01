@@ -57,16 +57,11 @@ pub(super) fn steps(
 ) -> Div {
     let failed_row = failed.as_ref().map(|(_, row)| row.clone());
     let failed = failed.map(|(at, _)| at);
-    let gateway = || {
-        div()
-            .font_family(fonts::MONO)
-            .text_size(px(13.))
-            .child(spec.gateway.clone())
-    };
+    let gateway = gpui_kit::SharedString::from(crate::theme::breakable(&spec.gateway));
     let rows = [
         (
-            div().flex().gap(px(4.)).child("Reached").child(gateway()),
-            div().flex().gap(px(4.)).child("Reaching").child(gateway()),
+            named("Reached", gateway.clone()),
+            named("Reaching", gateway),
         ),
         (
             div().child("Signed in"),
@@ -101,10 +96,24 @@ pub(super) fn steps(
             said_row(i, mark, color, t)
                 .when(i > at && failed.is_none(), |r| r.text_color(t.muted))
                 .when(bold, |r| r.font_weight(FontWeight::SEMIBOLD))
-                .child(text),
+                .child(text.flex_1().min_w_0()),
         );
     }
     list
+}
+
+/// "Reaching vpn.acme.example"; a name too long for the row goes under its
+/// word.
+fn named(word: &'static str, gateway: gpui_kit::SharedString) -> Div {
+    div().flex().flex_wrap().gap_x(px(4.)).child(word).child(
+        div()
+            .id("step-gateway")
+            .min_w_0()
+            .font_family(fonts::MONO)
+            .text_size(px(13.))
+            .child(gateway)
+            .test_support(),
+    )
 }
 
 /// The tinted block of what happened so far (tone, not outlines).

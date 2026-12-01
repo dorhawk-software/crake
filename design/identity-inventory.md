@@ -280,7 +280,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Decision, asked: help mark, "Send through <tunnel>" · panel/decisions.rs:154-201
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Decision, left alone: muted · panel/decisions.rs:154-201
 - [ ] not seen · Decision, short name chosen / forgotten · panel/decisions.rs:154-201
-- [ ] not seen · Decision, short-name question: "Use <tunnel>'s", one or several ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Decision, short-name question: "Use <tunnel>'s", one or several ·
   panel/decisions.rs:261-287
 - [ ] not seen · Decision superseded: no button · model/mod.rs:607-627
 - [ ] not seen · Decision arriving while the panel is open: slides in · panel/decisions.rs:53-61
@@ -322,7 +322,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Settings
 
-- [ ] not seen · Tunnels empty: "No tunnels yet. Add the first one below." ·
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Tunnels empty: "No tunnels yet. Add the first one below." ·
   settings_view/tunnels.rs:28-34
 - [ ] not seen · Tunnels, one: no "Drag to change the order." · settings_view/tunnels.rs:102-103
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnels, many: numbered, grip, draggable · settings_view/tunnels.rs:41-58, :145-153
@@ -345,18 +345,18 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   Crake · settings_view/general.rs:14, :99
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · General, bird row with a tray: switch and "Without it, open Crake from <place>." ·
   settings_view/tray_row.rs:152
-- [ ] not seen · General, bird row with no tray: reason line and remedy (button, Open Extensions or
+- [x] matches (captured 2026-12-01, macOS, demo, light) · General, bird row with no tray: reason line and remedy (button, Open Extensions or
   command chip) · settings_view/tray_row.rs:143-151, remedies no_tray.rs:54-83
 - [ ] not seen · Learning, never list empty: only "+ Add" · settings_view/learning.rs:66-150
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Learning, never list with chips · settings_view/learning.rs:66-150
 - [ ] not seen · Learning, never list adding: the input shown · settings_view/learning.rs:66-150
-- [ ] not seen · Names, none: "None yet. Gateways push them when they connect." ·
+- [x] fixed 2026-12-01: said once, "None yet." · Names, none: "None yet. Gateways push them when they connect." ·
   settings_view/names.rs:37
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Names, listed: "*.<domain> → <tunnel>" · settings_view/names.rs:28
 - [ ] not seen · Names: "Not kept private right now. <why>" · settings_view/names.rs:81-89
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Privacy, clear log idle (quiet, red on hover) · settings_view/privacy.rs:28-78
 - [ ] not seen · Privacy, clear log asked: "Keep it" / "Clear log" · settings_view/privacy.rs:30-58
-- [ ] not seen · Managed, none: "Your organisation hasn't set up any tunnels here." ·
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Managed, none: "Your organisation hasn't set up any tunnels here." ·
   settings_view/managed.rs:20
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Managed card: "Full tunnel required. Crake sends everything through and learns
   nothing." · settings_view/managed.rs:27-39
@@ -540,21 +540,21 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   signin_view/widgets.rs:82-91
 - [ ] not seen · Failed, OpenVPN 3 has no such profile: "Couldn't start <tunnel>" ·
   signin_view/explain.rs:21
-- [ ] not seen · Failed, OpenVPN 3 didn't start a session: "Couldn't start <tunnel>" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed, OpenVPN 3 didn't start a session: "Couldn't start <tunnel>" ·
   signin_view/explain.rs:34
 - [ ] not seen · Failed, OpenVPN 3 sign-in not accepted: "Couldn't sign in to <tunnel>" ·
   signin_view/explain.rs:42
 - [ ] not seen · Failed, OpenVPN 3 otherwise: "<tunnel> didn't come up" · signin_view/explain.rs:51
-- [ ] not seen · Failed: "openconnect isn't installed" · signin_view/explain.rs:70
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed: "openconnect isn't installed" · signin_view/explain.rs:70
 - [x] redrawn 2026-12-01, captured macOS, demo, light and dark: the host in mono · Failed: "Couldn't reach <tunnel>" · signin_view/explain.rs:93
 - [ ] not seen · Failed: "<tunnel> didn't stay up" · signin_view/explain.rs:101
-- [ ] not seen · Failed, the certificate didn't open: "Couldn't sign in to <tunnel>" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Failed, the certificate didn't open: "Couldn't sign in to <tunnel>" ·
   signin_view/explain.rs:114
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Failed, sign-in not accepted: "Couldn't sign in to <tunnel>" ·
   signin_view/explain.rs:121
 - [ ] not seen · Failed: "<tunnel> accepted the sign-in, but the tunnel didn't stay up." ·
   signin_view/mod.rs:399
-- [ ] not seen · Failed, unreachable, checks under way ("Checking the internet", "Looking up",
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Failed, unreachable, checks under way ("Checking the internet", "Looking up",
   "Trying port <n>") · signin_view/checks.rs:82-106
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark); name not found only · Failed, unreachable, checks done ("No internet", "Internet is up", "Name not
   found:", "Name found:", "Port <n> answers", "Refused on port <n>", "No answer on port <n>") ·
@@ -682,7 +682,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Demo and development switches (each is a way to reach a state)
 
-- [ ] not seen · `CRAKE_DEMO=1`: the design's sample, no service, nothing remembered, keyring
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=1`: the design's sample, no service, nothing remembered, keyring
   untouched · main.rs:337-402, model/demo.rs:9
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=empty` (first run) · main.rs:360
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=log` · main.rs:356, model/demo.rs:406
@@ -701,18 +701,18 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Demo differences: switching on just connects; settings change locally; Undo writes
   its own entry; Dismiss just says Off; Traffic moves a sample · requests.rs:203-212, :289-295,
   :478-506, :527-535, :250-276
-- [ ] not seen · `CRAKE_SHOW=panel`, `hover:<minutes>` · main.rs:449, panel/mod.rs:486
-- [ ] not seen · `CRAKE_SHOW=detail:<tunnel>` · main.rs:413
-- [ ] not seen · `CRAKE_SHOW=profile:<tunnel>` · main.rs:420
-- [ ] not seen · `CRAKE_SHOW=settings[:section[:saved|:saving]]` · windows.rs:242-250,
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_SHOW=panel`, `hover:<minutes>` · main.rs:449, panel/mod.rs:486
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_SHOW=detail:<tunnel>` · main.rs:413
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_SHOW=profile:<tunnel>` · main.rs:420
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_SHOW=settings[:section[:saved|:saving]]` · windows.rs:242-250,
   settings_view/diagnostics.rs:35
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark); log@a-b not seen · `CRAKE_SHOW=log`, `log@a-b` · main.rs:432, :484
 - [ ] not seen · `CRAKE_SHOW=whatsnew` · main.rs:436
-- [ ] not seen · `CRAKE_SHOW=traffic` · main.rs:440
-- [ ] not seen · `CRAKE_SHOW=newtunnel[:step[:protocol[:…]]]` · new_tunnel/mod.rs:376
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_SHOW=traffic` · main.rs:440
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_SHOW=newtunnel[:step[:protocol[:…]]]` · new_tunnel/mod.rs:376
 - [ ] not seen · `CRAKE_SHOW=signin:<tunnel>` · main.rs:488
-- [ ] not seen · `CRAKE_HINT=<setting>` (that help card open) · settings_view/mod.rs:430
-- [ ] not seen · `CRAKE_APPEARANCE=light|dark` (demo only) · main.rs:346
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_HINT=<setting>` (that help card open) · settings_view/mod.rs:430
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_APPEARANCE=light|dark` (demo only) · main.rs:346
 - [ ] not seen · `CRAKE_MOTION=off|slow` · motion.rs:12, :28
 - [ ] not seen · `CRAKE_TRAY=bird` (whole-bird icons) · tray/mod.rs:163
 - [ ] not seen · `CRAKE_WAYLAND=1`, `CRAKE_DEBUG` · main.rs:316, :627
@@ -1066,26 +1066,26 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 
 ### Notices in the panel: 11 (9 with a button that puts them away)
 
-- [ ] not seen · No tray: "Crake has no icon in the tray." + reason + remedy + "Not now" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · No tray: "Crake has no icon in the tray." + reason + remedy + "Not now" ·
   panel/no_tray.rs:10-73, no_tray.rs:45, :86-97
-- [ ] not seen · Short-name question (amber): message, reason, "Use <tunnel>'s" per tunnel, "Not
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Short-name question (amber): message, reason, "Use <tunnel>'s" per tunnel, "Not
   now" · panel/question.rs:29-117
 - [ ] not seen · "Crake was updated to <v>. Restart it to finish." [Restart] (no way to put it
   away) · panel/version.rs:28-31
 - [ ] not seen · "Crake <v> is out. You have <this>." [Download] [Not now] · panel/version.rs:32-38
-- [ ] not seen · "Crake is now <v>: <n> change(s) since <s>." / "Crake is now <v>." [What's new]
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Crake is now <v>: <n> change(s) since <s>." / "Crake is now <v>." [What's new]
   [Not now] · panel/version.rs:21-27, whats_new/mod.rs:58-78
-- [ ] not seen · Leftover OpenVPN 3 process (amber): "OpenVPN 3 left a connection running." +
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Leftover OpenVPN 3 process (amber): "OpenVPN 3 left a connection running." +
   sentence + command + "Got it" + "This note goes away by itself once the process ends." ·
   panel/leftover.rs:33-110, crake-proto/src/lib.rs:238
-- [ ] not seen · Stays on OpenVPN 3 (amber), locked: title and why, "Import .ovpn…", "Not now" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Stays on OpenVPN 3 (amber), locked: title and why, "Import .ovpn…", "Not now" ·
   panel/staying.rs:31-103, openvpn/mod.rs:332-333, :453-456
 - [ ] not seen · Stays on OpenVPN 3 (amber), refused: "<tunnel> stays on OpenVPN 3" + "<said>
   Import a .ovpn file Crake can run to move it." · panel/staying.rs:31-103, openvpn/mod.rs:457-460
-- [ ] not seen · "Crake's first route." + sentence + "Got it" · panel/moments.rs:13-87
-- [ ] not seen · "<X> answers for it too." with "Use <X>" / "Keep <Y>" (answered, not put away) ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Crake's first route." + sentence + "Got it" · panel/moments.rs:13-87
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "<X> answers for it too." with "Use <X>" / "Keep <Y>" (answered, not put away) ·
   panel/moments.rs:91-143
-- [ ] not seen · "Crake introduces itself to <gateway> as Cisco AnyConnect, because <gateway>'s
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · "Crake introduces itself to <gateway> as Cisco AnyConnect, because <gateway>'s
   gateway only lets AnyConnect in." + "Got it" · panel/tunnels.rs:122-163
 - [ ] not seen · Browser DNS over HTTPS + "Got it" · panel/tunnels.rs:167-208, text :267-293
 
@@ -1100,17 +1100,17 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Settings, Privacy: statement card "Everything Crake decides stays on this
   machine." · settings_view/privacy.rs:107
 - [ ] not seen · Settings, Names: "Not kept private right now. <why>" · settings_view/names.rs:81-89
-- [ ] not seen · Settings, General: the no-tray reason and remedy under the bird row ·
+- [x] matches (captured 2026-12-01, macOS, demo, light) · Settings, General: the no-tray reason and remedy under the bird row ·
   settings_view/tray_row.rs:143
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Settings, Diagnostics: the report's status box · settings_view/diagnostics.rs:165
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Settings, Managed: footer "You can switch managed tunnels on and off, but not
   change them…" · settings_view/managed.rs:98
 - [ ] not seen · Settings, Tunnels: the clash line on a row · settings_view/tunnels.rs:233
 - [ ] not seen · New tunnel: problem line · new_tunnel/view.rs:215
-- [ ] not seen · New tunnel: detection line and certificate sentence · new_tunnel/server.rs:113-135
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · New tunnel: detection line and certificate sentence · new_tunnel/server.rs:113-135
 - [ ] not seen · New tunnel: Beta note · new_tunnel/server.rs:237-244
-- [ ] not seen · New tunnel: import line under the profile · new_tunnel/server.rs:77
-- [ ] not seen · Tunnel detail: the why sentence · tunnel_detail/facts.rs:330
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · New tunnel: import line under the profile · new_tunnel/server.rs:77
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel detail: the why sentence · tunnel_detail/facts.rs:330
 - [ ] not seen · Traffic: the note where a table would be · traffic_view/mod.rs:461
 
 ### "Copied" acknowledgements: 7 (there is no toast component)

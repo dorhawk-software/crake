@@ -39,7 +39,7 @@ impl Settings {
                 div()
                     .text_size(px(13.))
                     .text_color(t.muted)
-                    .child("None yet. Gateways push them when they connect."),
+                    .child("None yet."),
             );
         }
         let private = model.setting("keep_private") == "true";

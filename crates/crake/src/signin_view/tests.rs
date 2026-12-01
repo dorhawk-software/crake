@@ -572,6 +572,32 @@ fn a_window_left_short_keeps_its_card_inside(cx: &mut TestAppContext) {
     assert!(cancel, "Cancel is still there, a scroll away");
 }
 
+/// A long name stays inside its row, whole on a line of its own: it ran
+/// past the card's edge (an OpenVPN 3 profile's, 2026-12-01).
+#[gpui_kit::test]
+fn a_long_name_stays_inside_the_steps(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let w = open(cx, fake_with(dir.path(), "#!/bin/sh\nsleep 2\n"));
+    w.view.update(cx, |s, _| {
+        s.spec.gateway = "nordbank-production-eu-west-2-split".into();
+    });
+    let (card, name) = cx
+        .update_window(w.window, |_, window, cx| {
+            window.render_frame(cx);
+            (
+                window.find("sign-in-card").bounds(),
+                window.find("step-gateway").bounds(),
+            )
+        })
+        .unwrap();
+    assert!(
+        name.right() <= card.right() - gpui_kit::px(36.),
+        "the name ends at {:?}, the card at {:?}",
+        name.right(),
+        card.right()
+    );
+}
+
 /// openconnect that can't reach its gateway.
 const UNREACHABLE: &str = r#"#!/bin/sh
 echo "Failed to connect to host vpn.acme.example" >&2

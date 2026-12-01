@@ -56,6 +56,8 @@ objc2 = { version = "0.6", default-features = false, features = ["std"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSScreen", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSView", "NSResponder", "objc2-core-foundation"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSGeometry"] }
 png = "0.18"
+# A window's view (sys::rounded_frame).
+raw-window-handle = "0.6"
 # craked and "Start at login" registered by the app (SMAppService), so
 # System Settings lists them under Crake; the displays: their unsafe calls.
 crake-os = { path = "../crake-os", features = ["app"] }

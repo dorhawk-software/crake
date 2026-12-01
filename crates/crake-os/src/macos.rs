@@ -350,3 +350,47 @@ pub fn status_item_on_light_bar(item: &objc2_app_kit::NSStatusItem) -> Option<bo
     let best = appearance.bestMatchFromAppearancesWithNames(&names)?;
     Some(best.isEqualToString(light))
 }
+
+/// A window's drawing stays at its own size, at the top left, while the
+/// window changes size: macOS stretches the last one to the new size until
+/// the next is drawn, a frame of squashed words (2026-12-01).
+#[cfg(feature = "app")]
+pub fn keep_drawing_size(window: raw_window_handle::WindowHandle<'_>) {
+    let raw_window_handle::RawWindowHandle::AppKit(appkit) = window.as_raw() else {
+        return;
+    };
+    if objc2::MainThreadMarker::new().is_none() {
+        return;
+    }
+    // SAFETY: the handle is borrowed from a window that's open, whose view
+    // is an NSView; AppKit is used on the main thread, as just checked.
+    let view = unsafe { appkit.ns_view.cast::<objc2_app_kit::NSView>().as_ref() };
+    // SAFETY: Core Animation's constant, set before any code of ours runs
+    // and never changed.
+    let top_left = unsafe { objc2_quartz_core::kCAGravityTopLeft };
+    if let Some(layer) = view.layer() {
+        layer.setContentsGravity(top_left);
+    }
+}
+
+#[cfg(all(test, feature = "app"))]
+mod drawing_tests {
+    use std::ptr::NonNull;
+
+    use raw_window_handle::{AppKitWindowHandle, RawWindowHandle, WebWindowHandle, WindowHandle};
+
+    /// Tests run off the main thread, where AppKit isn't touched: a view
+    /// that isn't one would crash here.
+    #[test]
+    fn a_window_off_the_main_thread_is_left_alone() {
+        let view = NonNull::<u8>::dangling().cast();
+        let handles = [
+            RawWindowHandle::AppKit(AppKitWindowHandle::new(view)),
+            RawWindowHandle::Web(WebWindowHandle::new(1)),
+        ];
+        for handle in handles {
+            // SAFETY: never dereferenced, off the main thread.
+            super::keep_drawing_size(unsafe { WindowHandle::borrow_raw(handle) });
+        }
+    }
+}
