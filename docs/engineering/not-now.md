@@ -489,6 +489,12 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     ("we informed the user and it was their own decision to continue
     anyway"). Crake itself never answers a check (7f: never spoof). 7f's
     adopting of FortiClient on the machine itself stays the first road.
+- **Added names' open ends (2026-12-01).** An added name unused for more
+  than 7 days says no time of use. AAAA and HTTPS records are left out only
+  of answers on the public path (a tunnel's own DNS answers as it does).
+  Names added before the change stay as they were, learned addresses: add
+  them again. An app that asks its DNS past the system (DNS over HTTPS in a
+  browser, an emulator) isn't seen, so its addresses aren't followed.
 - **A squashed frame of New tunnel (2026-12-01).** One capture on macOS,
   opened by `CRAKE_SHOW` straight on step 2, showed the window's words
   squashed vertically; the next capture of the same didn't. A frame between

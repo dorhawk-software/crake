@@ -47,6 +47,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 
+use crate::added::What;
 use crate::config::{Protocol, TunnelConfig};
 use crate::hosts::Target;
 
@@ -88,6 +89,27 @@ impl Learning {
             Self::Only { nets, .. } => nets
                 .iter()
                 .any(|n| n.prefix_len() <= t.prefix_len() && n.contains(t.addr())),
+        }
+    }
+
+    /// May `what` be added? A name whose addresses may be inside the scope's
+    /// networks too: each address is checked as it's found.
+    pub fn allows_added(&self, what: &What) -> bool {
+        let Self::Only { names, nets } = self else {
+            return *self == Self::Anything;
+        };
+        match what {
+            What::Target(target) => self.allows_target(*target),
+            What::Name(name) => {
+                !nets.is_empty() || names.iter().any(|p| name_matches(p, name.as_str()))
+            }
+            What::Under(domain) => {
+                let any = format!("any.{domain}");
+                !nets.is_empty()
+                    || names
+                        .iter()
+                        .any(|p| name_matches(p, &any) || p.ends_with(&format!(".{domain}")))
+            }
         }
     }
 

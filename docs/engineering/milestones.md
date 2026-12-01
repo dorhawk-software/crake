@@ -267,8 +267,28 @@
    (requested 2026-10-14; design/proposals/forget-all.html) on the Learned
    tab empties what was learned and sent direct with Undo, asked in place
    first, pinned hosts kept (D-Bus `ForgetLearned`); "Add a host"
-   takes an address, a network (pinned) or a name (asked of the tunnel's
-   DNS, `add_name`). Refreshed every 5 s while open.
+   takes an address, a network, a name or `*.acme.internal`, and keeps it
+   until it's forgotten (below; until 2026-12-01 a name was asked of the
+   tunnel's DNS once and its addresses learned). Refreshed every 5 s while
+   open.
+   **Added names (2026-12-01; a Fortinet tester's public site on a content
+   network, let in from the company's network only, worked "after adding it
+   repeatedly").** Its name answers with other addresses each time, and
+   adding it learned the ones of that moment; TCP answers directly, so
+   probing can't see it. Now what's added is kept as a name
+   (`added.rs`, `manager/added.rs`): an answer to a lookup of the name, or
+   of any name under `*.acme.example`, is followed, its addresses sent
+   through as it comes, before the first packet (`follow_answer` on the
+   public path, `follow_from_dns` on a tunnel's). On the public path an
+   added name's HTTPS records, and its AAAA where the tunnel has no IPv6,
+   are left out, so an app doesn't go around it. An added address or network is
+   pinned and kept the same way. `*.com` and the like are refused
+   (`dns::shared_by_many`), IT's scope and the never list still decide.
+   Proven: `craked/tests/added.rs` (a fake gateway),
+   `tunnel_detail/tests.rs`, `wire_tests.rs`, and the scenarios
+   `a_name_added_by_hand_goes_through` and
+   `every_name_under_an_added_one_goes_through` on every system in CI. Not
+   yet on the tester's gateway.
    Dismissing a stopped tunnel (requested 2026-10-15;
    design/proposals/dismiss-trouble.html, option A with the word, not an
    ×, which could read as removing the tunnel): a tunnel in trouble has a
@@ -613,6 +633,13 @@
    purposeful motion, and honour GNOME's reduce-motion setting
    (`org.gnome.desktop.interface enable-animations`).
 7f. **Fortinet gateways (requested; a colleague's company uses FortiClient).**
+   **A tester signed in and used it all day (2026-12-01; 0.18.2 on their own
+   Mac, a gateway without EMS):** openconnect's Fortinet over DTLS, internal
+   names learned on their own, split-horizon names too. It stays Beta until
+   the fixes their day asked for are tried there (the user, 2026-12-01):
+   added names (6), heartbeats in the log, helpdesk copies without the date.
+   Open: google.com stopped answering until Crake was off; the report made
+   afterwards shows nothing, so one made while it happens is needed.
    SSL VPN: openconnect already speaks it (`--protocol=fortinet`), so it
    needs testing rather than building: sign-in (password, OTP, SAML via
    `--external-browser`) and what a FortiGate passes to the hook. First check

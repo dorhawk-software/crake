@@ -12,6 +12,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
+use crate::added::{Added, Name, What};
+
 /// Address lengths in bits: a single host's prefix.
 pub const V4_BITS: u8 = Ipv4Addr::BITS as u8;
 pub const V6_BITS: u8 = Ipv6Addr::BITS as u8;
@@ -263,6 +265,21 @@ pub struct TunnelHosts {
     /// until you forget them (`Manager::use_short_name`).
     #[serde(default)]
     pub short: BTreeMap<String, (String, u64)>,
+    /// What you added by hand, newest last.
+    #[serde(default)]
+    pub added: Vec<Added>,
+}
+
+/// The rows an added name already had, by address.
+pub struct Named {
+    pub names: BTreeMap<IpAddr, Name>,
+    pub pins: Vec<Target>,
+}
+
+/// What "Forget all" takes out.
+pub struct Taken {
+    pub learned: BTreeSet<IpAddr>,
+    pub direct: BTreeSet<IpAddr>,
 }
 
 impl TunnelHosts {
@@ -276,12 +293,103 @@ impl TunnelHosts {
         self.learned_how
             .retain(|a, _| learned.contains_key(a) || pinned.contains(&Target::host(*a)));
         self.learned_on.retain(|a, _| learned.contains_key(a));
+        for added in &mut self.added {
+            added.addrs.retain(|a| learned.contains_key(a));
+        }
     }
 
     /// Already sent through the tunnel, learned or pinned (directly or by network).
     pub fn covers(&self, addr: impl Into<IpAddr>) -> bool {
         let addr = addr.into();
         self.learned.contains_key(&addr) || self.pinned.iter().any(|p| p.contains(addr))
+    }
+
+    /// The addresses that go through for what you added, networks aside.
+    pub fn added_addrs(&self) -> BTreeSet<IpAddr> {
+        let targets = self.added.iter().filter_map(|a| match &a.what {
+            What::Target(t) if t.is_host() => Some(t.addr()),
+            _ => None,
+        });
+        let names = self.added.iter().flat_map(|a| a.addrs.iter().copied());
+        names.chain(targets).collect()
+    }
+
+    /// The rows `what`'s names already have, which become part of it:
+    /// pinned ones are unpinned, ones sent direct aren't any more.
+    pub fn take_named(&mut self, what: &What) -> Named {
+        let names: BTreeMap<IpAddr, Name> = self
+            .names
+            .iter()
+            .filter_map(|(a, n)| Some((*a, Name::new(n)?)))
+            .filter(|(_, n)| what.fit(n).is_some())
+            .collect();
+        let mut pins = Vec::new();
+        for addr in names.keys() {
+            self.direct.remove(addr);
+            let pin = Target::host(*addr);
+            let added = self.added.iter().any(|a| a.what == What::Target(pin));
+            if !added && self.pinned.remove(&pin) {
+                pins.push(pin);
+            }
+        }
+        Named { names, pins }
+    }
+
+    /// What went through for something you added, taken out; what another
+    /// thing you added wants stays.
+    pub fn drop_added(&mut self, gone: &Added) -> BTreeSet<IpAddr> {
+        let mut addrs = gone.addrs.clone();
+        if let What::Target(target) = &gone.what {
+            self.pinned.remove(target);
+            if target.is_host() {
+                addrs.insert(target.addr());
+            }
+        }
+        let wanted = self.added_addrs();
+        addrs.retain(|a| !wanted.contains(a));
+        for a in &addrs {
+            self.learned.remove(a);
+            self.learned_how.remove(a);
+            self.learned_on.remove(a);
+            if !self.pinned.contains(&Target::host(*a)) {
+                self.names.remove(a);
+            }
+        }
+        addrs
+    }
+
+    /// What was learned and what was sent direct, taken out; what you
+    /// pinned or added stays.
+    pub fn take_learned(&mut self) -> Taken {
+        let yours = self.added_addrs();
+        let kept = |a: &IpAddr| {
+            yours.contains(a) || self.pinned.iter().any(|p| p.is_host() && p.addr() == *a)
+        };
+        let (stay, learned) = std::mem::take(&mut self.learned)
+            .into_iter()
+            .partition::<BTreeMap<_, _>, _>(|(a, _)| yours.contains(a));
+        let taken = Taken {
+            learned: learned.into_keys().collect(),
+            direct: std::mem::take(&mut self.direct),
+        };
+        for a in taken.learned.union(&taken.direct).filter(|a| !kept(a)) {
+            self.names.remove(a);
+            self.learned_how.remove(a);
+        }
+        self.learned = stay;
+        taken
+    }
+
+    /// How many things go through the tunnel: each pinned, learned or
+    /// added one, an added name's addresses as one.
+    pub fn count(&self) -> usize {
+        let yours = self.added_addrs();
+        let learned = self.learned.keys().filter(|a| !yours.contains(a)).count();
+        let pins = self
+            .pinned
+            .iter()
+            .filter(|p| !self.added.iter().any(|a| a.what == What::Target(**p)));
+        learned + pins.count() + self.added.len()
     }
 
     /// Seconds left for each learned host.

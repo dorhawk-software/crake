@@ -15,7 +15,7 @@ use tokio::sync::{broadcast, oneshot};
 use crate::auth::Session;
 use crate::config::{Config, TunnelConfig};
 use crate::dns::{self, Answer};
-use crate::hosts::{self, HostStore, Target};
+use crate::hosts::{self, HostStore, Target, TunnelHosts};
 use crate::info::TunnelInfo;
 use crate::log::Log;
 use crate::net::Net;
@@ -24,6 +24,7 @@ use crate::routing::{Plan, Routing};
 use hickory_proto::op::{Message, ResponseCode};
 use hickory_proto::rr::RecordType;
 
+mod added;
 mod app_tunnels;
 mod attached;
 mod chatter;
@@ -54,6 +55,7 @@ mod short_names;
 mod tunnels;
 
 // Helpers one part uses and others need too.
+pub use self::added::AddedRow;
 use self::clash::own_net;
 use self::entry::Entry;
 use self::host_ops::guard;
@@ -550,7 +552,7 @@ impl Manager {
             s.hosts = store
                 .tunnels
                 .get(&s.config.name)
-                .map_or(0, |t| t.pinned.len() + t.learned.len());
+                .map_or(0, TunnelHosts::count);
         }
         list
     }

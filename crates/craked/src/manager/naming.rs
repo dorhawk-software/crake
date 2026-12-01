@@ -2,6 +2,7 @@
 //! know, and public names the company's DNS answers differently
 //! (split-horizon).
 
+use super::added::Follow;
 use super::*;
 
 /// Recent public answers kept to give log lines a name, before old ones go.
@@ -11,7 +12,10 @@ impl Manager {
     /// Called with each DNS answer from a tunnel's DNS servers, before the
     /// answer is let through. Names outside the tunnel's domains are ignored.
     pub async fn learn_from_dns(&self, name: &str, answer: Answer) {
-        if answer.addrs.is_empty() || !dns::in_domains(&answer.name, &self.domains(name)) {
+        if answer.addrs.is_empty() || self.follow_from_dns(&answer).await {
+            return;
+        }
+        if !dns::in_domains(&answer.name, &self.domains(name)) {
             return;
         }
         // The last good answer, for when this DNS stops answering (7h).
@@ -41,6 +45,11 @@ impl Manager {
     /// the tunnel's answer instead (as is a public name with a private
     /// address, `split_horizon`).
     pub async fn rescue_answer(&self, payload: &[u8]) -> Option<Vec<u8>> {
+        match self.follow_answer(payload).await {
+            Follow::NotAdded => {}
+            Follow::Let => return None,
+            Follow::Instead(answer) => return Some(answer),
+        }
         if let Some(answer) = dns::parse_message(payload) {
             self.remember_names(&answer);
             if !self.settings.lock().unwrap().ask_unknown {

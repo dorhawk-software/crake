@@ -1,0 +1,253 @@
+//! What you add by hand (`manager/added.rs`): a name's addresses go through
+//! the tunnel whatever they become, every name under `*.one`, an address
+//! and a network, until they're forgotten. A fake `openconnect`, no
+//! network changes.
+
+#![cfg(unix)]
+
+use std::net::IpAddr;
+
+use crake_proto::TunnelState;
+use craked::added::What;
+use craked::hook_server;
+use craked::manager::Manager;
+use hickory_proto::op::{Message, OpCode, Query, ResponseCode};
+use hickory_proto::rr::{Name, RData, Record, RecordType};
+
+#[path = "common/manager.rs"]
+mod manager;
+#[path = "common/script.rs"]
+mod script;
+use manager::{setup, wait_for};
+
+/// Its DNS never answers; the gateway gives no IPv6 address.
+const FAKE: &str = r#"#!/bin/sh
+HOOK="$CRAKE_TEST_HOOK"
+export TUNDEV=$DEVICE INTERNAL_IP4_ADDRESS=10.40.1.7 INTERNAL_IP4_NETMASK=255.255.255.0 \
+  INTERNAL_IP4_DNS="10.40.0.2" CISCO_DEF_DOMAIN=acme.internal
+trap 'reason=disconnect "$HOOK"; exit 0' TERM
+reason=pre-init "$HOOK" || exit 1
+reason=connect "$HOOK" || exit 1
+while :; do sleep 0.1; done
+"#;
+
+/// The tunnel's device, as openconnect names it.
+const DEVICE: &str = if cfg!(target_os = "macos") {
+    "utun99"
+} else {
+    "crake-acme"
+};
+
+const TTL: u32 = 60;
+
+fn what(text: &str) -> What {
+    text.parse().unwrap()
+}
+
+/// A public answer: the name's records of the first one's type.
+fn public(name: &str, records: &[RData]) -> Vec<u8> {
+    let name = Name::from_ascii(name).unwrap();
+    let qtype = records
+        .first()
+        .map_or(RecordType::HTTPS, RData::record_type);
+    let mut m = Message::response(7, OpCode::Query);
+    m.metadata.response_code = ResponseCode::NoError;
+    m.add_query(Query::query(name.clone(), qtype));
+    for r in records {
+        m.add_answer(Record::from_rdata(name.clone(), TTL, r.clone()));
+    }
+    m.to_vec().unwrap()
+}
+
+fn record(addr: &str) -> RData {
+    match addr.parse::<IpAddr>().unwrap() {
+        IpAddr::V4(a) => RData::A(a.into()),
+        IpAddr::V6(a) => RData::AAAA(a.into()),
+    }
+}
+
+/// How many addresses a thing you added has.
+fn addresses(mgr: &Manager, text: &str) -> usize {
+    let rows = mgr.added("acme");
+    rows.iter()
+        .find(|r| r.what == what(text))
+        .and_then(|r| r.addresses)
+        .unwrap()
+}
+
+async fn refused(mgr: &Manager, text: &str) -> String {
+    let refused = mgr.add("acme", &what(text)).await.unwrap_err();
+    format!("{refused:#}")
+}
+
+/// Public DNS answers with `addr` for `name`, and the app gets the answer.
+async fn answered(mgr: &Manager, name: &str, addr: &str) {
+    let payload = public(name, &[record(addr)]);
+    assert_eq!(mgr.rescue_answer(&payload).await, None, "{name} {addr}");
+}
+
+/// ACME, up, as long as the test keeps it.
+struct Up {
+    mgr: std::sync::Arc<Manager>,
+    _hook: Box<dyn std::any::Any>,
+}
+
+async fn up(dir: &tempfile::TempDir) -> Up {
+    let cfg = setup(dir.path(), &FAKE.replace("$DEVICE", DEVICE));
+    let socket = cfg.hook_socket.clone();
+    let mgr = Manager::new(cfg).unwrap();
+    let hook = hook_server::serve(std::sync::Arc::clone(&mgr), &socket).unwrap();
+    mgr.connect("acme").unwrap();
+    wait_for(&mgr, "acme", TunnelState::Connected).await;
+    Up {
+        mgr,
+        _hook: Box::new(hook),
+    }
+}
+
+#[tokio::test]
+async fn an_added_name_keeps_its_tunnel_whatever_its_addresses_become() {
+    let dir = tempfile::tempdir().unwrap();
+    let up = up(&dir).await;
+    let mgr = &*up.mgr;
+    let said = mgr
+        .add("acme", &what("dev.nordbank.example"))
+        .await
+        .unwrap();
+    assert_eq!(said, "Sent dev.nordbank.example through ACME.");
+    assert_eq!(addresses(mgr, "dev.nordbank.example"), 0, "no address yet");
+    for addr in ["203.0.113.98", "203.0.113.99", "203.0.113.99"] {
+        answered(mgr, "dev.nordbank.example", addr).await;
+    }
+    assert_eq!(addresses(mgr, "dev.nordbank.example"), 2);
+    // Its addresses aren't rows of their own, and it's one host in a count.
+    assert_eq!(mgr.hosts("acme").await.unwrap().len(), 0);
+    assert_eq!(mgr.get("acme").unwrap().hosts, 1);
+    // Another name at a public address is no one's to follow.
+    answered(mgr, "www.nordbank.example", "203.0.113.80").await;
+    assert_eq!(mgr.hosts("acme").await.unwrap().len(), 0);
+
+    // The tunnel has no IPv6: the name's other addresses aren't given out.
+    for around in [
+        public("dev.nordbank.example", &[record("2001:db8::9")]),
+        public("dev.nordbank.example", &[]),
+    ] {
+        let instead = mgr.rescue_answer(&around).await.expect("held back");
+        assert!(Message::from_vec(&instead).unwrap().answers.is_empty());
+    }
+
+    // Forget all keeps it, and so does a restart of craked.
+    mgr.add_host("acme", "10.40.0.5").await.unwrap();
+    mgr.forget_learned("acme").await.unwrap();
+    assert_eq!(addresses(mgr, "dev.nordbank.example"), 2);
+    let said = mgr.forget("acme", "dev.nordbank.example").await.unwrap();
+    assert_eq!(said, "Stopped sending dev.nordbank.example through ACME.");
+    assert!(mgr.added("acme").is_empty());
+    assert_eq!(mgr.get("acme").unwrap().hosts, 0);
+    answered(mgr, "dev.nordbank.example", "203.0.113.98").await;
+    assert_eq!(mgr.get("acme").unwrap().hosts, 0);
+
+    // Redo in the log brings it back, Undo takes it off again.
+    mgr.redo("acme", &["dev.nordbank.example"]).await.unwrap();
+    assert_eq!(mgr.added("acme").len(), 1);
+    mgr.undo("acme", &["dev.nordbank.example"]).await.unwrap();
+    assert!(mgr.added("acme").is_empty());
+}
+
+#[tokio::test]
+async fn every_name_under_one_goes_and_the_closest_fit_wins() {
+    let dir = tempfile::tempdir().unwrap();
+    let up = up(&dir).await;
+    let mgr = &*up.mgr;
+    mgr.add("acme", &what("*.nordbank.example")).await.unwrap();
+    mgr.add("acme", &what("a.nordbank.example")).await.unwrap();
+    answered(mgr, "a.nordbank.example", "203.0.113.1").await;
+    answered(mgr, "b.c.nordbank.example", "203.0.113.2").await;
+    answered(mgr, "nordbank.example", "203.0.113.3").await;
+    assert_eq!(addresses(mgr, "a.nordbank.example"), 1);
+    assert_eq!(addresses(mgr, "*.nordbank.example"), 2, "a's address too");
+    assert_eq!(mgr.get("acme").unwrap().hosts, 2);
+    // What another thing you added has stays.
+    mgr.forget("acme", "*.nordbank.example").await.unwrap();
+    assert_eq!(addresses(mgr, "a.nordbank.example"), 1);
+
+    assert_eq!(
+        refused(mgr, "a.nordbank.example").await,
+        "a.nordbank.example already goes through ACME."
+    );
+    // The list of what never goes through a tunnel wins.
+    mgr.set_setting("never", "*.globex.example").await.unwrap();
+    assert!(
+        refused(mgr, "git.globex.example")
+            .await
+            .starts_with("git.globex.example is on your list of what never goes")
+    );
+    mgr.add("acme", &what("*.example.org")).await.unwrap();
+    mgr.set_setting("never", "www.example.org").await.unwrap();
+    answered(mgr, "www.example.org", "203.0.113.7").await;
+    assert_eq!(addresses(mgr, "*.example.org"), 0);
+}
+
+#[tokio::test]
+async fn an_address_and_a_network_stay_until_forgotten() {
+    let dir = tempfile::tempdir().unwrap();
+    let mgr = Manager::new(setup(dir.path(), &FAKE.replace("$DEVICE", DEVICE))).unwrap();
+    // With the tunnel off too.
+    for text in ["10.40.1.20", "10.60.0.0/16", "dev.nordbank.example"] {
+        mgr.add("acme", &what(text)).await.unwrap();
+    }
+    let rows = mgr.added("acme");
+    let named: Vec<String> = rows.iter().map(|r| r.what.to_string()).collect();
+    assert_eq!(
+        named,
+        ["dev.nordbank.example", "10.60.0.0/16", "10.40.1.20"],
+        "the newest first"
+    );
+    assert!(mgr.hosts("acme").await.unwrap().is_empty());
+    assert_eq!(mgr.get("acme").unwrap().hosts, 3);
+    // A public name goes direct while its tunnel is off.
+    answered(&mgr, "dev.nordbank.example", "203.0.113.98").await;
+    assert_eq!(addresses(&mgr, "dev.nordbank.example"), 0);
+    for text in ["10.40.1.20", "10.60.0.0/16"] {
+        mgr.forget("acme", text).await.unwrap();
+    }
+    assert_eq!(mgr.get("acme").unwrap().hosts, 1);
+    assert_eq!(
+        format!(
+            "{:#}",
+            mgr.forget("acme", "git.acme.internal").await.unwrap_err()
+        ),
+        "git.acme.internal isn't sent through ACME."
+    );
+    // Kept in the state file.
+    drop(mgr);
+    let mgr = Manager::new(setup(dir.path(), &FAKE.replace("$DEVICE", DEVICE))).unwrap();
+    assert_eq!(mgr.added("acme").len(), 1);
+}
+
+#[tokio::test]
+async fn rows_a_name_already_has_become_part_of_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let up = up(&dir).await;
+    let mgr = &*up.mgr;
+    let answer = |name: &str, addr: &str| craked::dns::Answer {
+        name: name.to_owned(),
+        addrs: vec![addr.parse().unwrap()],
+    };
+    for (name, addr) in [
+        ("git.acme.internal", "10.40.0.5"),
+        ("wiki.acme.internal", "10.40.0.6"),
+    ] {
+        mgr.learn_from_dns("acme", answer(name, addr)).await;
+    }
+    mgr.pin("acme", "10.40.0.6").await.unwrap();
+    assert_eq!(mgr.hosts("acme").await.unwrap().len(), 2);
+    mgr.add("acme", &what("*.acme.internal")).await.unwrap();
+    assert_eq!(addresses(mgr, "*.acme.internal"), 2);
+    assert!(mgr.hosts("acme").await.unwrap().is_empty());
+    assert_eq!(mgr.get("acme").unwrap().hosts, 1);
+    // What the tunnel's DNS answers is followed too.
+    mgr.learn_from_dns("acme", answer("ci.acme.internal", "10.40.0.7"))
+        .await;
+    assert_eq!(addresses(mgr, "*.acme.internal"), 3);
+}

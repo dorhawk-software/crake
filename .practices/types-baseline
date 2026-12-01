@@ -419,7 +419,6 @@ crates/crake/src/e2e_protocols.rs	text	url: &str,
 crates/crake/src/e2e_tests.rs	key	m.host_rows.get("acme").is_some_and(|rows| {
 crates/crake/src/e2e_tests.rs	list	let said: Vec<&str> = app
 crates/crake/src/e2e_tests.rs	list	pub(crate) fn query(name: &str) -> Vec<u8> {
-crates/crake/src/e2e_tests.rs	literal	.all(|h| rows.iter().any(|r| r.target == *h && r.kind == "learned"))
 crates/crake/src/e2e_tests.rs	literal	.any(|e| e.message == "Sent 10.40.1.10 through ACME.")
 crates/crake/src/e2e_tests.rs	literal	.any(|e| e.message == "UDP is blocked here. ACME runs over TCP on this network.")
 crates/crake/src/e2e_tests.rs	literal	.filter(|e| e.message.starts_with("UDP is blocked here."))
@@ -534,7 +533,6 @@ crates/crake/src/journey_kit.rs	list	pub(crate) fn short_name(cx: &mut TestAppCo
 crates/crake/src/journey_kit.rs	literal	(w.name == "git").then_some(i * crate::panel::QUESTION_CHOICES + j)
 crates/crake/src/journey_kit.rs	literal	.filter(|d| d.title == "Today")
 crates/crake/src/journey_kit.rs	literal	.filter(|e| e.message == "git is git.acme.internal now.")
-crates/crake/src/journey_kit.rs	literal	.is_some_and(|rows| rows.iter().any(|r| r.kind == "short" && r.target == "git"))
 crates/crake/src/journey_kit.rs	literal	let j = w.choices.iter().position(|(t, _)| t == "acme")?;
 crates/crake/src/journey_kit.rs	literal	look_up("git").iter().any(|a| a == "10.40.1.10")
 crates/crake/src/journey_kit.rs	literal	model(cx).log.iter().any(|e| e.message == "Forgot git.")
@@ -772,10 +770,8 @@ crates/crake/src/model/live.rs	table	("198.51.100.40", "music.example", 443, Non
 crates/crake/src/model/live.rs	table	("198.51.100.50", "", 443, None, 95_000),
 crates/crake/src/model/live.rs	unit	fn smoothed(old: Option<&Rates>, raw: Rates, secs: f64) -> Rates {
 crates/crake/src/model/live.rs	unit	fn weight(secs: f64, over: f64) -> f64 {
-crates/crake/src/model/mod.rs	closed	let row = |kind: &str, how: Option<&str>| HostRow {
 crates/crake/src/model/mod.rs	closed	pub fn status(&self) -> &'static str {
 crates/crake/src/model/mod.rs	closed	pub fn tunnel_state(t: &Tunnel) -> String {
-crates/crake/src/model/mod.rs	closed	pub kind: String,
 crates/crake/src/model/mod.rs	const	assert_eq!(join_and(&["a", "b", "c"]), "a, b and c");
 crates/crake/src/model/mod.rs	index	assert_eq!(d[1].action, Some(Action::Redo));
 crates/crake/src/model/mod.rs	index	assert_eq!(d[2].action, Some(Action::Undo), "b is still routed");
@@ -783,7 +779,6 @@ crates/crake/src/model/mod.rs	index	assert_eq!(d[3].action, None, "a was undone 
 crates/crake/src/model/mod.rs	index	assert_eq!(marks[1].count, 3);
 crates/crake/src/model/mod.rs	index	assert_eq!(marks[2].text, "Sent 10.58.192.12 through ACME.");
 crates/crake/src/model/mod.rs	index	marks[1].text,
-crates/crake/src/model/mod.rs	key	kind: m.get("kind").cloned().unwrap_or_default(),
 crates/crake/src/model/mod.rs	key	learned: num("learned_at").zip(m.get("how").cloned()),
 crates/crake/src/model/mod.rs	key	name: m.get("name").cloned().filter(|n| !n.is_empty()),
 crates/crake/src/model/mod.rs	key	target: m.get("target").cloned().unwrap_or_default(),
@@ -805,9 +800,7 @@ crates/crake/src/model/mod.rs	literal	"both" => "ask",
 crates/crake/src/model/mod.rs	literal	"connected" => format!("Connected · {} hosts", t.hosts),
 crates/crake/src/model/mod.rs	literal	"connecting" => "Connecting…".into(),
 crates/crake/src/model/mod.rs	literal	"forget_after_days" => "7",
-crates/crake/src/model/mod.rs	literal	"learned" => self.learned.as_ref().is_none_or(|(_, how)| by_crake(how)),
 crates/crake/src/model/mod.rs	literal	"log_days" => "30",
-crates/crake/src/model/mod.rs	literal	"pinned" => self.learned.as_ref().is_some_and(|(_, how)| by_crake(how)),
 crates/crake/src/model/mod.rs	literal	"probe_wait_secs" => "3",
 crates/crake/src/model/mod.rs	literal	"trouble" => trouble_words(t).into(),
 crates/crake/src/model/mod.rs	literal	.all(|r| r.badge == "Nordbank" || r.badge == "\u{2014}")
@@ -841,7 +834,6 @@ crates/crake/src/model/mod.rs	text	let at = |mins: i64, kind: LogKind, msg: &str
 crates/crake/src/model/mod.rs	text	let at = |secs: i64, kind: LogKind, msg: &str, host: &str| LogEntry {
 crates/crake/src/model/mod.rs	text	let by_crake = |how: &str| how != "you";
 crates/crake/src/model/mod.rs	text	let mut then = |m: &mut Model, kind: LogKind, msg: &str, host: &str| {
-crates/crake/src/model/mod.rs	text	let row = |kind: &str, how: Option<&str>| HostRow {
 crates/crake/src/model/mod.rs	text	let trouble = |why: &str| Tunnel {
 crates/crake/src/model/mod.rs	text	pub fn marks_within(&self, span: f32, tunnel: Option<&str>, merge: f32) -> Vec<Mark> {
 crates/crake/src/model/mod.rs	text	pub fn setting(&self, key: &str) -> &str {
@@ -1496,7 +1488,6 @@ crates/crake/src/scenarios/hosts.rs	const	const HOSTS_NET: &str = "10.40.1.0/24"
 crates/crake/src/scenarios/hosts.rs	const	const SHORT: &str = "git";
 crates/crake/src/scenarios/hosts.rs	const	const UNTOUCHED: &str = "10.40.1.12";
 crates/crake/src/scenarios/hosts.rs	key	m.settings.get("never").map(String::as_str) == Some(GIT)
-crates/crake/src/scenarios/hosts.rs	literal	.all(|h| rows.iter().any(|r| r.target == *h && r.kind == "learned"))
 crates/crake/src/scenarios/hosts.rs	literal	.any(|e| e.message == "git is git.acme.internal now.")
 crates/crake/src/scenarios/hosts.rs	literal	.is_some_and(|s| s.name == SHORT && s.full == [(name.to_owned(), FULL.to_owned())])
 crates/crake/src/scenarios/hosts.rs	literal	m.log.iter().any(|e| e.message == "Forgot git.")
@@ -2045,8 +2036,6 @@ crates/crake/src/traffic_view/tables.rs	index	assert_eq!(rows[1].cols, ["Pinned"
 crates/crake/src/traffic_view/tables.rs	index	assert_eq!(rows[2].goes, "direct");
 crates/crake/src/traffic_view/tables.rs	list	pub cols: Vec<String>,
 crates/crake/src/traffic_view/tables.rs	list	pub fn table(heads: &[&'static str], rows: &[Row], t: &Theme, cx: &gpui_kit::App) -> Div {
-crates/crake/src/traffic_view/tables.rs	literal	"direct" => (None, "You sent it direct with Undo".to_owned()),
-crates/crake/src/traffic_view/tables.rs	literal	"pinned" => (Some(tunnel.name.clone()), "Pinned".to_owned()),
 crates/crake/src/traffic_view/tables.rs	literal	.any(|r| r.dest == "192.168.0.0/16" && r.goes == "direct")
 crates/crake/src/traffic_view/tables.rs	literal	.find(|t| t.full_tunnel && t.state == "connected");
 crates/crake/src/traffic_view/tables.rs	literal	.find(|t| t.name == "acme")
@@ -2181,17 +2170,10 @@ crates/crake/src/tunnel_detail/facts.rs	literal	} else if mode == "ask" {
 crates/crake/src/tunnel_detail/facts.rs	literal	} else if mode == "list" && !listed.is_empty() {
 crates/crake/src/tunnel_detail/facts.rs	text	pub fn protocol_name(protocol: &str) -> &str {
 crates/crake/src/tunnel_detail/facts.rs	unit	pub(super) fn duration(secs: u64) -> String {
-crates/crake/src/tunnel_detail/hosts.rs	closed	let of = |kind: &str| rows.iter().filter(|r| r.kind == kind).count();
-crates/crake/src/tunnel_detail/hosts.rs	index	o.get(1).unwrap_or(&"0")
-crates/crake/src/tunnel_detail/hosts.rs	list	let o: Vec<&str> = a.split(['.', '/']).collect();
 crates/crake/src/tunnel_detail/hosts.rs	literal	"dns" | "inside" => "name only exists inside",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"probe" => "no answer directly",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"split" => "public name, private address",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"you" => "added by you",
-crates/crake/src/tunnel_detail/hosts.rs	literal	.filter(|r| r.kind == "learned" || (r.kind == "pinned" && r.learned.is_some()))
-crates/crake/src/tunnel_detail/hosts.rs	literal	let forgettable = rows.iter().filter(|r| r.kind == "learned").count();
-crates/crake/src/tunnel_detail/hosts.rs	literal	let pinned = r.kind == "pinned";
-crates/crake/src/tunnel_detail/hosts.rs	literal	let undone = rows.iter().filter(|r| r.kind == "direct").count();
 crates/crake/src/tunnel_detail/hosts.rs	literal	let up = tunnel.state == "connected";
 crates/crake/src/tunnel_detail/hosts.rs	number	learned: usize,
 crates/crake/src/tunnel_detail/hosts.rs	number	pub(super) fn tab_counts(rows: &[HostRow], gateway: usize) -> [usize; TABS] {
@@ -2213,7 +2195,6 @@ crates/crake/src/tunnel_detail/hosts.rs	text	pub(super) fn kept_line(tab: Tab, d
 crates/crake/src/tunnel_detail/hosts.rs	text	pub(super) fn used_text(used: String, t: &Theme) -> impl IntoElement {
 crates/crake/src/tunnel_detail/mod.rs	id	fn header_button(id: &'static str, t: &Theme) -> Stateful<Div> {
 crates/crake/src/tunnel_detail/mod.rs	literal	&& std::env::var("CRAKE_HINT").is_ok_and(|v| v == "forget-all"),
-crates/crake/src/tunnel_detail/mod.rs	literal	.any(|r| r.target == host && r.kind == "pinned" && r.learned.is_none())
 crates/crake/src/tunnel_detail/mod.rs	literal	.find(|x| x.name == tunnel && x.protocol == "openvpn3")
 crates/crake/src/tunnel_detail/mod.rs	literal	if e.keystroke.key == "escape" || crate::focus::closes_window(e) {
 crates/crake/src/tunnel_detail/mod.rs	text	pub fn show_host(&mut self, host: String, cx: &mut Context<Self>) {
@@ -2223,13 +2204,6 @@ crates/crake/src/tunnel_detail/mod.rs	text	tunnel: String,
 crates/crake/src/tunnel_detail/tests.rs	key	m.host_rows.get_mut("acme").unwrap().push(HostRow {
 crates/crake/src/tunnel_detail/tests.rs	key	self.model.read_with(cx, |m, _| m.host_rows["acme"].clone())
 crates/crake/src/tunnel_detail/tests.rs	literal	.any(|t| t.name == "acme" && t.state == "connected")
-crates/crake/src/tunnel_detail/tests.rs	literal	.filter(|r| r.kind == "learned" || (r.kind == "pinned" && r.learned.is_some()))
-crates/crake/src/tunnel_detail/tests.rs	literal	.filter(|r| r.kind == "pinned" && r.learned.is_some())
-crates/crake/src/tunnel_detail/tests.rs	literal	.filter(|r| r.kind == "pinned")
-crates/crake/src/tunnel_detail/tests.rs	literal	.find(|r| r.kind == "learned")
-crates/crake/src/tunnel_detail/tests.rs	literal	.position(|r| r.kind == "learned")
-crates/crake/src/tunnel_detail/tests.rs	literal	Request::Pin(t, h) if t == "acme" && h == ["10.41.0.0/16"]
-crates/crake/src/tunnel_detail/tests.rs	literal	Request::Send(t, h) if t == "acme" && h == ["wiki.acme.internal"]
 crates/crake/src/tunnel_detail/tests.rs	literal	assert!(matches!(w.changed(), Request::Forget(t, h) if t == "acme" && h == "expert"));
 crates/crake/src/tunnel_detail/tests.rs	literal	assert!(matches!(w.changed(), Request::Forget(t, h) if t == "acme" && h == target));
 crates/crake/src/tunnel_detail/tests.rs	literal	assert!(matches!(w.changed(), Request::ForgetLearned(t) if t == "acme"));
@@ -2240,8 +2214,6 @@ crates/crake/src/tunnel_detail/tests.rs	literal	assert!(matches!(w.next(), Some(
 crates/crake/src/tunnel_detail/tests.rs	literal	assert!(matches!(w.next(), Some(Request::Switch(t, to)) if t == "acme" && to == !on));
 crates/crake/src/tunnel_detail/tests.rs	literal	let acme = m.tunnels.iter_mut().find(|t| t.name == "acme").unwrap();
 crates/crake/src/tunnel_detail/tests.rs	literal	matches!(self.next(), Some(Request::Detail(n)) if n == "acme"),
-crates/crake/src/tunnel_detail/tests.rs	literal	rows.iter().filter(|r| r.kind == "pinned").count()
-crates/crake/src/tunnel_detail/tests.rs	literal	w.rows(cx).iter().any(|r| r.kind == "short"),
 crates/crake/src/tunnel_detail/tests.rs	text	let press = |key: &str, cx: &mut TestAppContext| {
 crates/crake/src/updates.rs	literal	.filter(|t| t.protocol == "openvpn3")
 crates/crake/src/updates.rs	literal	.find(|t| t.protocol == "openvpn3" && t.gateway == *profile)
@@ -2355,7 +2327,6 @@ crates/crake/src/windows_tests.rs	literal	!m.tunnels.iter().any(|t| t.name == "a
 crates/crake/src/windows_tests.rs	literal	!m.tunnels.iter().any(|t| t.name == "globex")
 crates/crake/src/windows_tests.rs	literal	!m.tunnels.iter().any(|t| t.name == "initech")
 crates/crake/src/windows_tests.rs	literal	!m.tunnels.iter().any(|t| t.name == "initech")
-crates/crake/src/windows_tests.rs	literal	.all(|h| rows.iter().any(|r| r.target == *h && r.kind == "learned"))
 crates/crake/src/windows_tests.rs	literal	.any(|e| e.message == "Sent 10.40.1.10 through ACME.")
 crates/crake/src/windows_tests.rs	literal	.any(|e| e.message == "Sent files.acme.example through ACME.")
 crates/crake/src/windows_tests.rs	literal	.any(|t| t.name == "globex" && t.state == "connected")
@@ -2409,7 +2380,6 @@ crates/crake/src/wire_tests.rs	literal	m.log.iter().any(|e| e.message == "Forgot
 crates/crake/src/wire_tests.rs	literal	m.log.iter().any(|e| e.message == "Switched Initech off.")
 crates/crake/src/wire_tests.rs	literal	m.reachable == Some(true) && m.tunnels.iter().any(|t| t.name == "acme")
 crates/crake/src/wire_tests.rs	literal	m.tunnels.iter().any(|t| t.name == "initech")
-crates/crake/src/wire_tests.rs	literal	r.kind == "short"
 crates/crake/src/wire_tests.rs	literal	report.tunnels.iter().any(|t| t.starts_with("ACME")),
 crates/crake/src/wire_tests.rs	literal	t.name == "initech"
 crates/crake/src/wire_tests.rs	literal	t.name == "initech" && t.state == "off" && t.why.contains("the server ends sessions")
@@ -2952,12 +2922,10 @@ crates/craked/src/manager/host_ops.rs	swap	pub async fn forget(&self, name: &str
 crates/craked/src/manager/host_ops.rs	swap	pub async fn move_hosts(&self, from: &str, to: &str, inputs: &[&str]) -> Result<String> {
 crates/craked/src/manager/host_ops.rs	swap	pub async fn pin(&self, name: &str, input: &str) -> Result<String> {
 crates/craked/src/manager/host_ops.rs	swap	pub async fn unpin(&self, name: &str, input: &str) -> Result<String> {
-crates/craked/src/manager/host_ops.rs	swap	pub(super) async fn add_name(&self, name: &str, host: &str) -> Result<String> {
 crates/craked/src/manager/host_ops.rs	swap	pub(super) async fn learn_one(
 crates/craked/src/manager/host_ops.rs	swap	pub(super) fn check_scope(
 crates/craked/src/manager/host_ops.rs	text	how: &str,
 crates/craked/src/manager/host_ops.rs	text	pub async fn move_hosts(&self, from: &str, to: &str, inputs: &[&str]) -> Result<String> {
-crates/craked/src/manager/host_ops.rs	text	pub(super) async fn add_name(&self, name: &str, host: &str) -> Result<String> {
 crates/craked/src/manager/ipsec.rs	map	extra: std::collections::BTreeMap<String, String>,
 crates/craked/src/manager/ipsec.rs	number	if_id: u32,
 crates/craked/src/manager/ipsec.rs	pair	) -> Option<(String, String)> {

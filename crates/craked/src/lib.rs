@@ -1,5 +1,6 @@
 // Unsafe code lives in crake-os alone.
 #![forbid(unsafe_code)]
+pub mod added;
 pub mod auth;
 pub mod config;
 pub mod dbus;

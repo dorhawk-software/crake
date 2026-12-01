@@ -367,13 +367,17 @@ fn report(label: &str, s: &craked::manager::Snapshot) {
 }
 
 const HELP: &str = "\
-  add <ip>              send one host through the tunnel (expires without traffic)
+  add <what>            send a name, *.name (every name under it), an address or
+                        a network through the tunnel until it's forgotten
   pin <ip or net/len>   keep a host or network on the tunnel
   unpin <ip or net/len> a pinned host goes back to expiring; a network goes direct
-    forget <ip or net/len>  stop sending it through the tunnel, now
+  forget <what>         stop sending it through the tunnel, now
   undo <ip>             send a learned host direct, and keep it direct
   redo <ip>             take back an undo
   list                  what goes through the tunnel";
+
+/// A target and its name, in `list`.
+const ADDED_WIDTH: usize = 47;
 
 async fn command(mgr: &Manager, tunnel: &str, line: &str) {
     let mut words = line.split_whitespace();
@@ -381,27 +385,38 @@ async fn command(mgr: &Manager, tunnel: &str, line: &str) {
         return;
     };
     let result = match (cmd, arg) {
-        ("add", Some(a)) => mgr.add_host(tunnel, a).await,
+        ("add", Some(a)) => match a.parse() {
+            Ok(what) => {
+                let said = mgr.add(tunnel, &what).await;
+                if said.is_ok() {
+                    mgr.find_added(tunnel, &what).await;
+                }
+                said
+            }
+            Err(e) => Err(e),
+        },
         ("pin", Some(a)) => mgr.pin(tunnel, a).await,
         ("unpin", Some(a)) => mgr.unpin(tunnel, a).await,
         ("forget", Some(a)) => mgr.forget(tunnel, a).await,
         ("undo", Some(a)) => mgr.undo(tunnel, &[a]).await,
         ("redo", Some(a)) => mgr.redo(tunnel, &[a]).await,
         ("list", None) => mgr.hosts(tunnel).await.map(|rows| {
-            if rows.is_empty() {
+            let added = mgr.added(tunnel);
+            if rows.is_empty() && added.is_empty() {
                 return "Nothing goes through the tunnel.".to_owned();
             }
-            rows.iter()
-                .map(|r| {
-                    let what = match (r.pinned, r.direct, r.expires_in) {
-                        (true, _, _) => "pinned".to_owned(),
-                        (_, true, _) => "direct (you undid it)".to_owned(),
-                        (_, _, Some(s)) => format!("learned, goes direct in {}", human(s)),
-                        _ => String::new(),
+            added
+                .iter()
+                .map(|a| format!("  {:<ADDED_WIDTH$} added", a.what.to_string()))
+                .chain(rows.iter().map(|r| {
+                    let what = match (r.expires_in, r.direct) {
+                        (Some(s), _) => format!("learned, goes direct in {}", human(s)),
+                        (None, true) => "direct (you undid it)".to_owned(),
+                        (None, false) => "pinned".to_owned(),
                     };
                     let name = r.name.as_deref().unwrap_or("");
                     format!("  {:<18} {:<28} {what}", r.target.to_string(), name)
-                })
+                }))
                 .collect::<Vec<_>>()
                 .join("\n")
         }),

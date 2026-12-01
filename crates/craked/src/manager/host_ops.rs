@@ -2,6 +2,8 @@
 //! forget, undo, redo, move; and the list tunnel detail shows.
 
 use super::*;
+use crate::added::What;
+use crate::hosts::Taken;
 
 impl Manager {
     /// Refuse what a managed tunnel's policy doesn't allow, in its words.
@@ -32,75 +34,16 @@ impl Manager {
         }
     }
 
-    /// "Add a host" with a name: what the tunnel's DNS says it is goes
-    /// through the tunnel, as if learned.
-    pub(super) async fn add_name(&self, name: &str, host: &str) -> Result<String> {
-        let (device, servers, label) = {
-            let map = self.tunnels.lock().unwrap();
-            let e = map
-                .get(name)
-                .ok_or_else(|| anyhow!("no tunnel named {name}"))?;
-            let label = e.config.display().to_owned();
-            match (&e.info, e.state) {
-                (Some(i), TunnelState::Connected) if !i.dns.is_empty() => {
-                    (i.device.clone(), i.dns.clone(), label)
-                }
-                (Some(_), TunnelState::Connected) => {
-                    bail!("{label} has no DNS to ask about {host}. Add its address instead.")
-                }
-                _ => bail!("Switch {label} on first: Crake asks its DNS what {host} is."),
-            }
-        };
-        let reply = ask(&device, &servers, host, RecordType::A)
-            .await
-            .ok_or_else(|| anyhow!("{label}'s DNS didn't answer."))?;
-        let addrs = dns::a_records(&reply);
-        if addrs.is_empty() {
-            bail!("{label}'s DNS doesn't know {host}.");
-        }
-        let _ops = self.ops.lock().await;
-        let (label, gw) = self.prepare(name)?;
-        for a in &addrs {
-            guard(&label, Target::host(*a), gw, self.routing.routes_ipv6())?;
-            self.check_scope(name, &label, Target::host(*a), Some(host))?;
-            if let Some(owner) = self.owner_of(*a, name) {
-                let owner = self.label(&owner);
-                bail!(
-                    "{host} is {a}, which already goes through {owner}. One address goes through one tunnel at a time: forget it there first."
-                );
-            }
-        }
-        for a in &addrs {
-            self.hosts
-                .lock()
-                .unwrap()
-                .tunnel(name)
-                .direct
-                .remove(&IpAddr::V4(*a));
-            self.learn_one(name, *a, Some(host), "you").await?;
-        }
-        let expiry = self.expiry_sentence(name);
-        let msg = format!("Sent {host} through {label}.");
-        self.record_hosts(
-            LogKind::Routed,
-            name,
-            &msg,
-            format!("You added it. {expiry}"),
-            addrs.iter().map(|a| a.to_string()).collect(),
-        );
-        Ok(msg)
-    }
-
     /// Send one host through the tunnel until it has gone unused for the expiry time.
     pub async fn add_host(&self, name: &str, input: &str) -> Result<String> {
-        let input = input.trim();
-        // A name: asked of the tunnel's DNS, its addresses sent through.
-        if input.parse::<Target>().is_err() && dns::valid_domain(input) {
-            return self.add_name(name, &dns::normalize(input)).await;
-        }
+        let what: What = input.parse()?;
+        let What::Target(t) = what else {
+            let said = self.add(name, &what).await?;
+            self.find_added(name, &what).await;
+            return Ok(said);
+        };
         let _ops = self.ops.lock().await;
         let (label, gw) = self.prepare(name)?;
-        let t: Target = input.parse()?;
         if !t.is_host() {
             bail!("Only single hosts are learned. To send {t} through {label}, pin it.");
         }
@@ -170,6 +113,12 @@ impl Manager {
     /// for this tunnel again until you redo. Several addresses are one
     /// decision (a name that resolved to several).
     pub async fn undo(&self, name: &str, inputs: &[&str]) -> Result<String> {
+        if let [one] = inputs
+            && let Ok(what) = one.parse::<What>()
+            && let Some(gone) = self.forget_added(name, &what).await
+        {
+            return gone;
+        }
         let _ops = self.ops.lock().await;
         let (label, _) = self.prepare(name)?;
         let addrs = hosts_of(inputs, &label)?;
@@ -269,6 +218,12 @@ impl Manager {
 
     /// Take back an undo: send the hosts through the tunnel again.
     pub async fn redo(&self, name: &str, inputs: &[&str]) -> Result<String> {
+        if let [one] = inputs
+            && let Ok(what) = one.parse::<What>()
+            && matches!(what, What::Name(_) | What::Under(_))
+        {
+            return self.add(name, &what).await;
+        }
         let _ops = self.ops.lock().await;
         let (label, gw) = self.prepare(name)?;
         let addrs = hosts_of(inputs, &label)?;
@@ -344,7 +299,7 @@ impl Manager {
 
     /// The tunnel's pins that are routed (`apply_routing` leaves out those
     /// that would cover its gateway).
-    fn pins(&self, name: &str) -> Vec<Target> {
+    pub(super) fn pins(&self, name: &str) -> Vec<Target> {
         let label = self.label(name);
         let mut store = self.hosts.lock().unwrap();
         let t = store.tunnel(name);
@@ -367,6 +322,7 @@ impl Manager {
             if !th.pinned.remove(&t) {
                 bail!("{t} isn't pinned to {label}.");
             }
+            th.added.retain(|a| a.what != What::Target(t));
             if t.is_host() {
                 th.learned
                     .insert(t.addr(), hosts::now() + self.timeout_for(name));
@@ -401,9 +357,21 @@ impl Manager {
         {
             return Ok(msg);
         }
+        let what: What = input.parse()?;
+        if let Some(gone) = self.forget_added(name, &what).await {
+            return gone;
+        }
+        match what {
+            What::Target(target) => self.forget_target(name, target).await,
+            What::Name(_) | What::Under(_) => {
+                bail!("{what} isn't sent through {}.", self.label(name))
+            }
+        }
+    }
+
+    async fn forget_target(&self, name: &str, t: Target) -> Result<String> {
         let _ops = self.ops.lock().await;
         let (label, _) = self.prepare(name)?;
-        let t: Target = input.parse()?;
         let (was_pinned, was_learned) = {
             let mut store = self.hosts.lock().unwrap();
             let th = store.tunnel(name);
@@ -412,6 +380,9 @@ impl Manager {
             if t.is_host() {
                 th.names.remove(&t.addr());
                 th.learned_how.remove(&t.addr());
+                for added in &mut th.added {
+                    added.addrs.remove(&t.addr());
+                }
             }
             store.save();
             (p, l)
@@ -450,29 +421,16 @@ impl Manager {
 
     /// Tunnel detail's "Forget all…": everything learned for the tunnel
     /// goes, and what was sent direct with Undo, so Crake learns from
-    /// scratch as hosts are used. Pinned hosts stay.
+    /// scratch as hosts are used. Pinned hosts stay, and what you added.
     pub async fn forget_learned(&self, name: &str) -> Result<String> {
         let _ops = self.ops.lock().await;
         let (label, _) = self.prepare(name)?;
-        let (learned, direct) = {
+        let Taken { learned, direct } = {
             let mut store = self.hosts.lock().unwrap();
             let th = store.tunnel(name);
-            let pinned: Vec<IpAddr> = th
-                .pinned
-                .iter()
-                .filter(|p| p.is_host())
-                .map(|p| p.addr())
-                .collect();
-            let learned: Vec<IpAddr> = std::mem::take(&mut th.learned).into_keys().collect();
-            let direct: Vec<IpAddr> = std::mem::take(&mut th.direct).into_iter().collect();
-            for a in learned.iter().chain(&direct) {
-                if !pinned.contains(a) {
-                    th.names.remove(a);
-                    th.learned_how.remove(a);
-                }
-            }
+            let taken = th.take_learned();
             store.save();
-            (learned, direct)
+            taken
         };
         if learned.is_empty() && direct.is_empty() {
             bail!("Crake hasn't learned anything for {label}.");
@@ -505,7 +463,8 @@ impl Manager {
         Ok(msg)
     }
 
-    /// Pinned first, then learned hosts with time left.
+    /// Pinned first, then learned hosts with time left. What you added is
+    /// listed on its own (`added`).
     pub async fn hosts(&self, name: &str) -> Result<Vec<HostRow>> {
         let _ops = self.ops.lock().await;
         self.entry(name)?;
@@ -519,7 +478,9 @@ impl Manager {
         let how = |a: IpAddr| t.learned_how.get(&a).cloned();
         let forgets = self.forget_after(name).is_some();
         let timeout = self.timeout_for(name);
-        let pinned = t.pinned.iter().map(|p| HostRow {
+        let yours = t.added_addrs();
+        let added = |p: &&Target| !t.added.iter().any(|a| a.what == What::Target(**p));
+        let pinned = t.pinned.iter().filter(added).map(|p| HostRow {
             target: *p,
             name: if p.is_host() { named(p.addr()) } else { None },
             pinned: true,
@@ -531,6 +492,7 @@ impl Manager {
         let learned = t
             .learned_remaining(now)
             .into_iter()
+            .filter(|(a, _)| !yours.contains(a))
             .map(|(a, left)| HostRow {
                 target: Target::host(a),
                 name: named(a),

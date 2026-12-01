@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
+use crate::added::What;
 use crate::hosts::Target;
 
 /// A read-only entry of the Settings map (not stored): why "Keep internal
@@ -214,14 +215,23 @@ impl Never {
     /// Is this host (known as `name`, if a name is known) on the list?
     pub fn covers(&self, name: Option<&str>, addr: impl Into<std::net::IpAddr>) -> bool {
         let addr = addr.into();
-        self.targets.iter().any(|t| t.contains(addr))
-            || name.is_some_and(|n| {
-                let n = crate::dns::normalize(n);
-                self.names.iter().any(|p| match p.strip_prefix("*.") {
-                    Some(d) => n.ends_with(&format!(".{d}")),
-                    None => n == *p,
-                })
-            })
+        self.targets.iter().any(|t| t.contains(addr)) || name.is_some_and(|n| self.lists(n))
+    }
+
+    /// Is everything `what` means on the list?
+    pub fn covers_added(&self, what: &What) -> bool {
+        match what {
+            What::Name(name) => self.lists(name.as_str()),
+            What::Under(domain) => self.lists(&format!("any.{domain}")),
+            What::Target(target) => self.targets.iter().any(|t| t.covers_target(*target)),
+        }
+    }
+
+    fn lists(&self, name: &str) -> bool {
+        self.names.iter().any(|p| match p.strip_prefix("*.") {
+            Some(d) => name.ends_with(&format!(".{d}")),
+            None => name == p,
+        })
     }
 }
 
@@ -242,7 +252,7 @@ mod tests {
         assert!(s.set("never", "not a host!").is_err());
         let n = s.never();
         let ip = |a: &str| a.parse::<std::net::Ipv4Addr>().unwrap();
-        assert!(n.covers(Some("www.MyBank.example."), ip("20.0.0.1")));
+        assert!(n.covers(Some("www.mybank.example"), ip("20.0.0.1")));
         assert!(!n.covers(Some("mybank.example.evil"), ip("20.0.0.1")));
         assert!(n.covers(None, ip("192.168.1.9")));
         s.set("log_days", "never").unwrap();

@@ -129,6 +129,26 @@ impl Service {
         self.mgr.add_host(tunnel, host).await.map_err(failed)
     }
 
+    /// Tunnel detail's "Add": a name (its addresses, whatever they become),
+    /// `*.name` (every name under it), an address or a network goes
+    /// through the tunnel until it's forgotten. Returns its row's target
+    /// (`HostDetails`).
+    // practices-allow types: D-Bus carries strings
+    async fn add(
+        &self,
+        name: &str,
+        what: &str,
+        #[zbus(header)] hdr: Header<'_>,
+        #[zbus(connection)] conn: &Connection,
+    ) -> fdo::Result<String> {
+        self.authorize(&hdr, conn).await?;
+        let what: crate::added::What = what.parse().map_err(failed)?;
+        self.mgr.add(name, &what).await.map_err(failed)?;
+        let (mgr, name, target) = (self.mgr.clone(), name.to_owned(), what.to_string());
+        tokio::spawn(async move { mgr.find_added(&name, &what).await });
+        Ok(target)
+    }
+
     /// Keep a host or network (`a.b.c.d/len`) on the tunnel until unpinned.
     async fn pin(
         &self,
@@ -457,7 +477,8 @@ impl Service {
     /// Tunnel detail's host list: one dictionary per host, with `target`,
     /// `name`, `kind` (pinned | learned | direct), `learned_at` (seconds
     /// since the epoch), `how` (probe | dns | inside | split | you),
-    /// `used_ago` and `expires_in` (seconds), each only when known. Then
+    /// `used_ago` and `expires_in` (seconds), each only when known. What you
+    /// added first: `kind` added, `addresses` how many a name has now. Last,
     /// its short names: `target` the short name, `name` its full name,
     /// `kind` short, `learned_at` when you chose it.
     async fn host_details(
@@ -468,9 +489,12 @@ impl Service {
     ) -> fdo::Result<Vec<HashMap<String, String>>> {
         self.authorize(&hdr, conn).await?;
         let rows = self.mgr.hosts(tunnel).await.map_err(failed)?;
-        Ok(rows
-            .into_iter()
-            .map(|r| {
+        Ok(self
+            .mgr
+            .added(tunnel)
+            .iter()
+            .map(added_row)
+            .chain(rows.into_iter().map(|r| {
                 let mut d = HashMap::new();
                 let kind = if r.pinned {
                     "pinned"
@@ -495,7 +519,7 @@ impl Service {
                     d.insert("expires_in".to_owned(), e.to_string());
                 }
                 d
-            })
+            }))
             .chain(
                 self.mgr
                     .short_names(tunnel)
@@ -543,7 +567,7 @@ impl Service {
     #[zbus(signal)]
     async fn log_appended(emitter: &SignalEmitter<'_>, entry: &str) -> zbus::Result<()>;
 
-    /// (target, DNS name or "", kind: pinned | learned | direct, seconds until
+    /// (target, DNS name or "", kind: added | pinned | learned | direct, seconds until
     /// a learned host expires; 0 otherwise)
     async fn list_hosts(
         &self,
@@ -553,9 +577,13 @@ impl Service {
     ) -> fdo::Result<Vec<(String, String, String, u64)>> {
         self.authorize(&hdr, conn).await?;
         let rows = self.mgr.hosts(tunnel).await.map_err(failed)?;
-        Ok(rows
+        let added = self
+            .mgr
+            .added(tunnel)
             .into_iter()
-            .map(|r| {
+            .map(|a| (a.what.to_string(), String::new(), "added".to_owned(), 0));
+        Ok(added
+            .chain(rows.into_iter().map(|r| {
                 let kind = if r.pinned {
                     "pinned"
                 } else if r.direct {
@@ -570,7 +598,7 @@ impl Service {
                     kind.to_owned(),
                     r.expires_in.unwrap_or(0),
                 )
-            })
+            }))
             .collect())
     }
 
@@ -585,6 +613,27 @@ impl Service {
         name: &str,
         state: &str,
     ) -> zbus::Result<()>;
+}
+
+/// One thing you added, for `HostDetails`.
+// practices-allow types: D-Bus carries a dictionary of strings
+fn added_row(a: &crate::manager::AddedRow) -> HashMap<String, String> {
+    let at =
+        a.at.duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default();
+    let mut d = HashMap::from([
+        ("target".to_owned(), a.what.to_string()),
+        ("kind".to_owned(), "added".to_owned()),
+        ("learned_at".to_owned(), at.as_secs().to_string()),
+        ("how".to_owned(), "you".to_owned()),
+    ]);
+    if let Some(n) = a.addresses {
+        d.insert("addresses".to_owned(), n.to_string());
+    }
+    if let Some(ago) = a.used_ago {
+        d.insert("used_ago".to_owned(), ago.as_secs().to_string());
+    }
+    d
 }
 
 fn failed(e: anyhow::Error) -> fdo::Error {

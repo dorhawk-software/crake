@@ -7,6 +7,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use hickory_proto::op::{Message, MessageType, Query, ResponseCode};
 use hickory_proto::rr::{DNSClass, RData, RecordType};
 
+use crate::added::Name;
 use crate::packet;
 
 /// DNS's port.
@@ -186,6 +187,36 @@ pub fn public_answer(payload: &[u8]) -> Option<(Failure, Vec<IpAddr>)> {
     }
     let addrs = records(&msg);
     Some((question(&msg, &[RecordType::A, RecordType::AAAA])?, addrs))
+}
+
+/// A response that says where a name is: its addresses, or the records
+/// that may carry some (HTTPS, SVCB).
+pub struct Where {
+    pub question: Failure,
+    message: Message,
+}
+
+impl Where {
+    // practices-allow types: a DNS message as it came
+    pub fn parse(payload: &[u8]) -> Option<Self> {
+        let message = Message::from_vec(payload).ok()?;
+        let types = [
+            RecordType::A,
+            RecordType::AAAA,
+            RecordType::HTTPS,
+            RecordType::SVCB,
+        ];
+        let question = question(&message, &types)?;
+        Some(Self { question, message })
+    }
+
+    /// The response with nothing in it: the name has no such record.
+    // practices-allow types: a DNS message as it goes out
+    pub fn without_records(mut self) -> Option<Vec<u8>> {
+        self.message.metadata.response_code = ResponseCode::NoError;
+        self.message.answers.clear();
+        self.message.to_vec().ok()
+    }
 }
 
 /// The single question of a response, if it is one a tunnel could answer.
@@ -418,6 +449,13 @@ pub fn organisation(gateway: &str) -> Option<String> {
         REGISTRABLE
     };
     Some(labels[labels.len() - keep..].join("."))
+}
+
+/// A domain many organisations' names are under ("com", "co.uk"): a host
+/// right under it is an organisation's whole domain.
+pub fn shared_by_many(domain: &Name) -> bool {
+    let host = format!("host.{domain}");
+    organisation(&host) == Some(host)
 }
 
 /// An address only reachable inside some network: RFC 1918 or carrier-grade NAT.

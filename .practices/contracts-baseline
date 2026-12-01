@@ -106,7 +106,6 @@ crates/crake/src/journey_kit.rs	look_up	.unwrap_or_default()
 crates/crake/src/journey_kit.rs	look_up	std::thread::spawn(move || {
 crates/crake/src/journey_kit.rs	settle	for _ in 0..3 {
 crates/crake/src/journey_kit.rs	settle	if let Some(size) = asked {
-crates/crake/src/journey_kit.rs	short_name	.is_some_and(|rows| rows.iter().any(|r| r.kind == "short" && r.target == "git"))
 crates/crake/src/journey_kit.rs	show_in	.filter(|d| d.title == "Today")
 crates/crake/src/journey_kit.rs	sign_in_of	let view = w.downcast::<signin_view::SignIn>()?.root(cx).ok()?;
 crates/crake/src/journey_kit.rs	state	.unwrap_or_default()
@@ -156,7 +155,6 @@ crates/crake/src/model/live.rs	open_for	.get(&c.key())
 crates/crake/src/model/live.rs	standing	self.standing.get(&c.key()).copied().unwrap_or(0.)
 crates/crake/src/model/mod.rs	crakes_decisions_wear_the_tick_also_when_pinned	assert!(
 crates/crake/src/model/mod.rs	decisions	LogKind::Routed if !e.message.starts_with("Pinned") => Some(Action::Undo),
-crates/crake/src/model/mod.rs	from_map	kind: m.get("kind").cloned().unwrap_or_default(),
 crates/crake/src/model/mod.rs	from_map	target: m.get("target").cloned().unwrap_or_default(),
 crates/crake/src/model/mod.rs	mark_text	if parts.len() != entries.len() || (routed && labels.len() > 1) {
 crates/crake/src/model/mod.rs	mark_text	let host = m.strip_prefix("Left ")?.strip_suffix(" alone")?;
@@ -470,7 +468,6 @@ crates/crake/src/tunnel_detail/chart.rs	chart	if middle >= AXIS_CLEAR && now - m
 crates/crake/src/tunnel_detail/chart.rs	chart	let middle = ((now / HOUR / 2.).floor() * HOUR).max(0.);
 crates/crake/src/tunnel_detail/facts.rs	facts	(p, how) if up => format!("{p} \u{b7} {how}"),
 crates/crake/src/tunnel_detail/facts.rs	policy	.filter(|x| !x.is_empty())
-crates/crake/src/tunnel_detail/hosts.rs	hosts	o.first().unwrap_or(&"10"),
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	.unwrap_or_else(|| "Learned earlier".to_owned());
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	if why.is_empty() {
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	let when = jiff::Timestamp::from_second(*at as i64)
@@ -482,7 +479,6 @@ crates/crake/src/tunnel_detail/mod.rs	render	(f32::from(bounds.size.height) + cr
 crates/crake/src/tunnel_detail/short_names.rs	short_row	let full = r.name.clone().unwrap_or_default();
 crates/crake/src/tunnel_detail/tests.rs	a_hosts_whole_name_is_copied	let name = shown[i].name.clone().unwrap_or_default().into();
 crates/crake/src/tunnel_detail/tests.rs	an_openvpn3_profile_can_be_edited	while w.next().is_some() {}
-crates/crake/src/tunnel_detail/tests.rs	learned	.filter(|r| r.kind == "learned" || (r.kind == "pinned" && r.learned.is_some()))
 crates/crake/src/tunnel_detail/tests.rs	learned	l.sort_by_key(|r| std::cmp::Reverse(r.learned.as_ref().map_or(0, |l| l.0)));
 crates/crake/src/tunnel_detail/tests.rs	the_header	.any(|t| t.name == "acme" && t.state == "connected")
 crates/crake/src/tunnel_detail/tests.rs	the_keyboard_reaches_the_controls	while w.next().is_some() {}
@@ -607,7 +603,6 @@ crates/craked/src/log.rs	now	.unwrap_or_else(|_| "unknown".into())
 crates/craked/src/log.rs	prune	.and_then(|e| e.ts.get(..TO_THE_SECOND).map(|t| t >= cutoff.as_str()))
 crates/craked/src/log.rs	prune	.unwrap_or_default();
 crates/craked/src/log.rs	prune	let cutoff = cutoff.get(..TO_THE_SECOND).unwrap_or_default().to_owned();
-crates/craked/src/main.rs	command	_ => String::new(),
 crates/craked/src/main.rs	serve	let tx = Mutex::new(Some(tx));
 crates/craked/src/manager/app_tunnels.rs	add_tunnel	let index = (0..).find(|i| !used.contains(i)).unwrap_or(0);
 crates/craked/src/manager/app_tunnels.rs	keep_private	if let Some(dir) = path.parent() {
@@ -626,8 +621,6 @@ crates/craked/src/manager/handover.rs	stop_all	let handover = flag.as_deref().is
 crates/craked/src/manager/handover.rs	write_private	if let Some(dir) = path.parent().filter(|d| !d.exists()) {
 crates/craked/src/manager/hook.rs	handle_hook	info.prefix.unwrap_or(crate::hosts::V4_BITS),
 crates/craked/src/manager/host_ops.rs	add_host	guard(&label, t, gw, self.routing.routes_ipv6())?;
-crates/craked/src/manager/host_ops.rs	add_host	let input = input.trim();
-crates/craked/src/manager/host_ops.rs	add_name	guard(&label, Target::host(*a), gw, self.routing.routes_ipv6())?;
 crates/craked/src/manager/host_ops.rs	forget	if input.parse::<Target>().is_err()
 crates/craked/src/manager/host_ops.rs	guard	if t.is_ipv6() && !ipv6_ok {
 crates/craked/src/manager/host_ops.rs	move_hosts	guard(&to_label, Target::host(*a), gw, self.routing.routes_ipv6())?;
@@ -745,11 +738,9 @@ crates/craked/src/settings.rs	(top level)	#[default]
 crates/craked/src/settings.rs	(top level)	#[serde(default)]
 crates/craked/src/settings.rs	(top level)	#[serde(default)]
 crates/craked/src/settings.rs	(top level)	#[serde(default)]
-crates/craked/src/settings.rs	covers	let n = crate::dns::normalize(n);
 crates/craked/src/settings.rs	never	match Never::parse_one(item) {
 crates/craked/src/settings.rs	save	if let Ok(json) = serde_json::to_string_pretty(self) {
 crates/craked/src/settings.rs	set	match v {
-crates/craked/src/settings.rs	settings_change_from_their_text_form	assert!(n.covers(Some("www.MyBank.example."), ip("20.0.0.1")));
 crates/craked/src/stand_in.rs	retry	if due {
 crates/craked/src/stand_in.rs	unanswered_questions_give_the_system_its_dns_back	assert!(!w.retry(t0 + RETRY / 2), "not yet");
 crates/craked/src/sys/dns_links.rs	owner	.map(|d| d.len() + 1)

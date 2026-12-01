@@ -309,14 +309,14 @@ async fn tunnels_added_in_the_app_can_be_changed_and_removed() {
         .find(|r| r.target.to_string() == "10.9.9.9")
         .unwrap();
     assert_eq!(row.learned.as_ref().map(|l| l.1.as_str()), Some("you"));
-    // A name needs the tunnel up, to ask its DNS.
-    let off = mgr
+    // A full tunnel has no names to add.
+    let full = mgr
         .add_host("home-lab", "wiki.lab.example")
         .await
         .unwrap_err();
-    assert!(
-        format!("{off:#}").contains("Switch Lab on first"),
-        "{off:#}"
+    assert_eq!(
+        format!("{full:#}"),
+        "Everything already goes through Lab (full tunnel)."
     );
     mgr.remove_tunnel("home-lab").await.unwrap();
     assert!(mgr.get("home-lab").is_none());
