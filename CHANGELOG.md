@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.19.0 (2026-12-01)
+
 ### New
 
 - **A name you add stays through its tunnel.** "Add a host" used to send the addresses a name had
