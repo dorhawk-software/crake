@@ -132,16 +132,16 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### New tunnel: parts
 
-- [ ] not seen · Header: "Don't add it", title, close · new_tunnel/view.rs:76-121
-- [ ] not seen · Steps bar: Server, Sign-in, Routing · new_tunnel/view.rs:6-72
-- [ ] not seen · Step 1 Server: "Where does it connect?", Name, Gateway, detection line, Protocol
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); macOS has its own buttons for the × · Header: "Don't add it", title, close · new_tunnel/view.rs:76-121
+- [x] redrawn 2026-12-01 (the underline was half covered), captured macOS, demo, light and dark · Steps bar: Server, Sign-in, Routing · new_tunnel/view.rs:6-72
+- [x] redrawn 2026-12-01 (Name at 240 px), captured macOS, demo, light and dark; Beta and missing-engine notes not seen · Step 1 Server: "Where does it connect?", Name, Gateway, detection line, Protocol
   list, Beta note, missing-engine note · new_tunnel/server.rs:111-249
 - [ ] not seen · Step 1, protocol list and its fold "Choose the protocol yourself" ·
   new_tunnel/server.rs:256-358, fold :361-396
-- [ ] not seen · Step 1, Group row · new_tunnel/server.rs:537-586
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Step 1, Group row · new_tunnel/server.rs:537-586
 - [ ] not seen · Step 1, OpenVPN: Profile field and import line in place of Gateway ·
   new_tunnel/server.rs:13-109
-- [ ] not seen · Step 1, kept gateway when editing · new_tunnel/server.rs:510-535
+- [x] matches (captured 2026-12-01, macOS, demo, light), as an imported profile draws it · Step 1, kept gateway when editing · new_tunnel/server.rs:510-535
 - [ ] not seen · Step 1, IPsec: "How the gateway proves itself" (A key / Its certificate) ·
   new_tunnel/ipsec_proof.rs:69-131
 - [ ] not seen · Step 1, IPsec: "Gateway's key" field · new_tunnel/ipsec.rs:290-408

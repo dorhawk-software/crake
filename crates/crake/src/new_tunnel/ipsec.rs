@@ -7,6 +7,9 @@
 //! shows it as kept, with Change….
 
 use super::*;
+
+/// The wider of the two columns grows this much more than the other.
+const WIDE_COLUMN: f32 = 1.4;
 use gpui_kit::App;
 
 /// What IPsec asks for beyond the gateway.
@@ -369,7 +372,7 @@ impl NewTunnel {
             .child(
                 div()
                     .flex_basis(px(0.))
-                    .flex_grow(super::server::WIDE_COLUMN)
+                    .flex_grow(WIDE_COLUMN)
                     .min_w_0()
                     .child(
                         div()

@@ -802,6 +802,10 @@ Built so far (the rest of the app still shows the old look):
   regular in the same face and size (tunnel detail's was 12 px mono, the
   open tab bold, which moved the others when it was pressed).
 
+- 2026-12-01, the open tab's underline is 2 px on the bar's line
+  (`controls::tab_bar`; as the bar's border the line was painted over it),
+  and New tunnel's Name is 240 px, as its Group. IPsec's key keeps 1 to 1.4.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The open tab’s underline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body data-allow="reviewed: the pictures are captures of the running app, not drawn mocks; the design they follow was reviewed on the canvas">
+<main>
+<h1>The open tab’s underline, and New tunnel’s name</h1>
+<p class="lede">Captures of the app, light.</p>
+
+<section>
+<h2>The open tab’s underline, whole</h2>
+<p class="where">New tunnel’s steps; tunnel detail’s and Traffic’s tabs alike</p>
+<div class="pair">
+<div><div class="tag">Before: the bar’s line covered half of it, 1 px showed</div><img src="2026-12-01-tab-underline/steps-before.png" alt="The open tab’s underline, whole, before: the bar’s line covered half of it, 1 px showed"></div>
+<div><div class="tag">After: 2 px on the line, as the canvas</div><img src="2026-12-01-tab-underline/steps-after.png" alt="The open tab’s underline, whole, after: 2 px on the line, as the canvas"></div>
+</div>
+</section>
+
+<section>
+<h2>The name at 240 px</h2>
+<p class="where">New tunnel, Server</p>
+<div class="pair">
+<div><div class="tag">Before: one to 1.4 of the width, as the older mockup</div><img src="2026-12-01-tab-underline/name-before.png" alt="The name at 240 px, before: one to 1.4 of the width, as the older mockup"></div>
+<div><div class="tag">After: 240 px, the group’s menu under it, as the canvas</div><img src="2026-12-01-tab-underline/name-after.png" alt="The name at 240 px, after: 240 px, the group’s menu under it, as the canvas"></div>
+</div>
+</section>
+</main>
+</body>
+</html>

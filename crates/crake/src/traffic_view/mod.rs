@@ -393,13 +393,10 @@ impl Traffic {
                         .child(n.to_string()),
                 )
         };
-        div()
+        crate::controls::tab_bar(t.line)
             .mx(px(BODY))
             .mt(px(8.))
-            .flex()
             .gap(px(22.))
-            .border_b_1()
-            .border_color(t.line)
             .child(
                 tab("tab-now", "Right now", now.len(), self.tab == Tab::Now)
                     .keys()

@@ -3,9 +3,6 @@
 
 use super::*;
 
-/// The wider of the two columns grows this much more than the other.
-pub(super) const WIDE_COLUMN: f32 = 1.4;
-
 impl NewTunnel {
     /// OpenVPN's Profile: OpenVPN 3's profiles to take over, with none, the import button in its
     /// place (design/proposals/openvpn-tunnel.html, 2).
@@ -135,15 +132,13 @@ impl NewTunnel {
                     .mt(px(18.))
                     .child(
                         div()
-                            .flex_basis(px(0.))
-                            .flex_grow(1.)
-                            .min_w_0()
+                            .w(px(240.))
+                            .flex_shrink_0()
                             .child(label("Name"))
                             .child(field(&self.name, false, t)),
                     )
                     .child(
-                        // 1 : 1.4, as the design's grid.
-                        div().flex_basis(px(0.)).flex_grow(WIDE_COLUMN).min_w_0().child(
+                        div().flex_1().min_w_0().child(
                             match self.protocol {
                                 "openvpn" if self.shows_gateway() => {
                                     self.kept_gateway(t).into_any_element()

@@ -138,6 +138,20 @@ pub fn notice_box(
         .child(label.into())
 }
 
+/// A bar of tabs. Its line lies under them: as the bar's border it would be
+/// painted over the open tab's underline, and half of that would show.
+pub fn tab_bar(line: gpui_kit::Rgba) -> Div {
+    div().relative().flex().child(
+        div()
+            .absolute()
+            .left_0()
+            .right_0()
+            .bottom_0()
+            .h(px(1.))
+            .bg(line),
+    )
+}
+
 /// A notice's command in its own box, on one line: it scrolls rather than
 /// breaks. On `paper`, its edge `line`; its Copy is a `notice_box` beside it.
 pub fn command_box(

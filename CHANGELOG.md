@@ -60,6 +60,7 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **Settings, closer to its design.** A name's remove cross is bigger, hosts in a sentence are in the fixed-width face, and a setting that can't be changed yet keeps its words readable.
 - **The note about a missing tray icon copies its command as other notices do.** The command has a box of its own, with Copy beside it.
 - **The host tabs stay where they are when you press one.** Their counts are easier to read too.
+- **The open tab’s underline shows whole.** Half of it was covered. And New tunnel’s name field lines up with its group.
 
 ### Fixed
 

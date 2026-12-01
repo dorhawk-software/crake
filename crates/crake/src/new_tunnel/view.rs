@@ -6,12 +6,7 @@ impl NewTunnel {
     /// The steps as tabs: a done one wears the check in place of its
     /// number, the current one its underline.
     pub(super) fn steps(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut bar = div()
-            .flex()
-            .gap(px(34.))
-            .mx(px(28.))
-            .border_b_1()
-            .border_color(t.line);
+        let mut bar = crate::controls::tab_bar(t.line).gap(px(34.)).mx(px(28.));
         for (i, label) in ["Server", "Sign-in", "Routing"].into_iter().enumerate() {
             let n = i + 1;
             let (cur, done) = (self.step == n, self.step > n);
@@ -37,7 +32,6 @@ impl NewTunnel {
                     .flex()
                     .items_center()
                     .gap(px(8.))
-                    .mb(px(-1.))
                     .border_b_2()
                     .border_color(if cur {
                         t.accent

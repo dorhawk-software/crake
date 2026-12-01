@@ -39,7 +39,7 @@ impl TunnelDetail {
         let counts = tab_counts(rows, gateway.len());
         let short = counts[TABS - 1] > 0 || self.tab == Tab::Short;
 
-        let mut bar = div().flex().gap(px(22.)).border_b_1().border_color(t.line);
+        let mut bar = crate::controls::tab_bar(t.line).gap(px(22.));
         for (i, (tab, label)) in [
             (Tab::Learned, "Learned"),
             (Tab::Pinned, "Pinned"),
@@ -55,7 +55,6 @@ impl TunnelDetail {
                 div()
                     .id(("tab", i))
                     .h(px(42.))
-                    .mb(px(-1.))
                     .flex()
                     .items_center()
                     .gap(px(4.))
