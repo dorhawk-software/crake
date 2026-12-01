@@ -507,7 +507,12 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   - Which containers can hold a VPN: `NET_ADMIN` with `/dev/net/tun` finds
     most; `mknod`, kernel WireGuard and PPP need no tun, so "usually".
     One on `--network host` mustn't be offered.
-  - The design: design/proposals/another-machine.html (four questions).
+  - The design: design/proposals/another-machine.html. Decided (the user,
+    2026-12-01): A, last in New tunnel's opened list, under "Connected by
+    another program"; C, Crake puts its container there when the tunnel is
+    added, and again after a restart; E, the amber notice with Continue
+    open, no tick; G, switching on starts a stopped container (never a
+    virtual machine). Not built; the page lists what is answered only then.
   - Its licence: no vendor client may be handed out by Crake; the person
     builds the image from their own copy.
   - **What its check then vouches for:** EMS would pass the container, and

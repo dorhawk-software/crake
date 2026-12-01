@@ -315,8 +315,8 @@ one line each:
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
-  the user's roadmap: Crake says what its check vouches for; the person
-  decides.
+  the user's roadmap: designed, decided (A, C, E, G), not built; Crake says
+  what its check vouches for, the person decides.
 - A tunnel made with the removed "System keyring": Edit says it's kept.
 - A Diagnostics report doesn't say how the settings stand (Find unknown names…).
 - Untried on real systems: the checklist below.
