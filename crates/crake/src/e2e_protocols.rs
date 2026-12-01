@@ -119,6 +119,7 @@ async fn sign_in(
         extra_args: vec![],
         user_agent: None,
         keyring: false,
+        certificate_kept: false,
         openconnect: None,
         trusted: None,
     };

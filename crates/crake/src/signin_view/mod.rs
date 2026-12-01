@@ -641,7 +641,8 @@ impl SignIn {
         });
     }
 
-    /// The tunnel's Edit, where its key is changed; this window goes.
+    /// The tunnel's Edit, where its key or certificate is changed; this
+    /// window goes.
     fn change_key(&mut self, cx: &mut Context<Self>) {
         let _ = self
             .requests

@@ -78,6 +78,7 @@ fn open_with(cx: &mut TestAppContext, openconnect: PathBuf, protocol: &str) -> O
         extra_args: vec![],
         user_agent: None,
         keyring: false,
+        certificate_kept: false,
         openconnect: Some(openconnect),
         trusted: None,
     };
@@ -425,6 +426,34 @@ fn a_refused_key_offers_to_change_it(cx: &mut TestAppContext) {
                 assert!(Instant::now() < end, "Edit was never asked for");
                 std::thread::sleep(Duration::from_millis(20));
             }
+        }
+    }
+    assert!(w.closed.get(), "the window closes");
+}
+
+/// The tunnel's certificate is kept, and none is in the keyring: the card
+/// opens Edit, where its file is chosen (a colleague's first tunnel,
+/// 2026-11-30).
+#[gpui_kit::test]
+fn a_certificate_that_isnt_kept_is_chosen_again(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let w = open(cx, dir.path().join("no-openconnect"));
+    w.until("no openconnect", cx, |s| matches!(s, Stage::Failed { .. }));
+    cx.update(|cx| w.view.update(cx, |s, _| s.spec.certificate_kept = true));
+    w.click("retry", cx);
+    w.until("no certificate", cx, |s| {
+        matches!(s, Stage::Failed { reason, .. }
+            if crate::signin::certificate::none_kept(reason))
+    });
+    w.click("choose-certificate", cx);
+    loop {
+        match w.requests.try_recv() {
+            Ok(Request::NewTunnel(Some(tunnel))) => {
+                assert_eq!(tunnel, "acme");
+                break;
+            }
+            Ok(_) => {}
+            Err(e) => panic!("Edit was never asked for: {e}"),
         }
     }
     assert!(w.closed.get(), "the window closes");

@@ -172,6 +172,7 @@ pub(crate) async fn sign_in_as(
         extra_args: vec![],
         user_agent: None,
         keyring: false,
+        certificate_kept: false,
         openconnect: None,
         trusted: None,
     };

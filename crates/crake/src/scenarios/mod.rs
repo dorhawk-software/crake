@@ -244,6 +244,7 @@ pub(crate) async fn sign_in(app: &mut App, gateway: Gateway, passwords: &[&str])
             extra_args: tunnel.extra_args.clone(),
             user_agent: None,
             keyring: false,
+            certificate_kept: false,
             openconnect: None,
             trusted: None,
         };

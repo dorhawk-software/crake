@@ -20,6 +20,7 @@ use crake_proto::Session;
 
 use crate::keyring::{self, Kind};
 
+pub mod certificate;
 mod trust;
 
 /// What sign-in needs to know about a tunnel.
@@ -36,6 +37,8 @@ pub struct Spec {
     pub user_agent: Option<String>,
     /// Read and write the keyring (off in demo mode: nothing real is stored).
     pub keyring: bool,
+    /// Its certificate is the one kept in the keyring.
+    pub certificate_kept: bool,
     /// The openconnect to run (tests: a fake). None: `engines::openconnect`.
     pub openconnect: Option<PathBuf>,
     /// The gateway's certificate the user trusted before (`trust`).
@@ -228,6 +231,9 @@ fn run(
     let mut temp = None;
     let mut from_file = certificate_arg(&auth_args).map(|(_, p)| p);
     let (stored_certificate, stored_password, stored_login) = stored(spec, rt);
+    if spec.certificate_kept && stored_certificate.is_none() {
+        return Err(certificate::NONE_KEPT.into());
+    }
     if let Some(bytes) = stored_certificate {
         let path =
             crate::sys::private_dir()?.join(format!("{}-{}.p12", spec.tunnel, std::process::id()));
@@ -710,6 +716,7 @@ mod tests {
                 extra_args: vec![],
                 user_agent: None,
                 keyring: false,
+                certificate_kept: false,
                 openconnect: None,
                 trusted: None,
             }
@@ -899,6 +906,7 @@ mod tests {
             extra_args: vec![],
             user_agent: None,
             keyring: false,
+            certificate_kept: false,
             openconnect: Some(fake),
             trusted: None,
         };
@@ -948,18 +956,17 @@ mod tests {
             extra_args: vec![],
             user_agent: None,
             keyring: false,
+            certificate_kept: false,
             openconnect: Some(fake),
             trusted: None,
         };
         let asked = std::thread::spawn(move || {
             let mut asks = Vec::new();
             for text in ["wrong", "right"] {
-                loop {
-                    if let Ok(Event::Prompt(p)) = shown.recv_blocking() {
-                        asks.push(p.ask);
-                        break;
-                    }
-                }
+                let Ok(Event::Prompt(p)) = shown.recv_blocking() else {
+                    panic!("the gateway asks for the certificate's password");
+                };
+                asks.push(p.ask);
                 answer
                     .send_blocking(Reply::Answer {
                         text: text.into(),

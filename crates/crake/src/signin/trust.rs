@@ -88,6 +88,7 @@ mod tests {
             extra_args: vec![],
             user_agent: None,
             keyring: false,
+            certificate_kept: false,
             openconnect: Some(fake),
             trusted: Some(crate::prefs::Trusted {
                 pin: "pin-sha256:OLD=".into(),

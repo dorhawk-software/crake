@@ -438,6 +438,7 @@ pub(super) fn open_sign_in(tunnel: client::Tunnel, cx: &mut App) {
             .get(&tunnel.gateway)
             .cloned(),
         keyring: !shell.demo,
+        certificate_kept: tunnel.certificate() == Some(client::Certificate::Kept),
         openconnect: None,
         trusted: cx
             .global::<prefs::Prefs>()

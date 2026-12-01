@@ -148,6 +148,34 @@ pub struct Tunnel {
     pub asking: u32,
 }
 
+/// The certificate a tunnel signs in with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Certificate {
+    /// Crake's copy, in the keyring.
+    Kept,
+    SmartCard,
+    /// A file the configuration names.
+    File,
+}
+
+impl Tunnel {
+    /// Its certificate, when it signs in with one.
+    pub fn certificate(&self) -> Option<Certificate> {
+        // practices-allow types: the fields arrive as text over D-Bus, and are read into a type here
+        if self.own.get("sign_in")? != "certificate" {
+            return None;
+        }
+        // practices-allow types: the fields arrive as text over D-Bus, and are read into a type here
+        let certificate = &self.own["certificate"];
+        Some(match certificate.split_once(':') {
+            Some(("pkcs11", _)) => Certificate::SmartCard,
+            // practices-allow types: craked's word for its own kept copy
+            None if certificate == "keyring" => Certificate::Kept,
+            Some(_) | None => Certificate::File,
+        })
+    }
+}
+
 pub fn start(updates: async_channel::Sender<Update>) -> async_channel::Sender<Command> {
     spawn(None, updates)
 }

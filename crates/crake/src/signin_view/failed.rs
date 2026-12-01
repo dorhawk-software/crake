@@ -14,6 +14,7 @@ impl SignIn {
         cx: &mut Context<Self>,
     ) -> Div {
         let why = explain(reason, at, &self.spec);
+        let no_certificate = crate::signin::certificate::none_kept(reason);
         let mut card = div().child(title(why.title));
         card = match self.checks.clone() {
             // The checks say it in Crake's words; openconnect's own are in
@@ -26,13 +27,13 @@ impl SignIn {
                 .child(para(why.sentence, t.ink))
                 .child(steps(at, Some((at, why.row)), None, &self.spec, t))
                 // openconnect's (or openvpn3's) own words, for whoever helps.
-                .child(
+                .children((!no_certificate).then(|| {
                     div()
                         .mt(px(12.))
                         .text_size(px(13.))
                         .text_color(t.muted)
-                        .child(format!("{} said: {reason}", self.spec.program())),
-                ),
+                        .child(format!("{} said: {reason}", self.spec.program()))
+                })),
         };
         card
             // Beside the words it copies: the buttons' row has room for
@@ -64,6 +65,17 @@ impl SignIn {
                             .keys()
                             .on_click(cx.listener(|this, _, _, cx| this.change_key(cx)))
                             .test_support()
+                    } else if no_certificate {
+                        // Nothing to try again with until one is chosen.
+                        button(
+                            "choose-certificate",
+                            "Choose the certificate\u{2026}",
+                            Look::Primary,
+                            t,
+                        )
+                        .keys()
+                        .on_click(cx.listener(|this, _, _, cx| this.change_key(cx)))
+                        .test_support()
                     } else {
                         button("retry", "Try again", Look::Primary, t)
                             .keys()

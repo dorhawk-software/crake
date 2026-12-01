@@ -76,6 +76,16 @@ pub(super) fn explain(raw: &str, at: usize, spec: &Spec) -> Why {
             unreachable: false,
         };
     }
+    if crate::signin::certificate::none_kept(raw) {
+        return Why {
+            title: format!("No certificate for {display}"),
+            sentence: format!(
+                "{display}\u{2019}s certificate isn\u{2019}t in your keyring. Choose its file."
+            ),
+            row: "No certificate kept".into(),
+            unreachable: false,
+        };
+    }
     let unreachable = at == 0
         || [
             "connect to",

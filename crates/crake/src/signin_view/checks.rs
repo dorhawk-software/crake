@@ -253,6 +253,7 @@ mod tests {
             extra_args: Vec::new(),
             user_agent: None,
             keyring: false,
+            certificate_kept: false,
             openconnect: None,
             trusted: None,
         }
