@@ -547,6 +547,18 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     know (empty: signed in inside); K, a known client's questions in
     Crake's own window, its text and one field when the words changed.
     Not built.
+  - **Seen apart from a direct tunnel** (the user, 2026-12-01: "distinguish
+    in the design whether the connection goes from host --> vpn directly or
+    through host --> container/vm --> vpn"; design/proposals/
+    through-a-machine.html): M, the machine's name ends the panel's line
+    ("Your profile · Learn as it goes · in acme-vpn"; left out while the
+    line under it names the machine); O, in Traffic's graph a frame in the
+    `line` tone, named after the machine, with the tunnel's box in it. A
+    cut name shows whole when pointed at. A tunnel whose machine stopped
+    or whose VPN is down leaves the graph, and Where things go doesn't say
+    "direct for now" of its hosts. Settings → Tunnels: the machine's name in
+    the gateway's place. IT's and full tunnels aren't offered this way. Not
+    built. DESIGN.md's panel line and "boxes by tone" change with it.
 - **Added names' open ends (2026-12-01).** An added name unused for more
   than 7 days says no time of use. AAAA and HTTPS records are left out only
   of answers on the public path (a tunnel's own DNS answers as it does).

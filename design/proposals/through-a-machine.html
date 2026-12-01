@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Through a machine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+main ul { padding-left: 20px } main li { margin: 6px 0 } main code { font: inherit; font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace } 
+main code { overflow-wrap: anywhere } figure { margin: 14px 0 0 } main p a, main li a { color: inherit; font-weight: 600 }
+</style>
+</head>
+<body>
+<main>
+<h1>Where a tunnel’s VPN runs</h1>
+<p class="lede">You asked on 1 December 2026 whether a tunnel straight to a VPN and one through a container or a virtual machine should look different. They should: the second has one more thing that can stop. Nothing of it is built. Press a picture for its full size; a phone shows the left half of Traffic.</p>
+<section>
+<h2>Now</h2>
+<p class="where">The panel’s tunnels, and the top of Traffic. ACME’s VPN runs in a container and Nordbank’s in a virtual machine; nothing here says so.</p>
+<figure data-mock="p-now" data-reviewed="independent-design-review 2026-12-01 54982c2a"><figcaption class="tag">The panel, as agreed for a tunnel that is another machine</figcaption><a href="through-a-machine/p-now.webp?v=bd7efa01"><picture><img src="through-a-machine/p-now.webp?v=bd7efa01" alt="Tunnels: ACME, Nordbank and Home lab, each Your profile, Learn as it goes" style="max-width:450px"></picture></a></figure>
+<figure data-mock="p-now-dark" data-reviewed="independent-design-review 2026-12-01 fb48a0d0"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/p-now-dark.webp?v=75be4002"><picture><img src="through-a-machine/p-now-dark.webp?v=75be4002" alt="Tunnels: ACME, Nordbank and Home lab, each Your profile, Learn as it goes, dark" style="max-width:450px"></picture></a></figure>
+
+<figure data-mock="t-now" data-reviewed="independent-design-review 2026-12-01 61bcebaf"><figcaption class="tag">Traffic, as it is</figcaption><a href="through-a-machine/t-now.webp?v=b7a65ebf"><picture><source media="(max-width: 640px)" srcset="through-a-machine/t-now-phone.webp?v=9032ac53"><img src="through-a-machine/t-now.webp?v=b7a65ebf" alt="This computer, then ACME, Nordbank, Home lab and Direct, each with its destinations" style="max-width:920px"></picture></a></figure>
+<figure data-mock="t-now-dark" data-reviewed="independent-design-review 2026-12-01 b483a41b"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/t-now-dark.webp?v=c001e2ca"><picture><source media="(max-width: 640px)" srcset="through-a-machine/t-now-dark-phone.webp?v=6b0e32b1"><img src="through-a-machine/t-now-dark.webp?v=c001e2ca" alt="This computer, then ACME, Nordbank, Home lab and Direct, each with its destinations, dark" style="max-width:920px"></picture></a></figure>
+
+</section>
+<section>
+<h2>1. The panel</h2>
+<p class="where">The panel’s tunnels. Home lab, which Crake connects by itself, stays as it is.</p>
+<figure data-mock="p-m" data-reviewed="independent-design-review 2026-12-01 f92c02bd"><figcaption class="tag">M, recommended: the machine’s name ends the line that’s there, and no row grows. Cost: it doesn’t say which kind of machine, and a name past about 17 letters is cut</figcaption><a href="through-a-machine/p-m.webp?v=97f43095"><picture><img src="through-a-machine/p-m.webp?v=97f43095" alt="ACME: Your profile, Learn as it goes, in acme-vpn. Nordbank: in WIN-NORDBANK. Home lab: no machine" style="max-width:450px"></picture></a></figure>
+<figure data-mock="p-m-dark" data-reviewed="independent-design-review 2026-12-01 d51cd5f5"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/p-m-dark.webp?v=e1fed993"><picture><img src="through-a-machine/p-m-dark.webp?v=e1fed993" alt="ACME: Your profile, Learn as it goes, in acme-vpn. Nordbank: in WIN-NORDBANK. Home lab: no machine, dark" style="max-width:450px"></picture></a></figure>
+
+<figure data-mock="p-n" data-reviewed="independent-design-review 2026-12-01 6daacac1"><figcaption class="tag">N: a line of its own, which says the kind and fits a longer name. Cost: each such row is 21 px taller, unless the line under it names the machine; a name past about 33 letters is cut</figcaption><a href="through-a-machine/p-n.webp?v=4a3af2ee"><picture><img src="through-a-machine/p-n.webp?v=4a3af2ee" alt="ACME, under it Container acme-vpn. Nordbank, under it Virtual machine WIN-NORDBANK. Home lab as now" style="max-width:450px"></picture></a></figure>
+<figure data-mock="p-n-dark" data-reviewed="independent-design-review 2026-12-01 d2fb7bb6"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/p-n-dark.webp?v=2582d355"><picture><img src="through-a-machine/p-n-dark.webp?v=2582d355" alt="ACME, under it Container acme-vpn. Nordbank, under it Virtual machine WIN-NORDBANK. Home lab as now, dark" style="max-width:450px"></picture></a></figure>
+
+<p class="where">The same two with a stopped container, a tunnel that’s off, a long name and another mode. While the line under a tunnel names its machine, as ACME’s does, the name isn’t said twice. Pointing at a cut name shows it whole on a card, as a host’s; a press copies it.</p>
+<figure data-mock="s-m" data-reviewed="independent-design-review 2026-12-01 c6ba58e3"><figcaption class="tag">M</figcaption><a href="through-a-machine/s-m.webp?v=6022b221"><picture><img src="through-a-machine/s-m.webp?v=6022b221" alt="ACME stopped, with its sentence and Start it; Initech off, in initech-remote-gw; Globex, a cut name; Nordbank, Only what I list, in WIN-NORDBANK" style="max-width:450px"></picture></a></figure>
+<figure data-mock="s-m-dark" data-reviewed="independent-design-review 2026-12-01 52cdff2e"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/s-m-dark.webp?v=aed19c8d"><picture><img src="through-a-machine/s-m-dark.webp?v=aed19c8d" alt="ACME stopped, with its sentence and Start it; Initech off, in initech-remote-gw; Globex, a cut name; Nordbank, Only what I list, in WIN-NORDBANK, dark" style="max-width:450px"></picture></a></figure>
+
+<figure data-mock="s-n" data-reviewed="independent-design-review 2026-12-01 9016abcd"><figcaption class="tag">N</figcaption><a href="through-a-machine/s-n.webp?v=2c862068"><picture><img src="through-a-machine/s-n.webp?v=2c862068" alt="The same four; Initech, Globex and Nordbank with their machine on a line of its own" style="max-width:450px"></picture></a></figure>
+<figure data-mock="s-n-dark" data-reviewed="independent-design-review 2026-12-01 e1cb6545"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/s-n-dark.webp?v=a5a1b610"><picture><img src="through-a-machine/s-n-dark.webp?v=a5a1b610" alt="The same four; Initech, Globex and Nordbank with their machine on a line of its own, dark" style="max-width:450px"></picture></a></figure>
+
+</section>
+<section>
+<h2>2. Traffic</h2>
+<p class="where">The top of Traffic’s window. Points move as now. A cut name shows whole when you point at it, as in the panel.</p>
+<figure data-mock="t-o" data-reviewed="independent-design-review 2026-12-01 a72a8393"><figcaption class="tag">O, recommended: the machine is a frame, and the tunnel’s box stands in it. The traffic goes into it and out of it. Cost: one more tone, a box 28 px taller and 12 px wider, and a name past about 16 letters is cut</figcaption><a href="through-a-machine/t-o.webp?v=ace682ab"><picture><source media="(max-width: 640px)" srcset="through-a-machine/t-o-phone.webp?v=ba0cadde"><img src="through-a-machine/t-o.webp?v=ace682ab" alt="ACME’s box in a frame named acme-vpn, Nordbank’s in one named WIN-NORDBANK; Home lab and Direct plain" style="max-width:920px"></picture></a></figure>
+<figure data-mock="t-o-dark" data-reviewed="independent-design-review 2026-12-01 23f2ecb2"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/t-o-dark.webp?v=ff29d764"><picture><source media="(max-width: 640px)" srcset="through-a-machine/t-o-dark-phone.webp?v=c836ada7"><img src="through-a-machine/t-o-dark.webp?v=ff29d764" alt="ACME’s box in a frame named acme-vpn, Nordbank’s in one named WIN-NORDBANK; Home lab and Direct plain, dark" style="max-width:920px"></picture></a></figure>
+
+<figure data-mock="t-p" data-reviewed="independent-design-review 2026-12-01 103b7d57"><figcaption class="tag">P: one more line in the box, 16 px taller; no new sign to learn. Cost: it reads as a detail of ACME, not as a place on the way, and a name past about 13 letters is cut</figcaption><a href="through-a-machine/t-p.webp?v=ddde716b"><picture><source media="(max-width: 640px)" srcset="through-a-machine/t-p-phone.webp?v=a69fb5a2"><img src="through-a-machine/t-p.webp?v=ddde716b" alt="ACME, in acme-vpn, and Nordbank, in WIN-NORDBANK, each in its box; Home lab and Direct plain" style="max-width:920px"></picture></a></figure>
+<figure data-mock="t-p-dark" data-reviewed="independent-design-review 2026-12-01 a8562291"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/t-p-dark.webp?v=576b1640"><picture><source media="(max-width: 640px)" srcset="through-a-machine/t-p-dark-phone.webp?v=93321928"><img src="through-a-machine/t-p-dark.webp?v=576b1640" alt="ACME, in acme-vpn, and Nordbank, in WIN-NORDBANK, each in its box; Home lab and Direct plain, dark" style="max-width:920px"></picture></a></figure>
+
+<p class="where">Both with three machines and a long name.</p>
+<figure data-mock="l-o" data-reviewed="independent-design-review 2026-12-01 784884d1"><figcaption class="tag">O</figcaption><a href="through-a-machine/l-o.webp?v=df5bb997"><picture><source media="(max-width: 640px)" srcset="through-a-machine/l-o-phone.webp?v=dfc3f06a"><img src="through-a-machine/l-o.webp?v=df5bb997" alt="Three framed boxes, acme-vpn, WIN-NORDBANK and globex-corporate cut, and Direct plain" style="max-width:920px"></picture></a></figure>
+<figure data-mock="l-o-dark" data-reviewed="independent-design-review 2026-12-01 b4b62294"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/l-o-dark.webp?v=cde83501"><picture><source media="(max-width: 640px)" srcset="through-a-machine/l-o-dark-phone.webp?v=c5e6a0ec"><img src="through-a-machine/l-o-dark.webp?v=cde83501" alt="Three framed boxes, acme-vpn, WIN-NORDBANK and globex-corporate cut, and Direct plain, dark" style="max-width:920px"></picture></a></figure>
+
+<figure data-mock="l-p" data-reviewed="independent-design-review 2026-12-01 5fdab89f"><figcaption class="tag">P</figcaption><a href="through-a-machine/l-p.webp?v=94c48d80"><picture><source media="(max-width: 640px)" srcset="through-a-machine/l-p-phone.webp?v=3ab6e278"><img src="through-a-machine/l-p.webp?v=94c48d80" alt="Three boxes with a third line, and Direct plain" style="max-width:920px"></picture></a></figure>
+<figure data-mock="l-p-dark" data-reviewed="independent-design-review 2026-12-01 9162bbe7"><figcaption class="tag">The same, dark</figcaption><a href="through-a-machine/l-p-dark.webp?v=6f405821"><picture><source media="(max-width: 640px)" srcset="through-a-machine/l-p-dark-phone.webp?v=2108ddac"><img src="through-a-machine/l-p-dark.webp?v=6f405821" alt="Three boxes with a third line, and Direct plain, dark" style="max-width:920px"></picture></a></figure>
+
+<p class="where">A tunnel that’s starting, waiting, stopped, off or whose VPN is down isn’t in the graph, as no tunnel that isn’t up is. Where things go says of a tunnel’s hosts “ACME isn’t connected: direct for now”, or “ACME is off: direct for now”. For a machine that stopped or whose VPN is down, direct would be untrue; there it says “ACME’s VPN is down: not reached until it’s back”, or “acme-vpn isn’t running: not reached until it’s back”. The reason after it stays.</p>
+</section>
+<section>
+<h2>The rest</h2>
+<ul>
+<li><b>Who needs it, how often:</b> the few with such a tunnel, when something doesn’t work; so it’s quiet.</li>
+<li><b>What sits next to it, what moves:</b> the profile and mode in the panel, the tunnel’s box in Traffic; with M and P nothing else moves, with N the rows below, and with O only the ends of the lines.</li>
+<li><b>How you see it’s working:</b> as agreed, the line under the tunnel’s name.</li>
+<li><b>A sign that exists:</b> all but O’s frame, in the tone of the hairlines. No icon and no colour: the panel’s icon says whose profile it is, and teal says Crake decided.</li>
+<li><b>Personal data:</b> none new. The log and Copy for helpdesk stay as agreed: they name the machine when its tunnel is added, connects or stops.</li>
+<li><b>The tunnel’s window</b> already says “Container acme-vpn”. <b>Settings, Tunnels</b> shows the machine’s name where other tunnels show their gateway.</li>
+<li><b>IT’s tunnels and full tunnels</b> wouldn’t be offered this way, so their lines stay. That is proposed here; no page agreed it before.</li>
+<li><b>DESIGN.md changes:</b> the panel’s “Your profile · Learn as it goes” line; Traffic’s “boxes by tone” with O.</li>
+<li><b>Tried and dropped:</b> a stop of its own on the line to ACME. With four ways out its name lay across other lines.</li>
+<li><b>When it’s built:</b> a machine renamed or with spaces in its name, and the order a screen reader would read the frame in.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
