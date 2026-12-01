@@ -75,7 +75,7 @@ button,input,select{font:inherit}
 </sc-if>
 <sc-if value="{{mCert}}" hint-placeholder-val="{{false}}">
 <div style="margin-top: 16px"><div style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Certificate from</div>
-<div role="radiogroup" aria-label="Certificate from" data-allow="gap: one segmented control" style="display: inline-flex; border: 1px solid {{c.lineStrong}}; border-radius: 6px; overflow: hidden"><button class="b-seg" type="button" role="radio" aria-checked="false" style="height: 34px; padding: 0 14px; border: none; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px">Smart card (PKCS#11)</button><button class="b-seg" type="button" role="radio" aria-checked="false" style="height: 34px; padding: 0 14px; border: none; border-left: 1px solid {{c.lineStrong}}; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px">System keyring</button><button class="b-seg" type="button" role="radio" aria-checked="true" style="height: 34px; padding: 0 14px; border: none; border-left: 1px solid {{c.lineStrong}}; background: {{c.accent}}; color: {{c.accentInk}}; font-size: 13px">A file</button></div>
+<div role="radiogroup" aria-label="Certificate from" data-allow="gap: one segmented control" style="display: inline-flex; border: 1px solid {{c.lineStrong}}; border-radius: 6px; overflow: hidden"><button class="b-seg" type="button" role="radio" aria-checked="true" style="height: 34px; padding: 0 14px; border: none; background: {{c.accent}}; color: {{c.accentInk}}; font-size: 13px">A file</button><button class="b-seg" type="button" role="radio" aria-checked="false" style="height: 34px; padding: 0 14px; border: none; border-left: 1px solid {{c.lineStrong}}; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px">Smart card (PKCS#11)</button></div>
 <div style="display: flex; align-items: center; gap: 10px; margin-top: 10px"><button class="b-box" type="button" style="height: 36px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Choose another…</button><span class="mono" style="font-size: 13px; color: {{c.muted}}">nordbank-jane.p12</span></div>
 <div style="margin-top: 8px; font-size: 13px; line-height: 19px; color: {{c.muted}}">Crake keeps a copy in the system keyring, so you can delete the file.</div></div>
 </sc-if>
@@ -156,7 +156,7 @@ class Component extends DCLogic {
     const methods = [
       ['browser', 'In your browser', 'Single sign-on, passkeys and MFA. Crake opens your browser and waits.'],
       ['password', 'Username and password', 'Crake asks for a code if the gateway wants one.'],
-      ['cert', 'Certificate', 'From a smart card, your keyring or a file.']
+      ['cert', 'Certificate', 'From a file or a smart card.']
     ].map(([id, name, sub]) => Object.assign(row(st.method === id), { name, sub, pick: () => this.setState({ method: id }) }));
     const modes = [
       ['learn', 'Learn as it goes', 'Only hosts that don’t answer directly.', 'Recommended'],

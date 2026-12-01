@@ -265,47 +265,58 @@ impl NewTunnel {
 
 impl NewTunnel {
     /// Step 2's "Certificate" (ipsec-certificates.html, 2): a file, as
-    /// AnyConnect's "A file…" (`choose_certificate`), its copy kept in the
-    /// keyring; editing, the kept one stays unless another is chosen.
+    /// AnyConnect's "A file".
     pub(super) fn ipsec_certificate_file(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
-        let chosen = self.cert_file.as_ref().map(|(n, _)| n.clone());
-        let kept = self.ipsec.cert_kept && chosen.is_none();
         div().w(px(320.)).child(label("Certificate")).child(
-            div()
-                .mt(px(3.))
-                .flex()
-                .items_center()
-                .gap(px(10.))
-                .child(
-                    quiet(
-                        "ipsec-choose-cert",
-                        if chosen.is_some() || kept {
-                            "Choose another\u{2026}"
-                        } else {
-                            "Choose a file\u{2026}"
-                        },
-                        px(36.),
-                        t,
-                    )
-                    .on_click(cx.listener(|this, _, _, cx| this.choose_certificate(cx)))
-                    .test_support(),
-                )
-                .children(
-                    chosen
-                        .or(kept.then(|| "Kept in your keyring".to_owned()))
-                        .map(|n| {
-                            div()
-                                .min_w_0()
-                                .overflow_hidden()
-                                .whitespace_nowrap()
-                                .text_ellipsis()
-                                .text_size(px(13.))
-                                .text_color(t.muted)
-                                .when(!kept, |d| d.font_family(fonts::MONO))
-                                .child(n)
-                        }),
-                ),
+            self.certificate_file("ipsec-choose-cert", self.ipsec.cert_kept, t, cx)
+                .mt(px(3.)),
         )
+    }
+
+    /// Choosing a certificate's file (`choose_certificate`), its copy kept
+    /// in the keyring; editing, the kept one stays unless another is chosen.
+    pub(super) fn certificate_file(
+        &self,
+        id: impl Into<gpui_kit::ElementId>,
+        had: bool,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let chosen = self.cert_file.as_ref().map(|(n, _)| n.clone());
+        let kept = had && chosen.is_none();
+        div()
+            .flex()
+            .items_center()
+            .gap(px(10.))
+            .child(
+                quiet(
+                    id,
+                    if chosen.is_some() || kept {
+                        "Choose another\u{2026}"
+                    } else {
+                        "Choose a file\u{2026}"
+                    },
+                    px(36.),
+                    t,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.choose_certificate(cx)))
+                .test_support(),
+            )
+            .children(
+                chosen
+                    .or(kept.then(|| "Kept in your keyring".to_owned()))
+                    .map(|n| {
+                        div()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(px(13.))
+                            .text_color(t.muted)
+                            .when(!kept, |d| d.font_family(fonts::MONO))
+                            .child(n)
+                    }),
+            )
     }
 }
 

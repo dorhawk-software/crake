@@ -973,9 +973,7 @@ crates/crake/src/new_tunnel/mod.rs	list	list: Vec<String>,
 crates/crake/src/new_tunnel/mod.rs	list	locked: Vec<String>,
 crates/crake/src/new_tunnel/mod.rs	list	profiles: Vec<String>,
 crates/crake/src/new_tunnel/mod.rs	list	suggested: Vec<String>,
-crates/crake/src/new_tunnel/mod.rs	literal	"keyring" => "keyring",
 crates/crake/src/new_tunnel/mod.rs	literal	.filter(|v| v.starts_with("newtunnel"));
-crates/crake/src/new_tunnel/mod.rs	literal	c if c.starts_with("pkcs11:") => "pkcs11",
 crates/crake/src/new_tunnel/mod.rs	literal	ca: field("gateway_ca") == "kept",
 crates/crake/src/new_tunnel/mod.rs	literal	certificate: field("gateway_proof") == "certificate",
 crates/crake/src/new_tunnel/mod.rs	literal	client_version: field("client_version") == "true",
@@ -993,8 +991,6 @@ crates/crake/src/new_tunnel/mod.rs	pair	const MODES: [(&str, &str, &str, &str); 
 crates/crake/src/new_tunnel/mod.rs	pair	const PROTOCOLS: [(&str, &str, &str, &str); 10] = [
 crates/crake/src/new_tunnel/mod.rs	parse	.and_then(|s| s.split(':').next()?.parse().ok())
 crates/crake/src/new_tunnel/mod.rs	parse	.and_then(|v| v.split(':').nth(2))
-crates/crake/src/new_tunnel/mod.rs	table	(
-crates/crake/src/new_tunnel/mod.rs	table	(
 crates/crake/src/new_tunnel/mod.rs	table	(
 crates/crake/src/new_tunnel/mod.rs	table	(
 crates/crake/src/new_tunnel/mod.rs	table	(
@@ -1064,17 +1060,11 @@ crates/crake/src/new_tunnel/server.rs	text	pub fn beta(protocol: &str) -> bool {
 crates/crake/src/new_tunnel/server.rs	text	sub: &'static str,
 crates/crake/src/new_tunnel/sign_in.rs	literal	"certificate" => {
 crates/crake/src/new_tunnel/sign_in.rs	literal	"password" => Some(div()
-crates/crake/src/new_tunnel/sign_in.rs	literal	.when(self.cert_source == "file", |d| {
 crates/crake/src/new_tunnel/sign_in.rs	literal	if self.protocol == "ipsec" {
 crates/crake/src/new_tunnel/sign_in.rs	literal	if self.protocol == "openvpn" {
 crates/crake/src/new_tunnel/sign_in.rs	literal	let unavailable = id == "browser" && no_browser.is_some();
 crates/crake/src/new_tunnel/sign_in.rs	literal	let why = no_browser.filter(|_| self.method == "browser");
-crates/crake/src/new_tunnel/sign_in.rs	pair	const CERT_FROM: [(&str, &str); 3] = [
-crates/crake/src/new_tunnel/sign_in.rs	table	("file", "A file"),
-crates/crake/src/new_tunnel/sign_in.rs	table	("keyring", "System keyring"),
-crates/crake/src/new_tunnel/sign_in.rs	table	("pkcs11", "Smart card (PKCS#11)"),
 crates/crake/src/new_tunnel/steps.rs	literal	"openvpn" => String::new(),
-crates/crake/src/new_tunnel/steps.rs	literal	&& self.cert_source == "file"
 crates/crake/src/new_tunnel/steps.rs	literal	&& self.editing_protocol != "openvpn" =>
 crates/crake/src/new_tunnel/steps.rs	literal	&& self.ipsec.method != "password"
 crates/crake/src/new_tunnel/steps.rs	literal	&& self.method == "browser"
@@ -1132,7 +1122,6 @@ crates/crake/src/new_tunnel/tests_ipsec.rs	key	assert_eq!(fields["user"], "alice
 crates/crake/src/new_tunnel/tests_ipsec.rs	literal	line.starts_with("Its certificate must be for 203.0.113.5."),
 crates/crake/src/new_tunnel/view.rs	literal	if e.keystroke.key == "tab" {
 crates/crake/src/new_tunnel/view.rs	literal	} else if e.keystroke.key == "escape" {
-crates/crake/src/new_tunnel/widgets.rs	id	id: &'static str,
 crates/crake/src/new_tunnel/widgets.rs	id	id: &'static str,
 crates/crake/src/new_tunnel/widgets.rs	id	id: &'static str,
 crates/crake/src/new_tunnel/widgets.rs	id	id: &'static str,

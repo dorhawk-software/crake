@@ -81,6 +81,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
   open. Now it also looks at the hosts your tunnels already hold.
 - **The bird on the empty panel stands between its grass.** The blades lay over its chest, and its base left the ground when it peeked out.
 - **A removed tunnel’s window closes.** It stayed open, empty and see-through.
+- **A certificate is always asked for.** New tunnel offered "System
+  keyring" as a place to take a certificate from, asked for nothing and
+  then connected without one. It offers a file or a smart card now; Crake
+  still keeps the file’s copy in your keyring. A tunnel whose certificate
+  isn’t there says so before it connects, with a button to choose it.
 
 ## 0.18.2 (2026-11-10)
 

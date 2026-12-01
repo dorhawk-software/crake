@@ -456,3 +456,38 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   yet. Next: the colleague's report (Settings → Diagnostics, or
   `crake report`), then a test that fails the same way before the fix.
   Until then, nothing public says macOS works beyond the user's own Mac.
+- **A tunnel made with "System keyring" (removed 2026-12-01).** Its
+  configuration says the certificate is kept though none is, so Edit shows
+  "Kept in your keyring" until a file is chosen; switching it on says "No
+  certificate for ACME" and offers it.
+- **A VPN client in a container (a colleague's idea; the user, 2026-12-01:
+  on the roadmap).** Crake on the machine, the vendor's own client in a
+  container per company (`container-acme`, `container-nordbank`), and Crake
+  sends the hosts that need it to that container, as through any tunnel.
+  Worth it where no engine of Crake's can connect and the vendor's client
+  must run (FortiClient under EMS: 7f, next to adopting its interface on
+  the machine itself); the seven protocols openconnect speaks, OpenVPN and
+  IPsec gain nothing from it. The same tunnel kind would reach a VM, what
+  that colleague uses today, so the first thing to build is "a tunnel that
+  is another machine": its address, its DNS, the domains it knows. To find
+  out first:
+  - Whether the client runs there at all: FortiClient for Linux wants
+    systemd, its registration with EMS and a browser for SAML, and EMS
+    reads the kernel and the antivirus process it finds (on a Mac or
+    Windows, Docker's own VM's).
+  - How the packets get there: Linux routes to a container directly;
+    Docker on macOS and Windows doesn't, so a WireGuard link (or the like)
+    into it, answered by NAT in the container.
+  - Its licence: no vendor client may be handed out by Crake; the person
+    builds the image from their own copy.
+  - **What its check then vouches for:** EMS would pass the container, and
+    the machine behind it, unchecked, would use its tunnel. That is the
+    operator's control gone around, in effect what "never spoof a managed
+    client" (7f) rules out, unless their IT agrees to it. A client whose
+    check is of the machine itself runs on it (7f's adopting). Decided
+    when it's taken up; until then nothing public promises it.
+- **A squashed frame of New tunnel (2026-12-01).** One capture on macOS,
+  opened by `CRAKE_SHOW` straight on step 2, showed the window's words
+  squashed vertically; the next capture of the same didn't. A frame between
+  two sizes, or the capture itself: record an opening and look at each
+  frame.

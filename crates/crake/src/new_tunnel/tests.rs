@@ -13,6 +13,10 @@ pub(super) struct Opened {
 }
 
 pub(super) fn open(cx: &mut TestAppContext) -> Opened {
+    open_editing(cx, None)
+}
+
+fn open_editing(cx: &mut TestAppContext, editing: Option<crate::client::Tunnel>) -> Opened {
     cx.update(|cx| {
         gpui_kit::init(cx);
         cx.set_global(crate::chrome::Chrome {
@@ -23,7 +27,7 @@ pub(super) fn open(cx: &mut TestAppContext) -> Opened {
     let (tx, requests) = async_channel::unbounded();
     let (window, view) = cx.update(|cx| {
         gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-            cx.new(|cx| NewTunnel::new(model, tx, None, window, cx))
+            cx.new(|cx| NewTunnel::new(model, tx, editing, window, cx))
         })
         .expect("a window")
     });
@@ -208,16 +212,49 @@ fn a_certificate_from_a_smart_card(cx: &mut TestAppContext) {
     w.type_into(|t| t.gateway.clone(), "vpn.acme.example", cx);
     w.click("next", cx);
     w.click(("method", 2usize), cx);
-    w.click(("cert", 2usize), cx);
     w.click("next", cx);
     assert_eq!(w.read(cx, |t| t.step), 2, "a file has to be chosen");
-    w.click(("cert", 0usize), cx);
+    w.click(("cert", 1usize), cx);
     w.click("next", cx);
     w.click("next", cx);
 
     let fields = w.added();
     assert_eq!(fields["sign_in"], "certificate");
     assert_eq!(fields["certificate"], "pkcs11:");
+}
+
+/// Editing a tunnel whose certificate Crake keeps: it needs no file chosen
+/// again, and stays the kept one.
+#[gpui_kit::test]
+fn a_kept_certificate_stays(cx: &mut TestAppContext) {
+    let mut acme = crate::client::Tunnel {
+        name: "acme".into(),
+        display: "ACME".into(),
+        gateway: "vpn.acme.example".into(),
+        protocol: "anyconnect".into(),
+        ..Default::default()
+    };
+    acme.own.insert("display_name".into(), "ACME".into());
+    acme.own.insert("protocol".into(), "anyconnect".into());
+    acme.own.insert("gateway".into(), "vpn.acme.example".into());
+    acme.own.insert("sign_in".into(), "certificate".into());
+    acme.own.insert("certificate".into(), "keyring".into());
+    let w = open_editing(cx, Some(acme));
+    w.click("next", cx);
+    w.click("next", cx);
+    assert_eq!(
+        w.read(cx, |t| (t.step, t.problem.clone())),
+        (3, None),
+        "the kept one is enough"
+    );
+    w.click("next", cx);
+    match w.requests.try_recv() {
+        Ok(Request::UpdateTunnel(_, fields, None)) => {
+            // practices-allow types: the fields as craked sends them over D-Bus, text by text
+            assert_eq!(fields["certificate"], "keyring");
+        }
+        other => panic!("expected UpdateTunnel, got {other:?}"),
+    }
 }
 
 /// Without Crake's service the window stays and says why, instead of

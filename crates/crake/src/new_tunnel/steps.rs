@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use gpui_kit::component::input::InputState;
 use gpui_kit::{Context, Entity, Focusable, Window};
 
+use super::sign_in::CertificateFrom;
 use super::{Close, Detect, LAST_STEP, NewTunnel};
 use crate::Request;
 
@@ -89,9 +90,9 @@ impl NewTunnel {
                 Some("Choose the certificate file.")
             }
             2 if self.method == "certificate"
-                && self.cert_source == "file"
+                && self.cert_source == CertificateFrom::File
                 && self.cert_file.is_none()
-                && self.editing.is_none() =>
+                && !self.cert_kept =>
             {
                 Some("Choose the certificate file.")
             }
@@ -144,7 +145,7 @@ impl NewTunnel {
             ("certificate" | "certificate-password", _) if self.protocol == "ipsec" => {
                 "keyring".to_owned()
             }
-            ("certificate", "pkcs11") => "pkcs11:".to_owned(),
+            ("certificate", CertificateFrom::SmartCard) => "pkcs11:".to_owned(),
             // A chosen file is kept in the keyring (7e).
             ("certificate", _) => "keyring".to_owned(),
             _ => String::new(),

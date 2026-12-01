@@ -162,19 +162,17 @@ impl NewTunnel {
                         .child("Your password goes to the system keyring, never into Crake\u{2019}s files."),
                 )),
             "certificate" => {
-                let chosen = self.cert_file.as_ref().map(|(n, _)| n.clone());
                 let mut from = div().flex();
-                let at = CERT_FROM
-                    .iter()
-                    .position(|(id, _)| *id == self.cert_source);
-                for (i, (id, name)) in CERT_FROM.into_iter().enumerate() {
+                let all = CertificateFrom::ALL;
+                let at = all.iter().position(|c| *c == self.cert_source);
+                for (i, choice) in all.into_iter().enumerate() {
                     from = from.child(
-                        crate::controls::segment(("cert", i), i, CERT_FROM.len(), at, px(36.), t)
+                        crate::controls::segment(("cert", i), i, all.len(), at, px(36.), t)
                             .px(px(14.))
                             .text_size(px(13.))
-                            .child(name)
+                            .child(choice.name())
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.cert_source = id;
+                                this.cert_source = choice;
                                 this.problem = None;
                                 cx.notify();
                             }))
@@ -185,31 +183,10 @@ impl NewTunnel {
                     .mt(px(16.))
                     .child(label("Certificate from"))
                     .child(from)
-                    .when(self.cert_source == "file", |d| {
+                    .when(self.cert_source == CertificateFrom::File, |d| {
                         d.child(
-                            div()
-                                .mt(px(10.))
-                                .flex()
-                                .items_center()
-                                .gap(px(10.))
-                                .child(
-                                    quiet(
-                                        "choose-cert",
-                                        if chosen.is_some() { "Choose another\u{2026}" } else { "Choose a file\u{2026}" },
-                                        px(36.),
-                                        t,
-                                    )
-                                        .on_click(cx.listener(|this, _, _, cx| this.choose_certificate(cx))),
-                                )
-                                .when_some(chosen, |d, name| {
-                                    d.child(
-                                        div()
-                                            .font_family(fonts::MONO)
-                                            .text_size(px(13.))
-                                            .text_color(t.muted)
-                                            .child(name),
-                                    )
-                                }),
+                            self.certificate_file("choose-cert", self.cert_kept, t, cx)
+                                .mt(px(10.)),
                         )
                         .child(
                             div()
@@ -225,9 +202,22 @@ impl NewTunnel {
     }
 }
 
-/// Where a certificate comes from: the id kept, and its name.
-const CERT_FROM: [(&str, &str); 3] = [
-    ("pkcs11", "Smart card (PKCS#11)"),
-    ("keyring", "System keyring"),
-    ("file", "A file"),
-];
+/// Where a certificate comes from. ("System keyring" was a choice until
+/// 2026-12-01: for a new tunnel Crake keeps none there yet, and it connected
+/// without a certificate.)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CertificateFrom {
+    File,
+    SmartCard,
+}
+
+impl CertificateFrom {
+    const ALL: [Self; 2] = [Self::File, Self::SmartCard];
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::File => "A file",
+            Self::SmartCard => "Smart card (PKCS#11)",
+        }
+    }
+}

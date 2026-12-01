@@ -13,7 +13,7 @@ use gpui_kit::{
 };
 
 use crate::Request;
-use crate::client::Tunnel;
+use crate::client::{Certificate, Tunnel};
 use crate::detect::Found;
 use crate::model::Model;
 use crate::theme::{Theme, fonts};
@@ -52,6 +52,7 @@ const DETECT_TIMEOUT: Duration = Duration::from_secs(12);
 
 // What the steps share, and what the rest of the app uses.
 pub use self::server::{beta, beta_tag};
+use self::sign_in::CertificateFrom;
 use self::widgets::{Place, block, checkbox, choice, field, fold, heading, label, quiet};
 
 pub const WIDTH: f32 = 720.;
@@ -122,11 +123,8 @@ const METHODS: [(&str, &str, &str); 3] = [
         "Username and password",
         "Crake asks for a code if the gateway wants one.",
     ),
-    (
-        "certificate",
-        "Certificate",
-        "From a smart card, your keyring or a file.",
-    ),
+    // practices-allow types: one of METHODS' rows, whose ids are craked's words over D-Bus
+    ("certificate", "Certificate", "From a file or a smart card."),
 ];
 
 /// Routing modes (step 3): id, name, sub, tag.
@@ -189,8 +187,10 @@ pub struct NewTunnel {
     detecting: Option<Task<()>>,
     group: Option<String>,
     method: &'static str,
-    /// Certificate from: "pkcs11", "keyring" or "file".
-    cert_source: &'static str,
+    /// Certificate from.
+    cert_source: CertificateFrom,
+    /// Editing: the tunnel's certificate is kept in the keyring already.
+    cert_kept: bool,
     /// The file chosen, and its bytes (kept in the keyring on Add).
     cert_file: Option<(String, Vec<u8>)>,
     keep_signed_in: bool,
@@ -370,7 +370,7 @@ impl NewTunnel {
             .as_ref()
             .map(|t| t.split_include.clone())
             .unwrap_or_default();
-        let certificate = field("certificate");
+        let certificate = editing.as_ref().and_then(Tunnel::certificate);
         // CRAKE_SHOW=newtunnel[:<step>[:<protocol>]] in demo mode
         // (development): filled in as new-tunnel.html, on that step.
         let shown = std::env::var("CRAKE_SHOW")
@@ -457,12 +457,11 @@ impl NewTunnel {
                 Some(field("group")).filter(|g| !g.is_empty())
             },
             method: static_of(&METHODS, variant.unwrap_or(&field("sign_in")), |m| m.0),
-            cert_source: match certificate.as_str() {
-                c if c.starts_with("pkcs11:") => "pkcs11",
-                "keyring" => "keyring",
-                "" => "file",
-                _ => "file",
+            cert_source: match certificate {
+                Some(Certificate::SmartCard) => CertificateFrom::SmartCard,
+                Some(Certificate::Kept | Certificate::File) | None => CertificateFrom::File,
             },
+            cert_kept: certificate == Some(Certificate::Kept),
             cert_file: demo_cert,
             keep_signed_in: field("keep_signed_in") != "false",
             advanced: false,

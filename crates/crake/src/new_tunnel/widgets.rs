@@ -267,7 +267,7 @@ pub(super) fn fold(
 
 /// A quiet box, words only: "Back", "Choose a file…".
 pub(super) fn quiet(
-    id: &'static str,
+    id: impl Into<gpui_kit::ElementId>,
     text: impl Into<gpui_kit::SharedString>,
     height: Pixels,
     t: &Theme,

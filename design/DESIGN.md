@@ -827,6 +827,13 @@ Built so far (the rest of the app still shows the old look):
   wide as its control, and 180 px; New tunnel's words start under the
   chosen one.
 
+- A certificate comes from a file or a smart card, the file first
+  (2026-12-01; "System keyring" had nothing to choose and connected
+  without one, the user's decision). Editing a tunnel whose certificate
+  Crake keeps says "Kept in your keyring" with "Choose another…", as
+  IPsec's does. With none in the keyring, sign-in stops at "No certificate
+  for ACME", and "Choose the certificate…" opens Edit.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

@@ -476,7 +476,8 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [ ] not seen · Sign-in method unavailable: "Not available" tag · new_tunnel/sign_in.rs:35-39,
   engines.rs:79-100
 - [ ] not seen · Certificate from: "Smart card (PKCS#11)" · new_tunnel/sign_in.rs:152-209
-- [ ] not seen · Certificate from: "System keyring" · new_tunnel/sign_in.rs:152-209
+- [x] removed 2026-12-01 (asked for nothing and connected without a certificate; the user's decision); a file and a smart card captured, macOS, demo, light and dark · Certificate from: "System keyring" · new_tunnel/sign_in.rs
+- [x] new 2026-12-01, captured macOS, demo, light and dark · Sign-in failed: "No certificate for ACME", "Choose the certificate…" · signin_view/failed.rs
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Certificate from: "A file…", none chosen ("Choose a file…") ·
   new_tunnel/sign_in.rs:152-209
 - [ ] not seen · Certificate from: "A file…", chosen ("Choose another…") ·

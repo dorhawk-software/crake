@@ -314,6 +314,10 @@ one line each:
   3926 types that don't say what they hold.
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
+- A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
+  the user's roadmap: open is what its endpoint check would vouch for.
+- A tunnel made with the removed "System keyring": Edit says it's kept.
+- New tunnel once captured squashed as it opened (macOS): not looked into.
 - Untried on real systems: the checklist below.
 
 ## Tried by real people (a checklist, ticked one by one)
