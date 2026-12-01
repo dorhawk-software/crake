@@ -444,6 +444,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   no username still says "Nordbank didn't accept that username or
   password.", and a dark box in a tinted block is hard to tell from the
   block.
+- **The whole-bird symbolic icons' grass (2026-12-01).**
+  `crake-*-symbolic.svg` (CRAKE_TRAY=bird, `tray/family.rs`) still have the
+  older grass, whose inner blades lie on the bird's base, as the first run's
+  did until then. And the profile editor shows a scrollbar with nothing to
+  scroll (seen in demo mode, macOS).
 - **A colleague's Mac where Crake doesn't work (reported by the user,
   2026-11-27).** Crake doesn't work on a colleague's Mac (the one many
   of October's macOS fixes came from), still unfixed; where it fails

@@ -789,6 +789,14 @@ Built so far (the rest of the app still shows the old look):
   (`controls::command_box`); "Not now" first on its line starts where the
   note's words do.
 
+- 2026-12-01, the first run's bird stands between two tufts
+  (`proposals/first-run-grass.html`, A, chosen by the user, who saw that it
+  wasn't between the bushes: the grass was still the older, smaller
+  bird's). At rest it is sunk and cut by the ground, its base never lifts;
+  the peek and its turn stay as chosen in October. Rejected: B, taller
+  bushes (busier, the wing a nick at rest); C, no grass; blades across the
+  bird (noise at 56 px). A short name a question is about is in mono.
+
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,
 2026-11-27: two inventories made apart and reconciled against the code;

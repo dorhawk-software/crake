@@ -11,10 +11,46 @@ use crate::theme::{breakable, fonts};
 
 /// A sentence, in the text style of whatever holds it.
 #[derive(IntoElement)]
-pub struct Said(String);
+pub struct Said {
+    text: String,
+    /// A short name the sentence is about ("expert"): a host too, though
+    /// nothing in its spelling says so.
+    short_name: Option<String>,
+}
 
 pub fn said(text: &str) -> Said {
-    Said(breakable(text))
+    Said {
+        text: breakable(text),
+        short_name: None,
+    }
+}
+
+impl Said {
+    /// The sentence is about `short_name`.
+    pub fn about(mut self, short_name: &str) -> Self {
+        self.short_name = Some(short_name.to_owned());
+        self
+    }
+
+    /// Where the hosts, addresses and patterns are in the text (which may
+    /// have `breakable`'s zero-width spaces in it), the short name among
+    /// them.
+    fn hosts(&self) -> Vec<Range<usize>> {
+        let text = self.text.as_str();
+        let mut found = Vec::new();
+        for word in text.split_whitespace() {
+            let start = word.as_ptr() as usize - text.as_ptr() as usize;
+            let opened = word.trim_start_matches(['(', '\u{201c}']);
+            let start = start + word.len() - opened.len();
+            let host =
+                opened.trim_end_matches(['.', ',', ';', ':', '?', ')', '\u{201d}', '\u{2019}']);
+            let name = host.replace('\u{200B}', "");
+            if is_host(&name) || self.short_name.as_ref() == Some(&name) {
+                found.push(start..start + host.len());
+            }
+        }
+        found
+    }
 }
 
 impl RenderOnce for Said {
@@ -22,33 +58,17 @@ impl RenderOnce for Said {
         let style = window.text_style();
         let mut runs: Vec<TextRun> = Vec::new();
         let mut at = 0;
-        for host in hosts(&self.0) {
+        for host in self.hosts() {
             runs.push(style.to_run(host.start - at));
             let mut run = style.to_run(host.len());
             run.font.family = fonts::MONO.into();
             runs.push(run);
             at = host.end;
         }
-        runs.push(style.to_run(self.0.len() - at));
+        runs.push(style.to_run(self.text.len() - at));
         runs.retain(|r| r.len > 0);
-        StyledText::new(self.0).with_runs(runs)
+        StyledText::new(self.text).with_runs(runs)
     }
-}
-
-/// Where the hosts, addresses and patterns are in `text` (which may have
-/// `breakable`'s zero-width spaces in it).
-fn hosts(text: &str) -> Vec<Range<usize>> {
-    let mut found = Vec::new();
-    for word in text.split_whitespace() {
-        let start = word.as_ptr() as usize - text.as_ptr() as usize;
-        let opened = word.trim_start_matches(['(', '\u{201c}']);
-        let start = start + word.len() - opened.len();
-        let host = opened.trim_end_matches(['.', ',', ';', ':', '?', ')', '\u{201d}', '\u{2019}']);
-        if is_host(&host.replace('\u{200B}', "")) {
-            found.push(start..start + host.len());
-        }
-    }
-    found
 }
 
 /// A dotted name ("git.acme.internal", "*.acme.internal"), an address or a
@@ -73,10 +93,10 @@ fn is_host(word: &str) -> bool {
 #[cfg(test)]
 mod tests {
     fn found(text: &str) -> Vec<String> {
-        let drawn = crate::theme::breakable(text);
-        super::hosts(&drawn)
+        let said = super::said(text);
+        said.hosts()
             .into_iter()
-            .map(|r| drawn[r].replace('\u{200B}', ""))
+            .map(|r| said.text[r].replace('\u{200B}', ""))
             .collect()
     }
 
@@ -100,6 +120,17 @@ mod tests {
             found("As expert.corp.acme.internal and expert.nordbank.internal. Until you choose"),
             ["expert.corp.acme.internal", "expert.nordbank.internal"]
         );
+    }
+
+    #[test]
+    fn a_short_name_is_a_host_where_the_sentence_is_about_it() {
+        let said = super::said("ACME and Nordbank know expert.");
+        assert!(said.hosts().is_empty());
+        let about = said.about("expert");
+        let at = about.hosts().pop().expect("the name is found");
+        assert_eq!(&about.text[at], "expert");
+        let other = super::said("An expertise.").about("expert");
+        assert!(other.hosts().is_empty());
     }
 
     #[test]

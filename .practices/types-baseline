@@ -1343,8 +1343,6 @@ crates/crake/src/panel/decisions.rs	literal	LogKind::Routed if d.entry.message.s
 crates/crake/src/panel/decisions.rs	literal	let example = paragraphs.last().is_some_and(|p| p.starts_with("Example:"));
 crates/crake/src/panel/decisions.rs	number	pub(super) fn request(action: &Action, entry: &LogEntry, choice: usize) -> Option<Request> {
 crates/crake/src/panel/first_run.rs	number	|from: f32, to: f32| crate::motion::ease_out(((f - from) / (to - from)).clamp(0., 1.));
-crates/crake/src/panel/first_run.rs	pair	fn bird_now(&mut self, window: &mut Window, cx: &mut Context<Self>) -> (f32, f32) {
-crates/crake/src/panel/first_run.rs	pair	pub(super) fn peek(at: Duration) -> (f32, f32) {
 crates/crake/src/panel/leftover.rs	number	pid: u32,
 crates/crake/src/panel/leftover.rs	text	command: &str,
 crates/crake/src/panel/mod.rs	id	let part = |id: &'static str, label: &'static str, t: &Theme| {

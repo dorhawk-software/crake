@@ -92,7 +92,7 @@ fn question_notice(
                     div()
                         .text_size(px(14.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child(crate::said::said(&w.entry.message)),
+                        .child(crate::said::said(&w.entry.message).about(&w.name)),
                 )
                 .child(
                     div()

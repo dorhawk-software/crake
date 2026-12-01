@@ -4,7 +4,10 @@
 //! left and right for a tunnel, finds none and settles back
 //! (design/proposals/first-run-bird.html, B, chosen by the user: again
 //! and again, after a pause that's different each time). Still with
-//! reduce motion on.
+//! reduce motion on. The bird stands between two tufts, cut by the ground
+//! (design/proposals/first-run-grass.html, A, chosen by the user
+//! 2026-12-01; until then the grass lay over its chest and its base lifted
+//! off the ground).
 
 use std::time::{Duration, Instant};
 
@@ -22,8 +25,14 @@ const FIRST: Duration = Duration::from_millis(600);
 /// Between peeks: at least this long, and up to this much more.
 const PAUSE: Duration = Duration::from_secs(3);
 const PAUSE_MORE_MS: u64 = 5000;
-/// How far it rises out of the grass, in the drawing's units.
-const RISE: f32 = 1.6;
+/// The grass's width in the drawing's units: the bird's 24 and a tuft on
+/// each side.
+const GRASS_UNITS: f32 = 46.;
+/// How much lower it sits at rest, the ground cutting it, in the drawing's
+/// units.
+const SUNK: f32 = 4.2;
+/// What is left of it then is off its middle by this much.
+const ASIDE: f32 = 2.4;
 
 /// When the bird peeks: the one under way, or when the next is due, and
 /// the timer that wakes the panel for it.
@@ -43,17 +52,31 @@ impl Peek {
     }
 }
 
+/// How the bird stands.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Pose {
+    /// 0 at rest in the grass, 1 up.
+    up_ratio: f32,
+    /// 1 to the right, -1 to the left; between them it is turning.
+    facing_ratio: f32,
+}
+
+const REST: Pose = Pose {
+    up_ratio: 0.,
+    facing_ratio: 1.,
+};
+
 // literal: the peek's beats, as fractions of it (design/proposals/first-run-bird.html, B)
-/// Where the bird is `at` into a peek: how far up (drawing units, up is
-/// negative) and which way it faces (1 right, -1 left; between them it is
-/// turning).
-pub(super) fn peek(at: Duration) -> (f32, f32) {
+/// How the bird stands `at` into a peek.
+fn peek(at: Duration) -> Pose {
     let f = at.as_secs_f32() / PEEK.as_secs_f32();
     let part =
         |from: f32, to: f32| crate::motion::ease_out(((f - from) / (to - from)).clamp(0., 1.));
-    let up = -RISE * (part(0., 0.14) - part(0.66, 0.80));
     let turned = part(0.26, 0.32) - part(0.46, 0.52);
-    (up, 1. - 2. * turned)
+    Pose {
+        up_ratio: part(0., 0.14) - part(0.66, 0.80),
+        facing_ratio: 1. - 2. * turned,
+    }
 }
 
 /// A pause between peeks, different each time (from the clock's
@@ -72,10 +95,7 @@ impl Panel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let (up, facing) = self.bird_now(window, cx);
-        let scale = BIRD / UNITS;
-        let bird =
-            Transformation::scale(size(facing, 1.)).with_translation(point(px(0.), px(up * scale)));
+        let bird = self.bird_now(window, cx);
         div()
             .border_t_1()
             .border_color(t.line)
@@ -85,20 +105,7 @@ impl Panel {
             .flex()
             .flex_col()
             .items_center()
-            .child(
-                div()
-                    .relative()
-                    .size(px(BIRD))
-                    .child(svg().path("crake/bird-grass.svg").absolute().size(px(BIRD)).text_color(t.ink))
-                    .child(
-                        svg()
-                            .path("crake/bird-alone.svg")
-                            .absolute()
-                            .size(px(BIRD))
-                            .text_color(t.ink)
-                            .with_transformation(bird),
-                    ),
-            )
+            .child(in_the_grass(bird, t.ink))
             .child(
                 div()
                     .mt(px(14.))
@@ -140,9 +147,9 @@ impl Panel {
 
     /// The bird now: mid-peek (asking for the next frame), or still, with a
     /// timer to wake the panel when the next peek is due.
-    fn bird_now(&mut self, window: &mut Window, cx: &mut Context<Self>) -> (f32, f32) {
+    fn bird_now(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Pose {
         if !crate::motion::enabled() {
-            return (0., 1.);
+            return REST;
         }
         let slow = crate::motion::slowed();
         let now = Instant::now();
@@ -171,8 +178,40 @@ impl Panel {
                 });
             }));
         }
-        (0., 1.)
+        REST
     }
+}
+
+/// The bird between its tufts; the ground is the box's lower edge.
+fn in_the_grass(pose: Pose, ink: gpui_kit::Rgba) -> impl IntoElement {
+    let scale = BIRD / UNITS;
+    let wide = GRASS_UNITS * scale;
+    let sunk = 1. - pose.up_ratio;
+    let place = point(px(ASIDE * sunk * scale), px(SUNK * sunk * scale));
+    div()
+        .relative()
+        .w(px(wide))
+        .h(px(BIRD))
+        .overflow_hidden()
+        .child(
+            svg()
+                .path("crake/bird-alone.svg")
+                .absolute()
+                .left(px((wide - BIRD) / 2.))
+                .size(px(BIRD))
+                .text_color(ink)
+                .with_transformation(
+                    Transformation::scale(size(pose.facing_ratio, 1.)).with_translation(place),
+                ),
+        )
+        .child(
+            svg()
+                .path("crake/bird-grass.svg")
+                .absolute()
+                .w(px(wide))
+                .h(px(BIRD))
+                .text_color(ink),
+        )
 }
 
 #[cfg(test)]
@@ -182,18 +221,15 @@ mod tests {
     #[test]
     fn the_bird_peeks_out_looks_both_ways_and_settles() {
         let at = |ms| peek(Duration::from_millis(ms));
-        // Down in the grass, facing right.
-        assert_eq!(at(0), (0., 1.));
-        // Up, still facing right.
-        let (up, facing) = at(600);
-        assert!((up + RISE).abs() < 1e-3 && facing == 1., "{up} {facing}");
-        // Up, looking left.
-        let (up, facing) = at(1100);
-        assert!((up + RISE).abs() < 1e-3 && facing == -1., "{up} {facing}");
-        // Right again, then down: where it started.
-        assert_eq!(at(1600).1, 1.);
-        let (up, facing) = at(2600);
-        assert!(up.abs() < 1e-3 && facing == 1., "{up} {facing}");
+        let up = |facing| Pose {
+            up_ratio: 1.,
+            facing_ratio: facing,
+        };
+        assert_eq!(at(0), REST);
+        assert_eq!(at(600), up(1.));
+        assert_eq!(at(1100), up(-1.), "up, looking left");
+        assert_eq!(at(1600), up(1.));
+        assert_eq!(at(2600), REST, "down again, where it started");
     }
 
     #[test]

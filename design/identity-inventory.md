@@ -58,7 +58,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   and word, settings button; drags the window · panel/mod.rs:519-594, marks :147-160
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark); its command as the Notices board since the same day · No-tray note above everything ("Crake has no icon in the tray.") ·
   panel/no_tray.rs:10-73
-- [x] matches (captured 2026-11-30, macOS, demo, light and dark), but the board draws no grass · First-run body: bird in grass, "No tunnels yet", sentence, "Add a tunnel…" ·
+- [x] redrawn 2026-12-01 (the user: the bird wasn't between the bushes, which the first grading missed), as chosen and captured in motion, macOS, demo, light · First-run body: bird in grass, "No tunnels yet", sentence, "Add a tunnel…" ·
   panel/first_run.rs:69-139
 - [ ] not seen · Service-not-there body (replaces middle and footer) · panel/mod.rs:254-324
 - [ ] not seen · Scrolling middle, in order: questions, version, leftovers, staying, chart,
@@ -73,7 +73,7 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark; its help not opened) · "What Crake did" heading with its "?" · panel/decisions.rs:71-141
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark; every routed row offers Undo, settled with the user) · Decision rows (at most 3) · panel/decisions.rs:143-256, limit panel/mod.rs:69
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark) · First-route notice under its decision · panel/moments.rs:13-87
-- [ ] not seen · "<X> answers for it too." line under a route · panel/moments.rs:91-143
+- [x] not drawn in the identity (tray-panel.html's, captured 2026-12-01, macOS, demo, light) · "<X> answers for it too." line under a route · panel/moments.rs:91-143
 - [ ] not seen · Short-name choices on a decision row · panel/decisions.rs:261-287
 - [x] matches (captured 2026-11-30, macOS, demo, light and dark) · "Tunnels" section: a row per tunnel (name, state line, Dismiss, Managed chip,
   policy line, switch) · panel/tunnels.rs:6-118
@@ -199,17 +199,17 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 ### Profile editor: parts
 
-- [ ] not seen · Header: "<tunnel>'s profile", "<profile> · in OpenVPN 3", close ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Header: "<tunnel>'s profile", "<profile> · in OpenVPN 3", close ·
   profile_editor/mod.rs:455-490
-- [ ] not seen · Body: the editor with line numbers, or a sentence · profile_editor/mod.rs:492-512
-- [ ] not seen · Footer: note or error, Cancel, "Save and reconnect" · profile_editor/mod.rs:376-419
+- [x] drifts (captured 2026-12-01, macOS, demo, light and dark): a scrollbar with nothing to scroll · Body: the editor with line numbers, or a sentence · profile_editor/mod.rs:492-512
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark); before a change only · Footer: note or error, Cancel, "Save and reconnect" · profile_editor/mod.rs:376-419
 - [x] drawn on the canvas, built 2026-11-30 · "Leave without saving?" footer · profile_editor/mod.rs:333-374
 
 ### What's new: parts
 
-- [ ] not seen · Header: "What's new", "Since <version>, the version you had", close ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Header: "What's new", "Since <version>, the version you had", close ·
   whats_new/view.rs:72-119
-- [ ] not seen · Release blocks (version, date, changes under New / Better / Changed / Fixed /
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Release blocks (version, date, changes under New / Better / Changed / Fixed /
   Underneath) · whats_new/view.rs:122-181, kinds whats_new/changelog.rs:11
 - [ ] not seen · "Show earlier versions" · whats_new/view.rs:196-216
 
@@ -244,14 +244,14 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
   error <code>." · service.rs:129
 - [ ] not seen · Windows, timed out: "Crake's service didn't start in time." · service.rs:133
 - [ ] not seen · Windows, crashed: "Crake's service stopped unexpectedly." · service.rs:137
-- [ ] not seen · Connected to the service, no tunnels: first run · panel/mod.rs:192-193
-- [ ] not seen · Connected, tunnels: the full panel · panel/mod.rs:194-220
-- [ ] not seen · Status word "Off" (grey dot) · model/mod.rs:527-536, dot panel/mod.rs:563
-- [ ] not seen · Status word "Connecting" · model/mod.rs:527-536
-- [ ] not seen · Status word "Listening" (teal dot) · model/mod.rs:527-536
-- [ ] not seen · Status word "Trouble" (red dot, red badge on the header's bird) ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Connected to the service, no tunnels: first run · panel/mod.rs:192-193
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Connected, tunnels: the full panel · panel/mod.rs:194-220
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Status word "Off" (grey dot) · model/mod.rs:527-536, dot panel/mod.rs:563
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Status word "Connecting" · model/mod.rs:527-536
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Status word "Listening" (teal dot) · model/mod.rs:527-536
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Status word "Trouble" (red dot, red badge on the header's bird) ·
   model/mod.rs:527-536, panel/mod.rs:523, :151
-- [ ] not seen · Warning: amber triangle on the header's bird · panel/mod.rs:155
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Warning: amber triangle on the header's bird · panel/mod.rs:155
 - [ ] not seen · Summary line "No tunnel is on" (tray tooltip and menu) · model/mod.rs:551
 - [ ] not seen · Summary line "Listening · <names> · last route HH:MM" / "nothing routed today",
   with " · a question about <name>" · model/mod.rs:541-581, model/waiting.rs:50-55
@@ -274,38 +274,38 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 - [ ] not seen · Decisions empty: "Nothing yet. Crake routes nothing until something needs a
   tunnel." · panel/decisions.rs:24-31
-- [ ] not seen · Decision, routed: teal mark, Undo · panel/decisions.rs:154-201
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Decision, routed: teal mark, Undo · panel/decisions.rs:154-201
 - [ ] not seen · Decision, pinned: pin mark, no action · panel/decisions.rs:154-201
 - [ ] not seen · Decision, undone: muted, Redo · panel/decisions.rs:154-201
 - [ ] not seen · Decision, asked: help mark, "Send through <tunnel>" · panel/decisions.rs:154-201
-- [ ] not seen · Decision, left alone: muted · panel/decisions.rs:154-201
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Decision, left alone: muted · panel/decisions.rs:154-201
 - [ ] not seen · Decision, short name chosen / forgotten · panel/decisions.rs:154-201
 - [ ] not seen · Decision, short-name question: "Use <tunnel>'s", one or several ·
   panel/decisions.rs:261-287
 - [ ] not seen · Decision superseded: no button · model/mod.rs:607-627
 - [ ] not seen · Decision arriving while the panel is open: slides in · panel/decisions.rs:53-61
 - [ ] not seen · Chart with nothing direct: "Nothing went direct" · panel/chart.rs:50
-- [ ] not seen · Chart with bars and marks; marks close together merge, with a count ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Chart with bars and marks; marks close together merge, with a count ·
   timeline.rs:291-312
 - [ ] not seen · Chart pointed at: hairline and readout · timeline.rs:120-163, :240-287
-- [ ] not seen · Tunnel row, off: name muted, "Off" · panel/tunnels.rs:38, model/mod.rs:328-337
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel row, off: name muted, "Off" · panel/tunnels.rs:38, model/mod.rs:328-337
 - [ ] not seen · Tunnel row, "Connecting…" (also while it signs in in this app) ·
   model/mod.rs:328-337, :121-124
 - [ ] not seen · Tunnel row, "Connected · 1 host" · model/mod.rs:331
-- [ ] not seen · Tunnel row, "Connected · <n> hosts" · model/mod.rs:332
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel row, "Connected · <n> hosts" · model/mod.rs:332
 - [ ] not seen · Tunnel row, "Connected · its DNS doesn't answer" (red) · model/mod.rs:328-337
-- [ ] not seen · Tunnel row, "Lost the gateway · trying again…" with the dashed head ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel row, "Lost the gateway · trying again…" with the dashed head ·
   model/mod.rs:333, panel/tunnels.rs:244-256
-- [ ] not seen · Tunnel row, trouble: the service's label or "Couldn't stay connected" (red), with
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel row, trouble: the service's label or "Couldn't stay connected" (red), with
   Dismiss · model/mod.rs:317-319, panel/tunnels.rs:44-46, :217-237
-- [ ] not seen · Tunnel row, managed: lock + "Managed" chip, policy sentence with a shield ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel row, managed: lock + "Managed" chip, policy sentence with a shield ·
   panel/tunnels.rs:47-80
-- [ ] not seen · Tunnel row, managed full tunnel: block icon, sentence in ink ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel row, managed full tunnel: block icon, sentence in ink ·
   panel/tunnels.rs:47-80
-- [ ] not seen · Tunnel row, the user's own: person icon, "Your profile · <mode>" ·
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Tunnel row, the user's own: person icon, "Your profile · <mode>" ·
   panel/tunnels.rs:81-92
-- [ ] not seen · Notices: none (each returns nothing) · panel/mod.rs:208-211
-- [ ] not seen · Notices: one · panel/mod.rs:208-211
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Notices: none (each returns nothing) · panel/mod.rs:208-211
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · Notices: one · panel/mod.rs:208-211
 - [ ] not seen · Notices: several at once, stacked questions, version, leftovers, staying ·
   panel/mod.rs:208-211
 - [ ] not seen · Help card closed / open · panel/decisions.rs:72
@@ -681,14 +681,14 @@ plain `'` and `…` where the code mostly writes the typographic ones (`\u{2019}
 
 - [ ] not seen · `CRAKE_DEMO=1`: the design's sample, no service, nothing remembered, keyring
   untouched · main.rs:337-402, model/demo.rs:9
-- [ ] not seen · `CRAKE_DEMO=empty` (first run) · main.rs:360
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=empty` (first run) · main.rs:360
 - [ ] not seen · `CRAKE_DEMO=log` · main.rs:356, model/demo.rs:406
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=expired` · main.rs:375, model/demo.rs:198
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=openvpn3` · main.rs:376, model/demo.rs:267
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=leftover` · main.rs:377, model/demo.rs:243
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=staying` · main.rs:379, model/demo.rs:255
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=long` (names on two lines) · main.rs:381, model/demo.rs:213
-- [ ] not seen · `CRAKE_DEMO=first|back|ask|short` (the panel's moments) · main.rs:383,
+- [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=first|back|ask|short` (the panel's moments) · main.rs:383,
   model/moments.rs:79
 - [x] matches (captured 2026-12-01, macOS, demo, light and dark) · `CRAKE_DEMO=anyconnect` (the acts-as notice) · main.rs:338
 - [ ] not seen · `CRAKE_DEMO=arrive` (a decision every 8 s) · main.rs:454
