@@ -432,6 +432,7 @@ macro_rules! every_scenario {
                 hosts::forget_all_keeps_the_pins,
                 hosts::the_never_list_keeps_a_host_direct,
                 hosts::tunnel_detail_lists_what_was_learned,
+                hosts::traffic_lists_a_host_through_the_tunnel,
                 modes::asking_first_sends_a_host_only_when_told,
                 modes::only_what_is_listed_goes_through,
                 modes::every_name_under_an_added_one_goes_through,

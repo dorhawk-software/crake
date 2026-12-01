@@ -17,6 +17,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   switched off, the system's DNS could refuse Crake's settings for a moment,
   and internal names could go to public DNS for up to 2 seconds. Crake now
   tries again every tenth of a second.
+- **Traffic lists what goes through a tunnel (Mac, Windows).** A tunnel's speed moved, but no
+  hosts stood under it and Right now listed only direct connections. They are there now, with
+  their way.
 
 ## 0.19.0 (2026-12-01)
 

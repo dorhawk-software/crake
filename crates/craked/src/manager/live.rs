@@ -3,6 +3,7 @@
 //! connections (where the system lists them) with the way each takes.
 //! Looked at only while the window asks; nothing is kept or logged.
 
+use std::collections::HashSet;
 use std::net::IpAddr;
 
 use crake_proto::TunnelState;
@@ -28,10 +29,11 @@ impl Manager {
         };
         let connections = flows.map(|flows| {
             let local = crate::probe::Local::load();
+            let inside = self.addresses_inside();
             let (full, gateways) = self.full_and_gateways();
             flows
                 .into_iter()
-                .filter(|(f, _)| shown(f, &local))
+                .filter(|(f, _)| shown(f, &local, &inside))
                 .map(|(f, bytes)| Connection {
                     tunnel: self.way(f.dst, full.as_deref(), &gateways, &local),
                     name: self.name_for(f.dst),
@@ -49,6 +51,19 @@ impl Manager {
             tunnels,
             connections,
         }
+    }
+
+    /// This computer's addresses inside its tunnels.
+    fn addresses_inside(&self) -> HashSet<IpAddr> {
+        let tunnels = self.tunnels.lock().unwrap();
+        tunnels
+            .values()
+            .filter_map(|e| e.info.as_ref())
+            .flat_map(|i| {
+                let v6 = i.address6.map(|(a, _)| IpAddr::V6(a));
+                i.address.map(IpAddr::V4).into_iter().chain(v6)
+            })
+            .collect()
     }
 
     /// The full tunnel that's up, if any, and every tunnel's gateway (which
@@ -89,12 +104,54 @@ impl Manager {
 }
 
 /// This computer's own connections out: not ones coming in, nothing to
-/// itself, no DNS questions.
-fn shown(f: &Flow, local: &crate::probe::Local) -> bool {
-    local.is_own(f.src)
-        && !local.is_own(f.dst)
+/// itself, no DNS questions. Where the route picks a connection's address
+/// (macOS, Windows) one through a tunnel comes from the tunnel's; until
+/// 2026-12-01 those were left out, and a tunnel there had no destinations.
+fn shown(f: &Flow, local: &crate::probe::Local, inside: &HashSet<IpAddr>) -> bool {
+    let own = |ip| local.is_own(ip) || inside.contains(&ip);
+    own(f.src)
+        && !own(f.dst)
         && !f.dst.is_loopback()
         && !f.dst.is_multicast()
         && !f.dst.is_unspecified()
         && f.dport != DNS_PORT
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// This computer inside ACME's tunnel, and a host there.
+    const INSIDE: [u8; 4] = [10, 40, 255, 50];
+    const GIT: [u8; 4] = [10, 40, 1, 10];
+    /// Another VPN client's tunnel.
+    const ELSEWHERE: [u8; 4] = [198, 51, 100, 50];
+
+    fn flow(src: [u8; 4], dst: [u8; 4]) -> Flow {
+        Flow {
+            src: src.into(),
+            dst: dst.into(),
+            sport: 50_000,
+            dport: 443,
+            udp: false,
+        }
+    }
+
+    fn is_shown(flow: &Flow) -> bool {
+        let local = crate::probe::Local::load();
+        shown(flow, &local, &HashSet::from([INSIDE.into()]))
+    }
+
+    #[test]
+    fn a_connection_from_a_tunnels_address_is_shown() {
+        assert!(is_shown(&flow(INSIDE, GIT)));
+        let lookup = Flow {
+            dport: DNS_PORT,
+            ..flow(INSIDE, GIT)
+        };
+        assert!(!is_shown(&lookup), "a lookup");
+        assert!(!is_shown(&flow(INSIDE, INSIDE)), "to itself");
+        assert!(!is_shown(&flow(GIT, INSIDE)), "coming in");
+        assert!(!is_shown(&flow(ELSEWHERE, GIT)), "another client's");
+    }
 }

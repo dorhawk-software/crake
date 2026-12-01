@@ -2,6 +2,7 @@
 //! a host or a name by hand, pins, Forget and Forget all, the never list,
 //! and tunnel detail's list.
 
+use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
 use super::platform::{answers, way};
@@ -241,4 +242,29 @@ pub(crate) async fn tunnel_detail_lists_what_was_learned(up: &mut Up) {
             })
         })
         .await;
+}
+
+/// Traffic lists a connection to a host through the tunnel, with its way
+/// (the user's Mac, 2026-12-01: a tunnel's speed moved, no hosts under it).
+pub(crate) async fn traffic_lists_a_host_through_the_tunnel(up: &mut Up) {
+    learn_git(up).await;
+    let _open = tokio::net::TcpStream::connect((GIT, 80))
+        .await
+        .expect("git through the tunnel");
+    let (tunnel, at) = (up.name, GIT.parse::<IpAddr>().expect("an address"));
+    let listed = |m: &crate::model::Model| {
+        m.live.rates.iter().any(|r| {
+            r.connections
+                .iter()
+                .any(|(c, _)| c.dst == at && c.tunnel.as_deref() == Some(tunnel))
+        })
+    };
+    let end = Instant::now() + WAIT;
+    while !listed(&up.app.model) {
+        if Instant::now() > end {
+            up.fail("git never in Traffic, through the tunnel").await;
+        }
+        up.app.send(Command::Live);
+        up.app.settle(Duration::from_secs(1)).await;
+    }
 }

@@ -130,6 +130,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   said isn't its own as networkd's. craked set it 2 s later; since then it
   tries again every 100 ms, for a second (`resolved/busy.rs`). Not yet
   known whether the dropped domains have the same cause.
+- **Traffic's rows don't add up to their way's speed (2026-12-01).** A
+  row's speed is its average over about 20 s, and a new connection's
+  starts at its first second's; a way's box follows about 3 s. After a
+  burst the two differ: 311 KB/s in the rows beside "Direct 21 KB/s" on
+  the user's Mac. The rows' average is there to keep them from trading
+  places (the critique of 2026-10-15), so ordering by the long average and
+  showing the short one would bring back rows that show more than the one
+  above. The user's to choose.
 - **A kept sign-in that ran out, as a scenario (2026-10-28).** Built and
   tested with craked's fake openconnect (`lifecycle.rs`,
   `a_kept_sign_in_that_ran_out_asks_for_a_new_one`) and in the app
