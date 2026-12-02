@@ -565,6 +565,22 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   Names added before the change stay as they were, learned addresses: add
   them again. An app that asks its DNS past the system (DNS over HTTPS in a
   browser, an emulator) isn't seen, so its addresses aren't followed.
+- **Fake servers of their own for the Mac and for Windows (the user,
+  2026-12-02: "add it to not now or roadmap or something to split the
+  fake servers per system").** CI's Mac and Windows sign in through one
+  set of openconnect's fake servers (Fortinet, GlobalProtect, F5,
+  Juniper), one Cloudflare route each, and those servers' `/CONFIGURE`
+  switches are global. Since 2026-12-02 they take turns
+  (`e2e_protocols::Held`, sso.py's `/hold`): correct, but one waits for
+  the other's minute of sign-ins, and a job that dies holding them
+  delays the other by up to the 5-minute lease. The split: `ci-start.sh`
+  starts a second set on 4441-4444 for Windows; Cloudflare gets four more
+  hostnames (crake-ci-fortinet-win and so on, TCP routes of the tunnel
+  and in the Access application: the user's dashboard, as the first
+  four were); `ci-through-cloudflare.sh` picks the set by `$SYSTEM`, and
+  `e2e_protocols.rs` takes the ports from an environment variable
+  instead of its constants. Then `Held` can go, with its note in
+  milestones.md.
 - **Security: the steps (the user, 2026-12-01: "add necessary steps to
   roadmap"), in order.** What is there: cargo deny at every gate run,
   unsafe in crake-os only, craked's few capabilities with AppArmor or

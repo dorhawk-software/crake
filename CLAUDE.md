@@ -297,6 +297,8 @@ one line each:
 - Browser sign-in on Windows (openconnect without `--external-browser`).
 - Performance: never measured; measure before claiming numbers.
 - A bigger Nix cache (Cloudflare R2), if Cachix's free 5 GB runs out.
+- CI's fake servers, one set per system (Cloudflare hostnames, the
+  user's dashboard); until then the Mac and Windows take turns (`Held`).
 - A colleague's requests (Traffic, the split as a whole, "Is it safe?",
   the profile editor): built; the Traffic window's open ends are listed.
 - New tunnel's protocol list folded (the user, on a Mac): a proposal first.
