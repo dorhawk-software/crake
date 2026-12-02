@@ -583,6 +583,15 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     link" needs another way to tell the VPN's traffic there. Not known:
     whether that FortiClient was managed by EMS; how packets would reach
     the VM without SSH (a route through it needs forwarding in the VM).
+    Asked the same day: the VM has **no tunnel device at all** with the
+    VPN up. FortiClient adds its address (a /32, `noprefixroute`) to the
+    VM's ethernet and a default route by it, so the only thing telling
+    the VPN's traffic apart there is that source address: a helper would
+    bind to the address, not to a device. Its DNS server replaces the
+    ethernet's and takes every name (no routing domains); the company's
+    own names answered in 24 ms. Still not known: whether public names
+    resolve there, and whether EMS manages that client (the colleague:
+    it was Linux all along).
 - **Added names' open ends (2026-12-01).** An added name unused for more
   than 7 days says no time of use. AAAA and HTTPS records are left out only
   of answers on the public path (a tunnel's own DNS answers as it does).
