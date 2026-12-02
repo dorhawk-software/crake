@@ -184,7 +184,8 @@ it doesn't, bundle, and own the updates.**
   container makes its own /dev/kvm open to all (Nix's build users lose
   their groups; without it the VMs ran emulated).
 - **macOS and Windows (someday):** no package manager to pull engines in,
-  so the installer bundles them: openconnect (Windows: its DLL plus Wintun;
+  so the installer bundles them: openconnect (Windows: its DLLs, on the
+  tap-windows6 driver that comes with OpenVPN; Wintun until 2026-12-02;
   macOS: inside the signed, notarized .app). Bundling makes Crake
   responsible for their security updates: a Crake release follows each
   openconnect security release. openconnect is LGPL-2.1: ship it as a

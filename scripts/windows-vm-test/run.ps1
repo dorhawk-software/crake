@@ -47,8 +47,8 @@ if ($setup) {
     Check "listed in Installed apps" {
         (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Crake').DisplayName -eq 'Crake'
     }
-    Check "openconnect's and Wintun's licences beside them" {
-        (Test-Path "$dir\openconnect\openconnect-LICENSE.txt") -and (Test-Path "$dir\openconnect\wintun-LICENSE.txt")
+    Check "openconnect's licence beside it, and no Wintun" {
+        (Test-Path "$dir\openconnect\openconnect-LICENSE.txt") -and -not (Test-Path "$dir\openconnect\wintun.dll")
     }
     Check "OpenVPN beside them, with where its source is" {
         (Test-Path "$dir\openvpn\bin\openvpn.exe") -and (Test-Path "$dir\openvpn\README.txt")

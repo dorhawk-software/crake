@@ -1,6 +1,6 @@
 //! The IP Helper API, as craked uses it (moved here from craked, its
 //! unsafe calls with it): a tunnel's interface by name (its
-//! alias, `crake-<name>`, as openconnect gives Wintun's adapter), its
+//! alias, `crake-<name>`, as craked names each tunnel's adapter), its
 //! address and MTU, and routes on it, IPv4 and IPv6.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};

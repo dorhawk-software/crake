@@ -121,7 +121,11 @@ impl Manager {
             f.write_all(profile.text.as_bytes())?;
         }
         #[cfg(windows)]
-        crate::sys::adapters::make(&self.cfg.openvpn, &interface_name(name), !no_dco).await?;
+        {
+            use crate::sys::adapters::{Driver, make};
+            let driver = if no_dco { Driver::Tap } else { Driver::Dco };
+            make(&self.cfg.openvpn, &interface_name(name), driver).await?;
+        }
         #[cfg(unix)]
         let listen = Listen::new(&self.run_dir(), name)?;
         #[cfg(windows)]

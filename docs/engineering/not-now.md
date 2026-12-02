@@ -416,7 +416,9 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   token (about #A8823A light, #94783A dark) is its own change, through a
   proposal.
 - **For SignPath (2026-11-04; their second answer seen 2026-12-02):
-  openconnect on tap-windows6, then the application.** SignPath
+  openconnect on tap-windows6, then the application.** Built 2026-12-02
+  (platforms.md, "openconnect on tap-windows6"); left: a release
+  without wintun.dll, then the application. SignPath
   Foundation won't sign an installer with Wintun's prebuilt DLL in it
   (platforms.md, Signing). The plan the user gave them: craked makes each
   openconnect tunnel's adapter with tapctl, as for OpenVPN, and the
@@ -654,7 +656,7 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   7. **Less power on macOS and Windows.** craked runs there without
      Linux's confinement. Find out what each allows (a sandbox profile for
      a launchd daemon; a service with its own account and only the
-     privileges it needs, where Wintun and NRPT allow it); Linux: more of
+     privileges it needs, where tap-windows6 and NRPT allow it); Linux: more of
      systemd's (`systemd-analyze security craked` says what's left).
   8. **The Windows installer signed**: SignPath's item above.
   9. **A threat model, written.** Who is on the other side (another user of

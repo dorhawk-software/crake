@@ -11,6 +11,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Underneath
+
+- **On Windows, openconnect's tunnels use the TAP-Windows driver instead of Wintun.** It's the driver
+  Crake already installs for OpenVPN, and the one openconnect itself recommends. Wintun is no longer in
+  the installer, which lets the installer be signed by SignPath Foundation once they accept Crake.
+  Nothing changes in how tunnels connect or route.
+
 ## 0.20.0 (2026-12-02)
 
 ### New

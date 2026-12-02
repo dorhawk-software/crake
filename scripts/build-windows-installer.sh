@@ -41,6 +41,14 @@ cp LICENSE "$STAGE/LICENSE.txt"
 cp -r "$BASE/openconnect" "$STAGE/openconnect"
 cp -r "$BASE/openvpn" "$STAGE/openvpn"
 cp packaging/windows/crake.nsi "$STAGE/"
+# No Wintun: its licence keeps SignPath Foundation from signing an
+# installer with it (platforms.md, Signing); openconnect uses the
+# tap-windows6 adapter craked makes. A stale build mustn't bring it back.
+if [ -n "$(find "$STAGE" -iname "*wintun*" | head -n1)" ]; then
+  find "$STAGE" -iname "*wintun*" >&2
+  echo "Wintun is in the installer's files: rebuild openconnect (scripts/build-openconnect-windows.sh)" >&2
+  exit 1
+fi
 docker run --rm -v "$STAGE:/stage" -e VERSION="$VERSION" -e ARCH="$ARCH" -e HOST_UID="$(id -u)" debian:bookworm sh -euc '
   apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends nsis >/dev/null
   cd /stage

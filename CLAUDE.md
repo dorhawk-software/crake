@@ -313,9 +313,9 @@ one line each:
   takes the tunnel adapter's (11 s to over a minute).
 - Amber notices' button edges are under 3:1 (a token of their own, via
   a proposal).
-- For SignPath: openconnect on tap-windows6 (no Wintun), a release
-  without wintun.dll, then the application (the unbuffered fix may ship
-  unsigned; upstream is still worth offering).
+- For SignPath: openconnect on tap-windows6 (built 2026-12-02); left: a
+  release without wintun.dll, then the application (the unbuffered fix
+  may ship unsigned; upstream is still worth offering).
 - What the identity pass's inventory found in the app (no pressed look,
   New tunnel without the keyboard, two notifications past "Say nothing",
   nothing said when the service is out of reach…): not fixed yet.
@@ -483,7 +483,7 @@ host's network).
 ## Other platforms: Windows and macOS
 
 Windows first, then macOS (decided with the user, 2026-10-11); both built
-and tested in CI. The phases, how each OS part works (Wintun, IP Helper,
+and tested in CI. The phases, how each OS part works (tap-windows6, IP Helper,
 NRPT and craked's DNS server, the service, the installer; utun, routes,
 /etc/resolver, pf, the dynamic store, SMAppService, signing), what can't
 work there without a WFP driver, and the open decisions:

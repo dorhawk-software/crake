@@ -18,7 +18,8 @@ so GNOME-only items wait for someone else on Ubuntu.
 - [ ] Installing: SmartScreen's warning for the unsigned installer, and
   what a user has to click past (Windows code signing: applied to SignPath,
   see Other platforms).
-- [ ] Antivirus and endpoint security: craked's service, Wintun, and the
+- [ ] Antivirus and endpoint security: craked's service, its tap-windows6
+  adapters (Wintun until 2026-12-02), and the
   routes, NRPT rules and firewall rules it writes, not blocked or flagged.
   Found 2026-10-26 (a colleague, Windows 11 with Norton): Norton kept the
   unsigned craked.exe from starting (the System log: "The Crake service

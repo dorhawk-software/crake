@@ -54,12 +54,31 @@ builds with downloads. The WFP driver would still need its own EV
 certificate. Phases: (1) craked's OS-specific parts behind
 interfaces, Linux unchanged and all its tests green; (2) build both
 binaries for Windows in a container; (3) Windows implementations:
-openconnect + Wintun with crake-hook as its script, per-host routes (IP
+openconnect with crake-hook as its script (on Wintun until 2026-12-02,
+then on a tap-windows6 adapter craked makes; below), per-host routes (IP
 Helper API), tunnel DNS via NRPT rules to craked's own DNS forwarder
 (which routes an answer's addresses before replying), probing from the
 TCP table (GetTcpTable2), craked as a Windows service, the app over a local
 socket, the tray (notification area); (4) the VM test; (5) a signed
-installer that bundles openconnect and Wintun.
+installer that bundles openconnect (and Wintun until 2026-12-02).
+**openconnect on tap-windows6 (2026-12-02, for SignPath).** Wintun's
+prebuilt DLL kept SignPath Foundation from signing the installer (its
+licence isn't OSI's; Signing, above). craked makes each openconnect
+tunnel's adapter with tapctl, `crake-<name>` on tap-windows6 (the driver
+the installer already brings for OpenVPN), before each start of
+openconnect, and removes it when the run ends (`sys::adapters`, `Driver::Tap`).
+openconnect 9.12's `os_setup_tun` opens a TAP adapter by the
+`--interface` name before it would make a Wintun one, and loads
+wintun.dll only for that, so with none shipped it never tries; its own
+docs call Wintun "experimental" and recommend TAP-Windows. The build
+scripts still fetch Wintun's zip for `wintun.h` (openconnect needs it to
+compile: GPL-2.0 OR MIT, declarations only); the installer build fails
+if any Wintun file is staged, and the installer empties openconnect's
+folder before filling it (0.20.0 and earlier left wintun.dll there).
+Proven by CI's Windows gateway jobs (x64): every AnyConnect scenario
+through tap-windows6, and the job fails unless craked's log has
+openconnect's "Using TAP-Windows device 'crake-…'"; ARM64 through the
+Doctor by hand.
 
 **Phase 1: done.** craked's OS parts live in `crates/craked/src/sys/`:
 `linux/` (conntrack, dns_queue, net, resolved, routing, and `host.rs`:
@@ -186,15 +205,15 @@ test binary and craked are cross-built with MinGW in
 
 **Windows on ARM64 (planned with the user 2026-10-20, for Windows 11 for
 ARM in a VM on an Apple Silicon Mac).** Windows on ARM runs x64 programs
-emulated but never x64 drivers, and Crake needs drivers (Wintun,
-ovpn-dco, tap-windows6), so it gets a build of its own:
+emulated but never x64 drivers, and Crake needs drivers (ovpn-dco,
+tap-windows6; Wintun until 2026-12-02), so it gets a build of its own:
 - crake, craked and the hook built natively on GitHub's `windows-11-arm`
   runner (`aarch64-pc-windows-msvc`, the CRT linked in as on x64), their
   portable tests run there (CI's `windows-arm64-build`).
 - openconnect built natively there too, in MSYS2's CLANGARM64
   environment (`scripts/build-openconnect-windows-arm64.sh`: Fedora's
   MinGW, which builds the x64 one, has no ARM64), the same version and
-  one change, Wintun's ARM64 DLL beside it, MSYS2's DLLs it needs
+  one change (Wintun's ARM64 DLL beside it until 2026-12-02), MSYS2's DLLs it needs
   collected with llvm-objdump; cached while its script doesn't change.
 - OpenVPN from the same release's ARM64 MSI, tap-windows6's ARM64 build
   (`scripts/fetch-openvpn-windows.sh arm64`, pinned by checksum).
@@ -214,7 +233,7 @@ ovpn-dco, tap-windows6), so it gets a build of its own:
   CI run: uncached, the ARM64 builds take ~25 minutes, and the shared
   Cloudflare gateways would be held that much longer. First run
   2026-10-21 (Doctor run 39508002820, AnyConnect): crake-acme up on
-  Wintun's ARM64 driver, a host learned (its route), ACME's domain sent
+  Wintun's ARM64 driver (tap-windows6's since 2026-12-02), a host learned (its route), ACME's domain sent
   to craked's DNS by an NRPT rule, and everything gone after. Not yet:
   anyone using it on a real Windows on ARM (the checklist).
 
@@ -478,7 +497,7 @@ DNS, tray) that can get a per-OS implementation.
   iproute2, systemd, D-Bus and polkit. DNS learning assumes systemd-resolved;
   distros without it need a fallback. GNOME needs the AppIndicator extension
   for the tray; KDE has it built in. Packaging: .deb first, then .rpm / AUR.
-- **Windows:** openconnect has Windows builds (Wintun). Routing would be
+- **Windows:** openconnect has Windows builds (TAP-Windows or Wintun). Routing would be
   per-host routes on the tunnel interface (IP Helper API) instead of fwmark;
   per-domain DNS via the Name Resolution Policy Table; the daemon becomes a
   Windows service, the tray uses the notification area. Testable in a VM.

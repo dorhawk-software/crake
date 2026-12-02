@@ -3,9 +3,9 @@
 # builds it for x64, but natively: in MSYS2's CLANGARM64 environment on a
 # Windows ARM64 runner (CI's windows-arm64-openconnect job; Fedora's MinGW,
 # which the x64 build uses, has no ARM64). The same openconnect, the same
-# one change (scripts/windows/openconnect-unbuffered.c), Wintun's ARM64
-# DLL beside it, and the DLLs it needs from MSYS2, in
-# target/windows-arm64/openconnect/.
+# one change (scripts/windows/openconnect-unbuffered.c) and the DLLs it
+# needs from MSYS2, in target/windows-arm64/openconnect/. No Wintun, as
+# there (only its header, to compile).
 #
 #   scripts/build-openconnect-windows-arm64.sh   (in an MSYS2 CLANGARM64 shell)
 set -eu
@@ -49,11 +49,9 @@ else
   exit 1
 fi
 for dll in .libs/*.dll; do [ -f "$dll" ] && cp "$dll" "$OUT/"; done
-cp ../wintun/bin/arm64/wintun.dll "$OUT/"
 # Their licences, and where the source is (LGPL-2.1: shipped beside them).
 cp COPYING.LGPL "$OUT/openconnect-LICENSE.txt"
-cp ../wintun/LICENSE.txt "$OUT/wintun-LICENSE.txt"
-printf "openconnect %s for ARM64, built by Crake from https://www.infradead.org/openconnect/download/openconnect-%s.tar.gz\nwith one change: https://github.com/dorhawk-software/crake/blob/main/scripts/windows/openconnect-unbuffered.c\nWith MSYS2's CLANGARM64 libraries (https://packages.msys2.org).\nWintun 0.14.1 (https://www.wintun.net), unmodified.\n" "$VERSION" "$VERSION" > "$OUT/SOURCE.txt"
+printf "openconnect %s for ARM64, built by Crake from https://www.infradead.org/openconnect/download/openconnect-%s.tar.gz\nwith one change: https://github.com/dorhawk-software/crake/blob/main/scripts/windows/openconnect-unbuffered.c\nWith MSYS2's CLANGARM64 libraries (https://packages.msys2.org).\n" "$VERSION" "$VERSION" > "$OUT/SOURCE.txt"
 # The DLLs it needs from MSYS2, followed through their own needs.
 SYS=$MINGW_PREFIX/bin
 # (Linked statically there is no libopenconnect DLL: ls's complaint about

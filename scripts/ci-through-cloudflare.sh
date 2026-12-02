@@ -169,7 +169,9 @@ else
   [ "$status" = 0 ] || tail -n 60 "C:/ProgramData/Crake/craked.log"
   # What the service writes reaches its log, the engines' lines too (asked
   # by the user, 2026-10-28: on a Mac, launchd's file had stayed empty).
-  for line in "craked .* ready" "tunnel="; do
+  # And openconnect on the tap-windows6 adapter craked made, not Wintun
+  # (none is installed since 2026-12-02: platforms.md, Signing).
+  for line in "craked .* ready" "tunnel=" "Using TAP-Windows device 'crake-"; do
     grep -q "$line" "C:/ProgramData/Crake/craked.log" ||
       { echo "craked's log has no line matching \"$line\"" >&2; status=1; }
   done

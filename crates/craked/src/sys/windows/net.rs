@@ -1,7 +1,8 @@
-//! Windows: a tunnel's address and its DNS route (IP Helper API). openconnect
-//! names Wintun's adapter `crake-<name>` (`--interface`) and, with Crake's
-//! hook as its script, leaves the rest to craked. The adapter goes away
-//! with openconnect, and its address and routes with it.
+//! Windows: a tunnel's address and its DNS route (IP Helper API). craked
+//! makes each tunnel's adapter, `crake-<name>` (`adapters`), openconnect
+//! opens it by that name (`--interface`) and, with Crake's hook as its
+//! script, leaves the rest to craked. The adapter goes when the run ends,
+//! and its address and routes with it.
 
 use std::net::Ipv4Addr;
 
@@ -68,7 +69,7 @@ impl Net {
         Ok(())
     }
 
-    /// Wintun's adapter goes with openconnect.
+    /// The adapter goes when its run ends (`adapters::remove`).
     pub async fn remove(&self, _dev: &str) {}
 
     /// Linux's reverse-path filter; Windows has none in the way.

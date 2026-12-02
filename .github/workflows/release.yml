@@ -118,7 +118,7 @@ jobs:
         with:
           name: windows-exe
           path: target/windows/app
-      - name: The installer, with openconnect and Wintun (unsigned)
+      - name: The installer, with openconnect (unsigned)
         run: scripts/build-openconnect-windows.sh && scripts/build-windows-installer.sh
       - uses: actions/upload-artifact@v7
         with:

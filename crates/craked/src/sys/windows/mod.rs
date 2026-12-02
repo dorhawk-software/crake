@@ -17,7 +17,7 @@ mod host;
 use crake_os::windows::iphelper;
 pub use host::*;
 
-/// openconnect names Wintun's adapter as told: `crake-<name>`.
+/// Each tunnel's adapter is named for it: `crake-<name>` (`adapters`).
 pub const NAMES_DEVICES: bool = true;
 
 /// OpenVPN 3 sessions are handed to craked: not here (OpenVPN 3 Linux,

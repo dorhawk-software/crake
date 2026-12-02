@@ -1,6 +1,6 @@
 ; Crake's installer for Windows (scripts/build-windows-installer.sh builds
-; it with NSIS): Program Files\Crake with openconnect and Wintun, and
-; OpenVPN and its two drivers, beside it (their licences and where their
+; it with NSIS): Program Files\Crake with openconnect, and OpenVPN and its
+; two drivers (tap-windows6 is openconnect's too), beside it (their licences and where their
 ; source is, too; the drivers into Windows' driver store), craked as an automatic
 ; service, a Start menu entry, and an entry in Installed apps. Installing
 ; over an older Crake stops its service first. Uninstalling stops and
@@ -102,6 +102,9 @@ Section "Crake"
   File "${SRC}\crake-hook.js"
   File "${SRC}\crake.ico"
   File "${SRC}\LICENSE.txt"
+  ; Afresh: Crake until 0.20.0 had wintun.dll here, which openconnect
+  ; would still find (craked's tap-windows6 adapter is found first).
+  RMDir /r "$INSTDIR\openconnect"
   SetOutPath "$INSTDIR\openconnect"
   File /r "${SRC}\openconnect\*"
   SetOutPath "$INSTDIR\openvpn"

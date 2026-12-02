@@ -449,6 +449,8 @@ impl Manager {
                 }
             }
         };
+        #[cfg(windows)]
+        crate::sys::adapters::remove(&self.cfg.openvpn, &interface_name(&name)).await;
         self.finish(&name, &label, state, reason).await;
     }
 
@@ -512,6 +514,14 @@ impl Manager {
         session: Option<Session>,
         no_dtls: bool,
     ) -> Result<Child> {
+        // Its adapter, which openconnect opens by name (`sys::adapters`).
+        #[cfg(windows)]
+        crate::sys::adapters::make(
+            &self.cfg.openvpn,
+            &interface_name(&t.name),
+            crate::sys::adapters::Driver::Tap,
+        )
+        .await?;
         let mut cmd = Command::new(&self.cfg.openconnect);
         cmd.arg(format!("--protocol={}", t.protocol.as_str()));
         if crate::sys::NAMES_DEVICES {
