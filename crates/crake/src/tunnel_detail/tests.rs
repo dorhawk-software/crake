@@ -317,11 +317,11 @@ fn an_added_row_says_what_it_covers_and_how_many_addresses_it_has() {
         "Added by you \u{b7} 1 address"
     );
     assert_eq!(
-        said("*.api.nordbank.example", Some(4)),
+        said("**.api.nordbank.example", Some(4)),
         "Added by you \u{b7} every name under it \u{b7} 4 addresses"
     );
     assert_eq!(
-        said("*.api.nordbank.example", Some(0)),
+        said("**.api.nordbank.example", Some(0)),
         "Added by you \u{b7} every name under it \u{b7} no address yet"
     );
 }

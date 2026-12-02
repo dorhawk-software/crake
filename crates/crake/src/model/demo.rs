@@ -54,9 +54,9 @@ pub fn demo() -> Model {
         tunnels: vec![
             Tunnel {
                 managed: true,
-                policy: "ACME IT allows learning for *.acme.internal".into(),
+                policy: "ACME IT allows learning for **.acme.internal".into(),
                 managed_file: "/etc/crake/managed.d/acme.toml".into(),
-                learn: vec!["*.acme.internal".into(), "10.40.0.0/16".into()],
+                learn: vec!["**.acme.internal".into(), "10.40.0.0/16".into()],
                 dns_domains: vec!["acme.internal".into()],
                 source: "managed".into(),
                 organisation: "ACME IT".into(),
@@ -175,7 +175,8 @@ pub fn demo() -> Model {
             ("forget_after_days", "7"),
             ("order", "acme\nnord\nhome"),
             ("both", "ask"),
-            ("never", "*.mybank.example\n192.168.1.0/24"),
+            // practices-allow types: the sample's settings, keyed as craked sends them
+            ("never", "**.mybank.example\n192.168.1.0/24"),
             ("ask_unknown", "true"),
             ("keep_private", "true"),
             ("log_days", "30"),
@@ -343,7 +344,7 @@ fn acme_hosts(now: u64) -> Vec<HostRow> {
     // literal: the design's sample
     let twelve = std::time::Duration::from_mins(12);
     // literal: the design's sample
-    let mut rows = vec![added("*.build.acme.internal", 4, twelve.as_secs())];
+    let mut rows = vec![added("**.build.acme.internal", 4, twelve.as_secs())];
     // literal: the design's sample
     rows.push(added("test-api.acme.internal", 3, 0));
     rows.extend(self::rows(&ACME_HOSTS, now));

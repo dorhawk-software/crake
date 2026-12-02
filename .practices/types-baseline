@@ -705,7 +705,6 @@ crates/crake/src/model/demo.rs	table	("10.40.8.4", "wiki.acme.internal", 250, "d
 crates/crake/src/model/demo.rs	table	("10.40.8.9", "jira.acme.internal", 252, "dns", 3, false),
 crates/crake/src/model/demo.rs	table	("10.62.0.18", "", 157, "probe", 12, false),
 crates/crake/src/model/demo.rs	table	("ask_unknown", "true"),
-crates/crake/src/model/demo.rs	table	("both", "ask"),
 crates/crake/src/model/demo.rs	table	("display_name", "Home lab"),
 crates/crake/src/model/demo.rs	table	("display_name", "Nordbank"),
 crates/crake/src/model/demo.rs	table	("forget_after_days", "7"),
@@ -717,7 +716,6 @@ crates/crake/src/model/demo.rs	table	("keep_signed_in", "true"),
 crates/crake/src/model/demo.rs	table	("log_days", "30"),
 crates/crake/src/model/demo.rs	table	("mode", "learn"),
 crates/crake/src/model/demo.rs	table	("mode", "learn"),
-crates/crake/src/model/demo.rs	table	("never", "*.mybank.example\n192.168.1.0/24"),
 crates/crake/src/model/demo.rs	table	("order", "acme\nnord\nhome"),
 crates/crake/src/model/demo.rs	table	("probe_wait_secs", "3"),
 crates/crake/src/model/demo.rs	table	("protocol", "anyconnect"),
@@ -1447,7 +1445,6 @@ crates/crake/src/requests.rs	text	pub(super) fn remember_on(tunnel: &str, on: bo
 crates/crake/src/requests.rs	text	tunnel: &str,
 crates/crake/src/requests.rs	text	tunnel: &str,
 crates/crake/src/said.rs	list	fn found(text: &str) -> Vec<String> {
-crates/crake/src/said.rs	list	let labels: Vec<&str> = name.split('.').collect();
 crates/crake/src/said.rs	table	(
 crates/crake/src/said.rs	table	("Left 10.62.0.77 alone.", "10.62.0.77"),
 crates/crake/src/said.rs	table	("Left 2001:db8::7 alone.", "2001:db8::7"),
@@ -1484,7 +1481,6 @@ crates/crake/src/scenarios/hosts.rs	text	async fn until_way(up: &Up, ip: &str, t
 crates/crake/src/scenarios/ipv6.rs	literal	found.iter().any(|a| a.to_string() == V6),
 crates/crake/src/scenarios/managed.rs	const	const GIT: &str = "10.40.1.10";
 crates/crake/src/scenarios/managed.rs	const	const OUTSIDE: &str = "10.40.1.12";
-crates/crake/src/scenarios/managed.rs	const	pub(crate) const SCOPE: &str = r#"learn = ["*.acme.internal", "10.40.1.10/32"]"#;
 crates/crake/src/scenarios/managed.rs	literal	.within(WAIT, "on again", |m| state(m, name) == "connected")
 crates/crake/src/scenarios/mod.rs	closed	fn state(m: &crate::model::Model, tunnel: &str) -> String {
 crates/crake/src/scenarios/mod.rs	const	const TUNNELS: [&str; 4] = ["acme", "initech", "nordbank", "globex"];

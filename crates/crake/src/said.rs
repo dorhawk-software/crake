@@ -97,23 +97,23 @@ fn apostrophes(text: &str) -> String {
     out
 }
 
-/// A dotted name ("git.acme.internal", "*.acme.internal"), an address or a
-/// network; never a number, a size or a version.
+/// A dotted name ("git.acme.internal") or pattern ("*.acme.internal",
+/// "**.acme.internal", "*ppt*.acme.internal"), an address or a network;
+/// never a number, a size or a version.
 fn is_host(word: &str) -> bool {
     let (address, prefix) = word.split_once('/').unwrap_or((word, "0"));
     if address.parse::<std::net::IpAddr>().is_ok() {
         return prefix.parse::<u8>().is_ok();
     }
-    let name = word.strip_prefix("*.").unwrap_or(word);
-    let labels: Vec<&str> = name.split('.').collect();
-    let whole = word != name || labels.len() > 1;
-    let last = labels.last().copied().unwrap_or_default();
-    let fits = |l: &&str| {
+    let Some((_, last)) = word.rsplit_once('.') else {
+        return false;
+    };
+    let fits = |l: &str| {
         !l.is_empty()
             && l.chars()
-                .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
+                .all(|c| c.is_ascii_alphanumeric() || "-_*".contains(c))
     };
-    whole && labels.iter().all(fits) && last.chars().any(char::is_alphabetic)
+    word.split('.').all(fits) && last.chars().any(char::is_alphabetic)
 }
 
 #[cfg(test)]

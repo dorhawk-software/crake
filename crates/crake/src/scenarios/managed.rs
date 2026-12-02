@@ -10,7 +10,8 @@ use crate::client::{Command, Update};
 use crate::test_app::{App, get};
 
 /// What IT lets through: ACME's internal names and git's address.
-pub(crate) const SCOPE: &str = r#"learn = ["*.acme.internal", "10.40.1.10/32"]"#;
+// practices-allow types: a line of IT's profile, as IT writes it in TOML
+pub(crate) const SCOPE: &str = r#"learn = ["**.acme.internal", "10.40.1.10/32"]"#;
 const GIT: &str = "10.40.1.10";
 const WIKI: (&str, &str) = ("wiki.acme.internal", "10.40.1.11");
 /// Inside ACME's network, outside IT's scope.
@@ -45,7 +46,7 @@ pub(crate) async fn it_s_tunnel_keeps_to_its_scope(up: &mut Up) {
         .map(|t| t.policy.clone())
         .unwrap_or_default();
     assert!(
-        policy.contains("*.acme.internal"),
+        policy.contains("**.acme.internal"),
         "the policy shown: {policy:?}"
     );
     let end = Instant::now() + WAIT;

@@ -158,10 +158,10 @@ pub(crate) async fn only_what_is_listed_goes_through(up: &mut Up) {
     assert!(answers(UNTOUCHED).await, "{UNTOUCHED} added by hand");
 }
 
-/// `*.acme.internal` added by hand: a name under it goes through before
+/// `**.acme.internal` added by hand: a name under it goes through before
 /// its first packet though it isn't listed, until it's forgotten.
 pub(crate) async fn every_name_under_an_added_one_goes_through(up: &mut Up) {
-    let (name, under) = ("git.acme.internal", "*.acme.internal");
+    let (name, under) = ("git.acme.internal", "**.acme.internal");
     set_mode(up, "list", UNTOUCHED).await;
     look_up(name).await;
     assert_ne!(way(GIT), up.device, "{name} went through unlisted");

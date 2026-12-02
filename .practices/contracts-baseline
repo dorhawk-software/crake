@@ -322,7 +322,6 @@ crates/crake/src/requests.rs	remember_on	if cx.global::<Shell>().demo {
 crates/crake/src/requests.rs	show_bird	if on && shell.tray.is_none() {
 crates/crake/src/requests.rs	sign_in_to_open	let t = entry.tunnel.as_deref()?;
 crates/crake/src/requests.rs	start_left_on	if model.reachable != Some(true) || model.tunnels.is_empty() {
-crates/crake/src/said.rs	is_host	let last = labels.last().copied().unwrap_or_default();
 crates/crake/src/said.rs	render	runs.retain(|r| r.len > 0);
 crates/crake/src/scenarios/checks.rs	names_are_kept_private_while_off	let since = after.strip_prefix(before.as_str()).unwrap_or(&after);
 crates/crake/src/scenarios/checks.rs	nothing_is_routed_up_front	.unwrap_or_default();
