@@ -1,6 +1,7 @@
 //! What you add to a tunnel by hand (`added::What`): a name's addresses go
 //! through the tunnel whatever they are, now or later, as do those of every
-//! name under `*.one`; an address or a network is pinned. Until 2026-12-01
+//! name a pattern fits (`**.one`, `*ppt*.one`); an address or a network is
+//! pinned. Until 2026-12-01
 //! adding a name sent the IPv4 addresses it had at that moment: a public
 //! service whose name gives another address each minute had to be added
 //! again and again, and apps went around the tunnel over IPv6.
@@ -34,7 +35,7 @@ struct Way {
 }
 
 impl Manager {
-    /// Tunnel detail's "Add": a name, `*.name`, an address or a network.
+    /// Tunnel detail's "Add": a name, a pattern, an address or a network.
     ///
     /// A name's addresses are looked up next (`find_added`): the answer
     /// doesn't wait for DNS.

@@ -367,10 +367,10 @@ fn report(label: &str, s: &craked::manager::Snapshot) {
 }
 
 const HELP: &str = "\
-  add <what>            send a name, *.name (every name under it), a pattern
-                        (*ppt*.name: apart from *. in front, a * never takes
-                        a dot), an address or a network through the tunnel
-                        until it's forgotten
+  add <what>            send a name, a pattern (a * stays within one part of
+                        a name, ** stands for any number of parts:
+                        *ppt*.name, **.name), an address or a network
+                        through the tunnel until it's forgotten
   pin <ip or net/len>   keep a host or network on the tunnel
   unpin <ip or net/len> a pinned host goes back to expiring; a network goes direct
   forget <what>         stop sending it through the tunnel, now

@@ -1,4 +1,4 @@
-//! Tunnel detail's "Add a host": a name, `*.name`, an address or a
+//! Tunnel detail's "Add a host": a name, a pattern, an address or a
 //! network goes through until it's forgotten.
 
 use super::*;
@@ -111,7 +111,7 @@ impl TunnelDetail {
             .child(crate::said::said(&text))
     }
 
-    /// "Send through X": a name, `*.name`, an address or a network goes
+    /// "Send through X": a name, a pattern, an address or a network goes
     /// through until it's forgotten.
     pub(super) fn send_added(&mut self, cx: &mut Context<Self>) {
         let text = self.add.read(cx).value().trim().to_owned();

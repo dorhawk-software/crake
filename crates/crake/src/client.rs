@@ -31,7 +31,7 @@ pub enum Command {
     /// Send hosts through another tunnel that answered too (from, to, hosts).
     Move(String, String, Vec<String>),
     /// Tunnel detail's "Add" (the tunnel, and what was typed): a name,
-    /// `*.name`, an address or a network.
+    /// a pattern, an address or a network.
     Add(String, String),
     /// Send hosts through a tunnel (an "Ask me first" answer).
     AddHosts(String, Vec<String>),
