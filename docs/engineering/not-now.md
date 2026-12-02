@@ -614,13 +614,17 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   runs in the test process there and nothing printed its lines; it does
   now (info), and "never saw" names each tunnel's state. Next time: read
   those lines first.
-- **The Mac's AnyConnect sign-in once went quiet (2026-12-02, run
-  46871598205).** `scenarios::anyconnect::tunnel_detail_lists_what_was_learned`
-  heard nothing from openconnect's sign-in for 20 s, 25 scenarios into
-  the half; the same runner's Cloudflare log has the ACME route's origin
-  timing out two minutes later. Probably Cloudflare, not proven: the
-  panic doesn't carry what the sign-in's openconnect had said. Next
-  time it happens: make it carry that.
+- **An AnyConnect sign-in through Cloudflare went quiet, twice
+  (2026-12-02).** The Mac, run 46871598205:
+  `scenarios::anyconnect::tunnel_detail_lists_what_was_learned`; Windows,
+  run 46877642248: `scenarios::anyconnect_only::switching_on_again_uses_what_was_kept`.
+  Each heard nothing from openconnect's sign-in for 20 s, and that
+  runner's Cloudflare log has the gateway's origin failing near then
+  (timed out; "forcibly closed by the remote host" 11 s after). The
+  gateways job's side shows nothing then (cloudflared logs only its
+  start there; the picky ocserv's log isn't printed). Since then the
+  Cloudflare runs set CRAKE_DEBUG, so each sign-in's openconnect lines
+  are in the job's log. Next time: read what it last heard.
 - **Fake servers of their own for the Mac and for Windows (the user,
   2026-12-02: "add it to not now or roadmap or something to split the
   fake servers per system").** CI's Mac and Windows sign in through one

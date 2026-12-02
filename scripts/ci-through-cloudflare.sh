@@ -150,7 +150,10 @@ if [ "$SYSTEM" = macos ]; then
   BIN=$(cargo test --workspace --locked --no-run --message-format=json 2>/dev/null |
     jq -r 'select(.executable != null and .target.name == "crake" and .profile.test) | .executable' | head -n1)
   [ -n "$BIN" ] || { echo "could not build the tests" >&2; exit 1; }
-  sudo env CRAKE_E2E=1 CRAKE_E2E_GATEWAY="https://$GW_NAME:8443" \
+  # CRAKE_DEBUG: each sign-in's openconnect lines, printed as they come,
+  # so a sign-in that goes quiet shows what it last heard (twice on
+  # 2026-12-02, the Mac and Windows: not-now.md).
+  sudo env CRAKE_DEBUG=1 CRAKE_E2E=1 CRAKE_E2E_GATEWAY="https://$GW_NAME:8443" \
     CRAKE_GATEWAY_SSO="$SSO" CRAKE_FAKE_GATEWAY="$FAKES" \
     CRAKE_GATEWAY_OPENVPN="$GW_NAME 1194" CRAKE_GATEWAY_CA="$WORK/ready/openvpn-ca.crt" \
     CRAKE_GATEWAY_USER_CERT="$WORK/ready/acme-user.p12" \
@@ -159,7 +162,7 @@ if [ "$SYSTEM" = macos ]; then
     "$BIN" $FILTER --test-threads=1 --nocapture || status=$?
 else
   env ${PICKY_GW:+CRAKE_GATEWAY_PICKY=$PICKY_GW} ${GROUPS_GW:+CRAKE_GATEWAY_GROUPS=$GROUPS_GW} \
-  CRAKE_E2E=1 CRAKE_E2E_GATEWAY="https://$GW_NAME:8443" \
+  CRAKE_DEBUG=1 CRAKE_E2E=1 CRAKE_E2E_GATEWAY="https://$GW_NAME:8443" \
     CRAKE_GATEWAY_SSO="$SSO" CRAKE_FAKE_GATEWAY="$FAKES" \
     CRAKE_GATEWAY_OPENVPN="$GW_NAME 1194" CRAKE_GATEWAY_CA="$WORK/ready/openvpn-ca.crt" \
     CRAKE_GATEWAY_USER_CERT="$WORK/ready/acme-user.p12" \
