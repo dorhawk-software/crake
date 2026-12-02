@@ -289,19 +289,29 @@
    `a_name_added_by_hand_goes_through` and
    `every_name_under_an_added_one_goes_through` on every system in CI. Not
    yet on the tester's gateway.
-   **Patterns (2026-12-02; a colleague's `*ppt*.acme.example`, the user
-   decided "one level").** A `*` inside a part stands for letters of that
-   part only, never a dot (`pattern.rs`): `*ppt*.acme.example` fits
-   ppt-portal.acme.example, not api.ppt-portal.acme.example; `*.` in front
-   takes the names under those (not those themselves, as `*.name` doesn't
-   take the name), and a part that is `*` alone stands
-   for one part. The fixed domain after the last `*` must be a company's
-   own (`*ppt*.example` covers too much). Of two added things that fit a
-   name, the one fixing more letters wins (a name, then the longest fixed
-   part, `Fit`). A copy with names hidden says "some names under a host".
-   Proven: `pattern.rs`'s and `added.rs`'s tests,
-   `a_pattern_takes_the_names_it_fits_and_no_deeper` (a fake gateway) and
-   the scenario `a_pattern_added_takes_the_names_it_fits` on every system.
+   **Patterns (2026-12-02; a colleague's `*ppt*.acme.example`; the user
+   decided "one level", then `**` too and one meaning everywhere).** A `*`
+   stands for one part of a name, or letters within one, never a dot;
+   `**`, a whole part, for any number of parts, none too (`pattern.rs`):
+   `*ppt*.acme.example` fits ppt-portal.acme.example, not
+   api.ppt-portal.acme.example; `**.*ppt*.acme.example` fits both;
+   `*.acme.example` is one part; `**.acme.example` is acme.example and
+   every name under it. The same matcher reads the never list, "Only what
+   I list" and IT's `learn` (`pattern::Entry`). Until then `*.x` meant
+   any depth: what the person had written (added, never, list) is
+   rewritten once as `**.x` at start (`stars.rs`, a marker file
+   `stars-rewritten` beside the host store); IT's files keep their text
+   and now mean one part. The fixed domain after the last star must be a
+   company's own (`*ppt*.example` covers too much). Of two added things
+   that fit a name, the one fixing more letters wins (a name, then one
+   part over any number, `Fit`). A copy with names hidden says "every
+   name under a host" for `**.x`, "some names under a host" otherwise.
+   Proven: `pattern.rs`'s, `added.rs`'s and `stars.rs`'s tests, the fake
+   gateway's `a_pattern_takes_the_names_it_fits_and_no_deeper`,
+   `two_stars_take_every_name_and_what_another_has_stays` and
+   `what_was_written_with_one_star_in_front_takes_what_it_took` (0.19.1's
+   files; fails without the rewrite), and the scenario
+   `a_pattern_added_takes_the_names_it_fits` on every system.
    Dismissing a stopped tunnel (requested 2026-10-15;
    design/proposals/dismiss-trouble.html, option A with the word, not an
    ×, which could read as removing the tunnel): a tunnel in trouble has a

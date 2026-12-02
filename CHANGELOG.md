@@ -14,9 +14,18 @@ What's new in each Crake release, for the people using it. The newest is at the 
 ### New
 
 - **Add hosts by a pattern.** In a tunnel's "Add a host", `*ppt*.acme.example` sends every name
-  that fits it through the tunnel, like ppt-portal.acme.example or myppt2.acme.example. Apart from `*.`
-  in front, a `*` never takes a dot, so api.ppt-portal.acme.example doesn't fit. For names like that, add
-  `*.*ppt*.acme.example` as well: like `*.acme.example`, it takes the names under the ones that fit.
+  that fits it through the tunnel, like ppt-portal.acme.example or myppt2.acme.example. A `*` stands
+  for one part of a name, `**` for any number of parts: `**.*ppt*.acme.example` also takes
+  api.ppt-portal.acme.example.
+
+### Changed
+
+- **`*.acme.example` means one part of a name, as `*` does everywhere.** It takes
+  api.acme.example, not a.b.acme.example; `**.acme.example` takes acme.example and every name under
+  it. What you had written with `*.` in front (hosts you added, your list of what never goes through a
+  tunnel, a tunnel's "Only what I list") is rewritten as `**.`, so it keeps taking what it took, and
+  the name itself too. An IT department's tunnel that says `*.` now means one part: ask IT to write
+  `**.`.
 
 ### Fixed
 

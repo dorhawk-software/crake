@@ -709,11 +709,8 @@ crates/craked/src/plan.rs	uncovered6	let kept = KEPT6.iter().filter_map(|k| k.pa
 crates/craked/src/policy.rs	gateway_of	Ok((f.gateway.clone().unwrap_or(checked.remote), Some(profile)))
 crates/craked/src/policy.rs	gateway_of	let profile = path.parent().unwrap_or(Path::new(".")).join(profile);
 crates/craked/src/policy.rs	ipsec_key_of	let file = path.parent().unwrap_or(Path::new(".")).join(file);
-crates/craked/src/policy.rs	name_matches	let name = name.trim_end_matches('.').to_ascii_lowercase();
-crates/craked/src/policy.rs	name_matches	let pattern = pattern.trim_end_matches('.').to_ascii_lowercase();
 crates/craked/src/policy.rs	scope	[] => "nothing".into(),
 crates/craked/src/policy.rs	scope	_ => String::new(),
-crates/craked/src/policy.rs	the_scope_decides_what_may_go_through	assert!(l.allows(Some("GIT.acme.com."), ip("172.16.0.9")));
 crates/craked/src/probe.rs	networks6	.filter_map(|(a, p)| {
 crates/craked/src/probe.rs	reads_ipv6_syns_and_unreachables	assert_eq!(unreachable(&icmp6(4, &syn6())), None, "port: not TCP's");
 crates/craked/src/probe.rs	reads_the_connection_an_unreachable_is_about	assert!(

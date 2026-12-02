@@ -3275,12 +3275,10 @@ crates/craked/src/policy.rs	list	dns_domains: Vec<String>,
 crates/craked/src/policy.rs	list	extra_args: Vec<String>,
 crates/craked/src/policy.rs	list	learn: Vec<String>,
 crates/craked/src/policy.rs	list	let all: Vec<String> = names
-crates/craked/src/policy.rs	list	names: Vec<String>,
 crates/craked/src/policy.rs	literal	.filter(|p| p.extension().is_some_and(|x| x == "toml"))
 crates/craked/src/policy.rs	literal	if f.sign_in.as_deref().is_some_and(|s| s != "password") {
 crates/craked/src/policy.rs	number	fn key(dir: &Path, name: &str, mode: u32) -> PathBuf {
 crates/craked/src/policy.rs	pair	fn gateway_of(path: &Path, f: &ManagedFile, display: &str) -> Result<(String, Option<PathBuf>)> {
-crates/craked/src/policy.rs	swap	fn name_matches(pattern: &str, name: &str) -> bool {
 crates/craked/src/policy.rs	swap	fn write(dir: &Path, name: &str, text: &str) -> PathBuf {
 crates/craked/src/policy.rs	table	(
 crates/craked/src/policy.rs	table	(
@@ -3322,7 +3320,6 @@ crates/craked/src/probe.rs	text	pub fn ipv4_of(device: &str) -> Option<(Ipv4Addr
 crates/craked/src/settings.rs	key	assert_eq!(back["log_days"], "never");
 crates/craked/src/settings.rs	key	assert_eq!(back["never"], "*.mybank.example\n192.168.1.0/24");
 crates/craked/src/settings.rs	list	let lines = |v: &str| -> Vec<String> {
-crates/craked/src/settings.rs	list	pub names: Vec<String>,
 crates/craked/src/settings.rs	list	pub never: Vec<String>,
 crates/craked/src/settings.rs	list	pub order: Vec<String>,
 crates/craked/src/settings.rs	literal	"ask" => Both::Ask,
@@ -3341,7 +3338,6 @@ crates/craked/src/settings.rs	literal	"probe_wait_secs" => {
 crates/craked/src/settings.rs	literal	"true" => Ok(true),
 crates/craked/src/settings.rs	map	pub fn to_map(&self) -> std::collections::HashMap<String, String> {
 crates/craked/src/settings.rs	swap	pub fn set(&mut self, key: &str, value: &str) -> Result<()> {
-crates/craked/src/settings.rs	text	fn parse_one(item: &str) -> Result<std::result::Result<Target, String>> {
 crates/craked/src/settings.rs	text	pub fn set(&mut self, key: &str, value: &str) -> Result<()> {
 crates/craked/src/settings.rs	unit	pub fn expiry_secs(&self) -> u64 {
 crates/craked/src/settings.rs	unit	pub forget_after_days: Option<u64>,

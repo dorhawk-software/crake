@@ -160,20 +160,25 @@ async fn an_added_name_keeps_its_tunnel_whatever_its_addresses_become() {
 }
 
 #[tokio::test]
-async fn every_name_under_one_goes_and_the_closest_fit_wins() {
+async fn two_stars_take_every_name_and_what_another_has_stays() {
     let dir = tempfile::tempdir().unwrap();
     let up = up(&dir).await;
     let mgr = &*up.mgr;
-    mgr.add("acme", &what("*.nordbank.example")).await.unwrap();
+    mgr.add("acme", &what("**.nordbank.example")).await.unwrap();
     mgr.add("acme", &what("a.nordbank.example")).await.unwrap();
     answered(mgr, "a.nordbank.example", "203.0.113.1").await;
     answered(mgr, "b.c.nordbank.example", "203.0.113.2").await;
     answered(mgr, "nordbank.example", "203.0.113.3").await;
+    answered(mgr, "nordbank.example.org", "203.0.113.4").await;
     assert_eq!(addresses(mgr, "a.nordbank.example"), 1);
-    assert_eq!(addresses(mgr, "*.nordbank.example"), 2, "a's address too");
-    assert_eq!(mgr.get("acme").unwrap().hosts, 2);
+    assert_eq!(
+        addresses(mgr, "**.nordbank.example"),
+        3,
+        "a's and itself too"
+    );
+    assert_eq!(mgr.get("acme").unwrap().hosts, 2, "the two added");
     // What another thing you added has stays.
-    mgr.forget("acme", "*.nordbank.example").await.unwrap();
+    mgr.forget("acme", "**.nordbank.example").await.unwrap();
     assert_eq!(addresses(mgr, "a.nordbank.example"), 1);
 
     assert_eq!(
@@ -181,7 +186,7 @@ async fn every_name_under_one_goes_and_the_closest_fit_wins() {
         "a.nordbank.example already goes through ACME."
     );
     // The list of what never goes through a tunnel wins.
-    mgr.set_setting("never", "*.globex.example").await.unwrap();
+    mgr.set_setting("never", "**.globex.example").await.unwrap();
     assert!(
         refused(mgr, "git.globex.example")
             .await
@@ -193,9 +198,9 @@ async fn every_name_under_one_goes_and_the_closest_fit_wins() {
     assert_eq!(addresses(mgr, "*.example.org"), 0);
 }
 
-/// A pattern (`*ppt*.nordbank.example`): a `*` stands for letters of its
-/// own part, never a dot, so a name one part deeper isn't taken; `*.` in
-/// front takes those too.
+/// A pattern (`*ppt*.nordbank.example`): a `*` stands for one part, or
+/// letters within one, so a name one part deeper isn't taken; `**.` in
+/// front takes those, and the ones that fit, too.
 #[tokio::test]
 async fn a_pattern_takes_the_names_it_fits_and_no_deeper() {
     let dir = tempfile::tempdir().unwrap();
@@ -209,20 +214,27 @@ async fn a_pattern_takes_the_names_it_fits_and_no_deeper() {
     answered(mgr, "api.ppt-portal.nordbank.example", "203.0.113.13").await;
     answered(mgr, "www.nordbank.example", "203.0.113.14").await;
     assert_eq!(addresses(mgr, "*ppt*.nordbank.example"), 2, "not deeper");
-    mgr.add("acme", &what("*.*ppt*.nordbank.example"))
+    mgr.add("acme", &what("**.*ppt*.nordbank.example"))
         .await
         .unwrap();
     answered(mgr, "api.ppt-portal.nordbank.example", "203.0.113.13").await;
-    assert_eq!(addresses(mgr, "*.*ppt*.nordbank.example"), 1);
-    // Each thing added that fits a name has its addresses, as with a name
-    // under `*.one`.
+    answered(mgr, "ppt-portal.nordbank.example", "203.0.113.11").await;
+    // myppt2's address too, which it already had.
+    assert_eq!(addresses(mgr, "**.*ppt*.nordbank.example"), 3);
+    // Each thing added that fits a name has its addresses; one star in
+    // front is one part.
     mgr.add("acme", &what("*.nordbank.example")).await.unwrap();
     answered(mgr, "ppt-test.nordbank.example", "203.0.113.15").await;
+    answered(mgr, "www.nordbank.example", "203.0.113.14").await;
     assert_eq!(addresses(mgr, "*ppt*.nordbank.example"), 3);
-    assert_eq!(addresses(mgr, "*.nordbank.example"), 4, "but www's");
+    assert_eq!(
+        addresses(mgr, "*.nordbank.example"),
+        4,
+        "every name one part under it, not api.ppt-portal's"
+    );
     assert_eq!(
         "*ppt*.example".parse::<What>().unwrap_err().to_string(),
-        "*ppt*.example covers too much. Use a company\u{2019}s own domain, like *ppt*.acme.example."
+        "*ppt*.example covers too much. Use a company\u{2019}s own domain, like **.acme.example."
     );
     assert_eq!(
         refused(mgr, "*ppt*.nordbank.example").await,
@@ -333,4 +345,56 @@ async fn your_own_list_doesnt_refuse_what_you_add() {
     };
     mgr.learn_from_dns("acme", other).await;
     assert_eq!(mgr.hosts("acme").await.unwrap().len(), 0);
+}
+
+/// What 0.19.1 wrote with one star in front (`*.nordbank.example`, any
+/// depth then) is rewritten once as `**.` and keeps taking what it took;
+/// what is written after that with one star is one part (2026-12-02).
+#[tokio::test]
+async fn what_was_written_with_one_star_in_front_takes_what_it_took() {
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = setup(dir.path(), &FAKE.replace("$DEVICE", DEVICE));
+    // As 0.19.1 kept them: the host store, Settings, the app's tunnels.
+    let at = serde_json::to_value(std::time::SystemTime::UNIX_EPOCH).unwrap();
+    let store = serde_json::json!({
+        "acme": { "added": [{ "what": "*.nordbank.example", "at": at, "addrs": [] }] }
+    });
+    std::fs::write(&cfg.state_path, store.to_string()).unwrap();
+    let mut settings = craked::settings::Settings::defaults(&cfg);
+    settings.never = vec!["*.globex.example".into()];
+    settings.save(&craked::settings::path_for(&cfg.state_path));
+    let own = serde_json::json!([{
+        "name": "initech", "display_name": "Initech", "gateway": "vpn.initech.example",
+        "protocol": "anyconnect", "mode": "list", "list": ["*.initech.example"],
+    }]);
+    let tunnels = craked::own::path_for(&cfg.state_path);
+    std::fs::write(&tunnels, own.to_string()).unwrap();
+
+    let up = start(cfg.clone()).await;
+    let mgr = &*up.mgr;
+    answered(mgr, "a.b.nordbank.example", "203.0.113.21").await;
+    assert_eq!(
+        addresses(mgr, "**.nordbank.example"),
+        1,
+        "any depth, as before"
+    );
+    assert!(
+        refused(mgr, "x.y.globex.example")
+            .await
+            .starts_with("x.y.globex.example is on your list of what never goes"),
+        "the never list too"
+    );
+    let list = &craked::own::load(&tunnels)[0].list;
+    assert_eq!(list, &["**.initech.example".to_owned()]);
+
+    // Once: one star written now is one part, and stays.
+    mgr.add("acme", &what("*.acme.example")).await.unwrap();
+    craked::stars::rewrite_once(&cfg);
+    assert!(
+        mgr.added("acme")
+            .iter()
+            .any(|r| r.what == what("*.acme.example"))
+    );
+    let store = std::fs::read_to_string(&cfg.state_path).unwrap();
+    assert!(store.contains("\"*.acme.example\""), "{store}");
 }

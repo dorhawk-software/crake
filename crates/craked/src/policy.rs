@@ -50,6 +50,7 @@ use serde::Deserialize;
 use crate::added::What;
 use crate::config::{Protocol, TunnelConfig};
 use crate::hosts::Target;
+use crate::pattern::Entry;
 
 /// What may go through a tunnel.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -57,10 +58,10 @@ pub enum Learning {
     /// The user's own tunnel (or IT left it open): anything that needs it.
     #[default]
     Anything,
-    /// Only names matching these patterns ("*.acme.internal", "git.acme.com")
-    /// and addresses inside these networks.
+    /// Only names these take ("**.acme.internal", "git.acme.com") and
+    /// addresses inside these networks.
     Only {
-        names: Vec<String>,
+        names: Vec<Entry>,
         nets: Vec<Target>,
     },
     /// Everything goes through; nothing to learn.
@@ -76,7 +77,7 @@ impl Learning {
             Self::FullTunnel => false,
             Self::Only { names, nets } => {
                 nets.iter().any(|n| n.contains(addr))
-                    || name.is_some_and(|n| names.iter().any(|p| name_matches(p, n)))
+                    || name.is_some_and(|n| names.iter().any(|e| e.takes(n)))
             }
         }
     }
@@ -100,11 +101,11 @@ impl Learning {
         };
         match what {
             What::Target(target) => self.allows_target(*target),
-            What::Name(name) => {
-                !nets.is_empty() || names.iter().any(|p| name_matches(p, name.as_str()))
+            What::Name(name) => !nets.is_empty() || names.iter().any(|e| e.takes(name.as_str())),
+            // Each name is checked as it's found.
+            What::Like(pattern) => {
+                !nets.is_empty() || names.iter().any(|e| e.meets(pattern.domain()))
             }
-            What::Under(domain) => !nets.is_empty() || some_under(names, domain),
-            What::Like(pattern) => !nets.is_empty() || some_under(names, pattern.domain()),
         }
     }
 
@@ -114,7 +115,7 @@ impl Learning {
             Self::Only { names, nets } => {
                 let all: Vec<String> = names
                     .iter()
-                    .cloned()
+                    .map(Entry::to_string)
                     .chain(nets.iter().map(Target::to_string))
                     .collect();
                 match all.as_slice() {
@@ -125,17 +126,6 @@ impl Learning {
             }
             _ => String::new(),
         }
-    }
-}
-
-/// "*.acme.internal" matches names under acme.internal (not acme.internal
-/// itself); anything else matches that one name.
-fn name_matches(pattern: &str, name: &str) -> bool {
-    let name = name.trim_end_matches('.').to_ascii_lowercase();
-    let pattern = pattern.trim_end_matches('.').to_ascii_lowercase();
-    match pattern.strip_prefix("*.") {
-        Some(domain) => name.ends_with(&format!(".{domain}")),
-        None => name == pattern,
     }
 }
 
@@ -233,8 +223,8 @@ pub fn load_file(path: &Path) -> Result<TunnelConfig> {
         for item in &f.learn {
             if let Ok(t) = item.parse::<Target>() {
                 nets.push(t);
-            } else if crate::dns::valid_domain(item.strip_prefix("*.").unwrap_or(item)) {
-                names.push(item.to_ascii_lowercase());
+            } else if let Some(entry) = Entry::read(item) {
+                names.push(entry);
             } else {
                 bail!(
                     "{}: {item:?} is neither a name nor a network",
@@ -365,16 +355,6 @@ pub fn load_dir(dir: &Path) -> Vec<Result<TunnelConfig>> {
         .collect();
     files.sort();
     files.iter().map(|p| load_file(p)).collect()
-}
-
-/// May some names under `domain` go through IT's `names`? Each is checked
-/// as it's found.
-// practices-allow types: IT's scope as the profile writes it (`Learning::Only`'s field)
-fn some_under(names: &[String], domain: &crate::added::Name) -> bool {
-    let any = format!("any.{domain}");
-    names
-        .iter()
-        .any(|p| name_matches(p, &any) || p.ends_with(&format!(".{domain}")))
 }
 
 #[cfg(test)]
@@ -572,14 +552,20 @@ mod tests {
     #[test]
     fn the_scope_decides_what_may_go_through() {
         let l = Learning::Only {
-            names: vec!["*.acme.internal".into(), "git.acme.com".into()],
+            names: ["*.acme.internal", "**.globex.internal", "git.acme.com"]
+                .map(|e| Entry::read(e).unwrap())
+                .into(),
             nets: vec!["10.40.0.0/16".parse().unwrap()],
         };
         let ip = |s: &str| s.parse::<std::net::Ipv4Addr>().unwrap();
-        assert!(l.allows(Some("jira.acme.internal"), ip("172.16.0.9")));
-        assert!(l.allows(Some("GIT.acme.com."), ip("172.16.0.9")));
-        assert!(!l.allows(Some("acme.internal"), ip("172.16.0.9")));
-        assert!(!l.allows(Some("evil-acme.internal"), ip("172.16.0.9")));
+        let named = |n: &str| l.allows(Some(n), ip("172.16.0.9"));
+        assert!(named("jira.acme.internal"));
+        assert!(named("GIT.acme.com."));
+        // One star is one part (since 2026-12-02), two any number, none too.
+        assert!(!named("a.jira.acme.internal"));
+        assert!(!named("acme.internal"));
+        assert!(!named("evil-acme.internal"));
+        assert!(named("globex.internal") && named("a.b.globex.internal"));
         assert!(l.allows(None, ip("10.40.3.4")));
         assert!(!l.allows(None, ip("10.41.0.1")));
         assert!(l.allows_target("10.40.8.0/24".parse().unwrap()));

@@ -296,6 +296,7 @@ fn snapshot(e: &Entry) -> Snapshot {
 impl Manager {
     pub fn new(cfg: Config) -> Result<Arc<Self>> {
         let log = Log::open(&cfg.log_path)?;
+        crate::stars::rewrite_once(&cfg);
         // The config's and IT's tunnels, then those added in the app.
         let mut all = cfg.tunnels.clone();
         for own in crate::own::load(&crate::own::path_for(&cfg.state_path)) {

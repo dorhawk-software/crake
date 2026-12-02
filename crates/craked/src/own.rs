@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::{Protocol, TunnelConfig};
 use crate::hosts::Target;
+use crate::pattern::Entry;
 use crate::policy::Learning;
 
 /// What should go through it (new-tunnel.html, step 3).
@@ -177,9 +178,7 @@ impl OwnTunnel {
             .map(str::to_owned)
             .collect();
         for item in &list {
-            if item.parse::<Target>().is_err()
-                && !crate::dns::valid_domain(item.strip_prefix("*.").unwrap_or(item))
-            {
+            if item.parse::<Target>().is_err() && Entry::read(item).is_none() {
                 bail!("{item:?} is neither a name nor a network.");
             }
         }
@@ -282,9 +281,10 @@ impl OwnTunnel {
             Mode::List => {
                 let (mut names, mut nets) = (Vec::new(), Vec::new());
                 for item in &self.list {
-                    match item.parse::<Target>() {
-                        Ok(t) => nets.push(t),
-                        Err(_) => names.push(item.to_ascii_lowercase()),
+                    if let Ok(t) = item.parse::<Target>() {
+                        nets.push(t);
+                    } else if let Some(entry) = Entry::read(item) {
+                        names.push(entry);
                     }
                 }
                 Learning::Only { names, nets }

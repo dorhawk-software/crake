@@ -100,7 +100,7 @@ reimplement the protocols.
 - Learning adds an element; forgetting removes it; expiry is the set timeout
   (default 7 days without traffic, refreshed on use).
 - Policy decides which destinations may be learned for a tunnel (e.g. only
-  `*.acme.internal` and `10.40.0.0/16`); outside that scope Crake leaves the
+  `**.acme.internal` and `10.40.0.0/16`); outside that scope Crake leaves the
   host direct even if it doesn't answer.
 
 ### Detecting "needs a tunnel"
@@ -149,8 +149,16 @@ are shared with passive probing (`try_tunnels`).
 ### Managed (IT) profiles
 
 - Read-only TOML in `/etc/crake/managed.d/*.toml`: gateway, protocol, group,
-  sign-in method, and a learning policy (`learn = ["*.acme.internal",
+  sign-in method, and a learning policy (`learn = ["**.acme.internal",
   "10.40.0.0/16"]`, or `full_tunnel = true`).
+- **A star, everywhere names are written (the user, 2026-12-02: "this is
+  gonna be confusing, that in one place * means any depth and in another
+  it does not"):** `*` is one part of a name (or letters within one),
+  `**` any number of parts, none too: `*.acme.example`, `*ppt*.acme.example`,
+  `**.acme.example` (it and every name under it). The same in things
+  added by hand, the never list, "Only what I list" and IT's `learn`
+  (`pattern.rs`). Until 0.20.0 `*.x` meant any depth; what the person had
+  written is rewritten once as `**.x` (`stars.rs`); IT's files aren't.
   An OpenVPN tunnel names its `.ovpn` profile instead of a gateway (7i).
 - The user can switch a managed tunnel on and off, but can't edit it or widen
   its scope. The UI shows the policy in plain words.

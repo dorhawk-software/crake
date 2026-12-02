@@ -28,6 +28,7 @@ pub mod probe;
 pub mod service_log;
 pub mod settings;
 pub mod stand_in;
+pub mod stars;
 pub mod sys;
 pub mod traffic;
 pub mod units;

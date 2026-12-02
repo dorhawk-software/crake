@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::added::What;
 use crate::hosts::Target;
+use crate::pattern::Entry;
 
 /// A read-only entry of the Settings map (not stored): why "Keep internal
 /// names private" can't keep them now (`hush::why_not`).
@@ -178,7 +179,7 @@ impl Settings {
         for item in &self.never {
             match Never::parse_one(item) {
                 Ok(Ok(t)) => n.targets.push(t),
-                Ok(Err(name)) => n.names.push(name),
+                Ok(Err(entry)) => n.names.push(entry),
                 Err(_) => {}
             }
         }
@@ -195,19 +196,20 @@ pub fn path_for(state_path: &Path) -> PathBuf {
 #[derive(Debug, Default, Clone)]
 pub struct Never {
     pub targets: Vec<Target>,
-    /// "*.mybank.example" (names under it) or "router.home" (that name).
-    pub names: Vec<String>,
+    /// "**.mybank.example" (it and every name under it), "router.home"
+    /// (that name).
+    pub names: Vec<Entry>,
 }
 
 impl Never {
-    /// A host or network (Ok(Ok)), or a name pattern (Ok(Err)).
-    fn parse_one(item: &str) -> Result<std::result::Result<Target, String>> {
+    /// A host or network (Ok(Ok)), or a name or a pattern (Ok(Err)).
+    // practices-allow types: an entry of the list as the user typed it, read here once
+    fn parse_one(item: &str) -> Result<std::result::Result<Target, Entry>> {
         if let Ok(t) = item.parse::<Target>() {
             return Ok(Ok(t));
         }
-        let bare = item.strip_prefix("*.").unwrap_or(item);
-        if crate::dns::valid_domain(bare) && bare.contains('.') {
-            return Ok(Err(item.to_ascii_lowercase()));
+        if let Some(entry) = Entry::read(item) {
+            return Ok(Err(entry));
         }
         bail!("{item:?} is neither a host, a network nor a name.")
     }
@@ -222,17 +224,19 @@ impl Never {
     pub fn covers_added(&self, what: &What) -> bool {
         match what {
             What::Name(name) => self.lists(name.as_str()),
-            What::Under(domain) => self.lists(&format!("any.{domain}")),
-            What::Like(pattern) => self.lists(&format!("any.{}", pattern.domain())),
+            What::Like(pattern) => {
+                self.names.iter().any(|e| e.takes_all_of(pattern.domain()))
+                    || self
+                        .names
+                        .iter()
+                        .any(|e| *e == Entry::Like(pattern.clone()))
+            }
             What::Target(target) => self.targets.iter().any(|t| t.covers_target(*target)),
         }
     }
 
     fn lists(&self, name: &str) -> bool {
-        self.names.iter().any(|p| match p.strip_prefix("*.") {
-            Some(d) => name.ends_with(&format!(".{d}")),
-            None => name == p,
-        })
+        self.names.iter().any(|e| e.takes(name))
     }
 }
 

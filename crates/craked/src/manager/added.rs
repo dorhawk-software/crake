@@ -42,7 +42,7 @@ impl Manager {
         let label = self.may_add(name, what)?;
         match what {
             What::Target(target) => self.add_target(name, *target).await?,
-            What::Name(_) | What::Under(_) | What::Like(_) => self.add_names(name, what).await?,
+            What::Name(_) | What::Like(_) => self.add_names(name, what).await?,
         }
         let msg = format!("Sent {what} through {label}.");
         self.record_hosts(
@@ -347,7 +347,7 @@ impl Manager {
         let (label, _) = self.prepare(name)?;
         let pin = match &gone.what {
             What::Target(target) => Some(*target),
-            What::Name(_) | What::Under(_) | What::Like(_) => None,
+            What::Name(_) | What::Like(_) => None,
         };
         let addrs = {
             let mut store = self.hosts.lock().unwrap();
@@ -380,7 +380,7 @@ impl Manager {
         let msg = format!("Stopped sending {what} through {label}.");
         // An address or a network has no Redo, as when it's unpinned.
         let redo = match &what {
-            What::Name(_) | What::Under(_) | What::Like(_) => vec![what.to_string()],
+            What::Name(_) | What::Like(_) => vec![what.to_string()],
             What::Target(_) => Vec::new(),
         };
         let reason = "You forgot it. Next time it's needed, Crake finds out again.".into();
@@ -436,13 +436,11 @@ impl Manager {
                 at: a.at,
                 addresses: match &a.what {
                     What::Target(_) => None,
-                    What::Name(_) | What::Under(_) | What::Like(_) => Some(a.addrs.len()),
+                    What::Name(_) | What::Like(_) => Some(a.addrs.len()),
                 },
                 used_ago: match &a.what {
                     What::Target(target) => used_ago(&target.addr()),
-                    What::Name(_) | What::Under(_) | What::Like(_) => {
-                        a.addrs.iter().filter_map(used_ago).min()
-                    }
+                    What::Name(_) | What::Like(_) => a.addrs.iter().filter_map(used_ago).min(),
                 },
             })
             .collect()

@@ -1,11 +1,13 @@
-//! A pattern of names added by hand (`*ppt*.acme.example`): a `*` stands
-//! for letters of its own part of a name, never for a dot, so patterns
-//! aren't nested: `*ppt*.acme.example` takes ppt-portal.acme.example and
-//! myppt2.acme.example, not api.ppt-portal.acme.example. In front, `*.`
-//! keeps its meaning, every name under what follows (`*.*ppt*.acme.example`
-//! takes api.ppt-portal.acme.example, and names under it). The parts after
-//! the last `*` are a company's own domain: `*.example` and `dev.*.com`
-//! cover too much (decided by the user, 2026-12-01, for 0.20.0).
+//! A pattern of names (`*ppt*.acme.example`, `**.acme.example`): a `*`
+//! stands for one part of a name, or for letters within one part, never
+//! for a dot; `**`, a whole part, stands for any number of parts, none
+//! too. So `*ppt*.acme.example` takes ppt-portal.acme.example, not
+//! api.ppt-portal.acme.example; `**.*ppt*.acme.example` takes both, and
+//! `**.acme.example` takes acme.example and every name under it. The parts
+//! after the last star are a company's own domain: `*.example` and
+//! `dev.*.com` cover too much. Decided by the user: one level for `*`
+//! (2026-12-01), `**` for any depth and `*` one part everywhere, `*.name`
+//! included (2026-12-02; until then `*.name` meant any depth).
 
 use std::fmt;
 
@@ -16,7 +18,7 @@ use crate::dns;
 pub struct Pattern {
     /// As written: lower case, no trailing dot.
     text: String,
-    /// The domain after its last `*`: acme.example.
+    /// The domain after its last star: acme.example.
     domain: Name,
 }
 
@@ -30,75 +32,191 @@ pub enum Refused {
 }
 
 impl Pattern {
-    /// A text with a `*` that isn't `*.name` alone (that's every name under
-    /// one, `What::Under`).
+    /// A text with a star, `**` only as a whole part, after its last star a
+    /// company's own domain.
     pub fn new(text: &str) -> Result<Self, Refused> {
+        let pattern = Self::read(text)?;
+        if dns::shared_by_many(&pattern.domain) {
+            return Err(Refused::TooMuch);
+        }
+        Ok(pattern)
+    }
+
+    /// As `new`, a domain shared by many (`**.co.uk`) taken too: in a list
+    /// of what never goes through, or IT's scope, a wide one is theirs.
+    fn read(text: &str) -> Result<Self, Refused> {
         let text = dns::normalize(text);
-        let Some(star) = text.rfind('*') else {
-            return Err(Refused::NotOne);
-        };
-        let under = text
-            .strip_prefix("*.")
-            .is_some_and(|rest| !rest.contains('*'));
-        if under || !dns::valid_domain(&text.replace('*', "x")) {
+        let parts = || text.split('.').map(Part::of);
+        let filled = parts().map(Part::filled).collect::<Vec<_>>().join(".");
+        if !parts().any(Part::stars) || parts().any(Part::split_two) || !dns::valid_domain(&filled)
+        {
             return Err(Refused::NotOne);
         }
-        let after = &text[star + 1..];
-        let domain = after.split_once('.').and_then(|(_, d)| Name::new(d));
-        let domain = domain
-            .filter(|d| !dns::shared_by_many(d))
-            .ok_or(Refused::TooMuch)?;
+        let fixed = parts().rev().take_while(|p| !p.stars()).count();
+        let domain = text.split('.').skip(parts().count() - fixed);
+        let domain = Name::new(&domain.collect::<Vec<_>>().join(".")).ok_or(Refused::TooMuch)?;
         Ok(Self { text, domain })
     }
 
-    /// Names under any name it fits too: it starts with `*.`.
-    fn deep(&self) -> bool {
-        self.text.starts_with("*.")
+    fn parts(&self) -> impl Iterator<Item = Part<'_>> {
+        self.text.split('.').map(Part::of)
     }
 
-    /// The parts a name is matched against, the leading `*.` left out.
-    fn parts(&self) -> impl DoubleEndedIterator<Item = Part<'_>> {
-        let parts = self.text.strip_prefix("*.").unwrap_or(&self.text);
-        parts.split('.').map(Part)
-    }
-
-    /// The domain every name it fits is under: acme.example.
+    /// The domain every name it fits is under, or is: acme.example.
     pub fn domain(&self) -> &Name {
         &self.domain
     }
 
-    /// The letters and dots that must be there: how closely it fits a name,
-    /// counted as `*.name`'s domain is.
+    /// The letters and dots it fixes: how closely it fits a name. One part
+    /// fixes the dot after it; any number of parts fixes nothing.
     pub fn letters(&self) -> usize {
-        let fixed = self.text.strip_prefix("*.").unwrap_or(&self.text);
-        fixed.replace('*', "").len()
+        let fixed = self.parts().map(|p| match p {
+            Part::Any => 0,
+            Part::One(glob) => glob.0.replace('*', "").len() + 1,
+        });
+        fixed.sum::<usize>() - 1
     }
 
     pub fn fits(&self, name: &Name) -> bool {
-        let parts = self.parts().count();
-        let labels = name.as_str().split('.').count();
-        let count_fits = if self.deep() {
-            labels > parts
-        } else {
-            labels == parts
-        };
-        let mut from_the_end = self.parts().rev().zip(name.as_str().rsplit('.'));
-        count_fits && from_the_end.all(|(part, label)| part.fits(label))
+        let parts: Vec<Part<'_>> = self.parts().collect();
+        let labels: Vec<Label<'_>> = name.as_str().split('.').map(Label).collect();
+        fits_from(&parts, &labels)
     }
 }
 
-/// One part of a pattern, where `*` stands for any letters, none too.
-#[derive(Debug, Clone, Copy)]
-struct Part<'a>(&'a str);
+/// A list's entry (IT's scope, the never list, "Only what I list"): a
+/// name, or a pattern of names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Entry {
+    Name(Name),
+    Like(Pattern),
+}
 
-impl Part<'_> {
-    /// One part of a name fits it.
-    fn fits(self, label: &str) -> bool {
+impl Entry {
+    /// None for what is neither.
+    pub fn read(text: &str) -> Option<Self> {
+        if text.contains('*') {
+            return Pattern::read(text).ok().map(Self::Like);
+        }
+        Name::new(text).map(Self::Name)
+    }
+
+    /// `name` is it, or fits it.
+    pub fn takes(&self, name: &str) -> bool {
+        let Some(name) = Name::new(name) else {
+            return false;
+        };
+        match self {
+            Self::Name(own) => *own == name,
+            Self::Like(pattern) => pattern.fits(&name),
+        }
+    }
+
+    /// Some name at or under `domain` may be one it takes.
+    pub fn meets(&self, domain: &Name) -> bool {
+        let own = match self {
+            Self::Name(name) => name,
+            Self::Like(pattern) => pattern.domain(),
+        };
+        at_or_under(own, domain) || at_or_under(domain, own)
+    }
+
+    /// It takes every name at and under `domain`: `**.acme.example` for
+    /// acme.example or dev.acme.example.
+    pub fn takes_all_of(&self, domain: &Name) -> bool {
+        let Self::Like(pattern) = self else {
+            return false;
+        };
+        let all = pattern
+            .text
+            .strip_prefix("**.")
+            .is_some_and(|d| !d.contains('*'));
+        all && at_or_under(domain, &pattern.domain)
+    }
+}
+
+/// `a` is `b`, or a name under it.
+fn at_or_under(a: &Name, b: &Name) -> bool {
+    a == b || a.as_str().ends_with(&format!(".{b}"))
+}
+
+impl fmt::Display for Entry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Name(name) => write!(f, "{name}"),
+            Self::Like(pattern) => write!(f, "{pattern}"),
+        }
+    }
+}
+
+/// `parts` fit `labels`, from the first of each.
+fn fits_from(parts: &[Part<'_>], labels: &[Label<'_>]) -> bool {
+    let Some((part, rest)) = parts.split_first() else {
+        return labels.is_empty();
+    };
+    match part {
+        Part::Any => (0..=labels.len()).any(|skip| fits_from(rest, &labels[skip..])),
+        Part::One(glob) => labels
+            .split_first()
+            .is_some_and(|(label, more)| glob.fits(*label) && fits_from(rest, more)),
+    }
+}
+
+/// One part of a pattern, where it stands in a name.
+#[derive(Debug, Clone, Copy)]
+enum Part<'a> {
+    /// `**`: any number of parts, none too.
+    Any,
+    /// `*ppt*`, `api`: one part, a `*` for any letters in it.
+    One(Glob<'a>),
+}
+
+impl<'a> Part<'a> {
+    fn of(text: &'a str) -> Self {
+        match text {
+            // practices-allow types: the pattern's own text, read into parts here once
+            "**" => Self::Any,
+            one => Self::One(Glob(one)),
+        }
+    }
+
+    /// It holds a star.
+    fn stars(self) -> bool {
+        match self {
+            Self::Any => true,
+            Self::One(glob) => glob.0.contains('*'),
+        }
+    }
+
+    /// `**` with letters beside it (`**ppt`): it stands for whole parts only.
+    fn split_two(self) -> bool {
+        matches!(self, Self::One(glob) if glob.0.contains("**"))
+    }
+
+    /// With a letter for each star: is the rest a name's part?
+    fn filled(self) -> String {
+        match self {
+            Self::Any => "x".to_owned(),
+            Self::One(glob) => glob.0.replace('*', "x"),
+        }
+    }
+}
+
+/// One part of a pattern, a `*` standing for any letters, none too.
+#[derive(Debug, Clone, Copy)]
+struct Glob<'a>(&'a str);
+
+/// One part of a name: `ppt-portal` of ppt-portal.acme.example.
+#[derive(Debug, Clone, Copy)]
+struct Label<'a>(&'a str);
+
+impl Glob<'_> {
+    fn fits(self, label: Label<'_>) -> bool {
         let Some((head, last)) = self.0.rsplit_once('*') else {
-            return self.0 == label;
+            return self.0 == label.0;
         };
         let (first, middle) = head.split_once('*').unwrap_or((head, ""));
-        let Some(mut rest) = label.strip_prefix(first) else {
+        let Some(mut rest) = label.0.strip_prefix(first) else {
             return false;
         };
         for piece in middle.split('*') {
@@ -156,21 +274,44 @@ mod tests {
     }
 
     #[test]
-    fn a_star_in_front_takes_the_names_under_too() {
-        let deep = "*.*ppt*.acme.example";
-        assert!(pattern(deep).fits(&name("api.ppt-portal.acme.example")));
-        assert!(pattern(deep).fits(&name("v2.api.ppt-portal.acme.example")));
-        assert!(
-            !pattern(deep).fits(&name("ppt-portal.acme.example")),
-            "not itself"
-        );
+    fn two_stars_stand_for_any_number_of_parts_none_too() {
+        let all = "**.acme.example";
+        for host in ["acme.example", "api.acme.example", "a.b.acme.example"] {
+            assert!(pattern(all).fits(&name(host)), "{host}");
+        }
+        assert!(!pattern(all).fits(&name("acme.example.evil")));
+        assert!(!pattern(all).fits(&name("notacme.example")));
+        let deep = "**.*ppt*.acme.example";
+        for host in [
+            "ppt-portal.acme.example",
+            "api.ppt-portal.acme.example",
+            "v2.api.ppt-portal.acme.example",
+        ] {
+            assert!(pattern(deep).fits(&name(host)), "{host}");
+        }
+        assert!(!pattern(deep).fits(&name("api.acme.example")));
+        let middle = "api.**.acme.example";
+        assert!(pattern(middle).fits(&name("api.acme.example")));
+        assert!(pattern(middle).fits(&name("api.x.dev.acme.example")));
+        assert!(!pattern(middle).fits(&name("web.dev.acme.example")));
+    }
+
+    #[test]
+    fn one_star_in_front_is_one_part() {
+        let one = "*.acme.example";
+        assert!(pattern(one).fits(&name("api.acme.example")));
+        assert!(!pattern(one).fits(&name("a.b.acme.example")));
+        assert!(!pattern(one).fits(&name("acme.example")));
     }
 
     #[test]
     fn what_covers_too_much_or_isnt_a_pattern_is_refused() {
         for wide in [
             "*",
+            "**",
             "*.*",
+            "*.com",
+            "**.co.uk",
             "*.*.example",
             "dev.*.example",
             "*ppt*.example",
@@ -180,9 +321,10 @@ mod tests {
         }
         for not_one in [
             "acme.example",
-            "*.acme.example",
             "*ppt*..acme.example",
             "*p pt.acme.example",
+            "**ppt.acme.example",
+            "a**.acme.example",
         ] {
             assert_eq!(Pattern::new(not_one), Err(Refused::NotOne), "{not_one}");
         }
@@ -194,6 +336,19 @@ mod tests {
             pattern("*ppt*.dev.acme.example").domain().as_str(),
             "dev.acme.example"
         );
-        assert_eq!(pattern("*ppt*.dev.acme.example").letters(), 20);
+        assert_eq!(
+            pattern("**.api.acme.example").domain().as_str(),
+            "api.acme.example"
+        );
+    }
+
+    /// Of two that fit, the one fixing more letters is closer; one part is
+    /// closer than any number of them.
+    #[test]
+    fn the_more_it_fixes_the_closer_it_fits() {
+        let letters = |text| pattern(text).letters();
+        assert!(letters("*ppt*.acme.example") > letters("*.acme.example"));
+        assert!(letters("*.acme.example") > letters("**.acme.example"));
+        assert!(letters("**.dev.acme.example") > letters("*.acme.example"));
     }
 }

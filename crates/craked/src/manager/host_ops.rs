@@ -220,7 +220,7 @@ impl Manager {
     pub async fn redo(&self, name: &str, inputs: &[&str]) -> Result<String> {
         if let [one] = inputs
             && let Ok(what) = one.parse::<What>()
-            && matches!(what, What::Name(_) | What::Under(_) | What::Like(_))
+            && matches!(what, What::Name(_) | What::Like(_))
         {
             return self.add(name, &what).await;
         }
@@ -363,7 +363,7 @@ impl Manager {
         }
         match what {
             What::Target(target) => self.forget_target(name, target).await,
-            What::Name(_) | What::Under(_) | What::Like(_) => {
+            What::Name(_) | What::Like(_) => {
                 bail!("{what} isn't sent through {}.", self.label(name))
             }
         }
