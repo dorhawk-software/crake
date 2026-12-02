@@ -143,7 +143,8 @@ impl Service {
         #[zbus(connection)] conn: &Connection,
     ) -> fdo::Result<String> {
         self.authorize(&hdr, conn).await?;
-        let what: crate::added::What = what.parse().map_err(failed)?;
+        let domain = self.mgr.first_domain(name);
+        let what = crate::added::What::typed(what, domain.as_ref()).map_err(failed)?;
         self.mgr.add(name, &what).await.map_err(failed)?;
         let (mgr, name, target) = (self.mgr.clone(), name.to_owned(), what.to_string());
         tokio::spawn(async move { mgr.find_added(&name, &what).await });

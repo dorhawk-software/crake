@@ -132,7 +132,7 @@ pub struct Tunnel {
     pub signed_in: bool,
     /// From IT (managed.d): read-only, with its policy in plain words.
     pub managed: bool,
-    /// "ACME IT allows learning for *.acme.internal" (empty for your own).
+    /// "ACME IT allows learning for **.acme.internal" (empty for your own).
     pub policy: String,
     pub full_tunnel: bool,
     pub managed_file: String,

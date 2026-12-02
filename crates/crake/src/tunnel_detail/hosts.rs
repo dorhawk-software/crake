@@ -373,16 +373,21 @@ pub(super) fn tab_counts(rows: &[HostRow], gateway: usize) -> [usize; TABS] {
     [of(RowKind::Learned), kept, gateway, of(RowKind::Short)]
 }
 
-/// "Added by you · every name under it · 4 addresses".
+/// "Added by you · build.acme.internal and every name under it · 4
+/// addresses": which names a pattern takes (design/proposals/patterns.html,
+/// as the user picked it on 2026-12-02).
 pub(crate) fn added_how(r: &HostRow) -> String {
     let mut how = "Added by you".to_owned();
-    // `**.acme.example`'s; other patterns' words wait for the user's pick
-    // (docs/engineering/not-now.md, "Patterns").
-    if r.target
+    let target = r.target.as_str();
+    if let Some(domain) = target
         .strip_prefix("**.")
-        .is_some_and(|rest| !rest.contains('*'))
+        .filter(|rest| !rest.contains('*'))
     {
-        how += " \u{b7} every name under it";
+        how += &format!(" \u{b7} {domain} and every name under it");
+    } else if target.contains("**") {
+        how += " \u{b7} names that fit it, and names under them";
+    } else if target.contains('*') {
+        how += " \u{b7} names that fit it, not names under them";
     }
     match r.addresses {
         None => {}
@@ -426,7 +431,8 @@ pub(super) fn host_text(
                 .text_size(px(13.))
                 .text_color(t.muted)
                 .truncate()
-                .child(how),
+                // A name in it (`**.x`'s x) in mono, as hosts are.
+                .child(crate::said::said(&how)),
         )
 }
 

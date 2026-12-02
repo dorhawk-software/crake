@@ -9,7 +9,8 @@ const ADD_LABEL: f32 = 74.;
 
 impl TunnelDetail {
     /// The field's hint: a name under the tunnel's domain, an address in
-    /// its network. Returns the line under it: what else it takes.
+    /// its network. Returns the line under it: what `**.` does, or once a
+    /// star is typed, what that star does (`stars`).
     pub(super) fn hint(
         &mut self,
         tunnel: &Tunnel,
@@ -31,10 +32,13 @@ impl TunnelDetail {
                 Some(format!("{}.{}", parts.next()?, parts.next()?))
             });
         let hint = format!("name.{domain} or {}.x.x", net.as_deref().unwrap_or("10.x"));
-        let takes = format!(
-            "*.{domain} takes every name under it, {}.0.0/16 a network.",
-            net.as_deref().unwrap_or("10.40")
+        let typed = self.add.read(cx).value().to_string();
+        let takes = super::stars::line(
+            super::stars::Typed(&typed),
+            super::stars::Domain(&domain),
+            super::stars::Net(net.as_deref().unwrap_or("10.40")),
         );
+        self.under_text.clone_from(&takes);
         if self.hint != hint {
             self.add
                 .update(cx, |f, cx| f.set_placeholder(hint.clone(), window, cx));

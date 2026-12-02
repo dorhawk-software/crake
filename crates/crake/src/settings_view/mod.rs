@@ -350,7 +350,7 @@ impl Settings {
         cx: &mut Context<Self>,
     ) -> Self {
         let never_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("Host, network or *.name"));
+            cx.new(|cx| InputState::new(window, cx).placeholder("Host, network or **.name"));
         let subscriptions = vec![
             cx.observe(&model, |_, _, cx| cx.notify()),
             cx.observe_global::<Prefs>(|_, cx| cx.notify()),

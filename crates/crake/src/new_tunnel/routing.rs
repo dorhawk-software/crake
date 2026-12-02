@@ -92,7 +92,7 @@ impl NewTunnel {
                         .text_size(px(13.))
                         .line_height(px(19.))
                         .text_color(t.muted)
-                        .child("Names (*.example.internal) and networks (10.40.0.0/16). Nothing else goes through it."),
+                        .child("Names (**.example.internal) and networks (10.40.0.0/16). Nothing else goes through it."),
                 )
         });
         // What the gateway pushed when it last connected.

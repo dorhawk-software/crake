@@ -265,6 +265,34 @@ fn what_craked_refuses_to_add_stays_typed(cx: &mut TestAppContext) {
     assert!(w.view.read_with(cx, |d, _| d.refused_message.is_none()));
 }
 
+/// The line under "Add a host" says what `**.` does, then follows what is
+/// typed: a star alone gets the rule, `*.acme.internal` how to take every
+/// name under acme.internal (design/proposals/patterns.html, A).
+#[gpui_kit::test]
+fn the_line_under_the_field_follows_a_star_as_it_is_typed(cx: &mut TestAppContext) {
+    let w = open(cx);
+    let under = |cx: &mut TestAppContext| {
+        cx.update_window(w.window, |_, window, cx| window.render_frame(cx))
+            .unwrap();
+        w.view.read_with(cx, |d, _| d.under_text.clone())
+    };
+    assert_eq!(
+        under(cx),
+        "**.acme.internal takes acme.internal and every name under it, 10.40.0.0/16 a network."
+    );
+    w.type_into_add("*", cx);
+    assert_eq!(
+        under(cx),
+        "A star (*) stays within one part of a name; two stars (**) stand for any number of parts."
+    );
+    w.type_into_add(".acme.internal", cx);
+    assert!(
+        under(cx).ends_with("For acme.internal and every name under it, write **.acme.internal."),
+        "{}",
+        under(cx)
+    );
+}
+
 /// Taken, the window turns to its row, first among the pinned, with only
 /// Forget.
 #[gpui_kit::test]
@@ -318,11 +346,19 @@ fn an_added_row_says_what_it_covers_and_how_many_addresses_it_has() {
     );
     assert_eq!(
         said("**.api.nordbank.example", Some(4)),
-        "Added by you \u{b7} every name under it \u{b7} 4 addresses"
+        "Added by you \u{b7} api.nordbank.example and every name under it \u{b7} 4 addresses"
     );
     assert_eq!(
-        said("**.api.nordbank.example", Some(0)),
-        "Added by you \u{b7} every name under it \u{b7} no address yet"
+        said("*-db.nordbank.example", Some(0)),
+        "Added by you \u{b7} names that fit it, not names under them \u{b7} no address yet"
+    );
+    assert_eq!(
+        said("**.*ppt*.nordbank.example", Some(3)),
+        "Added by you \u{b7} names that fit it, and names under them \u{b7} 3 addresses"
+    );
+    assert_eq!(
+        said("*.nordbank.example", Some(1)),
+        "Added by you \u{b7} names that fit it, not names under them \u{b7} 1 address"
     );
 }
 

@@ -312,6 +312,20 @@
    `what_was_written_with_one_star_in_front_takes_what_it_took` (0.19.1's
    files; fails without the rewrite), and the scenario
    `a_pattern_added_takes_the_names_it_fits` on every system.
+   The words (design/proposals/patterns.html; the user picked A and "Log
+   it once", 2026-12-02): the line under "Add a host" says what `**.`
+   does, and once a star is typed, what that star takes, with names made
+   from it and how to write a deeper one (crake's `tunnel_detail/stars.rs`);
+   a pattern's row says which names it takes; a refusal says what is
+   missing with the tunnel's first domain (`What::typed`,
+   `Manager::first_domain`); every hint that meant any depth says `**.`.
+   An IT profile still writing `*.x` gets one log line per start
+   (`stars::tell_of_it`). Proven: `stars.rs`'s tests, the window test
+   `the_line_under_the_field_follows_a_star_as_it_is_typed`, `added.rs`'s
+   `a_refusal_says_what_is_missing_with_the_tunnels_domain`, the wire
+   test's `*ppt*` refusal over D-Bus, and the fake gateway's
+   `an_it_profile_with_one_star_in_front_is_told_once_in_the_log` (red
+   before each was built).
    Dismissing a stopped tunnel (requested 2026-10-15;
    design/proposals/dismiss-trouble.html, option A with the word, not an
    ×, which could read as removing the tunnel): a tunnel in trouble has a

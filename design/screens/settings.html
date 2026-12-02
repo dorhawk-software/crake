@@ -86,7 +86,7 @@ button,input,select{font:inherit}
 <div style="font-size: 15px; font-weight: 600">Never send through a tunnel</div>
 <div style="font-size: 13px; line-height: 19px; margin-top: 2px; color: {{c.muted}}">Personal banking, home devices. Crake leaves these alone even if they don’t answer.</div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
-<span class="mono" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px">*.mybank.example<button type="button" class="chip-remove" aria-label="Remove *.mybank.example" style="width: 22px; height: 22px; border: none; border-radius: 4px; background: transparent; color: {{c.muted}}; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg></button></span>
+<span class="mono" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px">**.mybank.example<button type="button" class="chip-remove" aria-label="Remove *.mybank.example" style="width: 22px; height: 22px; border: none; border-radius: 4px; background: transparent; color: {{c.muted}}; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg></button></span>
 <span class="mono" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px">192.168.1.0/24<button type="button" class="chip-remove" aria-label="Remove 192.168.1.0/24" style="width: 22px; height: 22px; border: none; border-radius: 4px; background: transparent; color: {{c.muted}}; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg></button></span>
 <button type="button" class="chip-add" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Add</button>
 </div>
@@ -100,12 +100,12 @@ button,input,select{font:inherit}
 <div style="font-size: 15px; font-weight: 600">Ask a tunnel’s DNS for these names</div>
 <div style="font-size: 13px; line-height: 19px; margin-top: 2px; color: {{c.muted}}">Pushed by your gateways when they connect.</div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
-<span style="height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px"><span class="mono">*.acme.internal</span><span style="color: {{c.muted}}">ACME’s DNS</span></span>
-<span style="height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px"><span class="mono">*.nordbank.example</span><span style="color: {{c.muted}}">Nordbank’s DNS</span></span>
+<span style="height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px"><span class="mono">**.acme.internal</span><span style="color: {{c.muted}}">ACME’s DNS</span></span>
+<span style="height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 6px; background: {{c.surface}}; font-size: 13px"><span class="mono">**.nordbank.example</span><span style="color: {{c.muted}}">Nordbank’s DNS</span></span>
 </div>
 </div>
 <div style="display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid {{c.line}}">
-<div style="flex: 1 1 auto"><div style="font-size: 15px; font-weight: 600">Keep internal names private</div><div style="font-size: 13px; line-height: 19px; margin-top: 2px; color: {{c.muted}}">Names like <span class="mono">*.acme.internal</span> never go to your internet provider’s DNS.</div></div>
+<div style="flex: 1 1 auto"><div style="font-size: 15px; font-weight: 600">Keep internal names private</div><div style="font-size: 13px; line-height: 19px; margin-top: 2px; color: {{c.muted}}">Names like <span class="mono">wiki.acme.internal</span> never go to your internet provider’s DNS.</div></div>
 <button type="button" role="switch" aria-checked="{{sw.leak.aria}}" aria-label="Keep internal names private" onClick="{{sw.leak.flip}}" style="flex: 0 0 auto; width: 46px; height: 26px; border: none; border-radius: 13px; padding: 3px; background: {{sw.leak.track}}; display: flex; justify-content: {{sw.leak.justify}}; cursor: pointer"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.3)"></span></button>
 </div>
 <div style="display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid {{c.line}}">
@@ -139,7 +139,7 @@ button,input,select{font:inherit}
 <div style="margin-top: 12px">
 <div style="padding: 16px 0">
 <div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 600">ACME</span><span style="font-size: 12px; padding: 1px 7px; border-radius: 4px; background: {{c.surface}}; color: {{c.muted}}">Managed</span></div>
-<div style="margin-top: 4px">Learning allowed for <span class="mono" style="font-size: 13px">*.acme.internal</span> and <span class="mono" style="font-size: 13px">10.40.0.0/16</span>.</div>
+<div style="margin-top: 4px">Learning allowed for <span class="mono" style="font-size: 13px">**.acme.internal</span> and <span class="mono" style="font-size: 13px">10.40.0.0/16</span>.</div>
 <div class="mono" style="margin-top: 4px; font-size: 13px; color: {{c.muted}}">/etc/crake/managed.d/acme.toml</div>
 </div>
 <div style="padding: 16px 0; border-top: 1px solid {{c.line}}; border-bottom: 1px solid {{c.line}}">

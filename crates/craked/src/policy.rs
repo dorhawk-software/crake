@@ -50,7 +50,7 @@ use serde::Deserialize;
 use crate::added::What;
 use crate::config::{Protocol, TunnelConfig};
 use crate::hosts::Target;
-use crate::pattern::Entry;
+use crate::pattern::{Entry, Pattern};
 
 /// What may go through a tunnel.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -141,6 +141,26 @@ pub struct Managed {
 }
 
 impl Managed {
+    /// What IT wrote as `*.x` alone: until 0.20.0 every name under x, now
+    /// one part (`crate::stars`; IT's files aren't Crake's to rewrite).
+    pub fn one_part_now(&self) -> Vec<&Pattern> {
+        let Learning::Only { names, .. } = &self.learning else {
+            return Vec::new();
+        };
+        names
+            .iter()
+            .filter_map(|e| match e {
+                Entry::Like(p) => Some(p),
+                Entry::Name(_) => None,
+            })
+            .filter(|p| {
+                p.to_string()
+                    .strip_prefix("*.")
+                    .is_some_and(|rest| !rest.contains('*'))
+            })
+            .collect()
+    }
+
     /// The panel's policy line (design/screens/tray-panel.html).
     pub fn describe(&self, label: &str) -> String {
         let org = &self.organisation;

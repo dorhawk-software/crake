@@ -18,14 +18,23 @@ What's new in each Crake release, for the people using it. The newest is at the 
   for one part of a name, `**` for any number of parts: `**.*ppt*.acme.example` also takes
   api.ppt-portal.acme.example.
 
+### Better
+
+- **The line under "Add a host" explains a star as you type it.** Type `*.acme.internal` and it says
+  which names that takes (api.acme.internal, not eu.api.acme.internal) and what to write to take
+  every name under acme.internal. When Crake can't take a pattern, it says what is missing, with the
+  tunnel's own domain: "`*ppt*` needs a company's own domain after it, like `*ppt*.acme.internal`."
+- **A pattern's row says which names it takes.** "acme.internal and every name under it", or "names
+  that fit it, not names under them".
+
 ### Changed
 
 - **`*.acme.example` means one part of a name, as `*` does everywhere.** It takes
   api.acme.example, not a.b.acme.example; `**.acme.example` takes acme.example and every name under
   it. What you had written with `*.` in front (hosts you added, your list of what never goes through a
   tunnel, a tunnel's "Only what I list") is rewritten as `**.`, so it keeps taking what it took, and
-  the name itself too. An IT department's tunnel that says `*.` now means one part: ask IT to write
-  `**.`.
+  the name itself too. An IT department's tunnel that says `*.` now means one part: Crake says so
+  once in the log when it starts, with what IT can write instead (`**.`).
 
 ### Fixed
 

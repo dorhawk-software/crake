@@ -218,7 +218,7 @@ class Component extends DCLogic {
     const block = 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM6 18 18 6';
     const person = 'M12 4.7a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6zM5 20a7 7 0 0 1 14 0';
     const defs = [
-      { id: 'acme', name: 'ACME', managed: true, hosts: m === 'first' ? 1 : 5, policyIcon: shield, policy: 'ACME IT allows learning for *.acme.internal', strong: false },
+      { id: 'acme', name: 'ACME', managed: true, hosts: m === 'first' ? 1 : 5, policyIcon: shield, policy: 'ACME IT allows learning for **.acme.internal', strong: false },
       { id: 'nord', name: 'Nordbank', managed: false, hosts: m === 'first' ? 0 : 2, policyIcon: person, policy: 'Your profile · Learn as it goes', strong: false },
       { id: 'globex', name: 'Globex', managed: true, hosts: 0, policyIcon: block, policy: 'Full tunnel required by Globex IT. Crake won’t learn here.', strong: true },
       { id: 'home', name: 'Home lab', managed: false, hosts: 3, policyIcon: person, policy: 'Your profile · Learn as it goes', strong: false }

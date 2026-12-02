@@ -22,6 +22,7 @@ mod chart;
 mod facts;
 mod hosts;
 mod short_names;
+mod stars;
 pub(crate) use self::hosts::{added_how, learned_how};
 
 #[cfg(test)]
@@ -62,6 +63,8 @@ pub struct TunnelDetail {
     refused_message: Option<String>,
     /// The add field's placeholder, as last set.
     hint: String,
+    /// The line under the field, as last drawn (`stars::line`).
+    under_text: String,
     /// The tallest the window may be (the screen's height, less a margin).
     max_height: f32,
     focus: FocusHandle,
@@ -321,7 +324,11 @@ impl TunnelDetail {
                 window,
                 |this, _, event: &InputEvent, _, cx| match event {
                     InputEvent::PressEnter { .. } => this.send_added(cx),
-                    InputEvent::Change => this.refused_message = None,
+                    InputEvent::Change => {
+                        // The line under the field follows what is typed.
+                        this.refused_message = None;
+                        cx.notify();
+                    }
                     InputEvent::Focus | InputEvent::Blur => {}
                 },
             ),
@@ -376,6 +383,7 @@ impl TunnelDetail {
             sent_text: None,
             refused_message: None,
             hint: String::new(),
+            under_text: String::new(),
             max_height,
             // Focused as it opens: the keyboard reaches it (Tab, Escape).
             focus: {

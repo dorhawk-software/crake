@@ -329,7 +329,7 @@ impl NewTunnel {
         );
         let list_input = input(
             String::new(),
-            "*.example.internal or 10.0.0.0/16",
+            "**.example.internal or 10.0.0.0/16",
             window,
             cx,
         );

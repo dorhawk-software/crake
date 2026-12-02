@@ -398,3 +398,45 @@ async fn what_was_written_with_one_star_in_front_takes_what_it_took() {
     let store = std::fs::read_to_string(&cfg.state_path).unwrap();
     assert!(store.contains("\"*.acme.example\""), "{store}");
 }
+
+/// IT's profile isn't Crake's to rewrite: one that still says
+/// `*.acme.internal` now takes one part, and the log says so once, with
+/// what IT can write instead (the user, 2026-12-02: "Log it once").
+#[tokio::test]
+async fn an_it_profile_with_one_star_in_front_is_told_once_in_the_log() {
+    use craked::pattern::Entry;
+    use craked::policy::{Learning, Managed};
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = setup(dir.path(), &FAKE.replace("$DEVICE", DEVICE));
+    let names = [
+        "*.acme.internal",
+        "**.globex.internal",
+        "*ppt*.acme.internal",
+    ];
+    cfg.tunnels[0].managed = Some(Managed {
+        file: "acme.toml".into(),
+        organisation: "ACME IT".to_owned(),
+        learning: Learning::Only {
+            names: names.iter().map(|n| Entry::read(n).unwrap()).collect(),
+            nets: Vec::new(),
+        },
+        sign_in: None,
+    });
+    let up = start(cfg).await;
+    let said: Vec<String> = up
+        .mgr
+        .log()
+        .recent(100)
+        .into_iter()
+        .map(|e| e.message)
+        .filter(|m| m.contains("profile"))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            "ACME IT\u{2019}s profile for ACME says *.acme.internal, which now takes one part of a \
+          name: names like api.acme.internal, not eu.api.acme.internal. For every name under \
+          acme.internal, ACME IT can write **.acme.internal."
+        ]
+    );
+}

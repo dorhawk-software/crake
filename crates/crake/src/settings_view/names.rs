@@ -25,7 +25,7 @@ impl Settings {
                         .rounded(px(6.))
                         .bg(t.surface)
                         .text_size(px(13.))
-                        .child(div().font_family(fonts::MONO).child(format!("*.{d}")))
+                        .child(div().font_family(fonts::MONO).child(format!("**.{d}")))
                         // Whose DNS answers for it.
                         .child(div().text_color(t.muted).child(format!(
                             "{} DNS",
@@ -56,7 +56,7 @@ impl Settings {
             )
             .child(row_below(
                 self.title(Titled::KeepPrivate, t, cx),
-                "Names like *.acme.internal never go to your internet provider\u{2019}s DNS.",
+                "Names like wiki.acme.internal never go to your internet provider\u{2019}s DNS.",
                 toggle("private", private, t)
                     .keys()
                     .on_click(cx.listener(move |this, _, _, _| {

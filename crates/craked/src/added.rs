@@ -8,7 +8,7 @@ use std::net::IpAddr;
 use std::str::FromStr;
 use std::time::SystemTime;
 
-use anyhow::{Error, Result, bail};
+use anyhow::{Error, Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::dns;
@@ -76,37 +76,85 @@ impl FromStr for What {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self> {
+        Self::typed(s, None)
+    }
+}
+
+impl What {
+    /// What was typed in "Add a host", for a tunnel whose names end in
+    /// `domain`: a refusal's example uses it (design/proposals/patterns.html,
+    /// section 3, as the user picked it on 2026-12-02).
+    pub fn typed(s: &str, domain: Option<&Name>) -> Result<Self> {
         let s = s.trim();
         if s.contains('*') {
-            return like(s);
+            return like(s, domain);
         }
-        // An address or a network first: 10.40.1.20 would pass as a name.
-        let target = s.parse::<Target>();
-        if target.is_err() && !numbers(s) {
+        // Digits and dots are an address (10.40.1.20 would pass as a name);
+        // an address with `:` or a network's `/` is no name either.
+        if !numbers(s) {
             if dns::short_name(&dns::normalize(s)) {
-                bail!("{s} is a short name. Add its whole name, like {s}.acme.internal.");
+                let domain = domain.map_or("acme.internal", |d| d.as_str());
+                bail!("{s} is a short name. Add its whole name, like {s}.{domain}.");
             }
             if let Some(name) = Name::new(s) {
                 return Ok(Self::Name(name));
             }
         }
-        Ok(Self::Target(target?))
+        Ok(Self::Target(s.parse()?))
     }
 }
 
-/// A pattern of names (`*ppt*.acme.example`), or why not.
-fn like(s: &str) -> Result<What> {
+/// A pattern of names (`*ppt*.acme.example`), or what is missing, with
+/// the tunnel's domain when it's known.
+fn like(s: &str, domain: Option<&Name>) -> Result<What> {
     match Pattern::new(s) {
         Ok(pattern) => Ok(What::Like(pattern)),
-        Err(Refused::TooMuch) => {
-            bail!("{s} covers too much. Use a company\u{2019}s own domain, like **.acme.example.")
-        }
-        Err(Refused::NotOne) => bail!("{s} isn\u{2019}t a name. {RULE}"),
+        Err(Refused::TooMuch) => Err(too_much(s, domain)),
+        Err(Refused::NotOne) => Err(not_one(s, domain)),
     }
 }
 
-/// How a star works, said the same wherever it's explained.
-pub const RULE: &str = "A * stands for one part of a name, ** for any number of parts, like *ppt*.acme.example or **.acme.example.";
+/// No company's domain after the last star: none at all, or one shared
+/// by many (`*.com`).
+fn too_much(s: &str, domain: Option<&Name>) -> Error {
+    let d = domain.map(Name::as_str);
+    let bare = !s.rsplit('*').take(1).any(|after| after.contains('.'));
+    match (bare, d) {
+        (true, Some(d)) => {
+            anyhow!("{s} needs a company\u{2019}s own domain after it, like {s}.{d}.")
+        }
+        (true, None) => anyhow!("{s} needs a company\u{2019}s own domain after it."),
+        (false, d) => {
+            let d = d.unwrap_or("acme.example");
+            anyhow!("{s} covers too much. Use a company\u{2019}s own domain, like **.{d}.")
+        }
+    }
+}
+
+/// Not a pattern: `**` beside letters, or anything else.
+fn not_one(s: &str, domain: Option<&Name>) -> Error {
+    if !s.split('.').any(two_beside_letters) {
+        return anyhow!("{s} isn\u{2019}t a name. {RULE}");
+    }
+    let one = s.replace("**", "*");
+    let like = domain.map(|d| format!(", like **.{d}")).unwrap_or_default();
+    anyhow!(
+        "{s} isn\u{2019}t a name. Two stars (**) are a whole part{like}; for letters within a \
+         part, one star: {one}."
+    )
+}
+
+/// A part with `**` and letters beside it (`**ppt`).
+// practices-allow types: one part of what was typed, and the one spelling of a part that stands for any number
+fn two_beside_letters(part: &str) -> bool {
+    // practices-allow types: the one spelling of a part that stands for any number
+    part.contains("**") && part != "**"
+}
+
+/// How a star works, said the same wherever it's explained (tunnel
+/// detail's line under "Add a host" says it too, crake's `stars.rs`).
+pub const RULE: &str =
+    "A star (*) stays within one part of a name; two stars (**) stand for any number of parts.";
 
 /// Digits and dots only: an address with a mistake in it, not a name.
 fn numbers(text: &str) -> bool {
@@ -191,7 +239,7 @@ mod tests {
     #[test]
     fn what_covers_too_much_or_is_too_short_is_refused_and_why_is_said() {
         let why = |text: &str| text.parse::<What>().unwrap_err().to_string();
-        for wide in ["*.com", "**.co.uk", "*.example", "**"] {
+        for wide in ["*.com", "**.co.uk", "*.example"] {
             assert_eq!(
                 why(wide),
                 format!(
@@ -201,12 +249,50 @@ mod tests {
         }
         assert_eq!(
             why("**ppt.acme.example"),
-            format!("**ppt.acme.example isn\u{2019}t a name. {RULE}")
+            "**ppt.acme.example isn\u{2019}t a name. Two stars (**) are a whole part; for \
+             letters within a part, one star: *ppt.acme.example."
+        );
+        assert_eq!(
+            why("*p pt.acme.example"),
+            format!("*p pt.acme.example isn\u{2019}t a name. {RULE}")
+        );
+        assert_eq!(
+            why("**"),
+            "** needs a company\u{2019}s own domain after it."
         );
         assert_eq!(what("*.acme.co.uk").to_string(), "*.acme.co.uk");
         assert_eq!(
             why("git"),
             "git is a short name. Add its whole name, like git.acme.internal."
+        );
+    }
+
+    /// Typed in "Add a host": a refusal says what is missing, with the
+    /// tunnel's own domain (design/proposals/patterns.html, section 3).
+    #[test]
+    fn a_refusal_says_what_is_missing_with_the_tunnels_domain() {
+        let acme = Name::new("acme.internal").unwrap();
+        let why = |text: &str| What::typed(text, Some(&acme)).unwrap_err().to_string();
+        assert_eq!(
+            why("*ppt*"),
+            "*ppt* needs a company\u{2019}s own domain after it, like *ppt*.acme.internal."
+        );
+        assert_eq!(
+            why("**ppt.acme.internal"),
+            "**ppt.acme.internal isn\u{2019}t a name. Two stars (**) are a whole part, like \
+             **.acme.internal; for letters within a part, one star: *ppt.acme.internal."
+        );
+        assert_eq!(
+            why("*.com"),
+            "*.com covers too much. Use a company\u{2019}s own domain, like **.acme.internal."
+        );
+        assert_eq!(
+            why("git"),
+            "git is a short name. Add its whole name, like git.acme.internal."
+        );
+        assert_eq!(
+            RULE,
+            "A star (*) stays within one part of a name; two stars (**) stand for any number of parts."
         );
     }
 

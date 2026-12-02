@@ -565,14 +565,6 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   Names added before the change stay as they were, learned addresses: add
   them again. An app that asks its DNS past the system (DNS over HTTPS in a
   browser, an emulator) isn't seen, so its addresses aren't followed.
-- **Patterns in "Add a host", like `*ppt*.acme.example` (a colleague,
-  2026-12-01; the user decided): the words in tunnel detail, for 0.20.0.**
-  craked takes them, `**` too (2026-12-02; milestones.md, "Patterns",
-  after "Added names"); until the app says how a star works, a pattern's
-  row reads like a name's, and the app's hints (Settings' never list,
-  Settings' Names, New tunnel's list) still show `*.name` where they mean
-  any depth. Those words: design/proposals/patterns.html, redrawn for `**`,
-  then the user's pick.
 - **Security: the steps (the user, 2026-12-01: "add necessary steps to
   roadmap"), in order.** What is there: cargo deny at every gate run,
   unsafe in crake-os only, craked's few capabilities with AppArmor or

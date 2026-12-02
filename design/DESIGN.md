@@ -432,7 +432,7 @@ mark as dorhawk.software/crake's.
 - Short declaratives. Subject first. "Left 10.62.0.77 alone."
 - The reason on the second line, in plain words, with the one number that
   matters. "Refused directly. Through Nordbank it answered in 61 ms."
-- Name the actor: "ACME IT allows learning for *.acme.internal", "Full tunnel
+- Name the actor: "ACME IT allows learning for **.acme.internal", "Full tunnel
   required by Globex IT. Crake won't learn here."
 - Buttons name the action, not the state: Pin / Unpin, Undo / Redo,
   "Send it direct instead", "Copy for helpdesk".

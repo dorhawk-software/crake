@@ -33,6 +33,28 @@ pub fn rewrite_once(cfg: &Config) {
     }
 }
 
+/// IT's profiles that still say `*.x`: one line each in the log at start,
+/// with what IT can write instead (the user, 2026-12-02: "Log it once").
+pub fn tell_of_it(cfg: &Config, log: &crate::log::Log) {
+    for t in &cfg.tunnels {
+        let Some(managed) = &t.managed else { continue };
+        let org = &managed.organisation;
+        for p in managed.one_part_now() {
+            let d = p.domain();
+            log.system(
+                Some(&t.name),
+                format!(
+                    "{org}\u{2019}s profile for {} says {p}, which now takes one part of a name: \
+                     names like api.{d}, not eu.api.{d}. For every name under {d}, {org} can \
+                     write **.{d}.",
+                    t.display()
+                ),
+                None,
+            );
+        }
+    }
+}
+
 /// `*.x` as `**.x`; anything else as it is.
 fn deeper(text: &str) -> Option<String> {
     let rest = text.strip_prefix("*.")?;

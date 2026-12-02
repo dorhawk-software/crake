@@ -20,7 +20,7 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
         );
     }
     for tunnel in managed {
-        // "Learning allowed for *.acme.internal and 10.40.0.0/16."
+        // "Learning allowed for **.acme.internal and 10.40.0.0/16."
         let what: AnyElement = if tunnel.full_tunnel {
             div()
                 .child("Full tunnel required. Crake sends everything through and learns nothing.")

@@ -330,12 +330,20 @@ async fn refused(app: &mut App) {
 }
 
 /// Tunnel detail's "Add": a name is kept, a row of its own, until it's
-/// forgotten; what can't be taken comes back as craked's sentence.
+/// forgotten; what can't be taken comes back as craked's sentence, its
+/// example made with the tunnel's own domain.
 async fn added(app: &mut App) {
     let name = "dev.nordbank.example";
     for (text, answer) in [
         (" Dev.Nordbank.example", Ok(name.to_owned())),
         (name, Err(format!("{name} already goes through Initech."))),
+        (
+            "*ppt*",
+            Err(
+                "*ppt* needs a company\u{2019}s own domain after it, like *ppt*.initech.internal."
+                    .to_owned(),
+            ),
+        ),
     ] {
         app.model.added = None;
         app.send(Command::Add("initech".into(), text.into()));

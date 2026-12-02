@@ -297,6 +297,7 @@ impl Manager {
     pub fn new(cfg: Config) -> Result<Arc<Self>> {
         let log = Log::open(&cfg.log_path)?;
         crate::stars::rewrite_once(&cfg);
+        crate::stars::tell_of_it(&cfg, &log);
         // The config's and IT's tunnels, then those added in the app.
         let mut all = cfg.tunnels.clone();
         for own in crate::own::load(&crate::own::path_for(&cfg.state_path)) {
@@ -446,6 +447,14 @@ impl Manager {
         // Tunnels start off: their remembered domains stay private.
         self.update_hush().await;
         Ok(())
+    }
+
+    /// A tunnel's first domain, for examples in what Crake says ("like
+    /// *ppt*.acme.internal").
+    pub fn first_domain(&self, name: &str) -> Option<crate::added::Name> {
+        self.domains(name)
+            .first()
+            .and_then(|d| crate::added::Name::new(d))
     }
 
     /// The domains whose names belong to a tunnel: pushed by the gateway, plus
