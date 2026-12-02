@@ -71,6 +71,15 @@ script, then releases keep it current. "Start at login" on macOS is
 the app's own login agent, registered with SMAppService (from 0.7; a
 LaunchAgent in ~/Library/LaunchAgents before).
 
+**When GitHub has no runner (0.20.0, 2026-12-02).** The release's
+Apple Silicon build waited 15 minutes and was cancelled: "The job was
+not acquired by Runner of type hosted even after multiple attempts",
+with GitHub's notice that macOS arm64 runners were short. The jobs that
+publish need every build, so nothing went out, and the tag was right.
+`gh run rerun <the release run> --failed` runs that build again, then
+the jobs after it, on the same tag. Don't move or push the tag again,
+and don't run release.sh again: the version commit is already on main.
+
 ## A newer Crake (built 2026-10-14; design/proposals/new-version.html)
 `versions.rs`. (1) craked's D-Bus `Version` is newer than the app (a
 package updated it; the app reads it when it connects, and on the system
