@@ -556,7 +556,9 @@ jobs:
       # file came whole outside GitHub, and on the runners at 05:45).
       # And a file that breaks off anyway is built instead (`fallback`):
       # run 46871598205 lost a crate's 1 MiB in over HTTP/1.1 too, and Nix
-      # then gave up on the whole build.
+      # then gave up on the whole build. (It didn't help: run 46890082735
+      # lost the same file and Nix still said "no substituter that can
+      # build it". What helps is keeping the sources in Cachix, below.)
       - uses: nixbuild/nix-quick-install-action@v35
         with:
           nix_conf: |
@@ -587,13 +589,19 @@ jobs:
         run: nix build --print-build-logs .#default
       # Only what the next run can reuse: the crates.io dependencies (crane's
       # crake-deps and crake-journey-deps; their closures are the base layer
-      # under each). Before the VM test, so a failing test still keeps them.
+      # under each), and their sources: each build reads them again through
+      # crane's vendor folder, whose links hold every crate's package. Until
+      # 2026-12-02 the sources weren't kept, and runs fetched the newer ones
+      # from cache.nixos.org, where one (ring's) broke off 1 MiB in on 3 of
+      # 4 runs that day and failed the job. Before the VM test, so a failing
+      # test still keeps them.
       - name: Keep the dependency builds in Cachix
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
           deps=$(nix build --print-build-logs --no-link --print-out-paths \
-            .#default.cargoArtifacts .#journey.cargoArtifacts)
+            .#default.cargoArtifacts .#journey.cargoArtifacts \
+            .#default.cargoVendorDir .#default.cargoArtifacts.cargoVendorDir)
           if [ -n "$CACHIX_AUTH_TOKEN" ]; then echo "$deps" | cachix push crake; fi
       - name: The NixOS module, end to end (a gateway and a client VM)
         run: nix build --print-build-logs .#checks.x86_64-linux.vm
