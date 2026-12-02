@@ -223,6 +223,7 @@ impl Never {
         match what {
             What::Name(name) => self.lists(name.as_str()),
             What::Under(domain) => self.lists(&format!("any.{domain}")),
+            What::Like(pattern) => self.lists(&format!("any.{}", pattern.domain())),
             What::Target(target) => self.targets.iter().any(|t| t.covers_target(*target)),
         }
     }

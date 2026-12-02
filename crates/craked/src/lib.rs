@@ -21,6 +21,7 @@ pub mod openvpn;
 pub mod own;
 pub mod own_log;
 pub mod packet;
+pub mod pattern;
 pub mod plan;
 pub mod policy;
 pub mod probe;

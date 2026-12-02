@@ -193,6 +193,48 @@ async fn every_name_under_one_goes_and_the_closest_fit_wins() {
     assert_eq!(addresses(mgr, "*.example.org"), 0);
 }
 
+/// A pattern (`*ppt*.nordbank.example`): a `*` stands for letters of its
+/// own part, never a dot, so a name one part deeper isn't taken; `*.` in
+/// front takes those too.
+#[tokio::test]
+async fn a_pattern_takes_the_names_it_fits_and_no_deeper() {
+    let dir = tempfile::tempdir().unwrap();
+    let up = up(&dir).await;
+    let mgr = &*up.mgr;
+    mgr.add("acme", &what("*ppt*.nordbank.example"))
+        .await
+        .unwrap();
+    answered(mgr, "ppt-portal.nordbank.example", "203.0.113.11").await;
+    answered(mgr, "myppt2.nordbank.example", "203.0.113.12").await;
+    answered(mgr, "api.ppt-portal.nordbank.example", "203.0.113.13").await;
+    answered(mgr, "www.nordbank.example", "203.0.113.14").await;
+    assert_eq!(addresses(mgr, "*ppt*.nordbank.example"), 2, "not deeper");
+    mgr.add("acme", &what("*.*ppt*.nordbank.example"))
+        .await
+        .unwrap();
+    answered(mgr, "api.ppt-portal.nordbank.example", "203.0.113.13").await;
+    assert_eq!(addresses(mgr, "*.*ppt*.nordbank.example"), 1);
+    // Each thing added that fits a name has its addresses, as with a name
+    // under `*.one`.
+    mgr.add("acme", &what("*.nordbank.example")).await.unwrap();
+    answered(mgr, "ppt-test.nordbank.example", "203.0.113.15").await;
+    assert_eq!(addresses(mgr, "*ppt*.nordbank.example"), 3);
+    assert_eq!(addresses(mgr, "*.nordbank.example"), 4, "but www's");
+    assert_eq!(
+        "*ppt*.example".parse::<What>().unwrap_err().to_string(),
+        "*ppt*.example covers too much. Use a company\u{2019}s own domain, like *ppt*.acme.example."
+    );
+    assert_eq!(
+        refused(mgr, "*ppt*.nordbank.example").await,
+        "*ppt*.nordbank.example already goes through ACME."
+    );
+    // Kept as written, and forgotten as written.
+    assert_eq!(
+        mgr.forget("acme", "*PPT*.nordbank.example").await.unwrap(),
+        "Stopped sending *ppt*.nordbank.example through ACME."
+    );
+}
+
 #[tokio::test]
 async fn an_address_and_a_network_stay_until_forgotten() {
     let dir = tempfile::tempdir().unwrap();

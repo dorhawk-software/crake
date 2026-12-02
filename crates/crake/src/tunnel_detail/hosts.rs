@@ -376,7 +376,12 @@ pub(super) fn tab_counts(rows: &[HostRow], gateway: usize) -> [usize; TABS] {
 /// "Added by you · every name under it · 4 addresses".
 pub(crate) fn added_how(r: &HostRow) -> String {
     let mut how = "Added by you".to_owned();
-    if r.target.starts_with("*.") {
+    // Not a pattern's (`*.*ppt*.acme.example`): its words wait for the
+    // user's pick (docs/engineering/not-now.md, "Patterns").
+    if r.target
+        .strip_prefix("*.")
+        .is_some_and(|rest| !rest.contains('*'))
+    {
         how += " \u{b7} every name under it";
     }
     match r.addresses {

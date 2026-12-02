@@ -436,6 +436,7 @@ macro_rules! every_scenario {
                 modes::asking_first_sends_a_host_only_when_told,
                 modes::only_what_is_listed_goes_through,
                 modes::every_name_under_an_added_one_goes_through,
+                modes::a_pattern_added_takes_the_names_it_fits,
                 modes::everything_goes_through_a_full_tunnel,
                 settings::with_the_rescue_off_an_unknown_name_stays_unknown,
                 settings::names_not_kept_private_go_to_public_dns,

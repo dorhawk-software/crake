@@ -289,6 +289,19 @@
    `a_name_added_by_hand_goes_through` and
    `every_name_under_an_added_one_goes_through` on every system in CI. Not
    yet on the tester's gateway.
+   **Patterns (2026-12-02; a colleague's `*ppt*.acme.example`, the user
+   decided "one level").** A `*` inside a part stands for letters of that
+   part only, never a dot (`pattern.rs`): `*ppt*.acme.example` fits
+   ppt-portal.acme.example, not api.ppt-portal.acme.example; `*.` in front
+   takes the names under those (not those themselves, as `*.name` doesn't
+   take the name), and a part that is `*` alone stands
+   for one part. The fixed domain after the last `*` must be a company's
+   own (`*ppt*.example` covers too much). Of two added things that fit a
+   name, the one fixing more letters wins (a name, then the longest fixed
+   part, `Fit`). A copy with names hidden says "some names under a host".
+   Proven: `pattern.rs`'s and `added.rs`'s tests,
+   `a_pattern_takes_the_names_it_fits_and_no_deeper` (a fake gateway) and
+   the scenario `a_pattern_added_takes_the_names_it_fits` on every system.
    Dismissing a stopped tunnel (requested 2026-10-15;
    design/proposals/dismiss-trouble.html, option A with the word, not an
    ×, which could read as removing the tunnel): a tunnel in trouble has a

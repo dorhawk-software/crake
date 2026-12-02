@@ -566,16 +566,13 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   them again. An app that asks its DNS past the system (DNS over HTTPS in a
   browser, an emulator) isn't seen, so its addresses aren't followed.
 - **Patterns in "Add a host", like `*ppt*.acme.example` (a colleague,
-  2026-12-01; the user decided): next, as 0.20.0, after 0.19.1.** Today it
-  takes a name, `*.name`, an address or a network. Decided: a `*` inside a
-  part stands for letters of that part only, never a dot (`*ppt*.acme.example`
-  fits ppt-portal.acme.example and myppt2.acme.example, not
-  api.ppt-portal.acme.example). Where: `added::What` (a fourth kind, beside
-  Name and Under), `Fit` (which of two added things wins: the name, then
-  the longer domain; a pattern's place is open), `Learning::allows_added`
-  and `Never::covers_added` (IT's scope and the never list), the row's and
-  the field's words in tunnel detail (a before/after page), a scenario.
-  A part made of `*` alone, anywhere but first, is undecided.
+  2026-12-01; the user decided): the words in tunnel detail, for 0.20.0.**
+  craked takes them (2026-12-02; milestones.md, "Patterns", after "Added names");
+  until tunnel detail says how a `*` works, its row reads like a name's.
+  The row's and the field's words: design/proposals/patterns.html, waiting
+  for the user's pick. A part made of `*` alone, anywhere but first, was
+  left undecided; built as one part (`api.*.acme.example`), as the rule
+  for a `*` says.
 - **Security: the steps (the user, 2026-12-01: "add necessary steps to
   roadmap"), in order.** What is there: cargo deny at every gate run,
   unsafe in crake-os only, craked's few capabilities with AppArmor or

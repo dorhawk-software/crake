@@ -102,6 +102,8 @@ pub fn scrub(text: &str) -> String {
 pub fn scrub_keeping(text: &str, keep: &Keep) -> String {
     let mut out = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {
+        let said = patterns_said(line);
+        let line = said.as_str();
         let domains_from = domains_from(line);
         let mut at = 0;
         let mut rest = line;
@@ -129,6 +131,30 @@ pub fn scrub_keeping(text: &str, keep: &Keep) -> String {
         out.push_str(rest);
     }
     out
+}
+
+/// A pattern added by hand ("*ppt*.nordbank.example") said by the domain
+/// its names are under ("some names under nordbank.example"), which is
+/// then hidden as any name: its letters ("ppt") say where you went too.
+fn patterns_said(line: &str) -> String {
+    let words = line.split(' ').map(|word| {
+        let bare = word.trim_end_matches(['.', ',', ';', ':', '\n']);
+        let pattern = bare.contains('*')
+            && !bare
+                .strip_prefix("*.")
+                .is_some_and(|rest| !rest.contains('*'))
+            && bare
+                .chars()
+                .all(|c| c.is_alphanumeric() || "*.-_".contains(c));
+        let after = &bare[bare.rfind('*').map_or(0, |at| at + 1)..];
+        match after.split_once('.') {
+            Some((_, domain)) if pattern => {
+                format!("some names under {domain}{}", &word[bare.len()..])
+            }
+            _ => word.to_owned(),
+        }
+    });
+    words.collect::<Vec<_>>().join(" ")
 }
 
 /// Where a line lists DNS domains, the byte after its key's colon:
@@ -301,6 +327,14 @@ mod tests {
             "Sent every name under a host through Nordbank."
         );
         assert_eq!(scrub("a * b"), "a * b");
+        assert_eq!(
+            scrub("Sent *ppt*.nordbank.example through Nordbank.\n"),
+            "Sent some names under a host through Nordbank.\n"
+        );
+        assert_eq!(
+            scrub("Stopped sending *.*ppt*.nordbank.example, as asked."),
+            "Stopped sending some names under a host, as asked."
+        );
     }
 
     #[test]

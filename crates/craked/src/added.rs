@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dns;
 use crate::hosts::Target;
+use crate::pattern::{Pattern, Refused};
 
 /// A DNS name of two labels or more: lower case, no trailing dot.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -49,15 +50,19 @@ pub enum What {
     Name(Name),
     /// `*.api.nordbank.example`: every name under it, not the name itself.
     Under(Name),
+    /// `*ppt*.nordbank.example`: the names it fits (`pattern`).
+    Like(Pattern),
     /// An address or a network.
     Target(Target),
 }
 
 /// How closely something added fits a name: the name itself, or a domain
-/// it is under, the longer the closer.
+/// it is under or a pattern it fits, the more letters fixed the closer
+/// (`*.dev.nordbank.example` over `*.nordbank.example`, `*ppt*.nordbank.example`
+/// over `*.nordbank.example`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Fit {
-    Under(usize),
+    Letters(usize),
     Same,
 }
 
@@ -66,7 +71,12 @@ impl What {
     pub fn fit(&self, name: &Name) -> Option<Fit> {
         match self {
             Self::Name(n) => (n == name).then_some(Fit::Same),
-            Self::Under(domain) => name.is_under(domain).then_some(Fit::Under(domain.0.len())),
+            Self::Under(domain) => name
+                .is_under(domain)
+                .then_some(Fit::Letters(domain.0.len())),
+            Self::Like(pattern) => pattern
+                .fits(name)
+                .then_some(Fit::Letters(pattern.letters())),
             Self::Target(_) => None,
         }
     }
@@ -77,7 +87,11 @@ impl FromStr for What {
 
     fn from_str(s: &str) -> Result<Self> {
         let s = s.trim();
-        if let Some(domain) = s.strip_prefix("*.") {
+        let under = s.strip_prefix("*.").filter(|d| !d.contains('*'));
+        if s.contains('*') && under.is_none() {
+            return like(s);
+        }
+        if let Some(domain) = under {
             let Some(domain) = Name::new(domain).filter(|d| !dns::shared_by_many(d)) else {
                 bail!(
                     "{s} covers too much. Use a company\u{2019}s own domain, like *.acme.example."
@@ -96,6 +110,19 @@ impl FromStr for What {
             }
         }
         Ok(Self::Target(target?))
+    }
+}
+
+/// A pattern of names (`*ppt*.acme.example`), or why not.
+fn like(s: &str) -> Result<What> {
+    match Pattern::new(s) {
+        Ok(pattern) => Ok(What::Like(pattern)),
+        Err(Refused::TooMuch) => bail!(
+            "{s} covers too much. Use a company\u{2019}s own domain, like *ppt*.acme.example."
+        ),
+        Err(Refused::NotOne) => {
+            bail!("{s} isn\u{2019}t a name. A * never takes a dot, as in *ppt*.acme.example.")
+        }
     }
 }
 
@@ -122,6 +149,7 @@ impl fmt::Display for What {
         match self {
             Self::Name(name) => write!(f, "{name}"),
             Self::Under(domain) => write!(f, "*.{domain}"),
+            Self::Like(pattern) => write!(f, "{pattern}"),
             Self::Target(target) => write!(f, "{target}"),
         }
     }
@@ -165,6 +193,10 @@ mod tests {
         for same in ["10.40.0.0/16", "fd40::1", "*.api.nordbank.example"] {
             assert_eq!(what(same).to_string(), same);
         }
+        assert_eq!(
+            what("*PPT*.nordbank.example"),
+            What::Like(Pattern::new("*ppt*.nordbank.example").unwrap())
+        );
         for wrong in ["", "*", "dev.*.example", "10.40.1", "10.40.1.0/99"] {
             assert!(wrong.parse::<What>().is_err(), "{wrong}");
         }
@@ -198,6 +230,12 @@ mod tests {
         let api = what("*.api.nordbank.example");
         assert_eq!(api.fit(&name("api.nordbank.example")), None);
         assert_eq!(api.fit(&name("myapi.nordbank.example")), None);
+        // A pattern fixes fewer letters than the domain it's in.
+        let ppt = name("ppt-portal.nordbank.example");
+        let like = what("*ppt*.nordbank.example").fit(&ppt).unwrap();
+        let wide = what("*.nordbank.example").fit(&ppt).unwrap();
+        let named = what("ppt-portal.nordbank.example").fit(&ppt).unwrap();
+        assert!(named > like && like > wide);
         assert_eq!(what("10.40.0.0/16").fit(&dev), None);
     }
 }

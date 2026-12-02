@@ -165,19 +165,45 @@ pub(crate) async fn every_name_under_an_added_one_goes_through(up: &mut Up) {
     set_mode(up, "list", UNTOUCHED).await;
     look_up(name).await;
     assert_ne!(way(GIT), up.device, "{name} went through unlisted");
-    up.app.send(Command::Add(up.name.into(), under.into()));
+    add(up, under).await;
+    look_up(name).await;
+    until_through(up, GIT).await;
+    assert!(answers(GIT).await, "{name}, under {under}");
+    forget(up, under).await;
+}
+
+/// `g*t.acme.internal` added by hand: a `*` stands for letters of its own
+/// part, so git.acme.internal fits it and goes through though it isn't
+/// listed, and wiki.acme.internal doesn't.
+pub(crate) async fn a_pattern_added_takes_the_names_it_fits(up: &mut Up) {
+    let (name, pattern) = ("git.acme.internal", "g*t.acme.internal");
+    let (wiki, wiki_at) = WIKI;
+    set_mode(up, "list", UNTOUCHED).await;
+    add(up, pattern).await;
+    look_up(name).await;
+    until_through(up, GIT).await;
+    assert!(answers(GIT).await, "{name}, fitting {pattern}");
+    look_up(wiki).await;
+    assert_ne!(way(wiki_at), up.device, "{wiki} doesn't fit {pattern}");
+    forget(up, pattern).await;
+}
+
+/// Tunnel detail's "Add a host", as the window sends it.
+async fn add(up: &mut Up, what: &str) {
+    up.app.send(Command::Add(up.name.into(), what.into()));
     up.app
         .until("what was added", |m| {
             m.added.as_ref().is_some_and(|a| a.answer.is_ok())
         })
         .await;
-    look_up(name).await;
-    until_through(up, GIT).await;
-    assert!(answers(GIT).await, "{name}, under {under}");
-    up.app.send(Command::Forget(up.name.into(), under.into()));
+}
+
+/// `what` forgotten: git.acme.internal, which it took, goes direct again.
+async fn forget(up: &mut Up, what: &str) {
+    up.app.send(Command::Forget(up.name.into(), what.into()));
     let end = Instant::now() + WAIT;
     while way(GIT) == up.device {
-        assert!(Instant::now() < end, "{name} after forgetting {under}");
+        assert!(Instant::now() < end, "{GIT} after forgetting {what}");
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
 }

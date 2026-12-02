@@ -130,7 +130,8 @@ impl Service {
     }
 
     /// Tunnel detail's "Add": a name (its addresses, whatever they become),
-    /// `*.name` (every name under it), an address or a network goes
+    /// `*.name` (every name under it), a pattern (`*ppt*.name`), an address
+    /// or a network goes
     /// through the tunnel until it's forgotten. Returns its row's target
     /// (`HostDetails`).
     // practices-allow types: D-Bus carries strings

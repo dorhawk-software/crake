@@ -103,13 +103,8 @@ impl Learning {
             What::Name(name) => {
                 !nets.is_empty() || names.iter().any(|p| name_matches(p, name.as_str()))
             }
-            What::Under(domain) => {
-                let any = format!("any.{domain}");
-                !nets.is_empty()
-                    || names
-                        .iter()
-                        .any(|p| name_matches(p, &any) || p.ends_with(&format!(".{domain}")))
-            }
+            What::Under(domain) => !nets.is_empty() || some_under(names, domain),
+            What::Like(pattern) => !nets.is_empty() || some_under(names, pattern.domain()),
         }
     }
 
@@ -370,6 +365,16 @@ pub fn load_dir(dir: &Path) -> Vec<Result<TunnelConfig>> {
         .collect();
     files.sort();
     files.iter().map(|p| load_file(p)).collect()
+}
+
+/// May some names under `domain` go through IT's `names`? Each is checked
+/// as it's found.
+// practices-allow types: IT's scope as the profile writes it (`Learning::Only`'s field)
+fn some_under(names: &[String], domain: &crate::added::Name) -> bool {
+    let any = format!("any.{domain}");
+    names
+        .iter()
+        .any(|p| name_matches(p, &any) || p.ends_with(&format!(".{domain}")))
 }
 
 #[cfg(test)]
