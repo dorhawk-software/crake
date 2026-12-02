@@ -18,6 +18,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   the installer, which lets the installer be signed by SignPath Foundation once they accept Crake.
   Nothing changes in how tunnels connect or route.
 
+- **pin-project-lite is updated from 0.2.17 to 0.2.19.** Its 0.2.17 was withdrawn by its authors;
+  nothing changes in how Crake works.
+
 ### Fixed
 
 - **On Windows, IPv6 hosts answer through an OpenVPN tunnel that runs without offload.** Its adapter
