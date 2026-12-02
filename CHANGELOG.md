@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.20.0 (2026-12-02)
+
 ### New
 
 - **Add hosts by a pattern.** In a tunnel's "Add a host", `*ppt*.acme.example` sends every name
