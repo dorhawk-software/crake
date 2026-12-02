@@ -6,6 +6,6 @@
 # crate folder         linux  macos
 crates/crake           73     75
 crates/craked          63     54
-crates/crake-os        70     41
+crates/crake-os        70     50
 crates/crake-proto     98     98
 crates/lint-literals   82     82
