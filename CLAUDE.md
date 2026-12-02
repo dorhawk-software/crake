@@ -313,8 +313,9 @@ one line each:
   takes the tunnel adapter's (11 s to over a minute).
 - Amber notices' button edges are under 3:1 (a token of their own, via
   a proposal).
-- For SignPath: openconnect on tap-windows6 (no Wintun), its unbuffered
-  fix offered upstream; then the application.
+- For SignPath: openconnect on tap-windows6 (no Wintun), a release
+  without wintun.dll, then the application (the unbuffered fix may ship
+  unsigned; upstream is still worth offering).
 - What the identity pass's inventory found in the app (no pressed look,
   New tunnel without the keyboard, two notifications past "Say nothing",
   nothing said when the service is out of reach…): not fixed yet.

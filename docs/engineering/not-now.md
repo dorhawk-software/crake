@@ -415,15 +415,21 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   tokens (leftover, staying, a short name's question), so a darker edge
   token (about #A8823A light, #94783A dark) is its own change, through a
   proposal.
-- **For SignPath (2026-11-04): openconnect on tap-windows6, and its fix
-  upstream.** SignPath Foundation won't sign an installer with Wintun's
-  prebuilt DLL in it (platforms.md, Signing). The plan the user gave
-  them: craked makes each openconnect tunnel's adapter with tapctl, as
-  for OpenVPN, and the installer drops wintun.dll (first a Windows CI
-  test that openconnect 9.12 takes a TAP adapter when wintun.dll is
-  absent); and scripts/windows/openconnect-unbuffered.c is offered to
-  openconnect upstream, so a later release can ship it unmodified. Then
-  the application, through signpath.org/apply.
+- **For SignPath (2026-11-04; their second answer seen 2026-12-02):
+  openconnect on tap-windows6, then the application.** SignPath
+  Foundation won't sign an installer with Wintun's prebuilt DLL in it
+  (platforms.md, Signing). The plan the user gave them: craked makes each
+  openconnect tunnel's adapter with tapctl, as for OpenVPN, and the
+  installer drops wintun.dll (first a Windows CI test that openconnect
+  9.12 takes a TAP adapter when wintun.dll is absent). Their second
+  answer: the modified openconnect (scripts/windows/openconnect-unbuffered.c)
+  may stay in the installer unsigned, documented and open source, so
+  offering the fix upstream is still worth doing but no longer holds up
+  the application. Once a release without Wintun is out: apply through
+  signpath.org/apply, with a dependency inventory ready (every bundled
+  binary, its licence, source, version and who signed it), since they
+  review the release, the inventory, the build workflow and the network
+  functions.
 
 - **What the identity pass's inventory found in the app (2026-11-27)**,
   none of it fixed yet; each with its place in the code under "Found on

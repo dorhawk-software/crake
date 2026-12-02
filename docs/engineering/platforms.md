@@ -35,7 +35,17 @@ Inc.) and drop wintun.dll, offer the unbuffered-output fix upstream to
 openconnect, and ask them to sign only crake.exe, craked.exe,
 crake-hook.exe and the installer; the application follows once the
 Wintun change is released. Both changes are written down in
-not-now.md. Fallbacks, researched the same day: Certum's open-source
+not-now.md. **Their second answer (shown to Claude 2026-12-02):** a
+modified openconnect may go in the installer unsigned, provided the
+change is documented, its licence is met and it stays fully open
+source (offering it upstream is "appreciated", no longer a condition);
+OpenVPN's unmodified, upstream-signed parts should be acceptable,
+subject to their final dependency and distribution review; signing
+Crake's own executables and the NSIS installer is "the appropriate
+approach". Before confirming eligibility they review the final release,
+the dependency inventory, the build workflow and the network functions.
+Next: release without Wintun, then apply at signpath.org/apply.
+Fallbacks, researched the same day: Certum's open-source
 certificate (cheap, in the user's name, a cloud key that's awkward from
 CI); Azure Artifact Signing ($9.99/month) takes individuals from the US
 and Canada only, organisations in the EU. Microsoft has no free tier for
