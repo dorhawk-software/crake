@@ -590,8 +590,9 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     bind to the address, not to a device. Its DNS server replaces the
     ethernet's and takes every name (no routing domains); the company's
     own names answered in 24 ms. Still not known: whether public names
-    resolve there, and whether EMS manages that client (the colleague:
-    it was Linux all along).
+    resolve there. EMS does manage that client: FortiClient's Linux window
+    in the VM says "Centrally Managed by EMS" and the VPN shows as EMS's,
+    so a company's EMS can admit its client in a Linux VM on a Mac.
 - **Added names' open ends (2026-12-01).** An added name unused for more
   than 7 days says no time of use. AAAA and HTTPS records are left out only
   of answers on the public path (a tunnel's own DNS answers as it does).
