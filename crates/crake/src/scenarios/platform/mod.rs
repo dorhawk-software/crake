@@ -103,6 +103,13 @@ impl Craked {
     /// `race` (Linux: the scenarios run with it off, so passive probing is
     /// what they prove; one scenario proves the race).
     pub async fn start_with(managed: &[(&str, String)], race: bool) -> (Self, App) {
+        // craked's lines and its engines', beside a failure: on 2026-12-02
+        // the Mac's "never saw on again" had none (craked runs in this
+        // process here, and nothing was listening).
+        let _ = tracing_subscriber::fmt()
+            .with_env_filter("info")
+            .with_test_writer()
+            .try_init();
         let dir = tempfile::tempdir().unwrap();
         let mut cfg = config(dir.path());
         #[cfg(target_os = "linux")]

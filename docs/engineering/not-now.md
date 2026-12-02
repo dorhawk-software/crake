@@ -588,6 +588,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   last 60 lines of craked's log. Not diagnosed: a failure now uploads the
   whole log (`craked-log-<half>-<attempt>`) and its message names each
   tunnel's state. Next time: read that log first.
+- **The Mac's IT OpenVPN tunnel once didn't come back on (2026-12-02,
+  run 46853478656).** `scenarios::it_openvpn::it_s_tunnel_cant_be_changed_or_removed`
+  switched it off and on with its kept sign-in, and it wasn't connected
+  in 60 s. Windows' OpenVPN half had finished 11 minutes before, nothing
+  restarted the gateway, and its token lasts an hour. The scenarios' craked
+  runs in the test process there and nothing printed its lines; it does
+  now (info), and "never saw" names each tunnel's state. Next time: read
+  those lines first.
 - **Fake servers of their own for the Mac and for Windows (the user,
   2026-12-02: "add it to not now or roadmap or something to split the
   fake servers per system").** CI's Mac and Windows sign in through one

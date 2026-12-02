@@ -50,7 +50,11 @@ impl App {
                 Ok(Ok(u)) => {
                     self.model.apply(u);
                 }
-                _ => panic!("never saw {what}"),
+                _ => panic!(
+                    "never saw {what} in {} s; the tunnels then: {}",
+                    wait.as_secs(),
+                    self.tunnel_states()
+                ),
             }
         }
     }
