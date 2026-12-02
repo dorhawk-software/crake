@@ -15,6 +15,14 @@ in again, its browser page and all. (client-kill, to restart a client from
 here, lost its RESTART now and then: the tests restart the client's
 openvpn themselves.)
 
+/hold?owner=X and /let-go?owner=X (tests only): one holder at a time for
+openconnect's fake servers, whose /CONFIGURE switches are global. CI's Mac
+and Windows sign in through the same ones at once (Cloudflare, one route
+each), and on 2026-12-02 the Mac's switches undid Windows' between its
+/CONFIGURE and its sign-in. /hold answers 200 when X holds it now (it was
+free, X's, or its holder's lease ran out) and 409 with the holder's name
+otherwise; a lease ends after LEASE seconds, so a job that died lets go.
+
     sso.py <management socket> <page address> <page port> [seen file]
 """
 import base64, socket, sys, threading, time
@@ -25,6 +33,10 @@ path, host, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
 seen_file = sys.argv[4] if len(sys.argv) > 4 else "/link/openvpn-seen"
 pending = {}
 lock = threading.Lock()
+# Who holds the fake servers, and until when (/hold).
+LEASE = 300
+holder = {"owner": "", "until": 0.0}
+holding = threading.Lock()
 
 while True:
     try:
@@ -40,9 +52,41 @@ def send(line):
         mgmt.sendall((line + "\n").encode())
 
 
+def hold(owner):
+    """True when owner holds the fake servers now."""
+    with holding:
+        free = not holder["owner"] or holder["until"] < time.monotonic()
+        if owner and (free or holder["owner"] == owner):
+            holder["owner"], holder["until"] = owner, time.monotonic() + LEASE
+            return True
+        return False
+
+
+def let_go(owner):
+    with holding:
+        if holder["owner"] == owner:
+            holder["owner"], holder["until"] = "", 0.0
+
+
 class Page(BaseHTTPRequestHandler):
+    def answer(self, code, text):
+        self.send_response(code)
+        self.end_headers()
+        self.wfile.write(text.encode())
+
     def do_GET(self):
         url = urlparse(self.path)
+        owner = parse_qs(url.query).get("owner", [""])[0]
+        if url.path == "/hold":
+            if hold(owner):
+                self.answer(200, "Held\n")
+            else:
+                self.answer(409, f"Held by {holder['owner']}\n")
+            return
+        if url.path == "/let-go":
+            let_go(owner)
+            self.answer(200, "Let go\n")
+            return
         if url.path == "/expire":
             send("signal SIGHUP")
             self.send_response(200)

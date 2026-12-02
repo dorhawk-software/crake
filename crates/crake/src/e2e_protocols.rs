@@ -89,6 +89,76 @@ impl Fake {
     }
 }
 
+/// The fake servers held by this test (scripts/e2e/sso.py, /hold): their
+/// /CONFIGURE switches are global, and CI's Mac and Windows sign in through
+/// the same ones at once (on 2026-12-02 the Mac's switches undid Windows'
+/// realms between its /CONFIGURE and its sign-in). Let go when dropped,
+/// a failed assertion too.
+struct Held {
+    owner: String,
+}
+
+/// How long another system's sign-ins may hold the fake servers: theirs
+/// take about a minute, and a holder's lease ends after 5 (sso.py).
+const HELD_WAIT: Duration = Duration::from_secs(420);
+
+/// sso.py's answer when the caller holds the fake servers.
+const HOLDS: u16 = 200;
+
+impl Held {
+    async fn take() -> Self {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let owner = format!("{}-{}-{nanos}", std::env::consts::OS, std::process::id());
+        let deadline = std::time::Instant::now() + HELD_WAIT;
+        loop {
+            let said = page(&format!("/hold?owner={owner}"));
+            if said.status_code == HOLDS {
+                return Self { owner };
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the fake servers stayed held for {HELD_WAIT:?}: {} {}",
+                said.status_code,
+                said.text
+            );
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        page(&format!("/let-go?owner={}", self.owner));
+    }
+}
+
+/// What the gateway's sign-in page answered.
+struct Answer {
+    /// HTTP's status (0: no answer).
+    // practices-allow types: HTTP's status as curl writes it, compared to HOLDS only
+    status_code: u16,
+    text: String,
+}
+
+/// What the gateway's sign-in page (port 8080, sso.py) says to `path`.
+fn page(path: &str) -> Answer {
+    let gateway = gateway().unwrap_or_default();
+    let out = std::process::Command::new("curl")
+        .args(["-s", "--max-time", "20", "-w", "\n%{http_code}"])
+        .arg(format!("http://{gateway}:8080{path}"))
+        .output()
+        .expect("curl");
+    let said = String::from_utf8_lossy(&out.stdout).into_owned();
+    let (text, code) = said.rsplit_once('\n').unwrap_or(("", &said));
+    Answer {
+        status_code: code.trim().parse().unwrap_or_default(),
+        text: text.to_owned(),
+    }
+}
+
 /// What the window was asked, as it shows it.
 #[derive(Debug, PartialEq, Eq)]
 enum Asked {
@@ -212,6 +282,7 @@ async fn each_protocols_sign_in() {
     if !enabled() {
         return;
     }
+    let _held = Held::take().await;
     // Fortinet: a password, then a code (tokeninfo two-factor).
     let (_, session) = signs_in(&FORTINET, &FORTINET.url(""), None).await;
     assert!(!session.cookie.is_empty(), "Fortinet's SVPNCOOKIE");

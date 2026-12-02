@@ -1260,7 +1260,12 @@
    SAML through ADFS, host checks, EMS): those protocols stay Beta until
    one is used. Array has no fake server. Through Cloudflare on the Mac
    and Windows too since 2026-10-19 (`e2e_protocols::each_protocols_sign_in`,
-   portable).
+   portable). Both sign in through the same fake servers at once, and
+   their `/CONFIGURE` switches are global: until 2026-12-02 the Mac's
+   undid Windows' realms between its switch and its sign-in (Windows saw
+   no realm asked, run 46825101018). The test now holds the fake servers
+   while it runs (`Held`; the sign-in page's `/hold` and `/let-go`,
+   `scripts/e2e/sso.py`, a 5-minute lease for a job that died).
    **A vendor's own appliance, FortiGate-VM (tried 2026-10-19, with the
    user's FortiCloud account; `scripts/fortigate-vm.sh`, uncommitted
    until it works):** the free "permanent trial" licence (one per
