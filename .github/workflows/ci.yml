@@ -554,12 +554,16 @@ jobs:
       # of cache.nixos.org's files 1 MiB in, "Stream error in the HTTP/2
       # framing layer", and Nix's resume from there got HTTP 416 (the same
       # file came whole outside GitHub, and on the runners at 05:45).
+      # And a file that breaks off anyway is built instead (`fallback`):
+      # run 46871598205 lost a crate's 1 MiB in over HTTP/1.1 too, and Nix
+      # then gave up on the whole build.
       - uses: nixbuild/nix-quick-install-action@v35
         with:
           nix_conf: |
             system-features = kvm nixos-test benchmark big-parallel
             sandbox = true
             http2 = false
+            fallback = true
       # The Nix store, in Cachix (free for open source), not GitHub's 10 GB
       # cache: Crake's crates.io dependencies are a derivation of their own
       # (crane), rebuilt only when Cargo.lock changes. Later runs substitute

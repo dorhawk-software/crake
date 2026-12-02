@@ -18,6 +18,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
   the installer, which lets the installer be signed by SignPath Foundation once they accept Crake.
   Nothing changes in how tunnels connect or route.
 
+### Fixed
+
+- **On Windows, IPv6 hosts answer through an OpenVPN tunnel that runs without offload.** Its adapter
+  only answers for one fixed next hop, so Crake now routes IPv6 through that one.
+
 ## 0.20.0 (2026-12-02)
 
 ### New

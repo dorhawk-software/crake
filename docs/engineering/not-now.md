@@ -614,6 +614,13 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   runs in the test process there and nothing printed its lines; it does
   now (info), and "never saw" names each tunnel's state. Next time: read
   those lines first.
+- **The Mac's AnyConnect sign-in once went quiet (2026-12-02, run
+  46871598205).** `scenarios::anyconnect::tunnel_detail_lists_what_was_learned`
+  heard nothing from openconnect's sign-in for 20 s, 25 scenarios into
+  the half; the same runner's Cloudflare log has the ACME route's origin
+  timing out two minutes later. Probably Cloudflare, not proven: the
+  panic doesn't carry what the sign-in's openconnect had said. Next
+  time it happens: make it carry that.
 - **Fake servers of their own for the Mac and for Windows (the user,
   2026-12-02: "add it to not now or roadmap or something to split the
   fake servers per system").** CI's Mac and Windows sign in through one

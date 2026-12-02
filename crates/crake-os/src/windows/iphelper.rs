@@ -2,15 +2,25 @@
 //! unsafe calls with it): a tunnel's interface by name (its
 //! alias, `crake-<name>`, as craked names each tunnel's adapter), its
 //! address and MTU, and routes on it, IPv4 and IPv6.
+//!
+//! A tap-windows6 adapter (openconnect's since 2026-12-02, OpenVPN's
+//! without offload) is Ethernet to Windows: it asks a neighbour for each
+//! next hop. The driver answers ARP for every IPv4 address (openconnect
+//! sets its network and mask to 0.0.0.0 for that), but neighbour
+//! discovery only for `fe80::8`. So on it IPv6 routes go via `fe80::8`
+//! and its IPv6 address takes no prefix on the link, as OpenVPN does;
+//! until then an IPv6 host routed there never answered (CI's Windows
+//! scenario "an IPv6 name is routed before its first packet").
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use std::io::{Error, Result};
 use windows_sys::Win32::NetworkManagement::IpHelper::{
     ConvertInterfaceAliasToLuid, ConvertInterfaceLuidToIndex, CreateIpForwardEntry2,
-    CreateUnicastIpAddressEntry, DeleteIpForwardEntry2, GetBestRoute2, GetIpInterfaceEntry,
-    InitializeIpForwardEntry, InitializeIpInterfaceEntry, InitializeUnicastIpAddressEntry,
-    MIB_IPFORWARD_ROW2, MIB_IPINTERFACE_ROW, MIB_UNICASTIPADDRESS_ROW, SetIpInterfaceEntry,
+    CreateUnicastIpAddressEntry, DeleteIpForwardEntry2, GetBestRoute2, GetIfEntry2,
+    GetIpInterfaceEntry, InitializeIpForwardEntry, InitializeIpInterfaceEntry,
+    InitializeUnicastIpAddressEntry, MIB_IF_ROW2, MIB_IPFORWARD_ROW2, MIB_IPINTERFACE_ROW,
+    MIB_UNICASTIPADDRESS_ROW, SetIpInterfaceEntry,
 };
 use windows_sys::Win32::NetworkManagement::Ndis::NET_LUID_LH;
 use windows_sys::Win32::Networking::WinSock::{
@@ -23,6 +33,38 @@ const ERROR_NOT_FOUND: u32 = 1168;
 const V4_BITS: u8 = 32;
 const V6_BITS: u8 = 128;
 const ERROR_OBJECT_ALREADY_EXISTS: u32 = 5010;
+/// The one IPv6 neighbour tap-windows6 answers for (its `txpath.c`).
+// literal: tap-windows6's fixed router address
+const TAP_ROUTER: Ipv6Addr = Ipv6Addr::new(0xfe80, 0, 0, 0, 0, 0, 0, 8);
+/// How tap-windows6's adapters describe themselves ("TAP-Windows Adapter
+/// V9", OpenVPN Connect's "... V9 for OpenVPN Connect").
+const TAP_DESCRIPTION: &str = "TAP-Windows Adapter";
+
+/// Whether the interface is a tap-windows6 adapter (one gone: no).
+fn is_tap(luid: NET_LUID_LH) -> bool {
+    // SAFETY: zeroed, the LUID set, then filled by Windows; only read after.
+    let (err, row) = unsafe {
+        let mut row: MIB_IF_ROW2 = std::mem::zeroed();
+        row.InterfaceLuid = luid;
+        (GetIfEntry2(&raw mut row), row)
+    };
+    let len = row
+        .Description
+        .iter()
+        .position(|&c| c == 0)
+        .unwrap_or(row.Description.len());
+    err == 0 && String::from_utf16_lossy(&row.Description[..len]).starts_with(TAP_DESCRIPTION)
+}
+
+/// The next hop for `dest` on the interface: on the link, or tap-windows6's
+/// router for IPv6 on its adapter.
+fn next_hop(luid: NET_LUID_LH, dest: IpAddr) -> IpAddr {
+    if dest.is_ipv6() && is_tap(luid) {
+        TAP_ROUTER.into()
+    } else {
+        unspecified(dest)
+    }
+}
 
 /// An interface, by its alias.
 pub fn luid(alias: &str) -> Result<NET_LUID_LH> {
@@ -105,6 +147,12 @@ fn unspecified(addr: IpAddr) -> IpAddr {
 
 /// `addr/prefix` on the interface.
 pub fn set_address(luid: NET_LUID_LH, addr: IpAddr, prefix: u8) -> Result<()> {
+    // On tap-windows6 nothing of IPv6 is on the link (`TAP_ROUTER`).
+    let prefix = if addr.is_ipv6() && is_tap(luid) {
+        V6_BITS
+    } else {
+        prefix
+    };
     // SAFETY: the row is initialized by Windows, then filled; the calls
     // only read it.
     let err = unsafe {
@@ -173,7 +221,7 @@ fn route(luid: NET_LUID_LH, dest: IpAddr, prefix: u8, metric: u32) -> MIB_IPFORW
             luid,
             dest,
             prefix,
-            via: unspecified(dest),
+            via: next_hop(luid, dest),
         },
         metric,
     )
