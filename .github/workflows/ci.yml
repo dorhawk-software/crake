@@ -88,7 +88,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mingw-w64
+      # Only the 64-bit toolchain Rust's x86_64-pc-windows-gnu links with
+      # (posix threads, as the mingw-w64 metapackage's default): about 70 MB
+      # instead of 277 with the 32-bit one. 21-59 s on 13 of 15 runs; on
+      # 2026-12-02 Azure's mirror sent 220 KB/s and the 5 minutes ran out
+      # 8 files in (run 46901764978), less to fetch is less to stall on.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix
         timeout-minutes: 5 # Ubuntu's mirrors can hang (see check's)
       # rust-toolchain.toml's Rust, with the Windows target added to it
       # (a target added to stable is missing from the pinned toolchain).
