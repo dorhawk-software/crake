@@ -638,6 +638,16 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   start there; the picky ocserv's log isn't printed). Since then the
   Cloudflare runs set CRAKE_DEBUG, so each sign-in's openconnect lines
   are in the job's log. Next time: read what it last heard.
+- **cache.nixos.org cut one file short for GitHub's runners (2026-12-02).**
+  ring 0.17.14's crate package (`0g8rbfwr…nar.zst`, 1,384,511 bytes)
+  broke off at exactly 1 MiB on 3 of 4 NixOS runs; Nix's resume got
+  HTTP 416 and the build failed. From elsewhere it came whole over
+  HTTP/2, an edge cache's copy (a HIT, hours old) is the likely cause.
+  `http2 = false` and `fallback = true` didn't help; Cachix now keeps
+  the crate sources, but skips those cache.nixos.org has, ring's
+  included. Left as it is: the edge's copy ages out. If it lasts: list
+  crake's Cachix without cache.nixos.org as upstream for the sources
+  only (the dashboard is the user's), or move ring off that version.
 - **Fake servers of their own for the Mac and for Windows (the user,
   2026-12-02: "add it to not now or roadmap or something to split the
   fake servers per system").** CI's Mac and Windows sign in through one
