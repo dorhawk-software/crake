@@ -565,6 +565,13 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   Names added before the change stay as they were, learned addresses: add
   them again. An app that asks its DNS past the system (DNS over HTTPS in a
   browser, an emulator) isn't seen, so its addresses aren't followed.
+- **Windows' OpenVPN sign-in once never asked for the user (2026-12-02,
+  run 46831268587).** `scenarios::openvpn::tunnel_detail_lists_what_was_learned`
+  waited 30 s for openvpn's username question, which comes before it
+  connects anywhere; once in 40 runs, and its 30 s weren't in the job's
+  last 60 lines of craked's log. Not diagnosed: a failure now uploads the
+  whole log (`craked-log-<half>-<attempt>`) and its message names each
+  tunnel's state. Next time: read that log first.
 - **Fake servers of their own for the Mac and for Windows (the user,
   2026-12-02: "add it to not now or roadmap or something to split the
   fake servers per system").** CI's Mac and Windows sign in through one

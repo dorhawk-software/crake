@@ -69,9 +69,22 @@ impl App {
                 Ok(Ok(u)) => {
                     self.model.apply(u);
                 }
-                _ => panic!("never asked {what}"),
+                _ => panic!(
+                    "never asked {what} in 30 s; the tunnels then: {}",
+                    self.tunnel_states()
+                ),
             }
         }
+    }
+
+    /// "initech connecting (why), acme off": what a failure's message needs.
+    fn tunnel_states(&self) -> String {
+        self.model
+            .tunnels
+            .iter()
+            .map(|t| format!("{} {} ({})", t.name, t.state, t.why))
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 
     /// Apply whatever arrives for `wait`.

@@ -525,6 +525,15 @@ jobs:
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: sh scripts/ci-through-cloudflare.sh windows "$(ls setup/crake-setup-*.exe)" tests/crake-tests.exe
+      # The service's whole log when a test failed: the job's output keeps
+      # only its last 60 lines, and on 2026-12-02 (run 46831268587)
+      # "never asked user" had nothing of its own 30 seconds left in them.
+      - uses: actions/upload-artifact@v7
+        if: failure() && env.HAVE_TUNNEL == 'true'
+        with:
+          name: craked-log-${{ matrix.half }}-${{ github.run_attempt }}
+          path: C:/ProgramData/Crake/craked.log
+          retention-days: 14
 
   nixos:
     runs-on: ubuntu-24.04
