@@ -593,6 +593,18 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     resolve there. EMS does manage that client: FortiClient's Linux window
     in the VM says "Centrally Managed by EMS" and the VPN shows as EMS's,
     so a company's EMS can admit its client in a Linux VM on a Mac.
+    Asked once more (2026-12-02, afternoon): public names resolve there
+    too (the VPN's DNS answers them, 15 ms); a request from a program in
+    the VM bound to the VPN address answered (HTTP 302 from the
+    company's own server). So a helper in the VM can be a plain relay
+    that opens connections there itself, as `ssh -D` did, with no
+    forwarding through the VM (whose forward policy is drop, Docker's).
+    The client steers packets with a policy rule (`fwmark 0x1 lookup
+    100`), a default route by its address with no metric, and a mangle
+    table of its own (`fct_mangle`, not seen yet); the VM's MTU drops to
+    1280 with it up. Its sign-in is only an OAuth popup in its window:
+    Crake can't sign in for it there, so the person signs in in the VM
+    and Crake uses what is up.
 - **Added names' open ends (2026-12-01).** An added name unused for more
   than 7 days says no time of use. AAAA and HTTPS records are left out only
   of answers on the public path (a tunnel's own DNS answers as it does).
