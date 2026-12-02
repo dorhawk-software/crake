@@ -203,19 +203,65 @@ pub(crate) async fn sign_in_with(
     spec: Spec,
     passwords: &[&str],
 ) -> Result<(crake_proto::Session, Asked), (Asked, Option<String>)> {
+    sign_in_within(spec, Passwords(passwords), QUIET).await
+}
+
+/// How long a sign-in may say nothing before the gateway counts as quiet.
+const QUIET: Duration = Duration::from_secs(20);
+
+/// The passwords a sign-in answers with, in turn.
+#[derive(Clone, Copy)]
+struct Passwords<'a>(&'a [&'a str]);
+
+/// What a sign-in came to: signed in, or turned away (what was asked, and
+/// the last question's words).
+type SignedIn = Result<(crake_proto::Session, Asked), (Asked, Option<String>)>;
+
+/// A sign-in that said nothing for its quiet window. The test answers every
+/// question at once, so openconnect was waiting on the gateway.
+#[derive(Debug)]
+struct Quiet;
+
+/// The sign-in, asked once more if it went quiet: CI's way to the gateways
+/// (Cloudflare) stalled one sign-in in 3 of 4 runs on 2026-12-02, at TLS
+/// or at the HTTP answer after it, while the same gateways answered every
+/// other. Decided with the user that day, as the practices' stuck renderer
+/// is: once more, said in the log, and twice quiet fails (a gateway or a
+/// question that stays silent would be silent again).
+async fn sign_in_within(spec: Spec, passwords: Passwords<'_>, quiet: Duration) -> SignedIn {
+    if let Ok(signed) = sign_in_once(spec.clone(), passwords, quiet).await {
+        return signed;
+    }
+    eprintln!(
+        "sign-in went quiet for {} s waiting on the gateway (CI's way to it stalls at times): asked once more",
+        quiet.as_secs()
+    );
+    sign_in_once(spec, passwords, quiet).await.unwrap_or_else(|Quiet| {
+        panic!(
+            "sign-in went quiet twice, {} s each: the gateway, or a question the sign-in doesn't recognise (CRAKE_DEBUG shows openconnect's last line)",
+            quiet.as_secs()
+        )
+    })
+}
+
+async fn sign_in_once(
+    spec: Spec,
+    passwords: Passwords<'_>,
+    quiet: Duration,
+) -> Result<SignedIn, Quiet> {
     let user = spec.user.clone();
     let (tx, events) = async_channel::unbounded();
     let replies = signin::start(spec, tx);
     let mut asked = Vec::new();
-    let mut passwords = passwords.iter();
+    let mut passwords = passwords.0.iter();
     loop {
-        let event = tokio::time::timeout(Duration::from_secs(20), events.recv())
+        let event = tokio::time::timeout(quiet, events.recv())
             .await
-            .expect("sign-in went quiet")
+            .map_err(|_| Quiet)?
             .expect("sign-in ended");
         let answer = match event {
             Event::Reached | Event::Attached(..) | Event::Browser(_) => continue,
-            Event::Done(session) => return Ok((session, asked)),
+            Event::Done(session) => return Ok(Ok((session, asked))),
             Event::Failed(why) => panic!("sign-in failed: {why} (asked {asked:?})"),
             Event::Prompt(p) => match p.ask {
                 Ask::TrustServer { fingerprint, .. } => {
@@ -227,7 +273,7 @@ pub(crate) async fn sign_in_with(
                     asked.push("certificate password");
                     let Some(password) = passwords.next() else {
                         replies.send(Reply::Cancel).await.unwrap();
-                        return Err((asked, p.words));
+                        return Ok(Err((asked, p.words)));
                     };
                     password
                 }
@@ -235,7 +281,7 @@ pub(crate) async fn sign_in_with(
                     asked.push("password");
                     let Some(password) = passwords.next() else {
                         replies.send(Reply::Cancel).await.unwrap();
-                        return Err((asked, p.words));
+                        return Ok(Err((asked, p.words)));
                     };
                     password
                 }
@@ -286,4 +332,67 @@ pub(crate) fn off(m: &Model) -> bool {
     m.tunnels
         .iter()
         .any(|t| t.name == "acme" && t.state == "off")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A fake openconnect for `spec`: it says nothing for 5 s on its
+    /// first `stalls` runs (a gateway's answer that doesn't come), then
+    /// signs in at once.
+    #[cfg(unix)]
+    fn stalling(dir: &std::path::Path, stalls: u32) -> Spec {
+        use std::os::unix::fs::PermissionsExt;
+        let fake = dir.join("openconnect");
+        let runs = dir.join("runs");
+        std::fs::write(
+            &fake,
+            format!(
+                "#!/bin/sh\n\
+                 echo x >> '{runs}'\n\
+                 [ \"$(wc -l < '{runs}')\" -le {stalls} ] && exec sleep 5\n\
+                 echo \"COOKIE='c'\"; echo \"CONNECT_URL='https://gw/'\"\n",
+                runs = runs.display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        Spec {
+            tunnel: "acme".into(),
+            display: "ACME".into(),
+            gateway: "gw".into(),
+            protocol: "anyconnect".into(),
+            user: String::new(),
+            auth_args: vec![],
+            extra_args: vec![],
+            user_agent: None,
+            keyring: false,
+            certificate_kept: false,
+            openconnect: Some(fake),
+            trusted: None,
+        }
+    }
+
+    /// CI's way to the gateways (Cloudflare) sometimes stalls a sign-in
+    /// that would have worked: it's asked once more.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_sign_in_that_went_quiet_once_is_asked_once_more() {
+        let dir = tempfile::tempdir().unwrap();
+        let spec = stalling(dir.path(), 1);
+        let signed = sign_in_within(spec, Passwords(&[]), Duration::from_secs(1)).await;
+        assert!(signed.is_ok(), "{signed:?}");
+    }
+
+    /// Twice quiet is a failure: one more try never hides a gateway (or a
+    /// question Crake doesn't recognise) that stays silent.
+    #[cfg(unix)]
+    #[tokio::test]
+    #[should_panic(expected = "went quiet twice")]
+    async fn a_sign_in_quiet_twice_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let spec = stalling(dir.path(), 2);
+        let _ = sign_in_within(spec, Passwords(&[]), Duration::from_secs(1)).await;
+    }
 }

@@ -627,17 +627,19 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   runs in the test process there and nothing printed its lines; it does
   now (info), and "never saw" names each tunnel's state. Next time: read
   those lines first.
-- **An AnyConnect sign-in through Cloudflare went quiet, twice
-  (2026-12-02).** The Mac, run 46871598205:
-  `scenarios::anyconnect::tunnel_detail_lists_what_was_learned`; Windows,
-  run 46877642248: `scenarios::anyconnect_only::switching_on_again_uses_what_was_kept`.
-  Each heard nothing from openconnect's sign-in for 20 s, and that
-  runner's Cloudflare log has the gateway's origin failing near then
-  (timed out; "forcibly closed by the remote host" 11 s after). The
-  gateways job's side shows nothing then (cloudflared logs only its
-  start there; the picky ocserv's log isn't printed). Since then the
-  Cloudflare runs set CRAKE_DEBUG, so each sign-in's openconnect lines
-  are in the job's log. Next time: read what it last heard.
+- **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
+  One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
+  Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS
+  ("SSL negotiation", nothing back) or at the HTTP answer after it, and
+  the runner's cloudflared then logged its own connection to Cloudflare
+  reset. Not Crake, not the gateways. Decided with the user that day:
+  a quiet sign-in is asked once more, said in the log, and twice quiet
+  fails (`test_app::sign_in_within`, its two tests). Still open: a slow
+  hop also fails what has a deadline of its own, e.g. the rescue
+  (run 46917702564: TLS took 9 s, and `a_name_public_dns_doesnt_know_is_rescued`
+  got nothing within craked's 800 ms for a tunnel's DNS). Not retried:
+  that deadline is the product's. If it recurs: measure the hop's
+  round trip in the job and say so in the failure.
 - **cache.nixos.org cut one file short for GitHub's runners (2026-12-02).**
   ring 0.17.14's crate package (`0g8rbfwr…nar.zst`, 1,384,511 bytes)
   broke off at exactly 1 MiB on 3 of 4 NixOS runs; Nix's resume got
