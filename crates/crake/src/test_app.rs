@@ -334,14 +334,14 @@ pub(crate) fn off(m: &Model) -> bool {
         .any(|t| t.name == "acme" && t.state == "off")
 }
 
-#[cfg(test)]
+// The fakes are shell scripts.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
     /// A fake openconnect for `spec`: it says nothing for 5 s on its
     /// first `stalls` runs (a gateway's answer that doesn't come), then
     /// signs in at once.
-    #[cfg(unix)]
     fn stalling(dir: &std::path::Path, stalls: u32) -> Spec {
         use std::os::unix::fs::PermissionsExt;
         let fake = dir.join("openconnect");
@@ -376,7 +376,6 @@ mod tests {
 
     /// CI's way to the gateways (Cloudflare) sometimes stalls a sign-in
     /// that would have worked: it's asked once more.
-    #[cfg(unix)]
     #[tokio::test]
     async fn a_sign_in_that_went_quiet_once_is_asked_once_more() {
         let dir = tempfile::tempdir().unwrap();
@@ -387,7 +386,6 @@ mod tests {
 
     /// Twice quiet is a failure: one more try never hides a gateway (or a
     /// question Crake doesn't recognise) that stays silent.
-    #[cfg(unix)]
     #[tokio::test]
     #[should_panic(expected = "went quiet twice")]
     async fn a_sign_in_quiet_twice_fails() {
