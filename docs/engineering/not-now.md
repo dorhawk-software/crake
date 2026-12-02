@@ -601,7 +601,8 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     forwarding through the VM (whose forward policy is drop, Docker's).
     The client steers packets with a policy rule (`fwmark 0x1 lookup
     100`), a default route by its address with no metric, and a mangle
-    table of its own (`fct_mangle`, not seen yet); the VM's MTU drops to
+    table of its own (`fct_mangle`: UDP only, its own sockets' packets
+    marked for local delivery; TCP untouched); the VM's MTU drops to
     1280 with it up. Its sign-in is only an OAuth popup in its window:
     Crake can't sign in for it there, so the person signs in in the VM
     and Crake uses what is up.
