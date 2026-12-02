@@ -121,7 +121,9 @@ fn like(s: &str) -> Result<What> {
             "{s} covers too much. Use a company\u{2019}s own domain, like *ppt*.acme.example."
         ),
         Err(Refused::NotOne) => {
-            bail!("{s} isn\u{2019}t a name. A * never takes a dot, as in *ppt*.acme.example.")
+            bail!(
+                "{s} isn\u{2019}t a name. Apart from *. in front, a * never takes a dot, as in *ppt*.acme.example."
+            )
         }
     }
 }

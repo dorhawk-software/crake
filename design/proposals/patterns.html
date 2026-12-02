@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patterns in Add a host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+main ul { padding-left: 20px } main li { margin: 6px 0 } main code { font: inherit; font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace } 
+main code { overflow-wrap: anywhere } figure { margin: 14px 0 0 } main p a, main li a { color: inherit; font-weight: 600 }
+blockquote { margin: 8px 0 0; padding: 8px 12px; background: var(--surface); border-radius: 6px; font-size: 13px }
+</style>
+</head>
+<body>
+<main>
+<h1>Patterns in “Add a host”</h1>
+<p class="lede">Agreed on 1 December 2026: a <code>*</code> inside a part of a name never takes a dot, so <code>*ppt*.acme.internal</code> doesn’t take a name one part deeper. As with <code>*.acme.internal</code>, which takes the names under it but not acme.internal itself, <code>*.</code> in front of a pattern takes the names under those that fit, not those themselves. You asked that tunnel detail explain this. The service takes patterns already (not released); this page is only the words. Tunnel detail at the window’s usual width; the words of each picture are written under it. Press a picture for its full size.</p>
+<section>
+<h2>Now</h2>
+<p class="where">The Pinned tab and Add a host. The line under the field names <code>*.name</code> and a network.</p>
+<figure data-mock="now" data-reviewed="independent-design-review 2026-12-02 cba16206"><figcaption class="tag">Today</figcaption><a href="patterns/now.webp?v=ff6fcfb9"><picture><img src="patterns/now.webp?v=ff6fcfb9" alt="Pinned: *.build.acme.internal, test-api.acme.internal and wiki.acme.internal; under the field, *.acme.internal takes every name under it, 10.40.0.0/16 a network" style="max-width:900px"></picture></a></figure>
+<blockquote><code>*.acme.internal</code> takes every name under it, <code>10.40.0.0/16</code> a network.</blockquote>
+<figure data-mock="now-dark" data-reviewed="independent-design-review 2026-12-02 e2affb23"><figcaption class="tag">The same, dark</figcaption><a href="patterns/now-dark.webp?v=4035f1c0"><picture><img src="patterns/now-dark.webp?v=4035f1c0" alt="Pinned: *.build.acme.internal, test-api.acme.internal and wiki.acme.internal; under the field, *.acme.internal takes every name under it, 10.40.0.0/16 a network, dark" style="max-width:900px"></picture></a></figure>
+</section>
+<section>
+<h2>1. A pattern’s row</h2>
+<p class="where">The same in A and B (C’s is under 2). A pattern says what it takes, and what it doesn’t. A <code>*.name</code> row stays “every name under it”.</p>
+<figure data-mock="rows" data-reviewed="independent-design-review 2026-12-02 af436c3b"><figcaption class="tag">Two patterns added, at the top of Pinned</figcaption><a href="patterns/rows.webp?v=c187492b"><picture><img src="patterns/rows.webp?v=c187492b" alt="*ppt*.acme.internal: Added by you, names that fit it, not those under them, 2 addresses. *.*ppt*.acme.internal: Added by you, names under those that fit *ppt*.acme.internal, 3 addresses" style="max-width:844px"></picture></a></figure>
+<blockquote><code>*ppt*.acme.internal</code>: Added by you · names that fit it, not those under them · 2 addresses<br><code>*.*ppt*.acme.internal</code>: Added by you · names under those that fit <code>*ppt*.acme.internal</code> · 3 addresses</blockquote>
+<figure data-mock="rows-dark" data-reviewed="independent-design-review 2026-12-02 e7d195cc"><figcaption class="tag">The same, dark</figcaption><a href="patterns/rows-dark.webp?v=71ef73a8"><picture><img src="patterns/rows-dark.webp?v=71ef73a8" alt="*ppt*.acme.internal: Added by you, names that fit it, not those under them, 2 addresses. *.*ppt*.acme.internal: Added by you, names under those that fit *ppt*.acme.internal, 3 addresses, dark" style="max-width:844px"></picture></a></figure>
+</section>
+<section>
+<h2>2. Where it’s explained</h2>
+<p class="where">A, recommended: the line under the field stays as today until a pattern is typed (a <code>*</code> other than a <code>*.</code> in front, with a domain after the last one); then it says how a <code>*</code> works, with what you typed and a name made from it. <code>*.acme.internal</code>, or <code>*ppt*</code> half typed, keep today’s line. Cost: Crake makes up an example name from any pattern (ppt-web from <code>*ppt*</code>); a long pattern makes the line three lines. Nothing above it moves.</p>
+<figure data-mock="a-typed" data-reviewed="independent-design-review 2026-12-02 fffc4821"><figcaption class="tag">A, with *ppt*.acme.internal typed</figcaption><a href="patterns/a-typed.webp?v=dec8d5da"><picture><img src="patterns/a-typed.webp?v=dec8d5da" alt="Under the field: Apart from *. in front, a star never takes a dot: *ppt*.acme.internal takes ppt-web.acme.internal, not api.ppt-web.acme.internal. For those, add *.*ppt*.acme.internal as well" style="max-width:844px"></picture></a></figure>
+<blockquote>Apart from <code>*.</code> in front, a star (<code>*</code>) never takes a dot: <code>*ppt*.acme.internal</code> takes <code>ppt-web.acme.internal</code>, not <code>api.ppt-web.acme.internal</code>. For those, add <code>*.*ppt*.acme.internal</code> as well.</blockquote>
+<figure data-mock="a-typed-dark" data-reviewed="independent-design-review 2026-12-02 19c5e2d3"><figcaption class="tag">The same, dark</figcaption><a href="patterns/a-typed-dark.webp?v=ede49857"><picture><img src="patterns/a-typed-dark.webp?v=ede49857" alt="Under the field: Apart from *. in front, a star never takes a dot: *ppt*.acme.internal takes ppt-web.acme.internal, not api.ppt-web.acme.internal. For those, add *.*ppt*.acme.internal as well, dark" style="max-width:844px"></picture></a></figure>
+<figure data-mock="a-deep" data-reviewed="independent-design-review 2026-12-02 94e98bab"><figcaption class="tag">A, with *.*ppt*.acme.internal typed</figcaption><a href="patterns/a-deep.webp?v=64a216e0"><picture><img src="patterns/a-deep.webp?v=64a216e0" alt="Under the field: *.*ppt*.acme.internal takes the names under those that fit *ppt*.acme.internal, like api.ppt-web.acme.internal, not ppt-web.acme.internal itself. For that one, add *ppt*.acme.internal as well" style="max-width:844px"></picture></a></figure>
+<blockquote><code>*.*ppt*.acme.internal</code> takes the names under those that fit <code>*ppt*.acme.internal</code>, like <code>api.ppt-web.acme.internal</code>, not <code>ppt-web.acme.internal</code> itself. For that one, add <code>*ppt*.acme.internal</code> as well.</blockquote>
+<figure data-mock="a-deep-dark" data-reviewed="independent-design-review 2026-12-02 8e668bb9"><figcaption class="tag">The same, dark</figcaption><a href="patterns/a-deep-dark.webp?v=6d631b87"><picture><img src="patterns/a-deep-dark.webp?v=6d631b87" alt="Under the field: *.*ppt*.acme.internal takes the names under those that fit *ppt*.acme.internal, like api.ppt-web.acme.internal, not ppt-web.acme.internal itself. For that one, add *ppt*.acme.internal as well, dark" style="max-width:844px"></picture></a></figure>
+<p class="where">B: the line always says it, three lines long, whatever is typed. Cost: everyone reads it each time they add a name, most of them about a thing they won’t use; its example isn’t what you typed.</p>
+<figure data-mock="b" data-reviewed="independent-design-review 2026-12-02 bb971040"><figcaption class="tag">B, always</figcaption><a href="patterns/b.webp?v=7143d362"><picture><img src="patterns/b.webp?v=7143d362" alt="Under the field, always: today’s line, then Apart from *. in front, a star never takes a dot, with the same example and remedy as A" style="max-width:844px"></picture></a></figure>
+<blockquote><code>*.acme.internal</code> takes every name under it, <code>10.40.0.0/16</code> a network. Apart from <code>*.</code> in front, a star (<code>*</code>) never takes a dot: <code>*ppt*.acme.internal</code> takes <code>ppt-web.acme.internal</code>, not <code>api.ppt-web.acme.internal</code>. For those, add <code>*.*ppt*.acme.internal</code> as well.</blockquote>
+<figure data-mock="b-dark" data-reviewed="independent-design-review 2026-12-02 1170aded"><figcaption class="tag">The same, dark</figcaption><a href="patterns/b-dark.webp?v=3ed71ff3"><picture><img src="patterns/b-dark.webp?v=3ed71ff3" alt="Under the field, always: today’s line, then Apart from *. in front, a star never takes a dot, with the same example and remedy as A, dark" style="max-width:844px"></picture></a></figure>
+<p class="where">C: the line stays as today; a pattern’s row offers the names under it, and pressing that adds <code>*.*ppt*.acme.internal</code> beside it. Cost: nothing says a <code>*</code> works before you add one, and you learn what it left out only from the row.</p>
+<figure data-mock="c" data-reviewed="independent-design-review 2026-12-02 71a75fd6"><figcaption class="tag">C, after adding *ppt*.acme.internal</figcaption><a href="patterns/c.webp?v=a5bb2434"><picture><img src="patterns/c.webp?v=a5bb2434" alt="Pinned: *ppt*.acme.internal, Added by you, names that fit it, 2 addresses, and a link Add the names under them too" style="max-width:900px"></picture></a></figure>
+<blockquote><code>*ppt*.acme.internal</code>: Added by you · names that fit it · 2 addresses · <u>Add the names under them too</u></blockquote>
+<figure data-mock="c-dark" data-reviewed="independent-design-review 2026-12-02 47bed60b"><figcaption class="tag">The same, dark</figcaption><a href="patterns/c-dark.webp?v=eb705e39"><picture><img src="patterns/c-dark.webp?v=eb705e39" alt="Pinned: *ppt*.acme.internal, Added by you, names that fit it, 2 addresses, and a link Add the names under them too, dark" style="max-width:900px"></picture></a></figure>
+</section>
+<section>
+<h2>3. A pattern Crake can’t take</h2>
+<p class="where">The same in A, B and C, in red where the line was, as for <code>*.com</code> today; what you typed stays. A pattern needs a company’s own domain after its last <code>*</code>.</p>
+<figure data-mock="red" data-reviewed="independent-design-review 2026-12-02 4280967f"><figcaption class="tag">A star with no domain after it</figcaption><a href="patterns/red.webp?v=da4711d3"><picture><img src="patterns/red.webp?v=da4711d3" alt="The field holds *ppt* in a red frame; under it in red: *ppt* covers too much. Use a company’s own domain, like *ppt*.acme.example" style="max-width:844px"></picture></a></figure>
+<blockquote><code>*ppt*</code> covers too much. Use a company’s own domain, like <code>*ppt*.acme.example</code>.</blockquote>
+<figure data-mock="red-dark" data-reviewed="independent-design-review 2026-12-02 3ab7213a"><figcaption class="tag">The same, dark</figcaption><a href="patterns/red-dark.webp?v=57bbd239"><picture><img src="patterns/red-dark.webp?v=57bbd239" alt="The field holds *ppt* in a red frame; under it in red: *ppt* covers too much. Use a company’s own domain, like *ppt*.acme.example, dark" style="max-width:844px"></picture></a></figure>
+</section>
+<section>
+<h2>The rest</h2>
+<ul>
+<li><b>Who needs it, how often:</b> someone whose company names a set of hosts alike (a test environment’s), once per set. So the explanation stays out of the way until a pattern is typed (A), or until a pattern is added (C).</li>
+<li><b>One sentence everywhere:</b> “Apart from <code>*.</code> in front, a star (<code>*</code>) never takes a dot”, with an example; the service’s refusals and its command line say the same.</li>
+<li><b>What sits next to it, what moves:</b> the field and its button stay; with A and B the line under them grows, with C nothing does.</li>
+<li><b>How you see it worked:</b> as for a name: the row appears at the top of Pinned, its addresses counted as names that fit are looked up.</li>
+<li><b>A sign that exists:</b> no new one. The pin, as for every added host; C’s link in the accent, as links are.</li>
+<li><b>Personal data:</b> a copy with names hidden says “some names under a host” for a pattern, since its letters (ppt) say where you went.</li>
+<li><b>The log</b> says it as it says a name: “Sent <code>*ppt*.acme.internal</code> through ACME.”</li>
+<li><b>Not offered:</b> a <code>*</code> that takes dots. It was decided against on 1 December 2026: it could take far more than meant.</li>
+<li><b>DESIGN.md changes:</b> none; tunnel detail’s screen gets the chosen line and the row.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

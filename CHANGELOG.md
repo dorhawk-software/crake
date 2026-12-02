@@ -14,8 +14,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 ### New
 
 - **Add hosts by a pattern.** In a tunnel's "Add a host", `*ppt*.acme.example` sends every name
-  that fits it through the tunnel, like ppt-portal.acme.example or myppt2.acme.example. A `*` never
-  takes a dot, so api.ppt-portal.acme.example doesn't fit. For names like that, add
+  that fits it through the tunnel, like ppt-portal.acme.example or myppt2.acme.example. Apart from `*.`
+  in front, a `*` never takes a dot, so api.ppt-portal.acme.example doesn't fit. For names like that, add
   `*.*ppt*.acme.example` as well: like `*.acme.example`, it takes the names under the ones that fit.
 
 ### Fixed
