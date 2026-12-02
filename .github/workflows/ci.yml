@@ -541,11 +541,16 @@ jobs:
       # 24.04's AppArmor keeps from unprivileged users unless told.
       - name: Let Nix build in its sandbox
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # Downloads over HTTP/1.1: on 2026-12-02 two runs in a row lost one
+      # of cache.nixos.org's files 1 MiB in, "Stream error in the HTTP/2
+      # framing layer", and Nix's resume from there got HTTP 416 (the same
+      # file came whole outside GitHub, and on the runners at 05:45).
       - uses: nixbuild/nix-quick-install-action@v35
         with:
           nix_conf: |
             system-features = kvm nixos-test benchmark big-parallel
             sandbox = true
+            http2 = false
       # The Nix store, in Cachix (free for open source), not GitHub's 10 GB
       # cache: Crake's crates.io dependencies are a derivation of their own
       # (crane), rebuilt only when Cargo.lock changes. Later runs substitute
