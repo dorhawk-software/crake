@@ -559,6 +559,22 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     "direct for now" of its hosts. Settings → Tunnels: the machine's name in
     the gateway's place. IT's and full tunnels aren't offered this way. Not
     built. DESIGN.md's panel line and "boxes by tone" change with it.
+  - **A real client in a VM (a colleague, 2026-12-02, screenshots):**
+    Nordbank's FortiClient connected inside an Ubuntu 26.04 VM (arm64)
+    under Parallels on a Mac, full tunnel. With it up, the Mac and the VM
+    still reach each other on Parallels' own network (the colleague's
+    remote development depends on it), and a Mac browser sent through the
+    VM (`ssh -D`, a SOCKS proxy: a stand-in for Crake's routing) got
+    Nordbank's on-prem GitHub. Two things a VM tunnel must answer, seen
+    there: the company's CA isn't trusted on the Mac, so its pages fail
+    TLS (net_error -202) until the person or IT installs it (Crake routes,
+    it doesn't touch trust: say so); and some names the browser asked
+    for didn't resolve in the VM (which ones, not known). Also seen: the
+    VPN's default route names the VM's ethernet (`default dev eth0 scope
+    link src <the VPN's address>`), no tun device, so "keep to the VPN's
+    link" needs another way to tell the VPN's traffic there. Not known:
+    whether that FortiClient was managed by EMS; how packets would reach
+    the VM without SSH (a route through it needs forwarding in the VM).
 - **Added names' open ends (2026-12-01).** An added name unused for more
   than 7 days says no time of use. AAAA and HTTPS records are left out only
   of answers on the public path (a tunnel's own DNS answers as it does).
