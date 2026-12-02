@@ -50,12 +50,15 @@ impl Destination {
         }
     }
 
-    /// Crake learned it for this way: one of the tunnel's hosts says so.
-    fn learned(&self, hosts: &[HostRow]) -> bool {
+    /// Crake learned it for this way: one of the tunnel's hosts says so, by
+    /// its name or by one of its addresses (one address can go by several
+    /// names, and Crake learned it under one of them).
+    fn learned(&self, hosts: &[HostRow], addresses: &[At]) -> bool {
         let host = self.host();
-        hosts
-            .iter()
-            .any(|r| r.crakes_decision() && (r.target == host || r.name.as_ref() == Some(&host)))
+        let at = |r: &HostRow| addresses.iter().any(|a| r.target == a.address.to_string());
+        hosts.iter().any(|r| {
+            r.crakes_decision() && (r.target == host || r.name.as_ref() == Some(&host) || at(r))
+        })
     }
 
     #[cfg(test)]
@@ -158,14 +161,17 @@ pub fn right_now(model: &Model, now: Instant) -> Vec<Row> {
     };
     let mut rows: Vec<Row> = tallies
         .into_iter()
-        .map(|(to, by_address)| Row {
-            total: by_address
-                .values()
-                .fold(Tally::default(), |sum, tally| sum.and(*tally)),
-            addresses: busiest_first(by_address),
-            way_label: tables::way_label(&model.tunnels, to.tunnel_name.as_deref()),
-            learned: to.learned(hosts(&to).unwrap_or_default()),
-            to,
+        .map(|(to, by_address)| {
+            let addresses = busiest_first(by_address);
+            Row {
+                total: addresses
+                    .iter()
+                    .fold(Tally::default(), |sum, at| sum.and(at.tally)),
+                way_label: tables::way_label(&model.tunnels, to.tunnel_name.as_deref()),
+                learned: to.learned(hosts(&to).unwrap_or_default(), &addresses),
+                addresses,
+                to,
+            }
         })
         .collect();
     rows.sort_by(|a, b| {

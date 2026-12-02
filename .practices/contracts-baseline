@@ -434,7 +434,6 @@ crates/crake/src/traffic_view/graph.rs	paint	if still {
 crates/crake/src/traffic_view/graph.rs	step	while *owed >= 1. {
 crates/crake/src/traffic_view/graph.rs	stroke	let end = (STEPS as f32 * part.clamp(0., 1.)).round() as usize;
 crates/crake/src/traffic_view/graph.rs	the_busiest_come_first_and_the_rest_is_one_line	]
-crates/crake/src/traffic_view/graph.rs	ways	host.learned = !host.more && learned.contains(&host.label);
 crates/crake/src/traffic_view/mod.rs	new	if requests.send(Request::Live).await.is_err() {
 crates/crake/src/traffic_view/strip.rs	a_tick_stands_where_crake_routed	mark(6., true, false),
 crates/crake/src/traffic_view/strip.rs	ticks	*t = Some(t.unwrap_or(true) && m.undone);

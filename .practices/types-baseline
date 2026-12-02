@@ -1991,7 +1991,6 @@ crates/crake/src/traffic_view/graph.rs	swap	pub fn stroke(
 crates/crake/src/traffic_view/graph.rs	text	let end_of = |key: &str| {
 crates/crake/src/traffic_view/graph.rs	text	pub fn dots(&self, key: &str) -> &[f32] {
 crates/crake/src/traffic_view/graph.rs	text	pub fn drawn(&self, key: &str, now: Instant) -> f32 {
-crates/crake/src/traffic_view/graph.rs	text	pub fn learned_labels(model: &Model, tunnel: Option<&str>) -> HashSet<String> {
 crates/crake/src/traffic_view/graph.rs	text	pub key: String,
 crates/crake/src/traffic_view/graph.rs	text	pub tunnel: Option<String>,
 crates/crake/src/traffic_view/mod.rs	list	let names: Vec<String> = tunnels.read_with(cx, |m, _| {

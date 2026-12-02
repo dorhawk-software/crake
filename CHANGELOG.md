@@ -11,6 +11,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **Traffic marks every name of a host Crake routed.** Two sites can share one address. When you
+  opened the one Crake hadn't learned the address under, Traffic showed no mark beside it, in the
+  picture and in Right now's Way. The mark now follows the address.
+
 ## 0.19.1 (2026-12-01)
 
 ### Better

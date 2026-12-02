@@ -92,7 +92,7 @@ crates/crake/src/signin_view/widgets.rs 4
 crates/crake/src/sys/linux/tray.rs 1
 crates/crake/src/test_app.rs 5
 crates/crake/src/timeline.rs 4
-crates/crake/src/traffic_view/graph.rs 3
+crates/crake/src/traffic_view/graph.rs 2
 crates/crake/src/traffic_view/mod.rs 7
 crates/crake/src/traffic_view/strip.rs 4
 crates/crake/src/traffic_view/tables.rs 3

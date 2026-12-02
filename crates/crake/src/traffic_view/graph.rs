@@ -13,7 +13,7 @@ use std::time::Instant;
 
 use gpui_kit::{Bounds, PathBuilder, Pixels, Point, Rgba, Window, point, px, size};
 
-use crate::model::Model;
+use crate::model::{HostRow, Model};
 
 /// Destinations shown per way; past that the last line is "and N more".
 pub const HOSTS_PER_WAY: usize = 4;
@@ -86,16 +86,10 @@ pub struct Dest {
     pub learned: bool,
 }
 
-/// The names and addresses Crake decided to send through `tunnel`.
-pub fn learned_labels(model: &Model, tunnel: Option<&str>) -> HashSet<String> {
-    let Some(tunnel) = tunnel else {
-        return HashSet::new();
-    };
-    model
-        .host_rows
-        .get(tunnel)
-        .into_iter()
-        .flatten()
+/// The names and addresses Crake decided to send through a tunnel, of its
+/// hosts.
+pub fn learned_labels(rows: &[HostRow]) -> HashSet<String> {
+    rows.iter()
         .filter(|r| r.crakes_decision())
         .flat_map(|r| {
             r.name
@@ -113,10 +107,7 @@ pub fn ways(model: &Model) -> Vec<Way> {
     // The order traffic tries them (Settings → Tunnels); full tunnels,
     // which aren't tried, after them.
     let tried: Vec<&crate::client::Tunnel> = model.try_order();
-    let rest = model
-        .tunnels
-        .iter()
-        .filter(|t| !tried.iter().any(|o| o.name == t.name));
+    let rest = model.tunnels.iter().filter(|t| t.full_tunnel);
     let order: Vec<&crate::client::Tunnel> = tried.iter().copied().chain(rest).collect();
     let mut ways: Vec<Way> = order
         .into_iter()
@@ -135,25 +126,42 @@ pub fn ways(model: &Model) -> Vec<Way> {
         hosts: Vec::new(),
     });
     for way in &mut ways {
-        let mut by_dest: HashMap<String, (f64, f64)> = HashMap::new();
-        for (c, _) in &rates.connections {
-            if c.tunnel == way.tunnel {
-                let label = c.name.clone().unwrap_or_else(|| c.dst.to_string());
-                // Shown as ordered: by the last twenty seconds or so, so the
-                // numbers agree with the order (critique 2026-10-15).
-                let standing = model.live.standing(c);
-                let d = by_dest.entry(label).or_default();
-                d.0 += standing;
-                d.1 += standing;
-            }
-        }
-        way.hosts = busiest(by_dest);
-        let learned = learned_labels(model, way.tunnel.as_deref());
-        for host in &mut way.hosts {
-            host.learned = !host.more && learned.contains(&host.label);
-        }
+        let rows = way.tunnel.as_ref().and_then(|t| model.host_rows.get(t));
+        let mine = rates.connections.iter().map(|(c, _)| c);
+        let mine = mine.filter(|c| c.tunnel == way.tunnel);
+        way.hosts = destinations(&model.live, mine, rows);
     }
     ways
+}
+
+/// A way's busiest destinations, Crake's with the tick: by the name shown
+/// or by its address, which can go by several names (Crake may have
+/// learned it under another; until 0.19.2 such rows had no tick).
+fn destinations<'a>(
+    live: &crate::model::live::LiveTraffic,
+    connections: impl Iterator<Item = &'a crake_proto::live::Connection>,
+    rows: Option<&Vec<HostRow>>,
+) -> Vec<Dest> {
+    let learned = rows.map(|r| learned_labels(r)).unwrap_or_default();
+    let mut by_dest: HashMap<String, (f64, f64)> = HashMap::new();
+    let mut marked = HashSet::new();
+    for c in connections {
+        let label = c.name.clone().unwrap_or_else(|| c.dst.to_string());
+        if learned.contains(&label) || learned.contains(&c.dst.to_string()) {
+            marked.insert(label.clone());
+        }
+        // Shown as ordered: by the last twenty seconds or so, so the
+        // numbers agree with the order (critique 2026-10-15).
+        let standing = live.standing(c);
+        let d = by_dest.entry(label).or_default();
+        d.0 += standing;
+        d.1 += standing;
+    }
+    let mut hosts = busiest(by_dest);
+    for host in &mut hosts {
+        host.learned = !host.more && marked.contains(&host.label);
+    }
+    hosts
 }
 
 /// The busiest destinations first, by their rate over the last twenty

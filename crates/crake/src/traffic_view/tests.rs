@@ -123,6 +123,38 @@ fn each_way_shows_its_busiest_destinations(cx: &mut TestAppContext) {
     assert!(direct.rate > 0., "direct traffic flows");
 }
 
+/// A host Crake sent through a tunnel wears the tick under every name its
+/// address goes by (a company's DNS gave argocd and grafana one address;
+/// Crake learned it as grafana, and until 0.19.2 argocd's rows had none).
+#[gpui_kit::test]
+fn the_tick_follows_the_address_not_the_name(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    // The sample's git.acme.internal goes to this address, which Crake
+    // learned under another name.
+    let git = std::net::IpAddr::from([10, 40, 1, 10]);
+    w.model.update(cx, |m, cx| {
+        let row = m
+            .host_rows
+            .values_mut()
+            .flatten()
+            .find(|r| r.name.as_deref() == Some("git.acme.internal"))
+            .expect("git's row");
+        row.target = git.to_string();
+        row.name = Some("ci.acme.internal".into());
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(w.shows(name("tick:ACME:git.acme.internal"), cx));
+    let rows = w
+        .model
+        .read_with(cx, |m, _| now::right_now(m, Instant::now()));
+    let row = rows
+        .iter()
+        .find(|r| r.addresses.iter().any(|at| at.address == git));
+    assert!(row.expect("its row").learned, "Right now's way");
+}
+
 /// The tabs: the open connections, then every rule Crake has.
 #[gpui_kit::test]
 fn the_tabs_list_connections_and_rules(cx: &mut TestAppContext) {
