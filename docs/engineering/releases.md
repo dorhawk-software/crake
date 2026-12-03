@@ -100,3 +100,26 @@ Not now (`version:X`, so the next version is said again). On by default
 (decided by the user: "automatic updates are amazing"); Settings → General
 "Tell me when there's a new version" switches it off and is only shown
 where it applies.
+
+### A notification, and Crake installs it (asked for by the user, 2026-12-03)
+
+The user: "new version available system pop up, so users are prompted
+and informed whether they want to download and install the new version"
+(open then: how often). The panel's notice is seen only by someone who
+opens the panel. Decided the same day, in two questions:
+- **How often:** "Once, then a week later": a system notification when
+  the version is found, one reminder a week later if it's still not
+  installed, then only the panel's notice. Not now, on either, stops it
+  for that version (the panel's notice too, as today). Never while a
+  sign-in or a tunnel's connection is under way.
+- **The button:** "Crake downloads and opens it" on Mac and Windows
+  installs nothing else updates: "Download and install" fetches this
+  computer's installer, checks it against the release's SHA256SUMS and
+  opens it; the system installer asks for the admin password. On the Mac
+  its postinstall quits the old Crake and opens the new one; on Windows
+  the installer closes Crake and its last page offers to run it; the
+  tunnels are handed over on both. A .deb or .rpm installed from a file
+  keeps opening the release page.
+Not built yet. Next: a proposal with the notification on each system,
+"Downloading…", a failed download or check, and how it sits with the
+notification setting "Say nothing".

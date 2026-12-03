@@ -49,6 +49,13 @@ if [ -n "$(find "$STAGE" -iname "*wintun*" | head -n1)" ]; then
   echo "Wintun is in the installer's files: rebuild openconnect (scripts/build-openconnect-windows.sh)" >&2
   exit 1
 fi
+# Nor in what the installer says: 0.20.1's welcome page still named it.
+said=$(grep -n -i wintun packaging/windows/crake.nsi | grep -v -E '^[0-9]+:[[:space:]]*;' || true)
+if [ -n "$said" ]; then
+  echo "$said" >&2
+  echo "crake.nsi names Wintun outside a comment, which the installer no longer holds: take it out of that text" >&2
+  exit 1
+fi
 docker run --rm -v "$STAGE:/stage" -e VERSION="$VERSION" -e ARCH="$ARCH" -e HOST_UID="$(id -u)" debian:bookworm sh -euc '
   apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends nsis >/dev/null
   cd /stage

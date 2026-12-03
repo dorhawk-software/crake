@@ -39,7 +39,7 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 !define MUI_UNICON "${SRC}\crake.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Crake"
-!define MUI_WELCOMEPAGE_TEXT "Crake connects to your VPNs but routes nothing by default. It learns, per host, what needs a tunnel and sends only that through, telling you each time.$\r$\n$\r$\nThis will install Crake, with openconnect, Wintun and OpenVPN beside it, and run it as a background service."
+!define MUI_WELCOMEPAGE_TEXT "Crake connects to your VPNs but routes nothing by default. It learns, per host, what needs a tunnel and sends only that through, telling you each time.$\r$\n$\r$\nThis will install Crake, with openconnect and OpenVPN beside it, and run it as a background service."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\crake.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open Crake"
 !define MUI_FINISHPAGE_RUN_NOTCHECKED

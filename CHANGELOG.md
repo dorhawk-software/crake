@@ -11,6 +11,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **The Windows installer no longer says it installs Wintun.** Its welcome page still named it, though
+  0.20.1 had already left it out.
+
 ## 0.20.1 (2026-12-03)
 
 ### Underneath
