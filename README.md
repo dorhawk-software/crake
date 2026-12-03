@@ -263,7 +263,8 @@ service on once: in System Settings, under Login Items & Extensions, where it's 
 
 **Windows 11 (preview):** the installer from [Releases](https://github.com/dorhawk-software/crake/releases),
 openconnect and OpenVPN included: `crake-setup-<version>.exe` for Intel and AMD processors,
-`crake-setup-<version>-arm64.exe` for Windows on ARM. It isn't code-signed yet, so Windows asks before running it.
+`crake-setup-<version>-arm64.exe` for Windows on ARM. It isn't code-signed yet, so Windows asks before running it
+(see the [code signing policy](#code-signing-policy)).
 
 **Arch Linux:** the PKGBUILD in `packaging/arch` (the AUR is coming).
 
@@ -421,6 +422,21 @@ excuse here.
 Crake is and will stay free and open source. If it saved you a helpdesk ticket and you'd like to say
 thanks, you can [buy the developers a coffee](https://buymeacoffee.com/software.dorhawk). Nothing gets
 unlocked; it's a thank-you, not a subscription.
+
+<br/>
+
+## Code signing policy
+
+The Windows installers will be signed through SignPath Foundation once it accepts Crake; until then
+they're unsigned.
+
+- Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+- Each release is built by [GitHub Actions](https://github.com/dorhawk-software/crake/actions/workflows/release.yml)
+  from this repository, and signed only once approved by hand.
+- Committers, reviewers and approvers: [ondrej-simon](https://github.com/ondrej-simon).
+- Privacy: what Crake keeps and what it sends is under [Privacy](#privacy), above. The openconnect and
+  OpenVPN it brings along talk only to the gateways you set up.
+- What the installer holds, file by file: [docs/engineering/windows-inventory.md](docs/engineering/windows-inventory.md).
 
 <br/>
 
