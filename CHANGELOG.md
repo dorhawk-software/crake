@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.20.1 (2026-12-03)
+
 ### Underneath
 
 - **On Windows, openconnect's tunnels use the TAP-Windows driver instead of Wintun.** It's the driver
