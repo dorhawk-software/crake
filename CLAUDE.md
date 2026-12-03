@@ -342,8 +342,10 @@ one line each:
 Asked for by the user, 2026-10-14: what someone has used Crake for on a
 real machine (not a VM made for tests), each item ticked with the date and
 who (a role, not a name), and what was found and fixed:
-**docs/engineering/tried-by-people.md** (tick items there). Windows and
-the other Linux desktops haven't met a real person yet; macOS has (a
+**docs/engineering/tried-by-people.md** (tick items there). Windows has
+(a colleague's Windows 11 since October, their only VPN client by
+December; Norton needs Crake excepted); the other Linux desktops haven't
+met a real person yet; macOS has (a
 colleague's Mac in October, the user's own daily since 2026-10-29: every
 macOS item ticked 2026-11-27, but it doesn't work on the colleague's Mac
 now, cause unknown); Ubuntu 26.04 with GNOME was the user's
