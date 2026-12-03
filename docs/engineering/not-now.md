@@ -497,6 +497,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   configuration says the certificate is kept though none is, so Edit shows
   "Kept in your keyring" until a file is chosen; switching it on says "No
   certificate for ACME" and offers it.
+- **The update notification and "Download and install" (asked for and
+  decided 2026-12-03; releases.md, "A notification, and Crake installs
+  it").** Its design proposal waits until after Friday 2026-12-04 (the
+  user: "After Friday's reset", their usage, like the VM relay). Until
+  then the panel's notice is the only place a new version is said.
 - **A VPN client in a container (a colleague's idea; the user, 2026-12-01:
   on the roadmap).** Crake on the machine, the vendor's own client in a
   container per company (`container-acme`, `container-nordbank`), and Crake

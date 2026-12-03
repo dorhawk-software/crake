@@ -327,6 +327,9 @@ one line each:
   3926 types that don't say what they hold.
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
+- The update notification ("once, then a week later"; Crake downloads
+  and opens the installer): decided 2026-12-03, its proposal after
+  Friday 2026-12-04.
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
   the user's roadmap: designed, decided (A, C, E, G, I, K, M, O), not built; Crake says
   what its check vouches for, the person decides.
