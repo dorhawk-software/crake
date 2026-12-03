@@ -1418,7 +1418,7 @@ No control defines a pressed look (see "Found on the way"). Focus is one shared 
 
 ### Learning a host
 
-- [ ] not seen · By DNS: "Sent <host> through <x>." + "Only <x>'s DNS knows it (…). Routed before
+- [ ] not seen · By DNS: "Sent <host> through <x>." + "Only <x>'s DNS knows it, as <address>. Routed before
   the first packet." (4 reasons) · craked/src/manager/naming.rs:383-398
 - [ ] not seen · By probing: "Sent <host> through <x>." + how it failed directly + "Through <x> it
   answered in <n> ms." · craked/src/manager/probing.rs:313-353, craked/src/probe.rs:34-36

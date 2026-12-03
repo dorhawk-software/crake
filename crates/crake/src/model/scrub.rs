@@ -464,8 +464,10 @@ mod tests {
             "Sent a host through ACME."
         );
         assert_eq!(
-            scrub("Only ACME\u{2019}s DNS knows it (10.40.1.20). Routed before the first packet."),
-            "Only ACME\u{2019}s DNS knows it (a host). Routed before the first packet."
+            scrub(
+                "Only ACME\u{2019}s DNS knows it, as 10.40.1.20. Routed before the first packet."
+            ),
+            "Only ACME\u{2019}s DNS knows it, as a host. Routed before the first packet."
         );
         assert_eq!(
             scrub("It didn't answer directly. Through ACME it answered in 38 ms."),

@@ -237,7 +237,7 @@ pub fn demo_long_names(mut m: Model) -> Model {
         newest.tunnel = Some("acme".into());
         newest.message = format!("Sent {name} through ACME.");
         newest.reason = Some(format!(
-            "Public DNS didn\u{2019}t know it; ACME\u{2019}s DNS did ({address}). Routed before the first packet."
+            "Public DNS didn\u{2019}t know it; ACME\u{2019}s DNS knows it as {address}. Routed before the first packet."
         ));
         newest.hosts = vec![address.into()];
         m.log.push(newest.clone());

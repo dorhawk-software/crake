@@ -386,11 +386,11 @@ impl Manager {
                 &format!("Sent {} through {label}.", answer.name),
                                 match why {
                     Why::TunnelDomain => format!(
-                        "Only {label}'s DNS knows it ({}). Routed before the first packet.",
+                        "Only {label}'s DNS knows it, as {}. Routed before the first packet.",
                         sent.join(", ")
                     ),
                     Why::PublicFailed => format!(
-                        "Public DNS didn't know it; {label}'s DNS did ({}). Routed before the first packet.",
+                        "Public DNS didn't know it; {label}'s DNS knows it as {}. Routed before the first packet.",
                         sent.join(", ")
                     ),
                     Why::PrivateAddress => format!(

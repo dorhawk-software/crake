@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Addresses in reasons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body data-allow="reviewed: the pictures are renders of design/screens/log.html before and after, not drawn mocks">
+<main>
+<h1>Addresses in reasons</h1>
+<p class="lede">3 December 2026. The owner saw the address written two ways in the panel and chose “knows it as”, no brackets, for all four reasons. Also: “Public DNS didn’t know it; ACME’s DNS knows it as 10.40.1.30.” Lines already in a log keep their wording.</p>
+<section>
+<h2>Three rows, light</h2>
+<p class="where">Log window and the panel's “What Crake did”, the reason under a host sent through a tunnel by DNS</p>
+<div class="pair">
+<div><div class="tag">Before: two reasons put the address in brackets, a third says “knows it as”</div><img src="2026-12-03-address-in-reasons/b-light.png" alt="Only ACME’s DNS knows it (10.40.1.20). Public name, private address: ACME’s DNS knows it as 10.40.7.12."></div>
+<div><div class="tag">After: every reason names the address the same way, in the sentence</div><img src="2026-12-03-address-in-reasons/a-light.png" alt="Only ACME’s DNS knows it, as 10.40.1.20. Public name, private address: ACME’s DNS knows it as 10.40.7.12."></div>
+</div>
+</section>
+<section>
+<h2>Three rows, dark</h2>
+<p class="where">Log window and the panel's “What Crake did”, the reason under a host sent through a tunnel by DNS</p>
+<div class="pair">
+<div><div class="tag">Before: two reasons put the address in brackets, a third says “knows it as”</div><img src="2026-12-03-address-in-reasons/b-dark.png" alt="Only ACME’s DNS knows it (10.40.1.20). Public name, private address: ACME’s DNS knows it as 10.40.7.12."></div>
+<div><div class="tag">After: every reason names the address the same way, in the sentence</div><img src="2026-12-03-address-in-reasons/a-dark.png" alt="Only ACME’s DNS knows it, as 10.40.1.20. Public name, private address: ACME’s DNS knows it as 10.40.7.12."></div>
+</div>
+</section>
+</main>
+</body>
+</html>

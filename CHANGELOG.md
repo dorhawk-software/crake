@@ -11,6 +11,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Better
+
+- **A reason names the address one way.** “Only ACME’s DNS knows it, as 10.40.1.20” and “ACME’s DNS
+  knows it as 10.40.1.20”, never in brackets in one line and in the sentence in the next.
+
 ### Fixed
 
 - **The Windows installer no longer says it installs Wintun.** Its welcome page still named it, though

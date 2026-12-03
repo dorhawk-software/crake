@@ -794,7 +794,7 @@ fn logged_what_it_did(dir: &std::path::Path) {
     assert!(log.contains("Left vpn.acme.internal alone."), "{log}");
     assert!(
         log.contains("Sent db.example.cloud through ACME.")
-            && log.contains("Public DNS didn't know it; ACME's DNS did (10.58.70.119)."),
+            && log.contains("Public DNS didn't know it; ACME's DNS knows it as 10.58.70.119."),
         "{log}"
     );
     assert!(

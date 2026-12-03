@@ -128,8 +128,8 @@ class Component extends DCLogic {
       ['11:04', 'routed', 'Sent sftp.nordbank.example through Nordbank.', 'Refused directly. Through Nordbank it answered in 61 ms.', 'Nordbank', 11.07],
       ['10:47', 'routed', 'Sent 10.62.0.18 through ACME.', 'It didn’t answer directly. Through ACME it answered in 52 ms.', 'ACME', 10.78],
       ['10:12', 'undone', 'cdn.acme.example goes direct again.', 'You undid the route. Crake won’t learn this host again on its own.', 'ACME', 10.2],
-      ['09:14', 'routed', 'Sent wiki.acme.internal through ACME.', 'Only ACME’s DNS knows it (10.40.1.20). Routed before the first packet.', 'ACME', 9.23],
-      ['09:12', 'routed', 'Sent jira.acme.internal through ACME.', 'Only ACME’s DNS knows it (10.40.1.24). Routed before the first packet.', 'ACME', 9.2],
+      ['09:14', 'routed', 'Sent wiki.acme.internal through ACME.', 'Only ACME’s DNS knows it, as 10.40.1.20. Routed before the first packet.', 'ACME', 9.23],
+      ['09:12', 'routed', 'Sent jira.acme.internal through ACME.', 'Only ACME’s DNS knows it, as 10.40.1.24. Routed before the first packet.', 'ACME', 9.2],
       ['08:40', 'routed', 'Sent builds.acme.example through ACME.', 'Public name, private address: ACME’s DNS knows it as 10.40.7.12. Routed before the first packet.', 'ACME', 8.67],
       ['08:31', 'sys', 'ACME and Nordbank connected.', 'Started with your session.', '—', 8.52]
     ];
