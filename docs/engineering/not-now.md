@@ -422,8 +422,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   files). The website's Crake page states the code signing policy
   SignPath asks for (#signing, 2026-12-03), and the dependency
   inventory is written (windows-inventory.md). Left: the application,
-  which the user sends at signpath.org/apply (MFA on GitHub for
-  everyone on the team). Not recorded yet: which versions of Fedora's
+  which the user sends at signpath.org/apply. SignPath's terms ask
+  for MFA on GitHub and on SignPath for everyone on the team: the
+  dorhawk-software organisation requires it since 2026-12-03 (the user
+  turned it on; the API confirms it), and the user's SignPath account
+  gets it once there is one. Not recorded yet: which versions of Fedora's
   and MSYS2's packages a build takes for openconnect's libraries
   (most DLLs carry none); the build could write them into
   `SOURCE.txt` if SignPath asks. SignPath
