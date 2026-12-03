@@ -430,7 +430,45 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   declined paying ("hundreds of euros every year ... is unreasonable",
   no sponsoring) and looks at other ways. The website and README say
   plainly that the installers are unsigned (the owner's pick,
-  2026-12-03). Tap-windows6 and the inventory stay: right either way. Its form refuses
+  2026-12-03). Tap-windows6 and the inventory stay: right either way.
+  **Then decided (the user, 2026-12-03): Certum's Open Source code
+  signing certificate in its cloud (SimplySign), signed in CI.**
+  Researched that day (sources in the commit): for an individual in the
+  EU it's the only option under about EUR 100 a year (EUR 49; issued to
+  individuals only, ID and a utility bill, valid a year, "Open Source
+  Developer" in the subject, revoked if it signs commercial software).
+  Azure Artifact Signing takes individuals from the US and Canada only
+  and EU organisations with a legal entity; OV certificates elsewhere
+  cost USD 150-300 and most keep the key on a USB token; the Microsoft
+  Store refuses non-Microsoft drivers and NT services (policy 10.2.4).
+  Certum's limit, read on its shop page: 5,000 signatures a month in the
+  cloud; a release signs 12 files (Crake's three programs, openconnect,
+  the uninstaller and the installer, both architectures) or about 43
+  with openconnect's DLLs, so only releases are signed (not every CI
+  run). Signing from CI has no official way: the unofficial `ssign`
+  (MIT, one maintainer, since 2026-07; read at ssign 0.1.11 with
+  ssign-core 0.1.8 on 2026-12-03) speaks SimplySign's protocol with the
+  account and its one-time-code seed, which is as powerful as the key.
+  What the reading found: it talks only to Certum
+  (cloudsign.webnotarius.pl, and time.certum.pl for the timestamp, its
+  tests refusing look-alike hosts); only a file's SHA-256 leaves the
+  runner, never the file; the PE hash is Authenticode's (the whole file
+  with NSIS's appended data, less the checksum and the security
+  directory, padded to 8 bytes, a test against osslsigncode); it
+  refuses a file already signed, so OpenVPN's stay as they are; the
+  seed comes from the environment and is zeroed after use; the help
+  never prints a secret's value; its session token (good for about 30
+  minutes) is cached owner-only. It prints the account's email. Not
+  read line by line: auth.rs and otp.rs. Use: an exact version
+  (`cargo install --locked ssign@0.1.11`), the seed and email in a
+  GitHub Environment that waits for the user's approval, only on
+  release jobs. The seed is the secret in SimplySign's setup QR code
+  (an otpauth:// URI); Certum issues a new one if it leaks. The product
+  is "Open Source Code Signing in the Cloud" (EUR 49, USD 58), not the
+  cheaper "code" for owners of Certum's card and reader. Left: the
+  user buys it and passes Certum's checks; the release workflow signs
+  before NSIS packs and the installer after. SignPath: reapply once
+  Crake is better known. Its form refuses
   every dorhawk.software address with a path ("Must be a valid URL
   format."), so it points at GitHub: the repository as the homepage,
   the README's #code-signing-policy as the download page and its
