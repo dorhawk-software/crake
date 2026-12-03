@@ -704,8 +704,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   hop also fails what has a deadline of its own, e.g. the rescue
   (run 46917702564: TLS took 9 s, and `a_name_public_dns_doesnt_know_is_rescued`
   got nothing within craked's 800 ms for a tunnel's DNS). Not retried:
-  that deadline is the product's. If it recurs: measure the hop's
-  round trip in the job and say so in the failure.
+  that deadline is the product's. It recurred on 2026-12-03 (run
+  47077054775, the same scenario, the same empty answer), and craked's
+  log said nothing about the rescue either time. Since then the rescue
+  logs (debug, which CI's scenarios print) each tunnel it asked, what it
+  said and in how long, a name it skipped as lately unknown, and a DNS
+  server it couldn't ask. Next time: read those lines; if it's the
+  800 ms, it's the hop, and a real tunnel's DNS that slow would fail
+  the same way (the open question of 2026-12-01's report too).
 - **cache.nixos.org cut one file short for GitHub's runners (2026-12-02).**
   ring 0.17.14's crate package (`0g8rbfwr…nar.zst`, 1,384,511 bytes)
   broke off at exactly 1 MiB on 3 of 4 NixOS runs; Nix's resume got

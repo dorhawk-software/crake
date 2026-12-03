@@ -64,6 +64,10 @@ impl Manager {
         }
         let failure = dns::public_failure(payload)?;
         if self.unknown.lock().unwrap().has(&failure, Instant::now()) {
+            tracing::debug!(
+                "rescue {}: no tunnel knew it lately; not asked again",
+                failure.name
+            );
             return None;
         }
         let mut asked = Asked::AllAnswered;
@@ -75,10 +79,25 @@ impl Manager {
             if learning == crate::policy::Learning::FullTunnel {
                 continue; // its DNS answers everything already
             }
+            let started = Instant::now();
             let Some(reply) = ask(&device, &servers, &failure.name, failure.qtype).await else {
+                tracing::debug!(
+                    "rescue {} {}: {tunnel}'s DNS {servers:?} on {device} didn't answer in {:?}",
+                    failure.name,
+                    failure.qtype,
+                    started.elapsed()
+                );
                 asked = Asked::OneDidnt;
                 continue;
             };
+            tracing::debug!(
+                "rescue {} {}: {tunnel}'s DNS said {} with {} answers in {:?}",
+                failure.name,
+                failure.qtype,
+                reply.metadata.response_code,
+                reply.answers.len(),
+                started.elapsed()
+            );
             if reply.metadata.response_code != ResponseCode::NoError {
                 // The tunnel's DNS knows the name, just not this record
                 // (it refused or failed an AAAA for a name it has an A for,
@@ -116,6 +135,7 @@ impl Manager {
             self.learn_answer(&tunnel, &answer, Why::PublicFailed).await;
             return dns::rewrite(&failure, reply);
         }
+        tracing::debug!("rescue {}: no tunnel knows it ({asked:?})", failure.name);
         let mut unknown = self.unknown.lock().unwrap();
         unknown.keep(&failure, asked, Instant::now());
         None
@@ -432,11 +452,16 @@ pub(super) async fn ask_within(
     for server in servers {
         let id = std::collections::hash_map::RandomState::new().hash_one(Instant::now()) as u16;
         let sock = tokio::net::UdpSocket::bind("0.0.0.0:0").await.ok()?;
-        crate::sys::bind_device(&sock, device).ok()?;
-        if sock.connect((*server, dns::PORT)).await.is_err() {
+        if let Err(e) = crate::sys::bind_device(&sock, device) {
+            tracing::debug!("asking {server} about {name}: can't bind to {device}: {e}");
+            return None;
+        }
+        if let Err(e) = sock.connect((*server, dns::PORT)).await {
+            tracing::debug!("asking {server} about {name}: {e}");
             continue;
         }
-        if sock.send(&dns::query(id, name, qtype)).await.is_err() {
+        if let Err(e) = sock.send(&dns::query(id, name, qtype)).await {
+            tracing::debug!("asking {server} about {name}: {e}");
             continue;
         }
         let mut buf = vec![0u8; dns::BUFFER];
