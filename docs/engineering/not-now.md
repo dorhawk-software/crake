@@ -421,8 +421,12 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   (2026-12-03, no Wintun in either installer, checked in the published
   files). The website's Crake page states the code signing policy
   SignPath asks for (#signing, 2026-12-03), and the dependency
-  inventory is written (windows-inventory.md). Left: the application,
-  which the user sends at signpath.org/apply. SignPath's terms ask
+  inventory is written (windows-inventory.md). The user sent the
+  application on 2026-12-03 (signpath.org/apply). Its form refuses
+  every dorhawk.software address with a path ("Must be a valid URL
+  format."), so it points at GitHub: the repository as the homepage,
+  the README's #code-signing-policy as the download page and its
+  #privacy. Left: SignPath's answer. SignPath's terms ask
   for MFA on GitHub and on SignPath for everyone on the team: the
   dorhawk-software organisation requires it since 2026-12-03 (the user
   turned it on; the API confirms it), and the user's SignPath account
