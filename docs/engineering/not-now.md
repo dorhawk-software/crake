@@ -422,11 +422,19 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   files). The website's Crake page states the code signing policy
   SignPath asks for (#signing, 2026-12-03), and the dependency
   inventory is written (windows-inventory.md). The user sent the
-  application on 2026-12-03 (signpath.org/apply). Its form refuses
+  application on 2026-12-03 (signpath.org/apply); SignPath declined it
+  the same day on public visibility ("a certain level of public trust
+  and visibility": stars, forks, contributors, articles, discussions;
+  "not a judgment on the quality"), welcoming a new application once
+  Crake is better known, or their paid subscription. The user
+  declined paying ("hundreds of euros every year ... is unreasonable",
+  no sponsoring) and looks at other ways. The website and README say
+  plainly that the installers are unsigned (the owner's pick,
+  2026-12-03). Tap-windows6 and the inventory stay: right either way. Its form refuses
   every dorhawk.software address with a path ("Must be a valid URL
   format."), so it points at GitHub: the repository as the homepage,
   the README's #code-signing-policy as the download page and its
-  #privacy. Left: SignPath's answer. SignPath's terms ask
+  #privacy. SignPath's terms ask
   for MFA on GitHub and on SignPath for everyone on the team: the
   dorhawk-software organisation requires it since 2026-12-03 (the user
   turned it on; the API confirms it), and the user's SignPath account

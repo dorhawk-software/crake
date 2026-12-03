@@ -313,11 +313,10 @@ one line each:
   takes the tunnel adapter's (11 s to over a minute).
 - Amber notices' button edges are under 3:1 (a token of their own, via
   a proposal).
-- For SignPath: openconnect on tap-windows6, released in 0.20.1; the
-  site's and README's signing policy and the inventory
-  (windows-inventory.md) done; applied 2026-12-03, waiting for their
-  answer (the unbuffered fix may ship unsigned; upstream is still worth
-  offering).
+- Windows code signing: SignPath Foundation declined on visibility
+  (2026-12-03; reapply once Crake is better known); other ways open,
+  not paid ones in the hundreds a year (the user). Unsigned, said
+  plainly on the site and README.
 - What the identity pass's inventory found in the app (no pressed look,
   New tunnel without the keyboard, two notifications past "Say nothing",
   nothing said when the service is out of reach…): not fixed yet.
@@ -494,7 +493,7 @@ NRPT and craked's DNS server, the service, the installer; utun, routes,
 work there without a WFP driver, and the open decisions:
 **docs/engineering/platforms.md**. Rules from it that hold everywhere:
 Windows draws its own window frames (never Crake's rounding there);
-no Windows code signing yet (SignPath applied for); never revoke the
+no Windows code signing yet (SignPath declined 2026-12-03); never revoke the
 Apple certificates unless a key leaked.
 
 ## Someday: other platforms

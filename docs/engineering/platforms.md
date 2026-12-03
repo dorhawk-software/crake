@@ -46,7 +46,7 @@ approach". Before confirming eligibility they review the final release,
 the dependency inventory, the build workflow and the network functions.
 Released without Wintun in 0.20.1 (2026-12-03); the inventory they
 review is windows-inventory.md; the user applied on 2026-12-03 and
-waits for their answer.
+SignPath declined the same day on public visibility (not-now.md).
 Fallbacks, researched the same day: Certum's open-source
 certificate (cheap, in the user's name, a cloud key that's awkward from
 CI); Azure Artifact Signing ($9.99/month) takes individuals from the US
