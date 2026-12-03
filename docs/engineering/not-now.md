@@ -647,9 +647,13 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   HTTP/2, an edge cache's copy (a HIT, hours old) is the likely cause.
   `http2 = false` and `fallback = true` didn't help; Cachix now keeps
   the crate sources, but skips those cache.nixos.org has, ring's
-  included. Left as it is: the edge's copy ages out. If it lasts: list
-  crake's Cachix without cache.nixos.org as upstream for the sources
-  only (the dashboard is the user's), or move ring off that version.
+  included. Since 2026-12-03 (the user's pick): ring's source is kept in
+  GitHub's cache and put in the store before the build (ci.yml, "Crate
+  sources kept in GitHub's cache"); another crate that breaks the same
+  way is one more word in its SEED. The first save needs one run that
+  got ring whole. If many crates do: a Nix cache of Crake's own in
+  Cloudflare R2 (the "bigger Nix cache" item), which keeps what it's
+  given whatever cache.nixos.org has.
 - **Fake servers of their own for the Mac and for Windows (the user,
   2026-12-02: "add it to not now or roadmap or something to split the
   fake servers per system").** CI's Mac and Windows sign in through one

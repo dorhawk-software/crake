@@ -583,6 +583,22 @@ jobs:
           # filled the free 5 GB, Cachix evicted the dependencies, and
           # 0.16.0's run rebuilt all four layers (2026-10-27, 54 min).
           skipPush: true
+      # Crate sources Nix mustn't ask cache.nixos.org for: one of its edges
+      # served ring 0.17.14's cut at 1 MiB to GitHub's runners on 4 of 6
+      # runs (2026-12-02), and Cachix skips what that cache has. So they're
+      # kept in GitHub's cache, as a Nix binary cache in a folder (~1.4 MB),
+      # and put in the store before anything is built (decided with the
+      # user, 2026-12-03). Keyed by both lock files: a new ring or nixpkgs
+      # makes a new path. Saved below, after a build that got them whole.
+      - name: Crate sources kept in GitHub's cache
+        id: seed
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/seed
+          key: nix-seed-${{ hashFiles('flake.lock', 'Cargo.lock') }}
+      - name: Put them in the store
+        if: steps.seed.outputs.cache-hit == 'true'
+        run: nix copy --no-check-sigs --from "file://$RUNNER_TEMP/seed" $(cat "$RUNNER_TEMP/seed/paths")
       # A release bumps the version: the dependency builds mustn't change
       # with it, or every release rebuilds them (~45 min).
       - name: The dependency builds don't depend on Crake's version
@@ -605,6 +621,21 @@ jobs:
             .#default.cargoArtifacts .#journey.cargoArtifacts \
             .#default.cargoVendorDir .#default.cargoArtifacts.cargoVendorDir)
           if [ -n "$CACHIX_AUTH_TOKEN" ]; then echo "$deps" | cachix push crake; fi
+      # The crate sources named in SEED, for the next runs.
+      - name: Keep those crate sources for GitHub's cache
+        if: github.ref == 'refs/heads/main' && steps.seed.outputs.cache-hit != 'true'
+        env:
+          SEED: ring
+        run: |
+          paths=$(nix path-info -r .#default.cargoVendorDir | grep -E -- "-cargo-package-($(echo $SEED | tr ' ' '|'))-[0-9]")
+          [ -n "$paths" ] || { echo "none of $SEED in the vendor folder: the name changed?" >&2; exit 1; }
+          nix copy --to "file://$RUNNER_TEMP/seed" $paths
+          echo "$paths" > "$RUNNER_TEMP/seed/paths"
+      - uses: actions/cache/save@v6
+        if: github.ref == 'refs/heads/main' && steps.seed.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/seed
+          key: ${{ steps.seed.outputs.cache-primary-key }}
       - name: The NixOS module, end to end (a gateway and a client VM)
         run: nix build --print-build-logs .#checks.x86_64-linux.vm
 
