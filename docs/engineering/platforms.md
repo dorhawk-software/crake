@@ -44,7 +44,9 @@ subject to their final dependency and distribution review; signing
 Crake's own executables and the NSIS installer is "the appropriate
 approach". Before confirming eligibility they review the final release,
 the dependency inventory, the build workflow and the network functions.
-Next: release without Wintun, then apply at signpath.org/apply.
+Released without Wintun in 0.20.1 (2026-12-03); the inventory they
+review is windows-inventory.md; next: the user applies at
+signpath.org/apply.
 Fallbacks, researched the same day: Certum's open-source
 certificate (cheap, in the user's name, a cloud key that's awkward from
 CI); Azure Artifact Signing ($9.99/month) takes individuals from the US

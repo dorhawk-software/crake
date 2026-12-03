@@ -417,8 +417,16 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   proposal.
 - **For SignPath (2026-11-04; their second answer seen 2026-12-02):
   openconnect on tap-windows6, then the application.** Built 2026-12-02
-  (platforms.md, "openconnect on tap-windows6"); left: a release
-  without wintun.dll, then the application. SignPath
+  (platforms.md, "openconnect on tap-windows6") and released in 0.20.1
+  (2026-12-03, no Wintun in either installer, checked in the published
+  files). The website's Crake page states the code signing policy
+  SignPath asks for (#signing, 2026-12-03), and the dependency
+  inventory is written (windows-inventory.md). Left: the application,
+  which the user sends at signpath.org/apply (MFA on GitHub for
+  everyone on the team). Not recorded yet: which versions of Fedora's
+  and MSYS2's packages a build takes for openconnect's libraries
+  (most DLLs carry none); the build could write them into
+  `SOURCE.txt` if SignPath asks. SignPath
   Foundation won't sign an installer with Wintun's prebuilt DLL in it
   (platforms.md, Signing). The plan the user gave them: craked makes each
   openconnect tunnel's adapter with tapctl, as for OpenVPN, and the

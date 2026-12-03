@@ -313,9 +313,10 @@ one line each:
   takes the tunnel adapter's (11 s to over a minute).
 - Amber notices' button edges are under 3:1 (a token of their own, via
   a proposal).
-- For SignPath: openconnect on tap-windows6 (built 2026-12-02); left: a
-  release without wintun.dll, then the application (the unbuffered fix
-  may ship unsigned; upstream is still worth offering).
+- For SignPath: openconnect on tap-windows6, released in 0.20.1; the
+  site's signing policy and the inventory (windows-inventory.md) done;
+  left: the user's application (the unbuffered fix may ship unsigned;
+  upstream is still worth offering).
 - What the identity pass's inventory found in the app (no pressed look,
   New tunnel without the keyboard, two notifications past "Say nothing",
   nothing said when the service is out of reach…): not fixed yet.
