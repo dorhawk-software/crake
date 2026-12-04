@@ -13,9 +13,10 @@ use crate::theme::{breakable, fonts};
 #[derive(IntoElement)]
 pub struct Said {
     text: String,
-    /// A short name the sentence is about ("expert"): a host too, though
-    /// nothing in its spelling says so.
-    short_name: Option<String>,
+    /// Short names the sentence is about ("expert", a container's
+    /// "acme-vpn"): hosts too, though nothing in their spelling says so.
+    // practices-allow types: names as the sentence writes them, matched against its words
+    short_names: Vec<String>,
     /// The words it starts with that stand out ("Ask me:").
     lead: &'static str,
 }
@@ -23,7 +24,7 @@ pub struct Said {
 pub fn said(text: &str) -> Said {
     Said {
         text: breakable(&apostrophes(text)),
-        short_name: None,
+        short_names: Vec::new(),
         lead: "",
     }
 }
@@ -35,9 +36,21 @@ impl Said {
         self
     }
 
-    /// The sentence is about `short_name`.
+    /// The sentence is about `short_name` too. One that fits a line
+    /// moves to the next whole, never broken at its hyphens
+    /// (`acme-vpn`): a word joiner after each.
     pub fn about(mut self, short_name: &str) -> Self {
-        self.short_name = Some(short_name.to_owned());
+        self.short_names.push(short_name.to_owned());
+        // The longest first, so a name inside another is joined as part of
+        // the longer one.
+        let mut names = self.short_names.clone();
+        names.sort_by_key(|n| std::cmp::Reverse(n.len()));
+        self.text = self.text.replace('\u{2060}', "");
+        for name in names.iter().filter(|n| crate::theme::fits_a_line(n)) {
+            self.text = self
+                .text
+                .replace(name.as_str(), &name.replace('-', "-\u{2060}"));
+        }
         self
     }
 
@@ -53,8 +66,8 @@ impl Said {
             let start = start + word.len() - opened.len();
             let host =
                 opened.trim_end_matches(['.', ',', ';', ':', '?', ')', '\u{201d}', '\u{2019}']);
-            let name = host.replace('\u{200B}', "");
-            if is_host(&name) || self.short_name.as_ref() == Some(&name) {
+            let name = host.replace(['\u{200B}', '\u{2060}'], "");
+            if is_host(&name) || self.short_names.contains(&name) {
                 found.push(start..start + host.len());
             }
         }
@@ -163,6 +176,20 @@ mod tests {
         assert_eq!(&about.text[at], "expert");
         let other = super::said("An expertise.").about("expert");
         assert!(other.hosts().is_empty());
+    }
+
+    #[test]
+    fn a_sentence_may_be_about_several_short_names() {
+        let about = super::said("Crake puts crake-link-acme-vpn beside acme-vpn.")
+            .about("acme-vpn")
+            .about("crake-link-acme-vpn");
+        let mut found = about.hosts().into_iter().map(|at| &about.text[at]);
+        assert_eq!(
+            found.next(),
+            Some("crake-\u{2060}link-\u{2060}acme-\u{2060}vpn")
+        );
+        assert_eq!(found.next(), Some("acme-\u{2060}vpn"));
+        assert_eq!(found.next(), None);
     }
 
     #[test]

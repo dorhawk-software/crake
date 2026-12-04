@@ -167,6 +167,11 @@ impl OwnTunnel {
             "learn" => Mode::Learn,
             "ask" => Mode::Ask,
             "list" => Mode::List,
+            // Another machine's VPN reaches its gateway through this
+            // computer: everything would take that too (another-machine.html, 3).
+            "full" if protocol == Protocol::Link => {
+                bail!("A tunnel through another machine can\u{2019}t take everything.")
+            }
             "full" => Mode::Full,
             other => bail!("{other:?} isn't a routing mode"),
         };
@@ -392,6 +397,27 @@ mod tests {
             .iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect()
+    }
+
+    #[test]
+    fn a_container_is_another_machine_that_can_t_take_everything() {
+        let fields = |mode| {
+            map(&[
+                ("display_name", "ACME"),
+                // practices-allow types: the fields, as the app sends them over D-Bus
+                ("gateway", "container:acme-vpn"),
+                ("protocol", "link"),
+                // practices-allow types: the fields, as the app sends them over D-Bus
+                ("mode", mode),
+            ])
+        };
+        let t = OwnTunnel::from_map("acme", &fields("learn")).unwrap();
+        assert_eq!(t.protocol, Protocol::Link);
+        assert_eq!(t.to_config().gateway, "container:acme-vpn");
+        let said = OwnTunnel::from_map("acme", &fields("full"))
+            .unwrap_err()
+            .to_string();
+        assert!(said.contains("can\u{2019}t take everything"), "{said}");
     }
 
     #[test]

@@ -180,6 +180,11 @@ const WHOLE: usize = 28;
 /// dot inside a name too long for a line lets it break after the dot
 /// instead. Addresses (a digit before the dot) stay whole. Only for
 /// drawing: copied text comes from the model.
+/// A name that fits a line, so moves to the next one whole.
+pub fn fits_a_line(name: &str) -> bool {
+    name.chars().count() <= WHOLE
+}
+
 pub fn breakable(text: &str) -> String {
     text.split_inclusive(char::is_whitespace)
         .map(|word| {
