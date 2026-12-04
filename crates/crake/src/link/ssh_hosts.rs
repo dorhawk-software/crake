@@ -13,7 +13,9 @@ use std::process::{Command, Stdio};
 
 use super::place::Host;
 
-/// An IPv6 address's length in bits.
+/// An IPv6 address's length in bits (unix only: Windows doesn't tell a
+/// network here yet).
+#[cfg(unix)]
 const V6_BITS: u8 = 128;
 
 /// How deep `Include` is followed, as ssh does (its READCONF_MAX_DEPTH).
