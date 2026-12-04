@@ -10,6 +10,7 @@ mod ends;
 pub mod image;
 mod place;
 mod restarts;
+pub mod ssh;
 pub mod start;
 mod tar;
 pub use ends::LinkEnds;

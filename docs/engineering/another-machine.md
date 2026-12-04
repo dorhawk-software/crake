@@ -229,6 +229,33 @@ routed to it and each connection answered through it are proven; Docker
 isn't there for Linux on GitHub's Windows runners. First run is CI's.
 Not yet: tried with Docker Desktop on a real Windows.
 
+Slice 7, the machine over ssh (built 2026-12-04, decided then without
+the user: nothing anyone sees changes until the UI). A tunnel's gateway
+`ssh:<host>` (an alias of the person's ssh config, a name or
+`user@name`), or `ssh:<host>/<device>` when the VPN there has a device
+of its own. The app (`crake/src/link/ssh.rs`) runs the system's `ssh`
+as the person (their config, keys and agent; `BatchMode`, so a machine
+that wants a password says so instead of waiting for one; a name that
+starts with `-` is refused, so it can't be read as an option), asks
+`uname -m`, copies the static helper for that kind once per version to
+`~/.cache/crake-link/crake-link-<version>` (written to a `.part` file
+and moved into place), then runs it with `ssh -T` as the link, keeping
+to the device named or, with none, `--source auto`: the address the
+machine's default route leaves from (the helper asks the kernel with a
+UDP socket "connected" to a documentation address; nothing is sent).
+That's FortiClient in a VM (a /32 on eth0 and a default route by it).
+craked's side is the container's: the same `OpenLink` and engine.
+Nothing follows a machine's restarts, as `docker events` does for a
+container: a VM restarts its VPN on its own, and ssh ends with the
+machine (`ServerAliveInterval` 10 s, 3 missed). Tested with real ssh in
+`scripts/link-e2e-test.sh`: a stand-in machine (sshd in a container,
+its default route by its own address with no gateway) reached as
+`acme-vm` through an ssh config of the test's own; the helper copied
+there, two hosts reached through it (one added, one learned), the
+helper gone on the machine once switched off, and on again with the
+copy kept. Not yet: a real VM, the colleague's FortiClient one; the UI
+(New tunnel's place for it, decided as A, C, E, G, M, O).
+
 ## 3. The stream between craked and the helper
 
 - **One byte stream:** `docker run -i` / `ssh -T` stdio (no shell, no port, as the design

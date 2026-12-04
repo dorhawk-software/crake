@@ -42,10 +42,15 @@ pub fn ensure_from(helper: Option<PathBuf>) -> Result<(), String> {
 /// crake-link --target <arch>-unknown-linux-musl`, beside the app's own
 /// target folder).
 fn helper() -> Option<PathBuf> {
+    helper_for(&docker_arch())
+}
+
+/// The helper for a Linux machine of kind `arch`, wherever this Crake
+/// keeps it.
+// practices-allow types: an architecture's name, as Rust writes it
+pub fn helper_for(arch: &str) -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    places(&exe, &docker_arch())
-        .into_iter()
-        .find(|p| p.is_file())
+    places(&exe, arch).into_iter().find(|p| p.is_file())
 }
 
 /// Docker's machine's architecture as Rust names it ("aarch64",
@@ -65,7 +70,7 @@ fn docker_arch() -> String {
 /// An architecture as Rust names it: Docker says arm64 or amd64 on some
 /// systems.
 // practices-allow types: an architecture's name, as Docker and Rust write it
-fn rust_arch(said: &str) -> &str {
+pub fn rust_arch(said: &str) -> &str {
     match said {
         "" => std::env::consts::ARCH,
         // practices-allow types: Docker's word for it, read as it comes
@@ -101,7 +106,7 @@ fn places(exe: &Path, arch: &str) -> Vec<PathBuf> {
 /// Why there is no helper for Docker's `arch` to make the image from.
 #[cfg(target_os = "macos")]
 // practices-allow types: an architecture's name, as Rust writes it
-fn not_installed(arch: &str) -> String {
+pub fn not_installed(arch: &str) -> String {
     format!(
         "Crake\u{2019}s helper for other machines isn\u{2019}t inside Crake.app here \
          for Docker\u{2019}s {arch} machine."
@@ -110,7 +115,7 @@ fn not_installed(arch: &str) -> String {
 
 #[cfg(windows)]
 // practices-allow types: an architecture's name, as Rust writes it
-fn not_installed(arch: &str) -> String {
+pub fn not_installed(arch: &str) -> String {
     format!(
         "Crake\u{2019}s helper for other machines isn\u{2019}t beside crake.exe here \
          for Docker\u{2019}s {arch} machine."
@@ -119,7 +124,7 @@ fn not_installed(arch: &str) -> String {
 
 #[cfg(target_os = "linux")]
 // practices-allow types: an architecture's name, as Rust writes it
-fn not_installed(arch: &str) -> String {
+pub fn not_installed(arch: &str) -> String {
     format!(
         "Crake\u{2019}s helper for other machines isn\u{2019}t installed here: it comes \
          with Crake\u{2019}s package for Debian, Ubuntu, Fedora and Arch (Docker\u{2019}s \

@@ -1,11 +1,15 @@
 //! A tunnel through another machine with real Docker
-//! (`scripts/link-e2e-test.sh`; skipped unless it names the helper and the
-//! client). This test plays the app with the app's own code: it makes the
-//! helper's image from the static helper, starts the helper beside the
-//! client's container and hands craked its ends over real D-Bus. The
-//! client stands in for a VPN client: its eth0 is on a network of its own
+//! (`scripts/link-e2e-test.sh`; skipped unless it names the helper, the
+//! client and the virtual machine). These tests play the app with the
+//! app's own code: one makes the helper's image from the static helper and
+//! starts the helper beside the client's container, the other copies the
+//! helper over real ssh to a stand-in virtual machine and runs it there;
+//! each hands craked its ends over real D-Bus. The client and the machine
+//! stand in for a VPN client: their eth0 is on a network of their own
 //! where the company's servers answer (10.40.1.14 and 10.40.1.16, port
 //! 8080), which this container (no network) reaches only through the link.
+//! The machine keeps to the address its default route leaves from, as
+//! FortiClient in a VM does (no device of its own).
 
 use std::io::Read;
 use std::net::{SocketAddr, TcpStream};
@@ -43,7 +47,7 @@ fn docker(args: &[&str]) -> bool {
         .is_ok_and(|s| s.success())
 }
 
-fn config(dir: &std::path::Path, client: &str) -> Config {
+fn config(dir: &std::path::Path, gateway: &str) -> Config {
     Config {
         hook_path: "/bin/true".into(),
         hook_socket: dir.join("hook.sock"),
@@ -64,7 +68,7 @@ fn config(dir: &std::path::Path, client: &str) -> Config {
         managed_dir: dir.join("managed.d"),
         tunnels: vec![TunnelConfig {
             display_name: Some("ACME".into()),
-            ..TunnelConfig::new(ACME, &format!("container:{client}/eth0"), Protocol::Link)
+            ..TunnelConfig::new(ACME, gateway, Protocol::Link)
         }],
     }
 }
@@ -100,7 +104,7 @@ async fn answers(host: &'static str, wait: Duration) -> std::io::Result<String> 
 async fn switched_on(
     app: &mut App,
     requests: &async_channel::Sender<crate::Request>,
-) -> (std::process::Child, std::process::Child) {
+) -> (std::process::Child, Option<std::process::Child>) {
     let tunnel = app
         .model
         .tunnels
@@ -109,7 +113,7 @@ async fn switched_on(
         .cloned()
         .unwrap();
     let Started {
-        docker,
+        process,
         events,
         ends,
     } = launch(&tunnel, requests.clone()).unwrap();
@@ -120,19 +124,31 @@ async fn switched_on(
             .any(|t| t.name == ACME && t.state == "connected")
     })
     .await;
-    (docker, events)
+    (process, events)
 }
 
 /// Switched off as the app does it: craked lets go, the helper ends.
-async fn switched_off(app: &mut App, docker: std::process::Child, events: std::process::Child) {
+async fn switched_off(
+    app: &mut App,
+    process: std::process::Child,
+    events: Option<std::process::Child>,
+) {
     app.send(Command::Disconnect(ACME.into()));
     app.within(Duration::from_secs(10), "ACME off", |m| {
         m.tunnels.iter().any(|t| t.name == ACME && t.state == "off")
     })
     .await;
-    tokio::task::spawn_blocking(move || stop(docker, events))
+    tokio::task::spawn_blocking(move || stop(process, events))
         .await
         .unwrap();
+}
+
+/// Direct goes nowhere: a default route into a device that drops all.
+/// Once per run of the tests: both tests set it.
+fn direct_goes_nowhere() {
+    sh("ip link show uplink >/dev/null 2>&1 || { \
+        ip link set lo up; ip link add uplink type dummy; ip link set uplink up; \
+        ip addr add 192.168.0.242/24 dev uplink; ip route add default via 192.168.0.1 dev uplink; }");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -144,11 +160,7 @@ async fn a_tunnel_through_a_container_reaches_what_only_it_reaches() {
         eprintln!("skipped: scripts/link-e2e-test.sh runs it");
         return;
     };
-    // Direct goes nowhere: a default route into a device that drops all.
-    sh(
-        "ip link set lo up; ip link add uplink type dummy; ip link set uplink up; \
-        ip addr add 192.168.0.242/24 dev uplink; ip route add default via 192.168.0.1 dev uplink",
-    );
+    direct_goes_nowhere();
 
     // The image, made from the static helper as the first switch-on does.
     let image = crate::link::image();
@@ -160,13 +172,15 @@ async fn a_tunnel_through_a_container_reaches_what_only_it_reaches() {
     );
 
     let dir = tempfile::tempdir().unwrap();
-    let mgr = Manager::new(config(dir.path(), &client)).unwrap();
+    let gateway = format!("container:{client}/eth0");
+    let mgr = Manager::new(config(dir.path(), &gateway)).unwrap();
     mgr.init().await.unwrap();
     let mut app = crate::test_app::serve(mgr, dir.path());
     app.until("ACME", |m| m.tunnels.iter().any(|t| t.name == ACME))
         .await;
     let (requests, asked) = async_channel::unbounded();
     let (helper, events) = switched_on(&mut app, &requests).await;
+    assert!(events.is_some(), "a container's client is followed");
 
     // Added by hand: reached through the client at once.
     app.send(Command::AddHosts(ACME.into(), vec!["10.40.1.14".into()]));
@@ -195,4 +209,59 @@ async fn a_tunnel_through_a_container_reaches_what_only_it_reaches() {
 
     switched_off(&mut app, helper, events).await;
     assert_eq!(app.state(ACME).as_deref(), Some("off"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tunnel_through_a_machine_over_ssh_reaches_what_only_it_reaches() {
+    let Ok(vm) = std::env::var("CRAKE_LINK_VM") else {
+        eprintln!("skipped: scripts/link-e2e-test.sh runs it");
+        return;
+    };
+    direct_goes_nowhere();
+    let copied = format!(
+        "/root/.cache/crake-link/crake-link-{}",
+        env!("CARGO_PKG_VERSION")
+    );
+    assert!(
+        !docker(&["exec", &vm, "test", "-e", &copied]),
+        "the machine already had the helper"
+    );
+
+    let dir = tempfile::tempdir().unwrap();
+    // `acme-vm` is the machine as the person's ssh config names it.
+    let mgr = Manager::new(config(dir.path(), "ssh:acme-vm")).unwrap();
+    mgr.init().await.unwrap();
+    let mut app = crate::test_app::serve(mgr, dir.path());
+    app.until("ACME", |m| m.tunnels.iter().any(|t| t.name == ACME))
+        .await;
+    let (requests, _asked) = async_channel::unbounded();
+    let (ssh, events) = switched_on(&mut app, &requests).await;
+    assert!(events.is_none(), "nothing follows a machine's restarts");
+    assert!(
+        docker(&["exec", &vm, "test", "-x", &copied]),
+        "the helper wasn't copied to {copied}"
+    );
+
+    app.send(Command::AddHosts(ACME.into(), vec!["10.40.1.14".into()]));
+    let pinned = answers("10.40.1.14", Duration::from_secs(5)).await;
+    assert_eq!(pinned.as_deref().ok(), Some(ANSWER), "{pinned:?}");
+    let learned = answers("10.40.1.16", Duration::from_secs(15)).await;
+    assert_eq!(learned.as_deref().ok(), Some(ANSWER), "{learned:?}");
+
+    // Off: ssh ends, and so does the helper on the machine.
+    switched_off(&mut app, ssh, events).await;
+    let end = Instant::now() + Duration::from_secs(10);
+    while docker(&["exec", &vm, "pgrep", "-f", "crake-link-"]) && Instant::now() < end {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    assert!(
+        !docker(&["exec", &vm, "pgrep", "-f", "crake-link-"]),
+        "the helper outlived its link on the machine"
+    );
+
+    // On again: the helper copied before is used as it is.
+    let (ssh, events) = switched_on(&mut app, &requests).await;
+    let again = answers("10.40.1.14", Duration::from_secs(10)).await;
+    assert_eq!(again.as_deref().ok(), Some(ANSWER), "again: {again:?}");
+    switched_off(&mut app, ssh, events).await;
 }

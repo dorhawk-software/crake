@@ -6,17 +6,18 @@
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Stdio};
 
-use super::Place;
+use super::place::ContainerName;
 use crate::Request;
 
 /// `docker events` for the client's starts, one line each.
-// practices-allow types: a command line, as a process takes it
-pub fn events_args(place: &Place) -> Vec<String> {
-    let Place::Container { name, .. } = place;
+pub fn events_args(
+    client: &ContainerName,
+    // practices-allow types: a command line, as a process takes it
+) -> Vec<String> {
     [
         "events",
         "--filter",
-        &format!("container={name}"),
+        &format!("container={}", client.0),
         "--filter",
         "event=start",
         "--format",
@@ -31,11 +32,11 @@ pub fn events_args(place: &Place) -> Vec<String> {
 pub fn follow(
     // practices-allow types: the tunnel's name as craked's API carries it
     tunnel: &str,
-    place: &Place,
+    client: &ContainerName,
     requests: async_channel::Sender<Request>,
 ) -> std::io::Result<Child> {
     let mut events = super::docker()
-        .args(events_args(place))
+        .args(events_args(client))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -57,18 +58,12 @@ pub fn follow(
 
 #[cfg(test)]
 mod tests {
-    use crake_proto::link::Device;
-
     use super::*;
 
     #[test]
     fn only_the_clients_starts_are_followed() {
-        let place = Place::Container {
-            name: "acme-vpn".into(),
-            device: Device("tun0".into()),
-        };
         assert_eq!(
-            events_args(&place).join(" "),
+            events_args(&ContainerName("acme-vpn".into())).join(" "),
             "events --filter container=acme-vpn --filter event=start --format {{.Action}}"
         );
     }

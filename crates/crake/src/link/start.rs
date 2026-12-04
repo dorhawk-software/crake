@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use gpui_kit::{App, Global};
 
+use super::place::{Container, Ssh};
+use super::ssh::Remote;
 use super::{Place, docker_args, image};
 use crate::client::{Command, LinkEnds, Tunnel};
 
@@ -19,13 +21,13 @@ const ENDS_WITHIN: Duration = Duration::from_secs(10);
 /// How often an ending helper is looked at.
 const LOOK_EVERY: Duration = Duration::from_millis(200);
 
-/// A helper this app started: `docker run` as the person, and `docker
-/// events` following its client's restarts.
+/// A helper this app started: `docker run` or `ssh` as the person, and
+/// for a container `docker events` following its client's restarts.
 struct Helper {
     // practices-allow types: the tunnel's name as craked's API carries it
     tunnel: String,
-    docker: Child,
-    events: Child,
+    process: Child,
+    events: Option<Child>,
 }
 
 /// The helpers running.
@@ -34,11 +36,11 @@ struct Running(Vec<Helper>);
 
 impl Global for Running {}
 
-/// A helper just started, what follows its client, and craked's ends of
-/// it.
+/// A helper just started, what follows its client (a container's), and
+/// craked's ends of it.
 pub struct Started {
-    pub docker: Child,
-    pub events: Child,
+    pub process: Child,
+    pub events: Option<Child>,
     pub ends: LinkEnds,
 }
 
@@ -55,7 +57,7 @@ pub fn on(tunnel: &Tunnel, cx: &mut App) {
             .background_executor()
             .spawn({
                 let tunnel = tunnel.clone();
-                async move { super::image::ensure().and_then(|()| launch(&tunnel, requests)) }
+                async move { launch(&tunnel, requests) }
             })
             .await;
         cx.update(|cx| started_or_not(&tunnel, started, cx))
@@ -67,13 +69,13 @@ pub fn on(tunnel: &Tunnel, cx: &mut App) {
 fn started_or_not(tunnel: &Tunnel, started: Result<Started, String>, cx: &mut App) {
     match started {
         Ok(Started {
-            docker,
+            process,
             events,
             ends,
         }) => {
             cx.default_global::<Running>().0.push(Helper {
                 tunnel: tunnel.name.clone(),
-                docker,
+                process,
                 events,
             });
             let commands = cx.global::<crate::Shell>().commands.clone();
@@ -111,72 +113,110 @@ pub fn off(name: &str, cx: &mut App) {
     let Some(at) = running.iter().position(|h| h.tunnel == name) else {
         return;
     };
-    let Helper { docker, events, .. } = running.remove(at);
+    let Helper {
+        process, events, ..
+    } = running.remove(at);
     cx.background_executor()
-        .spawn(async move { stop(docker, events) })
+        .spawn(async move { stop(process, events) })
         .detach();
 }
 
 /// The helper ended once craked let go of its link (stopped if it
 /// doesn't within a moment), and the client no longer followed. Blocks.
-pub fn stop(mut docker: Child, mut events: Child) {
-    let _ = events.kill();
-    let _ = events.wait();
+pub fn stop(mut process: Child, events: Option<Child>) {
+    if let Some(mut events) = events {
+        let _ = events.kill();
+        let _ = events.wait();
+    }
     let mut left = ENDS_WITHIN;
-    while matches!(docker.try_wait(), Ok(None)) && !left.is_zero() {
+    while matches!(process.try_wait(), Ok(None)) && !left.is_zero() {
         std::thread::sleep(LOOK_EVERY);
         left = left.saturating_sub(LOOK_EVERY);
     }
-    let _ = docker.kill();
-    let _ = docker.wait();
+    let _ = process.kill();
+    let _ = process.wait();
 }
 
-/// `docker run -i` with the helper, its stdin and stdout craked's (and
-/// its stderr, for why a link ended). `docker events` follows the
-/// client's restarts.
+/// The helper started where the tunnel's gateway names, its stdin and
+/// stdout craked's (and its stderr, for why a link ended). Blocks: the
+/// helper's image may be made, or the helper copied over ssh, first.
 pub fn launch(
     tunnel: &Tunnel,
     requests: async_channel::Sender<crate::Request>,
 ) -> Result<Started, String> {
-    let place = Place::read(&tunnel.gateway)?;
     let cant = |e: std::io::Error| {
         format!(
-            "Crake couldn\u{2019}t start its helper beside {}: {e}",
+            "Crake couldn\u{2019}t start its helper on {}: {e}",
             tunnel.gateway
         )
     };
+    match Place::read(&tunnel.gateway)? {
+        Place::Container(client) => beside(&tunnel.name, &client, requests, cant),
+        Place::Ssh(machine) => over_ssh(&machine, cant),
+    }
+}
+
+/// `docker run -i` with the helper in the client's network, its image
+/// made first if it isn't there; `docker events` follows the client's
+/// restarts.
+fn beside(
+    // practices-allow types: the tunnel's name as craked's API carries it
+    tunnel: &str,
+    client: &Container,
+    requests: async_channel::Sender<crate::Request>,
+    cant: impl Fn(std::io::Error) -> String,
+) -> Result<Started, String> {
+    super::image::ensure()?;
     let mut docker = super::docker();
-    docker.args(docker_args(&tunnel.name, &place, &image()));
-    let Spawned { mut docker, ends } = spawn(&mut docker).map_err(cant)?;
-    let events = match super::restarts::follow(&tunnel.name, &place, requests) {
+    docker.args(docker_args(tunnel, client, &image()));
+    let Spawned { mut process, ends } = spawn(&mut docker).map_err(&cant)?;
+    let events = match super::restarts::follow(tunnel, &client.name, requests) {
         Ok(events) => events,
         Err(e) => {
-            let _ = docker.kill();
-            let _ = docker.wait();
+            let _ = process.kill();
+            let _ = process.wait();
             return Err(cant(e));
         }
     };
     Ok(Started {
-        docker,
-        events,
+        process,
+        events: Some(events),
         ends,
     })
 }
 
-/// docker running, and craked's ends of it.
+/// `ssh -T` to the machine with the helper, copied there first if this
+/// version's isn't.
+fn over_ssh(machine: &Ssh, cant: impl Fn(std::io::Error) -> String) -> Result<Started, String> {
+    let remote = Remote {
+        program: std::path::Path::new("ssh"),
+        host: &machine.host.0,
+    };
+    let path = remote.ensure(super::image::helper_for)?;
+    let mut ssh = remote.command();
+    ssh.args(Remote::helper_args(&path, machine.device.as_ref()));
+    let Spawned { process, ends } = spawn(&mut ssh).map_err(cant)?;
+    Ok(Started {
+        process,
+        events: None,
+        ends,
+    })
+}
+
+/// The helper's process running, and craked's ends of it.
 struct Spawned {
-    docker: Child,
+    process: Child,
     ends: LinkEnds,
 }
 
-/// docker started, its stdin and stdout one end of a socketpair; the
+/// The helper's process started, its stdin and stdout one end of a socketpair; the
 /// other end is craked's, and so is the read end of its stderr.
 #[cfg(unix)]
-fn spawn(docker: &mut std::process::Command) -> std::io::Result<Spawned> {
+fn spawn(command: &mut std::process::Command) -> std::io::Result<Spawned> {
     use std::os::fd::OwnedFd;
     let (craked_end, helper_end) = std::os::unix::net::UnixStream::pair()?;
     let stdin = helper_end.try_clone()?;
-    let mut child = docker
+    let mut child = command
         .stdin(Stdio::from(OwnedFd::from(stdin)))
         .stdout(Stdio::from(OwnedFd::from(helper_end)))
         .stderr(Stdio::piped())
@@ -187,15 +227,15 @@ fn spawn(docker: &mut std::process::Command) -> std::io::Result<Spawned> {
         said: said.expect("asked for a pipe"),
     };
     Ok(Spawned {
-        docker: child,
+        process: child,
         ends,
     })
 }
 
-/// docker started with three pipes, whose app ends craked takes over.
+/// The helper's process started with three pipes, whose app ends craked takes over.
 #[cfg(windows)]
-fn spawn(docker: &mut std::process::Command) -> std::io::Result<Spawned> {
-    let mut child = docker
+fn spawn(command: &mut std::process::Command) -> std::io::Result<Spawned> {
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -206,7 +246,7 @@ fn spawn(docker: &mut std::process::Command) -> std::io::Result<Spawned> {
         stderr: child.stderr.take().expect("asked for a pipe").into(),
     };
     Ok(Spawned {
-        docker: child,
+        process: child,
         ends,
     })
 }

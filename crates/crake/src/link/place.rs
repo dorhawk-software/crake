@@ -2,8 +2,6 @@
 
 use crake_proto::link::Device;
 
-/// The prefix of a link tunnel's gateway that names a container.
-const CONTAINER: &str = "container:";
 /// The VPN's device inside when the gateway names none: openconnect's and
 /// OpenVPN's first.
 const FIRST_TUN: &str = "tun0";
@@ -11,32 +9,80 @@ const FIRST_TUN: &str = "tun0";
 /// Where a link tunnel's helper runs, as its gateway names it.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Place {
-    /// Beside the VPN client's container `name`, in its network, keeping
-    /// to the VPN's `device` there (`container:<name>[/<device>]`).
-    Container { name: String, device: Device },
+    Container(Container),
+    Ssh(Ssh),
 }
+
+/// Beside the VPN client's container `name`, in its network, keeping to
+/// the VPN's `device` there (`container:<name>[/<device>]`).
+#[derive(Debug, PartialEq, Eq)]
+pub struct Container {
+    pub name: ContainerName,
+    pub device: Device,
+}
+
+/// A container's name, as docker takes it.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ContainerName(pub String);
+
+/// On the machine ssh reaches as `host`, keeping to the VPN's `device`
+/// there, or with none named to the address its default route leaves
+/// from (`ssh:<host>[/<device>]`).
+#[derive(Debug, PartialEq, Eq)]
+pub struct Ssh {
+    pub host: Host,
+    pub device: Option<Device>,
+}
+
+/// A machine as the person's ssh knows it: an alias from their ssh
+/// config, a name or `user@name`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Host(pub String);
 
 impl Place {
     /// The place `gateway` names, or why it names none.
     // practices-allow types: the tunnel's gateway as craked's API carries it
     pub fn read(gateway: &str) -> Result<Self, String> {
-        let (name, device) = gateway
-            .strip_prefix(CONTAINER)
-            .map(|rest| rest.split_once('/').unwrap_or((rest, FIRST_TUN)))
-            .unwrap_or_default();
-        (!name.is_empty() && !device.is_empty())
-            .then(|| Self::Container {
-                name: name.to_owned(),
-                device: Device(device.to_owned()),
-            })
-            .ok_or_else(|| {
-                format!(
-                    "Crake doesn\u{2019}t know where \u{201c}{gateway}\u{201d} is: a tunnel \
-                     through another machine names a container (container:<name>, \
-                     or container:<name>/<its VPN device> when that isn\u{2019}t tun0)."
-                )
-            })
+        container(gateway).or_else(|| ssh(gateway)).ok_or_else(|| {
+            format!(
+                "Crake doesn\u{2019}t know where \u{201c}{gateway}\u{201d} is: a tunnel \
+                 through another machine names a container (container:<name>, or \
+                 container:<name>/<its VPN device> when that isn\u{2019}t tun0) or a \
+                 machine ssh reaches (ssh:<host>, or ssh:<host>/<its VPN device>)."
+            )
+        })
     }
+}
+
+// practices-allow types: the tunnel's gateway as craked's API carries it
+fn container(gateway: &str) -> Option<Place> {
+    let rest = gateway.strip_prefix("container:")?;
+    let (name, device) = rest.split_once('/').unwrap_or((rest, FIRST_TUN));
+    (usable(name) && !device.is_empty()).then(|| {
+        Place::Container(Container {
+            name: ContainerName(name.to_owned()),
+            device: Device(device.to_owned()),
+        })
+    })
+}
+
+// practices-allow types: the tunnel's gateway as craked's API carries it
+fn ssh(gateway: &str) -> Option<Place> {
+    let rest = gateway.strip_prefix("ssh:")?;
+    let (host, device) = rest
+        .split_once('/')
+        .map_or((rest, None), |(host, device)| (host, Some(device)));
+    (usable(host) && device.is_none_or(|d| !d.is_empty())).then(|| {
+        Place::Ssh(Ssh {
+            host: Host(host.to_owned()),
+            device: device.map(|d| Device(d.to_owned())),
+        })
+    })
+}
+
+/// A name neither empty nor taken for an option (`-o…`).
+fn usable(name: &str) -> bool {
+    !name.is_empty() && !name.starts_with('-')
 }
 
 /// The helper's image: one per version of Crake, so both ends agree.
@@ -51,12 +97,12 @@ pub fn image() -> String {
 pub fn docker_args(
     // practices-allow types: a tunnel's name, as craked names it
     tunnel: &str,
-    place: &Place,
+    place: &Container,
     // practices-allow types: an image reference, as docker takes it
     image: &str,
     // practices-allow types: a command line, as a process takes it
 ) -> Vec<String> {
-    let Place::Container { name, device } = place;
+    let Container { name, device } = place;
     [
         "run",
         "-i",
@@ -64,7 +110,7 @@ pub fn docker_args(
         "--name",
         &format!("crake-link-{tunnel}"),
         "--network",
-        &format!("container:{name}"),
+        &format!("container:{}", name.0),
         "--cap-drop",
         "ALL",
         "--user",
@@ -88,17 +134,17 @@ mod tests {
     fn a_container_is_named_after_container_colon() {
         assert_eq!(
             Place::read("container:acme-vpn"),
-            Ok(Place::Container {
-                name: "acme-vpn".into(),
+            Ok(Place::Container(Container {
+                name: ContainerName("acme-vpn".into()),
                 device: Device("tun0".into())
-            })
+            }))
         );
         assert_eq!(
             Place::read("container:acme-vpn/ppp0"),
-            Ok(Place::Container {
-                name: "acme-vpn".into(),
+            Ok(Place::Container(Container {
+                name: ContainerName("acme-vpn".into()),
                 device: Device("ppp0".into())
-            })
+            }))
         );
         for not in [
             "container:",
@@ -106,6 +152,11 @@ mod tests {
             "container:acme-vpn/",
             "acme-vpn",
             "vpn.acme.example",
+            "ssh:",
+            "ssh:/tun0",
+            "ssh:acme-vm/",
+            "ssh:-oProxyCommand=evil",
+            "container:-v",
         ] {
             let said = Place::read(not).unwrap_err();
             assert!(said.contains("names a container"), "{not}: {said}");
@@ -113,9 +164,27 @@ mod tests {
     }
 
     #[test]
+    fn a_machine_is_named_after_ssh_colon() {
+        assert_eq!(
+            Place::read("ssh:acme-vm"),
+            Ok(Place::Ssh(Ssh {
+                host: Host("acme-vm".into()),
+                device: None
+            }))
+        );
+        assert_eq!(
+            Place::read("ssh:me@acme-vm/tun0"),
+            Ok(Place::Ssh(Ssh {
+                host: Host("me@acme-vm".into()),
+                device: Some(Device("tun0".into()))
+            }))
+        );
+    }
+
+    #[test]
     fn the_helper_runs_in_the_clients_network_with_nothing_more() {
-        let place = Place::Container {
-            name: "acme-vpn".into(),
+        let place = Container {
+            name: ContainerName("acme-vpn".into()),
             device: Device("tun1".into()),
         };
         let args = docker_args("acme", &place, "crake-link:1.0.0");

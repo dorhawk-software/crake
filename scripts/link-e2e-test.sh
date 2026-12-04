@@ -2,14 +2,20 @@
 # A tunnel through another machine with real Docker
 # (crates/crake/src/e2e_link_test.rs). On a network of its own, Docker's
 # and internal (no way out): two company servers (10.40.1.14 and .16, port
-# 8080) and a client container standing in for a VPN client, its eth0 on
-# that network. The test runs as root in a container with no network
-# (tun, nftables and routing of its own, the host's tools read-only), with
-# Docker's socket: it plays the app, which starts the helper beside the
-# client. Everything it starts is removed at the end; Crake's helper image
+# 8080), a client container standing in for a VPN client, its eth0 on
+# that network, and a stand-in virtual machine running sshd, whose
+# default route goes by its eth0's address with no gateway (FortiClient's
+# in a VM, seen 2026-12-02). The tests run as root in a container with no
+# network (tun, nftables and routing of its own, the host's tools
+# read-only), with Docker's socket: they play the app, which starts the
+# helper beside the client, or copies it over ssh to the machine and runs
+# it there. ssh reaches the machine as `acme-vm` through a config of the
+# test's own (a key made here, and `docker exec … nc` for the way there:
+# the tests' container has no network), as the person's ssh config would.
+# Everything it starts is removed at the end; Crake's helper image
 # (crake-link:<version>) is removed and made again by the test, as the
-# app's first switch-on makes it. Needs Docker, and pulls python:3-alpine
-# and alpine:3.
+# app's first switch-on makes it. Needs Docker and ssh, and pulls
+# python:3-alpine and alpine:3 (and openssh into an image of its own).
 set -eu
 cd "$(dirname "$0")/.."
 : "${CARGO_PROFILE_DEV_OPT_LEVEL:=0}"
@@ -31,11 +37,17 @@ BIN=$(cargo test ${PRACTICES_CARGO_SCOPE:--p crake} --no-run --message-format=js
 ID=$$
 NET=crake-link-corp-$ID
 CLIENT=crake-link-client-$ID
+VM=crake-link-vm-$ID
+VM_IMAGE=crake-link-vm:$ID
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/crake-link.XXXXXX")
+# The helper where the app looks beside its own binary (as beside
+# crake.exe), for the machine over ssh.
+BESIDE="$(dirname "$BIN")/crake-link"
 cleanup() {
-  docker rm -f "$CLIENT" "crake-link-web14-$ID" "crake-link-web16-$ID" crake-link-acme >/dev/null 2>&1 || true
+  docker rm -f "$CLIENT" "$VM" "crake-link-web14-$ID" "crake-link-web16-$ID" crake-link-acme >/dev/null 2>&1 || true
+  docker rmi -f "$VM_IMAGE" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
-  rm -rf "$WORK"
+  rm -rf "$WORK" "$BESIDE"
 }
 trap cleanup EXIT
 docker network create --internal --subnet 10.40.0.0/16 "$NET" >/dev/null
@@ -51,11 +63,40 @@ while True:
 done
 docker run -d --name "$CLIENT" --network "$NET" --ip 10.40.255.7 alpine:3 sleep infinity >/dev/null
 
+mkdir -p "$BESIDE"
+cp "$HELPER" "$BESIDE/linux-$(uname -m)"
+printf 'FROM alpine:3\nRUN apk add --no-cache openssh-server openssh-keygen iproute2\n' \
+  | docker build -q -t "$VM_IMAGE" - >/dev/null
+ssh-keygen -q -t ed25519 -N '' -f "$WORK/key"
+docker run -d --name "$VM" --network "$NET" --ip 10.40.255.9 --cap-add NET_ADMIN \
+  -e KEY="$(cat "$WORK/key.pub")" "$VM_IMAGE" sh -c '
+    ip route replace default dev eth0 src 10.40.255.9
+    ssh-keygen -A >/dev/null
+    sed -i "s/^root:[^:]*:/root:*:/" /etc/shadow
+    mkdir -p -m 700 /root/.ssh && echo "$KEY" > /root/.ssh/authorized_keys
+    chmod 600 /root/.ssh/authorized_keys
+    exec /usr/sbin/sshd -D -e' >/dev/null
+mkdir -p "$WORK/bin"
+cat > "$WORK/ssh_config" <<EOF
+Host acme-vm
+  User root
+  IdentityFile /mnt/key
+  IdentitiesOnly yes
+  StrictHostKeyChecking no
+  UserKnownHostsFile /dev/null
+  LogLevel ERROR
+  ProxyCommand docker exec -i $VM nc 127.0.0.1 22
+EOF
+SSH=$(command -v ssh)
+printf '#!/bin/sh\nexec %s -F /mnt/ssh_config "$@"\n' "$SSH" > "$WORK/bin/ssh"
+chmod 755 "$WORK/bin/ssh"
+
 # /host/run is the container's own (this computer's holds its system bus),
 # with Docker's socket in it: the test starts the helper as the app would.
 docker run --rm --network none --cap-add NET_ADMIN --device /dev/net/tun \
   -v /:/host:ro -v "$WORK:/host/mnt" --tmpfs /host/run \
   -v /var/run/docker.sock:/host/run/docker.sock -e DOCKER_HOST=unix:///run/docker.sock \
-  -e CRAKE_LINK_HELPER="$HELPER" -e CRAKE_LINK_CLIENT="$CLIENT" \
+  -e CRAKE_LINK_HELPER="$HELPER" -e CRAKE_LINK_CLIENT="$CLIENT" -e CRAKE_LINK_VM="$VM" \
+  -e PATH="/mnt/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
   -e TMPDIR=/mnt -e LLVM_PROFILE_FILE=/dev/null \
   alpine:3 chroot /host "$BIN" e2e_link_test --test-threads=1 --nocapture "$@"
