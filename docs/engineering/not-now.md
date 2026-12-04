@@ -736,6 +736,22 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   it reaches, the script stops it after 5 minutes and prints Docker's
   containers, their last output and the test's processes with what
   each waits in, and check stops at 60 minutes. Next time: read those.
+  **Seen again (2026-12-04, run 47344128547, 3dc67d6), the ssh test this
+  time:** `a_tunnel_through_a_machine_over_ssh_reaches_what_only_it_reaches`
+  reached "ACME off" (the first switch-off) and nothing more; the stand-in
+  machine's sshd had accepted and closed 5 connections (the first on's
+  look, copy and helper; the second on's look and helper), so the
+  second switch-on's helper ran and ended, yet `within`'s 20 s never
+  fired. The test process sat in `futex_do_wait` (ps): read as its
+  runtime blocked on a lock, not waiting on a timer, the same class as
+  the hang after the container's restart (both on a second start of a
+  link to the same tunnel). The test passed in the two runs before
+  (3a77b4d, d236729) and nothing on its way changed in 3dc67d6. Not
+  retried (no retries for flaky tests); main is red until it's found,
+  and nothing after 3dc67d6 is pushed. Next: the script prints every
+  thread's stack when it stops the test (`gdb -batch -p <pid> -ex
+  "thread apply all bt"`), then read which lock a second OpenLink takes
+  in craked's manager and link (`manager/link.rs`, `craked/src/link/`).
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
   Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS
