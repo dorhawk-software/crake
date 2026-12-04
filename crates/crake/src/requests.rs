@@ -151,6 +151,8 @@ fn switch_on(t: String, cx: &mut App) {
     let kept = tunnel.as_ref().is_some_and(|x| x.signed_in);
     // An OpenVPN or IPsec tunnel just connects: craked asks if it must.
     match tunnel {
+        // practices-allow types: the protocol's name as craked's API carries it
+        Some(tunnel) if tunnel.protocol == "link" => crate::link::on(&tunnel, cx),
         Some(tunnel) if !tunnel.signed_in && !crate::signin::craked_asks(&tunnel.protocol) => {
             open_sign_in(tunnel, cx)
         }
@@ -234,7 +236,10 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
                 }
                 // Started before this app did: at least stop routing it.
                 None if openvpn3 => send(Command::Detach(t, String::new())),
-                None => send(Command::Disconnect(t)),
+                None => {
+                    send(Command::Disconnect(t.clone()));
+                    crate::link::off(&t, cx);
+                }
             }
         }
         Request::Answer(t, id, text) => send(Command::Answer(t, id, text)),

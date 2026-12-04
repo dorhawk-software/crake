@@ -348,6 +348,25 @@ impl Service {
         self.mgr.attach(tunnel, &fields).await.map_err(failed)
     }
 
+    /// A tunnel through another machine: `link` is one end of the stream
+    /// to its helper, which the app started there (`docker run -i`), passed
+    /// as a descriptor; craked reads and writes it itself, so the bytes
+    /// don't go through the app. Unix only: Windows' loopback port can't
+    /// carry a descriptor (docs/engineering/another-machine.md).
+    #[cfg(unix)]
+    async fn open_link(
+        &self,
+        // practices-allow types: D-Bus carries the tunnel's name as a string
+        tunnel: &str,
+        link: zbus::OwnedFd,
+        #[zbus(header)] hdr: Header<'_>,
+        #[zbus(connection)] conn: &Connection,
+    ) -> fdo::Result<()> {
+        self.authorize(&hdr, conn).await?;
+        let stream = crate::link::stream::from_descriptor(link.into()).map_err(failed)?;
+        self.mgr.link(tunnel, stream).map_err(failed)
+    }
+
     /// OpenVPN 3: the session ended; `failed` says why if it dropped.
     async fn detach(
         &self,

@@ -56,6 +56,10 @@ pub enum Command {
     /// OpenVPN 3: route through a session's device (its fields) / it ended.
     Attach(String, HashMap<String, String>),
     Detach(String, String),
+    /// A tunnel through another machine: craked takes this end of the
+    /// stream to its helper (`OpenLink`); the other end is the helper's.
+    #[cfg(unix)]
+    OpenLink(String, std::sync::Arc<std::os::fd::OwnedFd>),
     /// New tunnel: its fields; Settings → Tunnels: change or remove one.
     AddTunnel(HashMap<String, String>),
     UpdateTunnel(String, HashMap<String, String>),
@@ -589,6 +593,10 @@ async fn session(
                         ok => ok,
                     },
                     Command::Detach(t, why) => api.call::<_, ()>("Detach", &(t, why)).await,
+                    #[cfg(unix)]
+                    Command::OpenLink(t, link) => {
+                        api.call::<_, ()>("OpenLink", &(t, zbus::Fd::from(&*link))).await
+                    }
                     Command::Pin(t, targets) => {
                         let mut done = Ok(());
                         for x in targets {

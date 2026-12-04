@@ -11,6 +11,8 @@ pub mod gate;
 mod pipe;
 mod relay;
 mod reply;
+#[cfg(unix)]
+pub mod stream;
 mod syn;
 #[cfg(target_os = "linux")]
 pub mod tun;

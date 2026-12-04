@@ -35,6 +35,8 @@ mod gateway_cert;
 mod head;
 
 mod keyring;
+// A tunnel through another machine: the app starts its helper.
+mod link;
 
 mod log_view;
 

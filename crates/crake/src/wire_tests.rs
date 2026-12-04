@@ -227,6 +227,7 @@ async fn the_app_and_craked_work_together_over_dbus() {
         .await;
 
     refused(&mut app).await;
+    linked(&mut app).await;
 
     // The session ends; then the tunnel is removed.
     app.send(Command::Detach("initech".into(), String::new()));
@@ -398,4 +399,62 @@ async fn short_name(app: &mut App) {
         m.log.iter().any(|e| e.message == "Forgot expert.")
     })
     .await;
+}
+
+/// The tunnel through another machine the wire test adds.
+const GLOBEX: &str = "globex";
+
+/// Globex in the app's model, once added.
+fn globex(tunnels: &[crate::client::Tunnel]) -> Option<&crate::client::Tunnel> {
+    // practices-allow types: the tunnel's name as craked's API carries it
+    tunnels.iter().find(|t| t.name == GLOBEX)
+}
+
+/// A tunnel through another machine: the app hands craked its end of the
+/// helper's stream as a descriptor (`OpenLink`), and craked hears the
+/// helper's Hello through it. Here the helper is crake-link's own serve, in
+/// this process; past the Hello, craked makes its device, which a test
+/// without root can't, so it's in trouble saying so; never that the other
+/// machine said nothing, which is what a descriptor lost on the way gives.
+async fn linked(app: &mut App) {
+    use crake_proto::link::{Device, Hello, Helper, VERSION, Via};
+    // practices-allow types: New tunnel's fields as craked's API carries them
+    let mut added = fields(&[("display_name", "Globex"), ("protocol", "link")]);
+    added.insert("gateway".into(), "container:globex-vpn".into());
+    app.send(Command::AddTunnel(added));
+    app.until("Globex added", |m| globex(&m.tunnels).is_some())
+        .await;
+    let (craked_end, helper_end) = std::os::unix::net::UnixStream::pair().unwrap();
+    helper_end.set_nonblocking(true).unwrap();
+    let helper_end = tokio::net::UnixStream::from_std(helper_end).unwrap();
+    let hello = Hello {
+        version: VERSION,
+        helper: Helper("crake-link wire test".into()),
+        via: Via::Device {
+            name: Device("tun0".into()),
+        },
+        addresses: vec![],
+        dns: vec![],
+        domains: vec![],
+        gateways: vec![],
+    };
+    let helper = tokio::spawn(crake_link::serve(helper_end, hello, Duration::from_secs(1)));
+    app.send(Command::OpenLink(
+        GLOBEX.into(),
+        std::sync::Arc::new(craked_end.into()),
+    ));
+    app.within(Duration::from_secs(8), "Globex past its Hello", |m| {
+        globex(&m.tunnels).is_some_and(|t| matches!(t.state.as_str(), "trouble" | "connected"))
+    })
+    .await;
+    let why = &globex(&app.model.tunnels).unwrap().why;
+    assert!(
+        !why.contains("say what it is"),
+        "the Hello never reached craked: {why}"
+    );
+    app.send(Command::Disconnect(GLOBEX.into()));
+    app.send(Command::RemoveTunnel(GLOBEX.into()));
+    app.until("Globex gone", |m| globex(&m.tunnels).is_none())
+        .await;
+    helper.abort();
 }

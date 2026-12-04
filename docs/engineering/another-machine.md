@@ -141,6 +141,22 @@ Windows has nothing short of the WFP driver not-now.md already defers. Routing b
 fork into a second mechanism per OS, probing/rescue would need special cases, and UDP/DNS
 redirection differs per system.
 
+Slice 5, the app's side (being built, 2026-12-04). Part 1, the join: craked's
+`OpenLink` (`dbus/mod.rs`, `link/stream.rs`) and the app's `Command::OpenLink`;
+switching a link tunnel on in the app runs `docker run -i --rm --name
+crake-link-<tunnel> --network container:<client> --cap-drop ALL --user
+65534:65534 --read-only --security-opt no-new-privileges crake-link:<version>`
+(`crake/src/link/`, the gateway written `container:<client>`) and hands craked
+the other end; switching off lets craked close its end, so the helper's stdin
+ends and `--rm` removes it (stopped after 10 s if it doesn't). Tested by
+`wire_tests.rs`'s `linked` step (Linux): a real socketpair over real D-Bus,
+crake-link's serve in-process, craked past the Hello. Not yet: the image
+(`docker import` of a static helper, part 3), docker's own error ("No such
+container") as the tunnel's why (today it reads "The link to the other
+machine ended."), restarts through `docker events`, a CI job with Docker and
+the scenario (part 4). Nothing in the app makes such a tunnel yet (New
+tunnel's design is slice 7's), so there is no CHANGELOG line.
+
 ## 3. The stream between craked and the helper
 
 - **One byte stream:** `docker run -i` / `ssh -T` stdio (no shell, no port, as the design
@@ -189,8 +205,15 @@ redirection differs per system.
   reached the company's server; public names resolve through its DNS). DNS settings read
   from systemd-resolved's files or `/etc/resolv.conf` inside (which works where: **not
   verified**).
-- **App → craked:** the app owns the child's stdio; craked owns the engine. Simplest
-  portable join: a D-Bus call (polkit-guarded like the rest, `dbus/guard.rs`) `OpenLink(name)`
+- **App → craked (built 2026-12-04, decided then without the user: nothing
+  anyone sees changes):** the app makes a socketpair, gives one end to
+  `docker run -i` as its stdin and stdout, and passes the other to craked as a
+  descriptor in the D-Bus call `OpenLink(tunnel, h)` (zbus carries it on the
+  system bus and on macOS' app socket; polkit-guarded like the rest). craked
+  reads and writes the helper's stream itself: no token, no socket of its own
+  for others to find, and the bytes don't pass through the app. Windows'
+  loopback port can't carry a descriptor: there, slice 6 takes the plan below.
+  Until 2026-12-04 the plan for every system was this: a D-Bus call (polkit-guarded like the rest, `dbus/guard.rs`) `OpenLink(name)`
   returns a one-time token; the app connects to a local socket of craked's (Unix socket in
   /run/crake, Windows named pipe, like `hook_server.rs`), presents the token, and copies
   bytes both ways. Later, on Unix, the child's fds could be passed (SCM_RIGHTS) to skip the
