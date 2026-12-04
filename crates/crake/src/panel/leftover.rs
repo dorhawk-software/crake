@@ -148,19 +148,25 @@ impl Panel {
 
 /// The bird's head with an amber triangle: three layers, each one colour.
 pub(super) fn warning_icon(t: &Theme) -> impl IntoElement + use<> {
+    sized_warning_icon(t, px(24.))
+}
+
+/// The head with the amber triangle at `size`: a notice that needs the
+/// person (New tunnel's draws it at 22 px, as another-machine.html).
+pub(crate) fn sized_warning_icon(t: &Theme, size: gpui_kit::Pixels) -> impl IntoElement + use<> {
     let layer = |path: &'static str, color| {
         svg()
             .absolute()
             .top_0()
             .left_0()
-            .size(px(24.))
+            .size(size)
             .path(path)
             .text_color(color)
     };
     div()
         .relative()
         .flex_none()
-        .size(px(24.))
+        .size(size)
         .child(layer("crake/head-warning.svg", t.ink))
         .child(layer("crake/warning-triangle.svg", t.warning))
         .child(layer("crake/warning-mark.svg", t.on_warning))

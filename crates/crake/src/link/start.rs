@@ -167,8 +167,9 @@ fn beside(
     cant: impl Fn(std::io::Error) -> String,
 ) -> Result<Started, String> {
     super::image::ensure()?;
+    running(&client.name).map_err(&cant)?;
     let mut docker = super::docker();
-    docker.args(docker_args(tunnel, client, &image()));
+    docker.args(docker_args(client, &image()));
     let Spawned { mut process, ends } = spawn(&mut docker).map_err(&cant)?;
     let events = match super::restarts::follow(tunnel, &client.name, requests) {
         Ok(events) => events,
@@ -183,6 +184,24 @@ fn beside(
         events: Some(events),
         ends,
     })
+}
+
+/// The client's container running: a stopped one is started (the row
+/// in New tunnel says so: \u{201c}Switching the tunnel on starts it.\u{201d}); a
+/// running one is left as it is.
+fn running(client: &super::ContainerName) -> std::io::Result<()> {
+    let done = super::docker()
+        .args(["start", &client.0])
+        .stdin(Stdio::null())
+        .output()?;
+    if done.status.success() {
+        return Ok(());
+    }
+    Err(std::io::Error::other(format!(
+        "{} didn\u{2019}t start: {}",
+        client.0,
+        String::from_utf8_lossy(&done.stderr).trim()
+    )))
 }
 
 /// `ssh -T` to the machine with the helper, copied there first if this

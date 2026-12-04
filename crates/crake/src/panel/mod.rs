@@ -22,6 +22,7 @@ mod chart;
 mod decisions;
 mod first_run;
 mod leftover;
+pub(crate) use leftover::sized_warning_icon;
 mod moments;
 
 #[cfg(test)]

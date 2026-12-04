@@ -43,8 +43,9 @@ WORK=$(mktemp -d "${TMPDIR:-/tmp}/crake-link.XXXXXX")
 # The helper where the app looks beside its own binary (as beside
 # crake.exe), for the machine over ssh.
 BESIDE="$(dirname "$BIN")/crake-link"
+TESTS=crake-link-tests-$ID
 cleanup() {
-  docker rm -f "$CLIENT" "$VM" "crake-link-web14-$ID" "crake-link-web16-$ID" crake-link-acme >/dev/null 2>&1 || true
+  docker rm -f "$TESTS" "$CLIENT" "$VM" "crake-link-web14-$ID" "crake-link-web16-$ID" "crake-link-$CLIENT" >/dev/null 2>&1 || true
   docker rmi -f "$VM_IMAGE" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
   rm -rf "$WORK" "$BESIDE"
@@ -93,10 +94,28 @@ chmod 755 "$WORK/bin/ssh"
 
 # /host/run is the container's own (this computer's holds its system bus),
 # with Docker's socket in it: the test starts the helper as the app would.
-docker run --rm --network none --cap-add NET_ADMIN --device /dev/net/tun \
+# At most 5 minutes (both tests take about 10 s): on 2026-12-04 the
+# container test hung after the client's restart for 37 minutes without a
+# word, and check has no limit of its own short of GitHub's 6 hours. Past
+# it, what Docker had then is printed.
+LIMIT_SECONDS=300
+status=0
+timeout --kill-after=10 "$LIMIT_SECONDS" \
+docker run --rm --name "$TESTS" --network none --cap-add NET_ADMIN --device /dev/net/tun \
   -v /:/host:ro -v "$WORK:/host/mnt" --tmpfs /host/run \
   -v /var/run/docker.sock:/host/run/docker.sock -e DOCKER_HOST=unix:///run/docker.sock \
   -e CRAKE_LINK_HELPER="$HELPER" -e CRAKE_LINK_CLIENT="$CLIENT" -e CRAKE_LINK_VM="$VM" \
   -e PATH="/mnt/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
   -e TMPDIR=/mnt -e LLVM_PROFILE_FILE=/dev/null \
-  alpine:3 chroot /host "$BIN" e2e_link_test --test-threads=1 --nocapture "$@"
+  alpine:3 chroot /host "$BIN" e2e_link_test --test-threads=1 --nocapture "$@" || status=$?
+if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+  echo "The tests didn't end within $LIMIT_SECONDS s. Docker's containers then:" >&2
+  docker ps -a --format '{{.Names}} {{.Status}} {{.Image}}' >&2
+  for c in $(docker ps -aq --filter name=crake-link-); do
+    echo "--- the last of $(docker inspect -f '{{.Name}}' "$c")'s output:" >&2
+    docker logs --tail 20 "$c" 2>&1 | sed 's/^/  /' >&2
+  done
+  echo "--- the tests' processes:" >&2
+  docker top "$TESTS" -o pid,stat,wchan:20,args 2>&1 | sed 's/^/  /' >&2 || true
+fi
+exit "$status"

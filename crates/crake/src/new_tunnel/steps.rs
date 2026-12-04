@@ -54,6 +54,7 @@ impl NewTunnel {
         if step == 2
             && self.method == "browser"
             && self.protocol != "openvpn"
+            && !self.is_link()
             && let Some(why) = self.no_browser()
         {
             self.problem = Some(why);
@@ -69,6 +70,10 @@ impl NewTunnel {
             {
                 Some("Which profile? Import its .ovpn file.")
             }
+            1 if self.is_link() && self.machines.chosen.is_none() => {
+                Some("Which container? Choose the one its VPN client runs in.")
+            }
+            1 if self.is_link() => None,
             1 if self.protocol != "openvpn" && self.gateway.read(cx).value().trim().is_empty() => {
                 Some("Which gateway? Its name or address, like vpn.example.com.")
             }
@@ -111,6 +116,7 @@ impl NewTunnel {
         // OpenVPN: the gateway its profile names, and the profile (craked
         // keeps it); changed only when one was chosen.
         let gateway = match (&self.ovpn, self.protocol) {
+            (_, super::machine::LINK) => self.machines.gateway(),
             (Some(o), "openvpn") => o.remote.clone(),
             (None, "openvpn") => self.kept_gateway.clone(),
             _ => self.gateway.read(cx).value().trim().to_owned(),
@@ -121,7 +127,9 @@ impl NewTunnel {
         }
         f.insert(
             "protocol".into(),
-            self.protocol().unwrap_or("anyconnect").into(),
+            self.protocol()
+                .expect("step 1 isn\u{2019}t left without a protocol")
+                .into(),
         );
         let group = match self.protocol {
             "openvpn" => String::new(),

@@ -133,6 +133,7 @@ impl Render for NewTunnel {
         };
         let body: AnyElement = match self.step {
             1 => self.server(&t, cx).into_any_element(),
+            2 if self.is_link() => self.machine_sign_in(&t).into_any_element(),
             2 => self.sign_in(&t, cx).into_any_element(),
             _ => self.routing(&t, cx).into_any_element(),
         };

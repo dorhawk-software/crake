@@ -107,6 +107,8 @@ impl NewTunnel {
                 ),
             ),
         };
+        // Another machine has no gateway to ask.
+        let line = line.filter(|_| !self.is_link());
         let protocols = self.protocol_list(t, cx);
         let group_row = self.group_row(t, cx);
         div()
@@ -140,6 +142,9 @@ impl NewTunnel {
                     .child(
                         div().flex_1().min_w_0().child(
                             match self.protocol {
+                                // Machine takes the gateway's place, below.
+                                // practices-allow types: New tunnel's protocol is craked's word, as the window holds it
+                                machine::LINK => div().into_any_element(),
                                 "openvpn" if self.shows_gateway() => {
                                     self.kept_gateway(t).into_any_element()
                                 }
@@ -222,6 +227,7 @@ impl NewTunnel {
             )
             .children(group_row)
             .when(self.protocol == "ipsec", |d| d.child(self.ipsec_server(t, cx)))
+            .when(self.is_link(), |d| d.child(self.machine_part(t, cx)))
     }
 
     /// The protocols: "Detect automatically" first, then those used with a
@@ -262,6 +268,10 @@ impl NewTunnel {
             if folded {
                 return protocols;
             }
+        } else if picked && folded && self.is_link() {
+            return protocols
+                .child(self.machine_card(Place::Top, t, cx))
+                .child(self.choose_yourself(folded, t, cx));
         } else if picked && folded {
             let (i, p) = PROTOCOLS
                 .into_iter()
@@ -312,28 +322,22 @@ impl NewTunnel {
                     .map_or(shown.len(), |f| f + 1);
                 shown.insert(after, ipsec);
             }
-            // The list ends with the Beta group's last card.
-            let last = if tried {
-                None
-            } else {
-                shown.len().checked_sub(1)
-            };
-            for (at, (i, p)) in shown.into_iter().enumerate() {
-                let place = if last == Some(at) {
-                    Place::Bottom
-                } else {
-                    Place::Middle
-                };
-                protocols = protocols.child(self.protocol_card(i, p, p.2, place, t, cx));
+            for (i, p) in shown {
+                protocols = protocols.child(self.protocol_card(i, p, p.2, Place::Middle, t, cx));
             }
         }
+        // The list ends with another machine, under a heading of its own
+        // (another-machine.html, A).
         protocols
+            .child(Self::machine_heading(t))
+            .child(self.machine_card(Place::Bottom, t, cx))
     }
 
     /// The quiet row that opens (or folds) the list after the gateway answered.
     fn choose_yourself(&self, folded: bool, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         // "More" than the rows shown: "Detect automatically" isn't a
-        // protocol, one picked by hand is above.
+        // protocol, one picked by hand is above; Another machine is one
+        // more row.
         let shown = if folded && self.protocol != "auto" {
             2
         } else {
@@ -343,7 +347,7 @@ impl NewTunnel {
             "protocols-more",
             !folded,
             "Choose the protocol yourself",
-            format!("{} more", PROTOCOLS.len() - shown),
+            format!("{} more", PROTOCOLS.len() + 1 - shown),
             t,
         );
         if folded {
@@ -458,6 +462,8 @@ impl NewTunnel {
         let groups = self.groups();
         // OpenVPN and IPsec have no groups (an IPsec tunnel chosen at a
         // gateway that answered as AnyConnect showed AnyConnect's).
+        // Another machine has no gateway of Crake's to offer them.
+        let groups = if self.is_link() { Vec::new() } else { groups };
         (groups.len() > 1 && !matches!(self.protocol, "openvpn" | "ipsec")).then(|| {
             let options: Vec<(String, String)> =
                 groups.iter().map(|g| (g.clone(), g.clone())).collect();

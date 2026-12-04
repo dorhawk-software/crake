@@ -39,6 +39,12 @@ fn sh(cmd: &str) {
     );
 }
 
+/// Where a test got to: a test that hangs says after which step (one did
+/// after the client's restart, 2026-12-04, for 37 minutes without a word).
+fn step(what: &str) {
+    eprintln!("  e2e_link: {what}");
+}
+
 /// docker, as the person would run it; whether it worked.
 fn docker(args: &[&str]) -> bool {
     Process::new("docker")
@@ -178,8 +184,12 @@ async fn a_tunnel_through_a_container_reaches_what_only_it_reaches() {
     let mut app = crate::test_app::serve(mgr, dir.path());
     app.until("ACME", |m| m.tunnels.iter().any(|t| t.name == ACME))
         .await;
+    // The client stopped: switching on starts it.
+    assert!(docker(&["stop", "--time", "1", &client]));
+    step("the client stopped");
     let (requests, asked) = async_channel::unbounded();
     let (helper, events) = switched_on(&mut app, &requests).await;
+    step("ACME on");
     assert!(events.is_some(), "a container's client is followed");
 
     // Added by hand: reached through the client at once.
@@ -190,16 +200,21 @@ async fn a_tunnel_through_a_container_reaches_what_only_it_reaches() {
     // the wait (1 s) and learned.
     let learned = answers("10.40.1.16", Duration::from_secs(15)).await;
     assert_eq!(learned.as_deref().ok(), Some(ANSWER), "{learned:?}");
+    step("both hosts answered");
 
     // The client restarts: the app hears it and switches ACME off and on.
     assert!(docker(&["restart", "--time", "1", &client]));
+    step("the client restarted");
     let heard = tokio::time::timeout(Duration::from_secs(20), asked.recv()).await;
     assert!(
         matches!(&heard, Ok(Ok(crate::Request::Reconnect(t))) if t == ACME),
         "the client's restart wasn't heard: {heard:?}"
     );
+    step("the restart heard");
     switched_off(&mut app, helper, events).await;
+    step("ACME off");
     let (helper, events) = switched_on(&mut app, &requests).await;
+    step("ACME on again");
     let again = answers("10.40.1.14", Duration::from_secs(10)).await;
     assert_eq!(
         again.as_deref().ok(),
@@ -236,6 +251,7 @@ async fn a_tunnel_through_a_machine_over_ssh_reaches_what_only_it_reaches() {
         .await;
     let (requests, _asked) = async_channel::unbounded();
     let (ssh, events) = switched_on(&mut app, &requests).await;
+    step("ACME on, over ssh");
     assert!(events.is_none(), "nothing follows a machine's restarts");
     assert!(
         docker(&["exec", &vm, "test", "-x", &copied]),
@@ -248,8 +264,11 @@ async fn a_tunnel_through_a_machine_over_ssh_reaches_what_only_it_reaches() {
     let learned = answers("10.40.1.16", Duration::from_secs(15)).await;
     assert_eq!(learned.as_deref().ok(), Some(ANSWER), "{learned:?}");
 
+    step("both hosts answered");
+
     // Off: ssh ends, and so does the helper on the machine.
     switched_off(&mut app, ssh, events).await;
+    step("ACME off");
     let end = Instant::now() + Duration::from_secs(10);
     while docker(&["exec", &vm, "pgrep", "-f", "crake-link-"]) && Instant::now() < end {
         tokio::time::sleep(Duration::from_millis(200)).await;

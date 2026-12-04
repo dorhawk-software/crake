@@ -52,7 +52,7 @@ button,input,select{font:inherit}
 <span class="mono" style="font-size: 12px; color: {{c.muted}}">{{p.code}}</span>
 </button>
 </sc-for>
-<button class="b-fold" type="button" onClick="{{more}}" style="width: 100%; height: 44px; border: none; background: {{c.surface}}; color: {{c.ink}}; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 17px; cursor: pointer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg><span style="flex: 1; text-align: left">Choose the protocol yourself</span><span style="font-size: 13px; color: {{c.muted}}">9 more</span></button>
+<button class="b-fold" type="button" onClick="{{more}}" style="width: 100%; height: 44px; border: none; background: {{c.surface}}; color: {{c.ink}}; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 17px; cursor: pointer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg><span style="flex: 1; text-align: left">Choose the protocol yourself</span><span style="font-size: 13px; color: {{c.muted}}">10 more</span></button>
 </div>
 
 <div style="margin-top: 18px"><label for="grp" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Group</label>
@@ -148,7 +148,8 @@ class Component extends DCLogic {
       aria: on ? 'true' : 'false', ring: on ? c.accent : c.muted, dot: on ? c.accent : 'transparent',
       bg: on ? c.accentSoft : c.surface, tag: '', code: ''
     });
-    // The gateway answered, so the nine protocols are folded away. Opened:
+    // The gateway answered, so the ten protocols are folded away (Another
+    // machine among them, design/proposals/another-machine.html). Opened:
     // two groups in the same block (canvas, New tunnel: the protocols).
     const protocols = [Object.assign(row(true), {
       name: 'Detect automatically', sub: 'Crake asks the gateway. It answered: AnyConnect.', tag: 'Recommended'

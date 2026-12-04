@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocols folded: 10 more</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body data-allow="reviewed: the pictures are renders of design/screens/new-tunnel.html before and after, and a capture of the app, not drawn mocks">
+<main>
+<h1>Protocols folded: 10 more</h1>
+<p class="lede">4 December 2026. “Another machine” (design/proposals/another-machine.html, decided A) joins the protocols, so the folded row counts one more: 9 more becomes 10 more. Nothing else on the screen changes.</p>
+<section>
+<h2>The folded protocols, dark</h2>
+<p class="where">New tunnel, step 1 (Server), the row under “Detect automatically”: design/screens/new-tunnel.html</p>
+<div class="pair">
+<div><div class="tag">Before: 9 more</div><img src="2026-12-04-protocol-count/board-before.png" alt="Choose the protocol yourself, 9 more"></div>
+<div><div class="tag">After: 10 more</div><img src="2026-12-04-protocol-count/board-after.png" alt="Choose the protocol yourself, 10 more"></div>
+</div>
+</section>
+<section>
+<h2>The same row in the app</h2>
+<p class="where">The app's New tunnel window (CRAKE_DEMO=1), step 1; it said 9 more before</p>
+<div class="pair">
+<div><div class="tag">After: 10 more</div><img src="2026-12-04-protocol-count/app-after.png" alt="The app: Choose the protocol yourself, 10 more"></div>
+</div>
+</section>
+</main>
+</body>
+</html>

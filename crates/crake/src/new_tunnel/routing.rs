@@ -6,12 +6,18 @@ use super::*;
 impl NewTunnel {
     pub(super) fn routing(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let mut modes = block().mt(px(16.));
-        for (i, (id, name, sub, tag)) in MODES.into_iter().enumerate() {
+        // Another machine can't take everything (another-machine.html, 3).
+        let offered = if self.is_link() {
+            &MODES[..MODES.len() - 1]
+        } else {
+            &MODES[..]
+        };
+        for (i, &(id, name, sub, tag)) in offered.iter().enumerate() {
             modes = modes.child(
                 choice(
                     ("mode", i),
                     self.mode == id,
-                    Place::of(i, MODES.len()),
+                    Place::of(i, offered.len()),
                     name,
                     sub,
                     Some(tag).filter(|t| !t.is_empty()),
@@ -136,10 +142,17 @@ impl NewTunnel {
                     .mt(px(12.)),
                 )
         });
-        let summary = self.summary(cx);
+        let summary = if self.is_link() {
+            self.machine_summary(cx).into_any_element()
+        } else {
+            self.summary(cx).into_any_element()
+        };
         div()
             .child(heading("What should go through it?"))
             .child(modes)
+            .when(self.is_link(), |d| {
+                d.child(self.machine_cant_take_all(t.muted))
+            })
             .children(list_box)
             .children(suggests)
             .child(
@@ -183,11 +196,12 @@ impl NewTunnel {
     /// "Nordbank will connect with AnyConnect, sign you in through your
     /// browser, and learn which hosts need it as it goes."
     pub(super) fn summary(&self, cx: &Context<Self>) -> String {
-        let name = match self.display_name(cx) {
-            n if n.is_empty() => "It".to_owned(),
-            n => n,
-        };
-        let protocol = match self.protocol().unwrap_or("anyconnect") {
+        // Step 1 isn't left without a name or a protocol.
+        let name = self.display_name(cx);
+        let protocol = match self
+            .protocol()
+            .expect("step 1 isn\u{2019}t left without a protocol")
+        {
             "anyconnect" => "AnyConnect",
             "gp" => "GlobalProtect",
             "pulse" => "Ivanti Connect Secure",
@@ -206,12 +220,17 @@ impl NewTunnel {
             "certificate" => "use your certificate",
             _ => "sign you in through your browser",
         };
-        let route = match self.mode {
+        let route = self.route();
+        format!("{name} will connect with {protocol}, {sign_in}, and {route}.")
+    }
+
+    /// What the mode does, as the summing up says it.
+    pub(super) fn route(&self) -> &'static str {
+        match self.mode {
             "ask" => "ask you before sending any host through",
             "list" => "send only what you list",
             "full" => "send everything through it",
             _ => "learn which hosts need it as it goes",
-        };
-        format!("{name} will connect with {protocol}, {sign_in}, and {route}.")
+        }
     }
 }

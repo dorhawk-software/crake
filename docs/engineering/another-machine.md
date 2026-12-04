@@ -254,7 +254,34 @@ its default route by its own address with no gateway) reached as
 there, two hosts reached through it (one added, one learned), the
 helper gone on the machine once switched off, and on again with the
 copy kept. Not yet: a real VM, the colleague's FortiClient one; the UI
-(New tunnel's place for it, decided as A, C, E, G, M, O).
+for it (below).
+
+Slice 7, New tunnel for a container (built 2026-12-04, as the
+prototype draws A, C, E, G: `crake/src/new_tunnel/machine.rs`). "Another
+machine" is the last of the protocols, under "Connected by another
+program"; chosen, the gateway's field gives way to Machine, the
+containers Docker has (`link/containers.rs`: `docker ps -aq`, then
+`docker inspect`; Crake's own `crake-link-*` and those on the host's
+network left out; one that isn't privileged and has no NET_ADMIN, or
+shares another's network, is "usually can't hold a VPN", hidden behind "Show them"; asked again every
+3 s while Docker is off). Sign-in is the "You sign in inside acme-vpn"
+step with the amber notice about the company's check; Routing offers no
+Everything, and craked refuses `full` for a link tunnel too. Switching
+on starts a stopped container (`docker start`, G; the Docker e2e stops
+its client first). The helper's container is `crake-link-<client>`.
+Copy the design doesn't have, written then: Docker with no containers
+("Docker has no containers here yet. Your VPN client's appears once
+it's made."), a stopped container that can't hold a VPN ("Container,
+not running · usually can't hold a VPN"), and no Docker without the
+prototype's "a virtual machine doesn't" (no VM row yet). Proven by
+headless window tests (`new_tunnel/tests_machine.rs`: the whole flow to
+AddTunnel's fields) and by screenshots of `CRAKE_DEMO=1
+CRAKE_SHOW=newtunnel:<step>:link` beside the prototype's, dark, all
+three steps. Not yet: the VM's row (the prototype's "You run one
+command in it" was the port-and-code way that ssh replaced: a proposal
+first), the panel's states and the machine's name in its line (M),
+tunnel detail's and Settings' facts, Traffic's frame (O), a container's
+VPN device other than tun0 (none is asked; the gateway may name one).
 
 ## 3. The stream between craked and the helper
 

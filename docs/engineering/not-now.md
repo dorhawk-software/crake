@@ -565,7 +565,7 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   is another machine": its address, its DNS, the domains it knows. Being
   built from 2026-12-04 (the user: "maybe we could start hacking away at
   the containerized connection now?"), slice by slice as planned in
-  docs/engineering/another-machine.md; slices 1 (the wire protocol), 2 (the helper, `crake-link`), 3 (the engine in craked) and 4 (the tunnel kind on Linux, proven in a netns test) done; 5 (the app's side, Linux) built, its Docker test added to CI; 6 (macOS and Windows) built, tested in CI without Docker (macOS as root, Windows against the installed service); not yet tried on a real Mac or Windows with Docker. 7: the machine over ssh built (`ssh:<host>`, the helper copied once per version, `--source auto`), tested with real ssh against a stand-in machine in CI; not yet a real VM. Next: the UI (A, C, E, G, M, O), then the sign-in relay (I, K).
+  docs/engineering/another-machine.md; slices 1 (the wire protocol), 2 (the helper, `crake-link`), 3 (the engine in craked) and 4 (the tunnel kind on Linux, proven in a netns test) done; 5 (the app's side, Linux) built, its Docker test added to CI; 6 (macOS and Windows) built, tested in CI without Docker (macOS as root, Windows against the installed service); not yet tried on a real Mac or Windows with Docker. 7: the machine over ssh built (`ssh:<host>`, the helper copied once per version, `--source auto`), tested with real ssh against a stand-in machine in CI; not yet a real VM. New tunnel for a container built (A, C, E, G). Next: the VM's row in New tunnel (a proposal first: its decided form was the port-and-code way ssh replaced), the panel's states and M, tunnel detail's and Settings' facts, Traffic's frame (O), then the sign-in relay (I, K).
   To find out first:
   - Whether the client runs there at all: FortiClient for Linux wants
     systemd, its registration with EMS and a browser for SAML, and EMS
@@ -723,6 +723,19 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   traces each tunnel added (debug) and "never saw" counts the updates
   that came meanwhile. Next time: read whether craked added it and
   whether the app heard anything at all.
+- **The Docker test once hung after the client's restart (2026-12-04,
+  run 47316174863, 6d54f7b).** `e2e_link_test::a_tunnel_through_a_container_reaches_what_only_it_reaches`
+  printed `docker restart`'s answer at 10:55:14 and nothing more until
+  the run was cancelled at 11:32 (check had no time limit). Every wait
+  after the restart has a timeout of its own (hearing it 20 s, off 10 s,
+  on 20 s, the answer 10 s), so none of them firing reads as the test's
+  runtime (2 workers, craked's manager on it too) blocked whole. It
+  passed on the run before (fe7e03b). Not found in the code read so far
+  (craked's link drives the stream and the device without blocking; the
+  app's channels are unbounded). Since then the test names each step
+  it reaches, the script stops it after 5 minutes and prints Docker's
+  containers, their last output and the test's processes with what
+  each waits in, and check stops at 60 minutes. Next time: read those.
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
   Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS

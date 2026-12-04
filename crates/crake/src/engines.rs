@@ -123,6 +123,9 @@ impl Engines {
             // The command to install it is shown under this, with Copy.
             "ipsec" if !self.strongswan => Some("Needs strongSwan, which isn\u{2019}t installed:"),
             "ipsec" => None,
+            // Docker's absence is said where the containers would be.
+            // practices-allow types: craked's protocol words, as the rest of this match
+            "link" => None,
             _ if !self.openconnect => Some(if cfg!(windows) {
                 "Needs openconnect, which comes with Crake but is missing. Reinstall Crake."
             } else if cfg!(target_os = "macos") {

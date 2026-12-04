@@ -962,7 +962,6 @@ crates/crake/src/new_tunnel/mod.rs	literal	keep_signed_in: field("keep_signed_in
 crates/crake/src/new_tunnel/mod.rs	literal	key: field("protocol") == "ipsec" && field("gateway_proof") != "certificate",
 crates/crake/src/new_tunnel/mod.rs	literal	profile: (field("protocol") == "openvpn3")
 crates/crake/src/new_tunnel/mod.rs	literal	weak_ciphers: field("weak_ciphers") == "true",
-crates/crake/src/new_tunnel/mod.rs	literal	} else if field("protocol") == "openvpn3" {
 crates/crake/src/new_tunnel/mod.rs	pair	) -> (Entity<InputState>, Entity<InputState>, Entity<InputState>) {
 crates/crake/src/new_tunnel/mod.rs	pair	cert_file: Option<(String, Vec<u8>)>,
 crates/crake/src/new_tunnel/mod.rs	pair	const METHODS: [(&str, &str, &str); 3] = [

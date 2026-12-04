@@ -6,6 +6,7 @@
 //! the pipes' handles, which craked takes over); craked reads and writes
 //! them itself.
 
+pub mod containers;
 mod ends;
 pub mod image;
 mod place;
@@ -14,7 +15,7 @@ pub mod ssh;
 pub mod start;
 mod tar;
 pub use ends::LinkEnds;
-pub use place::{Place, docker_args, image};
+pub use place::{ContainerName, Place, docker_args, image};
 pub use start::{off, on};
 
 use std::ffi::OsStr;

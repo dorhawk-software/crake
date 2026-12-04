@@ -210,7 +210,6 @@ crates/crake/src/new_tunnel/server.rs	protocol_list	.map_or(shown.len(), |f| f +
 crates/crake/src/new_tunnel/server.rs	protocol_list	.unwrap_or((0, PROTOCOLS[0]));
 crates/crake/src/new_tunnel/server.rs	protocol_list	.unwrap_or((0, PROTOCOLS[0]));
 crates/crake/src/new_tunnel/server.rs	protocol_list	if (answered || picked) && !imported {
-crates/crake/src/new_tunnel/server.rs	protocol_list	shown.len().checked_sub(1)
 crates/crake/src/new_tunnel/steps.rs	choose_certificate	.unwrap_or_default();
 crates/crake/src/new_tunnel/tests.rs	a_ovpn_file_picks_openvpn_by_itself	cx.executor().allow_parking();
 crates/crake/src/new_tunnel/tests.rs	an_import_says_what_went_wrong	cx.executor().allow_parking();

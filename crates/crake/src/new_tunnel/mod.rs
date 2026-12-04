@@ -26,6 +26,8 @@ mod ipsec;
 // How an IPsec gateway proves itself: its key or its certificate
 // (ipsec-certificates.html).
 mod ipsec_proof;
+// Another machine: a container's VPN client (another-machine.html).
+mod machine;
 
 mod routing;
 
@@ -41,6 +43,8 @@ mod widgets;
 mod tests;
 #[cfg(all(test, target_os = "linux"))]
 mod tests_ipsec;
+#[cfg(test)]
+mod tests_machine;
 
 /// Steps 0 to 3: the server, sign-in, routing, the summary.
 const LAST_STEP: usize = 3;
@@ -230,6 +234,8 @@ pub struct NewTunnel {
     pending_name: Option<String>,
     /// IPsec's key, domains and the gateway's identity.
     ipsec: ipsec::Ipsec,
+    /// Another machine: Docker's containers and the one chosen.
+    machines: machine::Machines,
     /// Editing: the tunnel's protocol and gateway as they were.
     editing_protocol: String,
     kept_gateway: String,
@@ -259,6 +265,20 @@ fn look_around() -> (Vec<String>, Vec<String>, crate::engines::Engines) {
 }
 
 impl gpui_kit::EventEmitter<Close> for NewTunnel {}
+
+/// The protocol a tunnel kept as `kept` opens on.
+// practices-allow types: the tunnel's protocol, as craked's API carries it
+fn first_protocol(kept: &str) -> &'static str {
+    match kept {
+        // practices-allow types: craked's word for another machine, read as it comes
+        machine::LINK => machine::LINK,
+        // Moving to Crake's own OpenVPN (7i, decided 2026-10-18).
+        // practices-allow types: craked's word for OpenVPN 3, read as it comes
+        "openvpn3" => "openvpn",
+        // A new one's, with none kept yet, is the first: "auto".
+        _ => static_of(&PROTOCOLS, kept, |p| p.0),
+    }
+}
 
 fn static_of<const N: usize, T>(
     table: &[T; N],
@@ -392,7 +412,14 @@ impl NewTunnel {
             .as_deref()
             .and_then(|v| v.split(':').nth(2))
             .filter(|_| demo)
-            .map(|p| static_of(&PROTOCOLS, p, |p| p.0));
+            .map(|p| {
+                // practices-allow types: CRAKE_SHOW's word for the protocol, as craked's
+                if p == machine::LINK {
+                    machine::LINK
+                } else {
+                    static_of(&PROTOCOLS, p, |p| p.0)
+                }
+            });
         let demo_cert =
             ipsec_proof::demo(shown.as_deref().filter(|_| demo), &mut ipsec, window, cx);
         let variant = ipsec_proof::variant(shown.as_deref().filter(|_| demo));
@@ -414,6 +441,10 @@ impl NewTunnel {
                     this.take_over(profile, cx);
                 }
                 let engines = *this.engines.get_or_insert(engines);
+                // Another machine edited, or shown: its containers.
+                if this.is_link() {
+                    this.look_for_machines(cx);
+                }
                 // A new tunnel where the browser can't sign in starts on the
                 // password instead (Ubuntu 22.04's openconnect).
                 if this.editing.is_none() && this.method == "browser" && !engines.browser {
@@ -432,15 +463,7 @@ impl NewTunnel {
             gateway,
             user,
             list_input,
-            protocol: if let Some(p) = shown_protocol {
-                p
-            } else if field("protocol") == "openvpn3" {
-                // Moving to Crake's own OpenVPN (7i, decided 2026-10-18).
-                "openvpn"
-            } else {
-                // A new one's, with none kept yet, is the first: "auto".
-                static_of(&PROTOCOLS, &field("protocol"), |p| p.0)
-            },
+            protocol: shown_protocol.unwrap_or_else(|| first_protocol(&field("protocol"))),
             detect: if demo {
                 Detect::Done(Found::AnyConnect {
                     groups: vec!["Employees".into(), "Contractors".into()],
@@ -500,6 +523,12 @@ impl NewTunnel {
             editing_protocol: field("protocol"),
             kept_gateway: field("gateway"),
             ipsec,
+            // Demo: the prototype's own, acme-vpn chosen.
+            machines: machine::Machines::of(&if shown_protocol == Some(machine::LINK) {
+                "container:acme-vpn".to_owned()
+            } else {
+                field("gateway")
+            }),
             focus,
             _subscriptions: subscriptions,
         }

@@ -22,8 +22,24 @@ pub struct Container {
 }
 
 /// A container's name, as docker takes it.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
 pub struct ContainerName(pub String);
+
+/// What Crake names its own helper's container: after the client's, so
+/// one says whose it is (`crake-link-acme-vpn`).
+const HELPER: &str = "crake-link-";
+
+impl ContainerName {
+    /// The helper's container beside this one.
+    pub fn helper(&self) -> Self {
+        Self(format!("{HELPER}{}", self.0))
+    }
+
+    /// One of Crake's own helpers.
+    pub fn is_helper(&self) -> bool {
+        self.0.starts_with(HELPER)
+    }
+}
 
 /// On the machine ssh reaches as `host`, keeping to the VPN's `device`
 /// there, or with none named to the address its default route leaves
@@ -95,8 +111,6 @@ pub fn image() -> String {
 /// when it ends, keeping to the VPN's device; its stdin and stdout are
 /// the link.
 pub fn docker_args(
-    // practices-allow types: a tunnel's name, as craked names it
-    tunnel: &str,
     place: &Container,
     // practices-allow types: an image reference, as docker takes it
     image: &str,
@@ -108,7 +122,7 @@ pub fn docker_args(
         "-i",
         "--rm",
         "--name",
-        &format!("crake-link-{tunnel}"),
+        &name.helper().0,
         "--network",
         &format!("container:{}", name.0),
         "--cap-drop",
@@ -187,10 +201,10 @@ mod tests {
             name: ContainerName("acme-vpn".into()),
             device: Device("tun1".into()),
         };
-        let args = docker_args("acme", &place, "crake-link:1.0.0");
+        let args = docker_args(&place, "crake-link:1.0.0");
         assert_eq!(
             args[..5],
-            ["run", "-i", "--rm", "--name", "crake-link-acme"]
+            ["run", "-i", "--rm", "--name", "crake-link-acme-vpn"]
         );
         let joined = args.join(" ");
         for part in [
