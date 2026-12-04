@@ -278,8 +278,12 @@ headless window tests (`new_tunnel/tests_machine.rs`: the whole flow to
 AddTunnel's fields) and by screenshots of `CRAKE_DEMO=1
 CRAKE_SHOW=newtunnel:<step>:link` beside the prototype's, dark, all
 three steps. Not yet: the VM's row (the prototype's "You run one
-command in it" was the port-and-code way that ssh replaced: a proposal
-first), the panel's states and the machine's name in its line (M),
+command in it" was the port-and-code way that ssh replaced; its own
+proposal, design/proposals/another-machine-vm.html, Q picked by the user
+on 2026-12-04 after three independent reviews: the hosts of the
+person's ssh settings, one on this computer's networks first, the rest
+folded, "Another name or address", and what Crake says for each way ssh
+can turn it away), the panel's states and the machine's name in its line (M),
 tunnel detail's and Settings' facts, Traffic's frame (O), a container's
 VPN device other than tun0 (none is asked; the gateway may name one).
 

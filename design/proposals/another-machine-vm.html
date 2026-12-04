@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A virtual machine in New tunnel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono&amp;display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+main ul { padding-left: 20px } main li { margin: 6px 0 } main code { font: inherit; font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace } 
+main code { overflow-wrap: anywhere } figure { margin: 14px 0 0 } main p a, main li a { color: inherit; font-weight: 600 }
+</style>
+</head>
+<body>
+<main>
+<h1>A virtual machine, in New tunnel</h1>
+<p class="lede">A tunnel can go through a virtual machine whose VPN client runs there: Crake reaches it over ssh, as you do. New tunnel doesn’t offer that yet. You picked Q on 4 December 2026; this is Q with the first review’s corrections and every state it has. Press a picture for its full size, or <a href="another-machine-vm/prototype.html?proto=machine&amp;machine=vm&amp;vmway=Q">click through the prototype</a>; the bar over its window isn’t Crake’s.</p>
+<section>
+<h2>What is built, and what is new</h2>
+<p>Built: Crake signs in with ssh using your key or ssh’s agent, never a password. It copies its helper to <code>~/.cache/crake-link</code> on the machine once for each version of Crake, runs it there while the tunnel is on, and keeps to the VPN’s device or the address the machine’s default route leaves from (FortiClient in a virtual machine makes no device). It needs no administrator rights there: New tunnel names no device, so the helper keeps to the address (keeping to a device written in by hand needs Linux 5.7 or newer for that). You sign in to the VPN inside the machine (E, as agreed).</p>
+<p>New with this: the hosts read from your ssh settings (<code>~/.ssh/config</code> and the files it includes, <code>Host</code> lines without a star, with their <code>HostName</code> and <code>User</code>); a host whose address is on one of this computer’s own networks first; a read-only check when you pick a machine (<code>uname -s</code> and <code>/etc/os-release</code>, nothing copied); ssh giving up after 10 seconds; ssh’s refusals told apart from its own words (a refused key, a host it hasn’t met, a key that changed, no ssh server); and hosts signed in to as <code>git</code> (GitHub, GitLab) left out, as they run no commands.</p>
+</section>
+<section>
+<h2>1. Picking the machine</h2>
+<p class="where">New tunnel, step 1, after choosing Another machine and A virtual machine. Nothing is picked until you pick; Continue waits for the machine to answer.</p>
+<figure data-mock="q-pick" data-reviewed="independent-review 2026-12-04 2d466d0e"><figcaption class="tag">Nothing picked yet; Continue waits</figcaption><a href="another-machine-vm/q-pick.webp?v=2f4e1ec7"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-pick-phone.webp?v=7987c129"><img src="another-machine-vm/q-pick.webp?v=2f4e1ec7" alt="Which machine ssh reaches: acme-box, on a network of this computer; Hosts in your ssh settings, 5 more; Another name or address; nothing chosen" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-pick-dark" data-reviewed="independent-review 2026-12-04 fa0ae5e1"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-pick-dark.webp?v=a8ac790f"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-pick-dark-phone.webp?v=720770df"><img src="another-machine-vm/q-pick-dark.webp?v=a8ac790f" alt="Which machine ssh reaches: acme-box, on a network of this computer; Hosts in your ssh settings, 5 more; Another name or address; nothing chosen, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q" data-reviewed="independent-review 2026-12-04 37bcadf6"><figcaption class="tag">Picked, and it answered</figcaption><a href="another-machine-vm/q.webp?v=c2d63a15"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-phone.webp?v=202acd0a"><img src="another-machine-vm/q.webp?v=c2d63a15" alt="Machine: two containers and A virtual machine, chosen. Which machine ssh reaches: acme-box, chosen, on a network of this computer; Other hosts in your ssh settings, 5 more; Another name or address. acme-box answers: Ubuntu 24.04" style="max-width:752px"></picture></a></figure>
+<figure data-mock="q-dark" data-reviewed="independent-review 2026-12-04 15da749a"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-dark.webp?v=a99a2535"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-dark-phone.webp?v=c06e0065"><img src="another-machine-vm/q-dark.webp?v=a99a2535" alt="Machine: two containers and A virtual machine, chosen. Which machine ssh reaches: acme-box, chosen, on a network of this computer; Other hosts in your ssh settings, 5 more; Another name or address. acme-box answers: Ubuntu 24.04, dark" style="max-width:752px"></picture></a></figure>
+
+<figure data-mock="q-unfold" data-reviewed="independent-review 2026-12-04 63f2af77"><figcaption class="tag">The rest of your ssh settings, unfolded</figcaption><a href="another-machine-vm/q-unfold.webp?v=1d8be7f0"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-unfold-phone.webp?v=eeead1d7"><img src="another-machine-vm/q-unfold.webp?v=1d8be7f0" alt="Nothing picked; build-01, build-02, bastion, staging and nas under Other hosts in your ssh settings, and Another name or address" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-unfold-dark" data-reviewed="independent-review 2026-12-04 deaa0d21"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-unfold-dark.webp?v=2d117b32"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-unfold-dark-phone.webp?v=fbdb71d4"><img src="another-machine-vm/q-unfold-dark.webp?v=2d117b32" alt="Nothing picked; build-01, build-02, bastion, staging and nas under Other hosts in your ssh settings, and Another name or address, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q-other" data-reviewed="independent-review 2026-12-04 d256ae53"><figcaption class="tag">Another name or address</figcaption><a href="another-machine-vm/q-other.webp?v=e04b540a"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-other-phone.webp?v=eb8f0a0e"><img src="another-machine-vm/q-other.webp?v=e04b540a" alt="Another name or address chosen, and a field for a name or user@address" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-other-dark" data-reviewed="independent-review 2026-12-04 fc0416b4"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-other-dark.webp?v=0bfdc2d0"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-other-dark-phone.webp?v=834094ce"><img src="another-machine-vm/q-other-dark.webp?v=0bfdc2d0" alt="Another name or address chosen, and a field for a name or user@address, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q-nohosts" data-reviewed="independent-review 2026-12-04 85adead5"><figcaption class="tag">Your ssh settings name no machines: the field alone</figcaption><a href="another-machine-vm/q-nohosts.webp?v=3f5103be"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-nohosts-phone.webp?v=603e30e2"><img src="another-machine-vm/q-nohosts.webp?v=3f5103be" alt="Which machine ssh reaches: a field, and Your ssh settings name no machines, so type its name or user@address" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-nohosts-dark" data-reviewed="independent-review 2026-12-04 af693d99"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-nohosts-dark.webp?v=2d747cb3"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-nohosts-dark-phone.webp?v=c9d961d1"><img src="another-machine-vm/q-nohosts-dark.webp?v=2d747cb3" alt="Which machine ssh reaches: a field, and Your ssh settings name no machines, so type its name or user@address, dark" style="max-width:662px"></picture></a></figure>
+
+</section>
+<section>
+<h2>2. While Crake asks, and when it can’t</h2>
+<p class="where">Under the list. What needs you to act is the amber notice with the bird’s head, with a command to copy and Ask again; what only informs is a plain line.</p>
+<figure data-mock="q-asking" data-reviewed="independent-review 2026-12-04 1ab713f3"><figcaption class="tag">Asking</figcaption><a href="another-machine-vm/q-asking.webp?v=4a72256c"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-asking-phone.webp?v=8fc4b00f"><img src="another-machine-vm/q-asking.webp?v=4a72256c" alt="Asking acme-box over ssh, with the moving head" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-asking-dark" data-reviewed="independent-review 2026-12-04 4d27df8a"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-asking-dark.webp?v=ac9cf8dc"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-asking-dark-phone.webp?v=e23c07a3"><img src="another-machine-vm/q-asking-dark.webp?v=ac9cf8dc" alt="Asking acme-box over ssh, with the moving head, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q-refused" data-reviewed="independent-review 2026-12-04 5fdfaddb"><figcaption class="tag">Your key isn’t there</figcaption><a href="another-machine-vm/q-refused.webp?v=e6939f87"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-refused-phone.webp?v=f70fce73"><img src="another-machine-vm/q-refused.webp?v=e6939f87" alt="ssh couldn’t sign in to acme-box: Permission denied (publickey). ssh-copy-id acme-box to copy, and Ask again" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-refused-dark" data-reviewed="independent-review 2026-12-04 4d550467"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-refused-dark.webp?v=92ed1f30"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-refused-dark-phone.webp?v=0354f62e"><img src="another-machine-vm/q-refused-dark.webp?v=92ed1f30" alt="ssh couldn’t sign in to acme-box: Permission denied (publickey). ssh-copy-id acme-box to copy, and Ask again, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q-unknown" data-reviewed="independent-review 2026-12-04 7cf80e15"><figcaption class="tag">ssh doesn’t know the machine yet</figcaption><a href="another-machine-vm/q-unknown.webp?v=5808c907"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-unknown-phone.webp?v=f894607b"><img src="another-machine-vm/q-unknown.webp?v=5808c907" alt="ssh doesn’t know acme-box yet. ssh acme-box to copy, and Ask again" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-unknown-dark" data-reviewed="independent-review 2026-12-04 3f47b4c4"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-unknown-dark.webp?v=48f8d210"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-unknown-dark-phone.webp?v=34a5af54"><img src="another-machine-vm/q-unknown-dark.webp?v=48f8d210" alt="ssh doesn’t know acme-box yet. ssh acme-box to copy, and Ask again, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q-changed" data-reviewed="independent-review 2026-12-04 6f758796"><figcaption class="tag">The machine’s key changed</figcaption><a href="another-machine-vm/q-changed.webp?v=06a8014d"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-changed-phone.webp?v=3361f24c"><img src="another-machine-vm/q-changed.webp?v=06a8014d" alt="acme-box’s key changed. ssh-keygen -R 192.0.2.11 to copy, and Ask again" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-changed-dark" data-reviewed="independent-review 2026-12-04 75f383d1"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-changed-dark.webp?v=a43e7a77"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-changed-dark-phone.webp?v=66cec446"><img src="another-machine-vm/q-changed-dark.webp?v=a43e7a77" alt="acme-box’s key changed. ssh-keygen -R 192.0.2.11 to copy, and Ask again, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q-closed" data-reviewed="independent-review 2026-12-04 6124298c"><figcaption class="tag">No ssh server there</figcaption><a href="another-machine-vm/q-closed.webp?v=a28a646d"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-closed-phone.webp?v=9b1647d5"><img src="another-machine-vm/q-closed.webp?v=a28a646d" alt="acme-box turned ssh away. Usually no ssh server runs there; on Ubuntu or Debian, sudo apt install openssh-server to copy, and Ask again" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-closed-dark" data-reviewed="independent-review 2026-12-04 b956c548"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-closed-dark.webp?v=7de19532"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-closed-dark-phone.webp?v=a550ea77"><img src="another-machine-vm/q-closed-dark.webp?v=7de19532" alt="acme-box turned ssh away. Usually no ssh server runs there; on Ubuntu or Debian, sudo apt install openssh-server to copy, and Ask again, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q-quiet" data-reviewed="independent-review 2026-12-04 187f3e0c"><figcaption class="tag">No answer in 10 seconds</figcaption><a href="another-machine-vm/q-quiet.webp?v=20edfd3b"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-quiet-phone.webp?v=30f82f15"><img src="another-machine-vm/q-quiet.webp?v=20edfd3b" alt="acme-box (192.0.2.11) didn’t answer in 10 seconds. Start it, or check its address in your ssh settings. Ask again" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-quiet-dark" data-reviewed="independent-review 2026-12-04 366c207c"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-quiet-dark.webp?v=cc8803fb"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-quiet-dark-phone.webp?v=45fac942"><img src="another-machine-vm/q-quiet-dark.webp?v=cc8803fb" alt="acme-box (192.0.2.11) didn’t answer in 10 seconds. Start it, or check its address in your ssh settings. Ask again, dark" style="max-width:662px"></picture></a></figure>
+
+<figure data-mock="q-notlinux" data-reviewed="independent-review 2026-12-04 659123ba"><figcaption class="tag">Not Linux: nothing to ask again, pick another machine</figcaption><a href="another-machine-vm/q-notlinux.webp?v=be258d23"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-notlinux-phone.webp?v=5138c706"><img src="another-machine-vm/q-notlinux.webp?v=be258d23" alt="acme-box runs macOS. Crake’s helper needs Linux there, for now" style="max-width:662px"></picture></a></figure>
+<figure data-mock="q-notlinux-dark" data-reviewed="independent-review 2026-12-04 befddcb2"><figcaption class="tag">The same, dark</figcaption><a href="another-machine-vm/q-notlinux-dark.webp?v=25816498"><picture><source media="(max-width: 640px)" srcset="another-machine-vm/q-notlinux-dark-phone.webp?v=1b1d16c1"><img src="another-machine-vm/q-notlinux-dark.webp?v=25816498" alt="acme-box runs macOS. Crake’s helper needs Linux there, for now, dark" style="max-width:662px"></picture></a></figure>
+
+</section>
+<section>
+<h2>The rest</h2>
+<ul>
+<li><b>Who needs it, how often:</b> the few whose company’s client runs only in a virtual machine, once, when they add the tunnel.</li>
+<li><b>How you see it’s working:</b> the moving head while Crake asks, then ssh’s answer in one line.</li>
+<li><b>A sign that exists:</b> all of it; no new tone or icon.</li>
+<li><b>Personal data:</b> your ssh settings are read, never written, and nothing of them leaves this computer.</li>
+<li><b>On Windows:</b> its ssh has no <code>ssh-copy-id</code>; there the refusal names the key to put in the machine’s <code>~/.ssh/authorized_keys</code> instead.</li>
+<li><b>Written down for later:</b> a Windows or macOS machine; a host your ssh settings only name with a star; a jump host is ssh’s own business and works as it does in a terminal.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
