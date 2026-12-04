@@ -860,6 +860,20 @@ Built so far (the rest of the app still shows the old look):
   one still connecting, in tunnel detail as in the panel. A full tunnel's
   Learned tab has no line about keeping: "Everything goes through Globex:
   there is nothing to learn."
+- A tunnel through another machine (2026-12-04, built as
+  `design/proposals/another-machine.html` and `through-a-machine.html`
+  chose, M and O). In the panel the profile line ends " · in acme-vpn",
+  the name in mono, cut with the line, unless a line under the row names
+  the machine: "Waiting for you" with "Sign in inside acme-vpn.", "Its
+  VPN is down" with what waits for it, "Stopped" with Dismiss, the line
+  and Start it (a container only), "Starting…" with the dashed head.
+  Tunnel detail: Protocol "Its own VPN client", "Container" (or
+  "Machine") with its name, the policy box "Your profile, learning as it
+  goes." over "The company's check sees acme-vpn, not this computer.".
+  Settings shows the machine where others show their gateway. Traffic:
+  the machine is a frame in the `line` tone, 6 px wider than the
+  tunnel's box each side and below, its name above in mono 12/16, muted,
+  cut and whole when pointed at; the lines end at the frame's edges.
 
 Nothing on the canvas is open. Iteration 3, the whole app, has its
 inventory: `design/identity-inventory.md` (955 lines from the code,

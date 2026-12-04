@@ -25,10 +25,51 @@ mod now;
 mod strip;
 mod tables;
 
+/// The machine a way's tunnel goes through, as a frame its box stands
+/// in, named above it, a long name cut and shown whole when pointed at
+/// (design/proposals/through-a-machine.html, O: one more tone, `line`).
+fn frame(
+    machine: &crake_proto::link::Machine,
+    centre_y: f32,
+    t: &Theme,
+    cx: &gpui_kit::App,
+) -> impl IntoElement {
+    div()
+        .absolute()
+        .left(px(WAY_X - WAY_W / 2. - FRAME_SIDE))
+        .top(px(centre_y - WAY_H / 2. - FRAME_TOP))
+        .w(px(WAY_W + 2. * FRAME_SIDE))
+        .h(px(WAY_H + FRAME_TOP + FRAME_SIDE))
+        .rounded(px(14.))
+        .bg(t.line)
+        .child(
+            div()
+                .mt(px(4.))
+                .mx(px(8.))
+                .flex()
+                .justify_center()
+                .line_height(px(16.))
+                .text_color(t.muted)
+                .child(crate::full_name::host_name(
+                    gpui_kit::ElementId::Name(format!("machine:{}", machine.0).into()),
+                    machine.0.clone(),
+                    MACHINE_SIZE,
+                    t,
+                    cx,
+                )),
+        )
+}
+
+/// The machine's name on its frame (px).
+const MACHINE_SIZE: f32 = 12.;
+
 #[cfg(test)]
 mod tests;
 
-use self::graph::{Flows, HOST_X, ME_H, ME_W, ME_X, TICK_GAP, TICK_W, WAY_H, WAY_W, WAY_X, rate};
+use self::graph::{
+    FRAME_SIDE, FRAME_TOP, Flows, HOST_X, ME_H, ME_W, ME_X, TICK_GAP, TICK_W, WAY_H, WAY_W, WAY_X,
+    rate,
+};
 use crate::focus::Keys as _;
 
 pub const WIDTH: f32 = 920.;
@@ -218,6 +259,9 @@ impl Traffic {
                     .child("This computer"),
             );
         for (way, (cy, hosts)) in ways.iter().zip(&l.ways) {
+            if let Some(machine) = &way.machine {
+                g = g.child(frame(machine, *cy, t, cx));
+            }
             // Every way the same, by tone: teal is for decisions, not for
             // which way (design/proposals/critique-2026-10-15, 2).
             g = g.child(

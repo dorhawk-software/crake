@@ -32,6 +32,10 @@ pub const ME_H: f32 = 44.;
 pub const WAY_X: f32 = 393.;
 pub const WAY_W: f32 = 130.;
 pub const WAY_H: f32 = 48.;
+/// A machine's frame around a way's box (through-a-machine.html, O): this
+/// much wider on each side and below, its name above.
+pub const FRAME_SIDE: f32 = 6.;
+pub const FRAME_TOP: f32 = 22.;
 /// Where destinations' names start, and the paths to them end (a gap
 /// before the text).
 pub const HOST_X: f32 = 618.;
@@ -72,6 +76,9 @@ pub struct Way {
     /// Bytes per second.
     pub rate: f64,
     pub hosts: Vec<Dest>,
+    /// The machine the tunnel goes through: its box stands in a frame
+    /// named after it (design/proposals/through-a-machine.html, O).
+    pub machine: Option<crake_proto::link::Machine>,
 }
 
 /// A destination of a way, or "and N more" (`more`).
@@ -117,6 +124,7 @@ pub fn ways(model: &Model) -> Vec<Way> {
             label: t.display.clone(),
             rate: rates.tunnels.get(&t.name).copied().unwrap_or(0.),
             hosts: Vec::new(),
+            machine: crate::model::machine::machine(t),
         })
         .collect();
     ways.push(Way {
@@ -124,6 +132,7 @@ pub fn ways(model: &Model) -> Vec<Way> {
         label: "Direct".into(),
         rate: rates.direct,
         hosts: Vec::new(),
+        machine: None,
     });
     for way in &mut ways {
         let rows = way.tunnel.as_ref().and_then(|t| model.host_rows.get(t));
@@ -486,16 +495,23 @@ const PATH_END: f32 = HOST_X - TICK_W - TICK_GAP - HOST_GAP;
 pub fn paths(ways: &[Way], l: &Layout, color: Rgba) -> Vec<Path> {
     let mut out = Vec::new();
     for (way, (cy, hosts)) in ways.iter().zip(&l.ways) {
+        // A machine's frame: the traffic goes into it and out of it.
+        let side = WAY_W / 2.
+            + if way.machine.is_some() {
+                FRAME_SIDE
+            } else {
+                0.
+            };
         out.push(Path {
             key: format!("way:{}", way.label),
-            curve: Curve::new((ME_X + ME_W / 2., l.me), (WAY_X - WAY_W / 2., *cy)),
+            curve: Curve::new((ME_X + ME_W / 2., l.me), (WAY_X - side, *cy)),
             rate: way.rate,
             color,
         });
         for (dest, hy) in way.hosts.iter().zip(hosts) {
             out.push(Path {
                 key: format!("dest:{}:{}", way.label, dest.label),
-                curve: Curve::new((WAY_X + WAY_W / 2., *cy), (PATH_END, *hy)),
+                curve: Curve::new((WAY_X + side, *cy), (PATH_END, *hy)),
                 rate: dest.rate,
                 color,
             });
@@ -600,6 +616,7 @@ mod tests {
     #[test]
     fn ways_get_room_for_their_destinations() {
         let way = |n: usize| Way {
+            machine: None,
             tunnel: None,
             label: "w".into(),
             rate: 0.,
@@ -633,6 +650,7 @@ mod tests {
             learned,
         };
         let ways = [Way {
+            machine: None,
             tunnel: Some("acme".into()),
             label: "ACME".into(),
             rate: 1.,
@@ -660,5 +678,38 @@ mod tests {
         assert_eq!(rate(1_100_000.), "1.1 MB/s");
         assert_eq!(rate(85_400.), "85 KB/s");
         assert_eq!(rate(0.), "0 KB/s");
+    }
+
+    #[test]
+    fn a_machine_s_frame_takes_the_lines_to_its_edges() {
+        let way = |machine: Option<crake_proto::link::Machine>| Way {
+            tunnel: Some("acme".into()),
+            label: "ACME".into(),
+            rate: 1.,
+            hosts: vec![Dest {
+                label: "git.acme.internal".into(),
+                rate: 1.,
+                more: false,
+                learned: true,
+            }],
+            machine,
+        };
+        let ends = |w: Way| {
+            let ways = [w];
+            let mut p = paths(&ways, &layout(&ways), Rgba::default()).into_iter();
+            let (into, out_of) = (p.next().unwrap(), p.next().unwrap());
+            (into.curve.to.0, out_of.curve.from.0)
+        };
+        let (into, out_of) = ends(way(None));
+        assert_eq!((into, out_of), (WAY_X - WAY_W / 2., WAY_X + WAY_W / 2.));
+        let acme_vpn = crake_proto::link::Machine("acme-vpn".into());
+        let (into, out_of) = ends(way(Some(acme_vpn)));
+        assert_eq!(
+            (into, out_of),
+            (
+                WAY_X - WAY_W / 2. - FRAME_SIDE,
+                WAY_X + WAY_W / 2. + FRAME_SIDE
+            )
+        );
     }
 }

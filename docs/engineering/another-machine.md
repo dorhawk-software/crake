@@ -359,6 +359,14 @@ went). Proven by unit tests (`tunnel_detail/facts.rs`,
 `model/machine.rs`) and screenshots of `CRAKE_DEMO=machine
 CRAKE_SHOW=detail:acme` and `settings:tunnels` beside the mock, dark: the
 same facts and policy box.
+
+Traffic's frame (built 2026-12-04, O): a tunnel through another machine
+stands in a frame named after the machine (`traffic_view/mod.rs`,
+`frame`; the geometry is the mock's source: 6 px each side and below,
+22 px above for the name, radius 14, the `line` tone), and its lines end
+at the frame's edges (`graph::paths`). Proven by a unit test (the lines'
+ends with and without a frame) and crops of `CRAKE_DEMO=machine
+CRAKE_SHOW=traffic` beside t-o.webp, light and dark, at full size.
 Decided with the user (2026-12-04, asked in the questionnaire): the
 prototype's tunnel events ("ACME connected.", "The VPN in acme-vpn is
 down.") stay in the Log window; the panel's What Crake did keeps to
