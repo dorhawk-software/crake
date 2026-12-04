@@ -256,6 +256,7 @@ mod tests {
             certificate_kept: false,
             openconnect: None,
             trusted: None,
+            command: None,
         }
     }
 

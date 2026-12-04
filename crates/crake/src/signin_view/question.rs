@@ -68,6 +68,17 @@ impl SignIn {
                     .child(title("Unlock your certificate".into()))
                     .child(para(said, colour));
             }
+            // A container's client Crake doesn't know: its words, as it
+            // wrote them (another-machine-sign-in.html, "raw").
+            Ask::Client { words, .. } => {
+                body = body
+                    .child(title(format!("Sign in to {display}")))
+                    .child(para(
+                        "Crake doesn\u{2019}t know this client. Its own words:".into(),
+                        t.muted,
+                    ))
+                    .child(client_words(words, t.surface));
+            }
             Ask::Secret | Ask::Text => {
                 body = body
                     .child(title(format!(
@@ -189,6 +200,10 @@ impl SignIn {
             .when(focused, |b| b.border_2().border_color(t.accent))
             .when(!focused, |b| b.border_1().border_color(t.line_strong))
             .rounded(px(6.))
+            // A client's answer is typed as in its terminal.
+            .when(matches!(ask, Ask::Client { .. }), |b| {
+                b.font_family(fonts::MONO)
+            })
             .child(
                 div()
                     .flex_1()
@@ -196,10 +211,9 @@ impl SignIn {
                     .child(Input::new(&self.field).appearance(false)),
             )
             // A password can be shown while typed.
-            .when(
-                matches!(ask, Ask::Secret | Ask::CertificatePassword { .. }),
-                |b| b.child(self.show_word(t, cx)),
-            )
+            .when(super::client::secret(ask), |b| {
+                b.child(self.show_word(t, cx))
+            })
     }
 
     /// The gateway's choices, and the way out.
@@ -328,4 +342,23 @@ impl SignIn {
                     ),
             )
     }
+}
+
+/// What a client wrote, as its terminal showed it: grey, in mono.
+fn client_words(words: &str, surface: gpui_kit::Rgba) -> Div {
+    div()
+        .mt(px(14.))
+        .py(px(10.))
+        .px(px(14.))
+        .rounded(px(8.))
+        .bg(surface)
+        .font_family(fonts::MONO)
+        .text_size(px(13.))
+        .line_height(px(19.))
+        .whitespace_normal()
+        .children(
+            words
+                .lines()
+                .map(|line| div().min_h(px(19.)).child(line.to_owned())),
+        )
 }

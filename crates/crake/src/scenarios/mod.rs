@@ -247,6 +247,7 @@ pub(crate) async fn sign_in(app: &mut App, gateway: Gateway, passwords: &[&str])
             certificate_kept: false,
             openconnect: None,
             trusted: None,
+            command: None,
         };
         let mut session = None;
         for (n, password) in passwords.iter().enumerate() {

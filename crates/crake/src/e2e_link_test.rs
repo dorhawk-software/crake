@@ -293,6 +293,17 @@ async fn a_tunnel_through_a_machine_over_ssh_reaches_what_only_it_reaches() {
     step("ACME off again; the test's end");
 }
 
+/// What the person answers the stand-in client's question.
+fn answer(asks_secret: bool, words: &str) -> Option<&'static str> {
+    if asks_secret {
+        Some("example1")
+    } else if words.ends_with("User: ") {
+        Some("jana")
+    } else {
+        words.ends_with("Go on? ").then_some("y")
+    }
+}
+
 /// A container's client signed in from Crake (decided I), against real
 /// Docker: `docker exec -it` on the app's own pseudo-terminal, what the
 /// client says read as its terminal shows it, the answers typed in, the
@@ -322,21 +333,20 @@ fn a_container_s_client_is_signed_in_through_a_terminal() {
         let event = heard
             .recv_blocking()
             .expect("the relay ended without a word");
-        let Said::Prompt(prompt) = event else {
-            if matches!(event, Said::Ran | Said::Failed(_)) {
-                break event;
+        let asks_secret = match event {
+            Said::Prompt(crate::signin::Prompt {
+                ask: Ask::Client { secret, words },
+                ..
+            }) => {
+                last_words = words;
+                secret
             }
-            continue;
-        };
-        last_words = prompt
-            .words
-            .expect("the relay's question has the client's words");
-        let text = match prompt.ask {
-            Ask::Client { secret: true } => "example1",
-            Ask::Client { secret: false } if last_words.ends_with("User: ") => "jana",
-            Ask::Client { secret: false } if last_words.ends_with("Go on? ") => "y",
-            // Said more, but asked nothing yet.
+            Said::Ran | Said::Failed(_) => break event,
             _ => continue,
+        };
+        // Said more, but asked nothing yet: nothing to answer.
+        let Some(text) = answer(asks_secret, &last_words) else {
+            continue;
         };
         replies
             .send_blocking(Reply::Answer {

@@ -29,6 +29,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
   Crake asks the machine at once, over ssh as you and never with a password, and says what it runs. When
   ssh turns it away, Crake says why and gives the command that helps: `ssh-copy-id` for a key it doesn’t
   have yet, `ssh` once for a machine it hasn’t met, and so on. The machine runs Linux.
+- **Crake can sign a container’s client in for you.** In New tunnel, give the command that connects
+  the client in its container (`nbvpn connect`, say). When you switch the tunnel on, Crake runs it there
+  and shows what the client says in its sign-in window, one question at a time; your answers are typed
+  into the client, never kept or written anywhere. A password goes in as dots. Leave the command empty
+  and you sign in inside the container, as before. On Linux and macOS for now.
 
 ## 0.20.2 (2026-12-04)
 

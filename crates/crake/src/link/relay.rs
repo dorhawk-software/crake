@@ -196,9 +196,10 @@ pub fn prompt(screen: &Screen) -> Prompt {
     Prompt {
         ask: Ask::Client {
             secret: asks_secret,
+            words: screen.shown(),
         },
         label: ANSWER.to_owned(),
-        words: Some(screen.shown()),
+        words: None,
         refused: false,
     }
 }

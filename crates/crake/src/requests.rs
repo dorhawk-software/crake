@@ -122,13 +122,10 @@ fn show_bird(on: bool, cx: &mut App) {
 fn switch_on(t: String, cx: &mut App) {
     // It can't be up together with a tunnel that's on: say so
     // before signing in, not after.
-    let shell = cx.global::<Shell>();
-    let model = shell.model.clone();
-    let clash = model
-        .read(cx)
-        .tunnels
-        .iter()
-        .find(|x| x.name == t)
+    let model = cx.global::<Shell>().model.clone();
+    let tunnel = model.read(cx).tunnels.iter().find(|x| x.name == t).cloned();
+    let clash = tunnel
+        .as_ref()
         .map(|x| x.clash.clone())
         .filter(|c| !c.is_empty());
     if let Some(why) = clash {
@@ -140,19 +137,18 @@ fn switch_on(t: String, cx: &mut App) {
     }
     remember_on(&t, true, cx);
     // Without a kept sign-in, sign in first (in this session, as the user).
-    let tunnel = cx
-        .global::<Shell>()
-        .model
-        .read(cx)
-        .tunnels
-        .iter()
-        .find(|x| x.name == t)
-        .cloned();
     let kept = tunnel.as_ref().is_some_and(|x| x.signed_in);
     // An OpenVPN or IPsec tunnel just connects: craked asks if it must.
     match tunnel {
         // practices-allow types: the protocol's name as craked's API carries it
-        Some(tunnel) if tunnel.protocol == "link" => crate::link::on(&tunnel, cx),
+        Some(tunnel) if tunnel.protocol == "link" => {
+            crate::link::on(&tunnel, cx);
+            // Its client signed in from here (decided I): Unix only, for
+            // now (docs/engineering/not-now.md).
+            if cfg!(unix) && tunnel.command().is_some() {
+                open_sign_in(tunnel, cx);
+            }
+        }
         Some(tunnel) if !tunnel.signed_in && !crate::signin::craked_asks(&tunnel.protocol) => {
             open_sign_in(tunnel, cx)
         }

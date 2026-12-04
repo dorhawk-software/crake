@@ -19,6 +19,7 @@ use crate::signin::{Ask, Event, Prompt, Reply, Spec};
 use crate::theme::{Theme, fonts};
 
 mod checks;
+mod client;
 mod code;
 mod explain;
 mod failed;
@@ -121,6 +122,9 @@ fn start(
         "openvpn3" => {
             crate::ovpn3::start(spec.tunnel.clone(), spec.gateway.clone(), events, requests)
         }
+        // A container's client, its command run here (`link::relay`).
+        // practices-allow types: the protocol's name as craked's API carries it
+        "link" => client::relayed(&spec, events, cx),
         p if crate::signin::craked_asks(p) => {
             let asks = cx.default_global::<crate::openvpn::Asks>();
             crate::openvpn::start(spec.tunnel.clone(), events, requests, asks)
@@ -450,7 +454,7 @@ impl SignIn {
                 };
             }
             Event::Prompt(prompt) => {
-                let secret = matches!(prompt.ask, Ask::Secret | Ask::CertificatePassword { .. });
+                let secret = client::secret(&prompt.ask);
                 self.field.update(cx, |f, cx| {
                     f.set_value("", window, cx);
                     f.set_masked(secret, window, cx);
@@ -506,6 +510,9 @@ impl SignIn {
                 ));
                 return cx.emit(Close);
             }
+            // A container's command finished well: its VPN brings the
+            // tunnel up (the model's "connected").
+            Event::Ran => self.stage = Stage::Connecting,
             Event::Failed(reason) => {
                 if reason == "Cancelled." {
                     return cx.emit(Close);
@@ -619,6 +626,13 @@ impl SignIn {
 
     fn cancel(&mut self, cx: &mut Context<Self>) {
         let _ = self.replies.send_blocking(Reply::Cancel);
+        // A container's: its helper runs already, and goes too.
+        // practices-allow types: the protocol's name as craked's API carries it
+        if self.spec.protocol == "link" {
+            let _ = self
+                .requests
+                .send_blocking(Request::Switch(self.spec.tunnel.clone(), false));
+        }
         // Not connecting from now on, whenever the view itself goes
         // (whoever still holds it: the journey kept Globex "connecting").
         self.ended(cx);

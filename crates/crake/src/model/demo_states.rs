@@ -189,6 +189,9 @@ fn machine(state: DemoState, tunnels: &mut [Tunnel]) {
     acme.transport.clear();
     acme.source = "app".into();
     acme.own.insert("mode".into(), "learn".into());
+    // Its client signed in from Crake (CRAKE_SHOW=signin:acme, against
+    // CRAKE_DOCKER).
+    acme.own.insert("command".into(), "nbvpn connect".into());
     let up_an_hour_ago =
         jiff::Timestamp::now().as_second().max(0).unsigned_abs() - crate::units::SECS_PER_HOUR;
     (acme.state, acme.since) = match state {

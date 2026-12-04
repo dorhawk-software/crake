@@ -381,8 +381,8 @@ The user doesn't want development builds installed on their machine.
   (serves the app on `/run/user/<uid>/crake-dev.sock`), then `./target/debug/crake`.
   The app signs in as the user (`openconnect --authenticate`, questions in
   its sign-in window, certificate password/copy in the keyring) and hands
-  craked only the session. `CRAKE_SHOW=signin:<tunnel>` opens sign-in at
-  start; with `CRAKE_DEMO=1` and a fake `openconnect` first in `PATH` it can
+  craked only the session. `CRAKE_DEMO=1 CRAKE_SHOW=signin:<tunnel>` opens
+  sign-in at start (in demo mode only, since 2026-12-04); with a fake `openconnect` first in `PATH` it can
   be checked against design/screens/sign-in.html without a gateway (demo
   mode never touches the keyring).
 - Looking at a window without flashing the screen: `scripts/xwin.py

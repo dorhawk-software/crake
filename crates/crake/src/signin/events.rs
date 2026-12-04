@@ -24,6 +24,8 @@ pub enum Ask {
     /// words, and one answer, in dots when it asks for a secret.
     Client {
         secret: bool,
+        /// What its terminal shows, the question last.
+        words: String,
     },
     Choice(Vec<String>),
     /// openconnect, or craked for IPsec, can't verify the gateway's

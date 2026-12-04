@@ -527,23 +527,10 @@ fn main() {
             if log_view::AtStart::asked().is_some() {
                 open_log(cx);
             }
-            // CRAKE_SHOW=signin:<tunnel> (development): open that window at start.
-            if let Some(name) = std::env::var("CRAKE_SHOW")
-                .ok()
-                .and_then(|v| v.strip_prefix("signin:").map(str::to_owned))
-            {
-                let tunnel = cx
-                    .global::<Shell>()
-                    .model
-                    .read(cx)
-                    .tunnels
-                    .iter()
-                    .find(|t| t.name == name)
-                    .cloned();
-                if let Some(tunnel) = tunnel {
-                    open_sign_in(tunnel, cx);
-                }
-            }
+            // CRAKE_SHOW=signin:<tunnel> is demo mode's: until 2026-12-04
+            // a second path here looked for the tunnel outside demo mode,
+            // where none is known yet at start, and inside it opened a
+            // second window (which took a container's sign-in from the first).
         });
 }
 

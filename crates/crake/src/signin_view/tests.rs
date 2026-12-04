@@ -10,6 +10,10 @@ use gpui_kit::{AnyWindowHandle, ElementId, TestAppContext, WindowOptions};
 
 use super::*;
 
+// A container's client, signed in from here (decided I).
+#[path = "tests_client.rs"]
+mod client;
+
 /// A gateway that wants a group, then a password ("hunter2"); what it was
 /// told goes to `answers` next to it.
 const GATEWAY: &str = r#"#!/bin/sh
@@ -57,17 +61,6 @@ fn open(cx: &mut TestAppContext, openconnect: PathBuf) -> Opened {
 }
 
 fn open_with(cx: &mut TestAppContext, openconnect: PathBuf, protocol: &str) -> Opened {
-    // Real I/O: openconnect's answers arrive from the sign-in thread.
-    cx.executor().allow_parking();
-    cx.update(gpui_kit::init);
-    let model = cx.new(|_| {
-        let mut m = crate::model::demo();
-        for t in &mut m.tunnels {
-            t.state = "off".into();
-        }
-        m
-    });
-    let (tx, requests) = async_channel::unbounded();
     let spec = Spec {
         tunnel: "acme".into(),
         display: "ACME".into(),
@@ -81,7 +74,24 @@ fn open_with(cx: &mut TestAppContext, openconnect: PathBuf, protocol: &str) -> O
         certificate_kept: false,
         openconnect: Some(openconnect),
         trusted: None,
+        command: None,
     };
+    open_spec(cx, spec)
+}
+
+/// The window for `spec`, the demo's tunnels all off.
+fn open_spec(cx: &mut TestAppContext, spec: Spec) -> Opened {
+    // Real I/O: openconnect's answers arrive from the sign-in thread.
+    cx.executor().allow_parking();
+    cx.update(gpui_kit::init);
+    let model = cx.new(|_| {
+        let mut m = crate::model::demo();
+        for t in &mut m.tunnels {
+            t.state = "off".into();
+        }
+        m
+    });
+    let (tx, requests) = async_channel::unbounded();
     let shown = model.clone();
     let (window, view) = cx.update(|cx| {
         gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {

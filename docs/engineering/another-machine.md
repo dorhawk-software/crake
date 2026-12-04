@@ -324,6 +324,59 @@ state beside the proposal's mocks, both themes. Not yet: a host the
 settings name only with a pattern (typed instead), a VM running macOS
 or Windows (the helper needs Linux), a real VM.
 
+The sign-in relay for a container's client Crake doesn't know (I and
+K's "raw" board, built 2026-12-04;
+design/proposals/another-machine-sign-in.html). New tunnel's step 2 for
+a container asks "How does the client connect?": the command, in mono,
+as one would type it in a terminal (`crake_proto::link::command`: words
+apart at spaces, quotes and backslashes as a terminal reads them, one
+line, 400 characters at most, an unclosed quote refused). Empty, the
+person signs in inside the container, as before (E). craked keeps it as
+the person's own setting (`own.rs`'s `command`: only for a
+`container:` gateway, never from IT's files) and gives it back for Edit.
+Switched on, the app starts the helper as before and opens the sign-in
+window, which runs `docker exec -i -t <container> <words>` as arguments
+(no shell) on a pseudo-terminal of the app's own (`crake_os::unix::
+open_pty`, `link/relay.rs`). What the client writes is read as its
+terminal shows it (colours and cursor moves dropped, a carriage return
+writing over its line, a backspace taking a letter back, the last 40
+lines), and each time it is quiet for 400 ms the window shows its words
+and one field ("Crake doesn't know this client. Its own words:", "Your
+answer", Continue, Don't connect). An answer is typed into the terminal
+with Enter: never on a command line, never in a log. The command runs as
+long as the tunnel is on (a client like openconnect holds its VPN in the
+foreground): the window may go once the tunnel is up, and what the
+client says after is read and let go; switched off, or Don't connect,
+it ends (Don't connect switches the tunnel off too). Ended well, the
+window waits for the VPN ("Bringing the tunnel up"); ended otherwise, it
+says "The command in nordbank-vpn ended. The client said: "Login
+failed."". Three departures from the proposal, written down here and in
+not-now.md: the dots come from the question's words (password,
+passcode, passphrase, secret or PIN), not from whether the client
+echoes, since docker puts this end of the terminal raw and the
+container's own terminal does the echoing (the trial of 2026-12-01 read
+`stty` inside the container, which needs a shell there); a failure
+shows in the sign-in window's usual failure card, not yet the "fail"
+board as drawn; the steps say "Reaching acme-vpn" until the client
+first speaks. Windows has no pseudo-terminal for it yet: New tunnel
+shows E's "You sign in inside" there and keeps a command made elsewhere.
+Proven by unit tests (`relay_tests.rs`: the terminal's text, the dots'
+words, a run through a real pseudo-terminal against a fake docker that
+reads with `stty -echo`, its failure), crake-os's pseudo-terminal test,
+craked's (`own.rs`: kept, given back, refused for a machine over ssh,
+an unclosed quote), New tunnel's (`tests_machine.rs`: refused, sent,
+given back on Edit, none for a VM), the sign-in window's against a fake
+docker (`signin_view/tests_client.rs`: the user, then the password in
+dots, Ran, up; a failure in the client's words; Don't connect switching
+the tunnel off, a mutation proving it), and against real Docker in CI
+(`e2e_link_test.rs`, an Alpine shell playing a client: the password not
+echoed back). Step 2 matched to i.webp by screenshot, both themes (the
+window's own frame is the app's). Not yet: the raw board's screenshot
+(macOS doesn't redraw a window behind the front one, and bringing it
+forward would take the person's typing); the browser relay ("tab"),
+K's known clients (Cisco Secure Client first, its words unknown until a
+real client is tried), a real client.
+
 Slice 7, the VPN's state (built 2026-12-04, as the prototype's panel
 states need it; decided then without the user, nothing on screen
 changed yet). Until then the Hello said what the VPN was even before

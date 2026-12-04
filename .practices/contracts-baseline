@@ -136,7 +136,6 @@ crates/crake/src/macos_journey.rs	a_day_with_crake_on_macos	m.reachable == Some(
 crates/crake/src/macos_journey.rs	fresh	if app.state(name).is_some() {
 crates/crake/src/macos_journey.rs	fresh	m.reachable == Some(true) && !m.settings.is_empty()
 crates/crake/src/macos_packaging_tests.rs	strings	&value[..value.find("</string>").map_or(0, |e| e + "</string>".len())]
-crates/crake/src/main.rs	main	if let Some(name) = std::env::var("CRAKE_SHOW")
 crates/crake/src/main.rs	main	if let Some(t) = tunnels.last_mut() {
 crates/crake/src/main.rs	main	if std::env::var_os("CRAKE_DEMO").is_some()
 crates/crake/src/model/days.rs	today_traffic	.unwrap_or(0);

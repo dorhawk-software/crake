@@ -57,7 +57,9 @@ pub(super) fn steps(
 ) -> Div {
     let failed_row = failed.as_ref().map(|(_, row)| row.clone());
     let failed = failed.map(|(at, _)| at);
-    let gateway = gpui_kit::SharedString::from(crate::theme::breakable(&spec.gateway));
+    // A container's: the container, as people name it ("acme-vpn").
+    let reached = crake_proto::link::machine(&spec.gateway).map_or(spec.gateway.clone(), |m| m.0);
+    let gateway = gpui_kit::SharedString::from(crate::theme::breakable(&reached));
     let rows = [
         (
             named("Reached", gateway.clone()),

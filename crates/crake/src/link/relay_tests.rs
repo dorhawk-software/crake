@@ -55,12 +55,25 @@ fn a_question_for_a_secret_gets_dots() {
     let p = prompt(&screen(
         b"Nordbank remote access\r\nUser: jana\r\nPassword: ",
     ));
-    assert_eq!(p.ask, Ask::Client { secret: true });
-    assert_eq!(p.label, ANSWER);
+    assert!(secret_asked(&p.ask));
     assert_eq!(
-        p.words.as_deref(),
-        Some("Nordbank remote access\nUser: jana\nPassword: ")
+        words(&p.ask),
+        "Nordbank remote access\nUser: jana\nPassword: "
     );
+    assert_eq!(p.label, ANSWER);
+}
+
+/// A client's question's words.
+fn words(ask: &Ask) -> &str {
+    match ask {
+        Ask::Client { words, .. } => words,
+        other => panic!("not the client's question: {other:?}"),
+    }
+}
+
+/// Whether a client's question is answered in dots.
+fn secret_asked(ask: &Ask) -> bool {
+    matches!(ask, Ask::Client { secret: true, .. })
 }
 
 /// A fake docker that plays a client: asks a user and a password, reads
@@ -116,10 +129,9 @@ fn played(end: &str, answers: &[&str]) -> Vec<Event> {
     let mut answers = answers.iter();
     let mut seen = Vec::new();
     while let Ok(event) = heard.recv_blocking() {
-        if let Event::Prompt(p) = &event
+        if let Event::Prompt(_) = &event
             && let Some(a) = answers.next()
         {
-            assert!(p.words.is_some());
             replies
                 .send_blocking(Reply::Answer {
                     text: (*a).to_owned(),
@@ -149,19 +161,19 @@ fn the_command_runs_on_a_terminal_and_takes_the_answers_typed() {
     );
     assert!(matches!(seen.first(), Some(Event::Reached)), "{seen:?}");
     assert!(matches!(seen.last(), Some(Event::Ran)), "{seen:?}");
-    let first = user.words.as_deref().unwrap();
+    let first = words(&user.ask);
+    assert!(!secret_asked(&user.ask), "the user isn't a secret");
     // Its words as given, one argument with its space.
     assert!(
         // practices-allow types: what the fake client printed first
         first.starts_with("args: exec -i -t nordbank-vpn nbvpn connect Nordbank Remote\n"),
         "{first}"
     );
-    assert_eq!(user.ask, Ask::Client { secret: false });
-    assert_eq!(password.ask, Ask::Client { secret: true });
-    let words = password.words.as_deref().unwrap();
-    assert!(words.ends_with("User: jana\nPassword: "), "{words}");
+    assert!(secret_asked(&password.ask), "the password in dots");
+    let asked = words(&password.ask);
+    assert!(asked.ends_with("User: jana\nPassword: "), "{asked}");
     // After the password: the terminal shows its line empty.
-    let after = more.words.as_deref().unwrap();
+    let after = words(&more.ask);
     assert!(
         after.ends_with("Password: \nHello jana, 8 letters\nGo on? "),
         "a password not echoed: {after}"

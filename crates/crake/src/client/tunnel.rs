@@ -81,6 +81,14 @@ impl Tunnel {
             .unwrap_or(TunnelState::Off)
     }
 
+    /// A container's: the command that signs its client in, as the person
+    /// typed it (decided I); None when it has none.
+    pub fn command(&self) -> Option<String> {
+        // practices-allow types: the fields arrive as text over D-Bus
+        let command = self.own.get("command")?;
+        (!command.is_empty()).then(|| command.clone())
+    }
+
     /// Its certificate, when it signs in with one.
     pub fn certificate(&self) -> Option<Certificate> {
         // practices-allow types: the fields arrive as text over D-Bus, and are read into a type here
