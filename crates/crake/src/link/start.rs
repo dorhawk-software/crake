@@ -19,11 +19,13 @@ const ENDS_WITHIN: Duration = Duration::from_secs(10);
 /// How often an ending helper is looked at.
 const LOOK_EVERY: Duration = Duration::from_millis(200);
 
-/// A helper this app started: `docker run` as the person.
+/// A helper this app started: `docker run` as the person, and `docker
+/// events` following its client's restarts.
 struct Helper {
     // practices-allow types: the tunnel's name as craked's API carries it
     tunnel: String,
     docker: Child,
+    events: Child,
 }
 
 /// The helpers running.
@@ -32,9 +34,11 @@ struct Running(Vec<Helper>);
 
 impl Global for Running {}
 
-/// A helper just started, and craked's ends of it.
+/// A helper just started, what follows its client, and craked's ends of
+/// it.
 struct Started {
     docker: Child,
+    events: Child,
     ends: LinkEnds,
 }
 
@@ -42,12 +46,13 @@ struct Started {
 /// started, and craked given its ends of the link.
 pub fn on(tunnel: &Tunnel, cx: &mut App) {
     let tunnel = tunnel.clone();
+    let requests = cx.global::<crate::Shell>().requests.clone();
     cx.spawn(async move |cx| {
         let started = cx
             .background_executor()
             .spawn({
                 let tunnel = tunnel.clone();
-                async move { super::image::ensure().and_then(|()| start(&tunnel)) }
+                async move { super::image::ensure().and_then(|()| start(&tunnel, requests)) }
             })
             .await;
         cx.update(|cx| started_or_not(&tunnel, started, cx))
@@ -58,10 +63,15 @@ pub fn on(tunnel: &Tunnel, cx: &mut App) {
 /// The helper running, kept, and craked given its ends; or why not.
 fn started_or_not(tunnel: &Tunnel, started: Result<Started, String>, cx: &mut App) {
     match started {
-        Ok(Started { docker, ends }) => {
+        Ok(Started {
+            docker,
+            events,
+            ends,
+        }) => {
             cx.default_global::<Running>().0.push(Helper {
                 tunnel: tunnel.name.clone(),
                 docker,
+                events,
             });
             let commands = cx.global::<crate::Shell>().commands.clone();
             commands
@@ -85,7 +95,13 @@ pub fn off(name: &str, cx: &mut App) {
     let Some(at) = running.iter().position(|h| h.tunnel == name) else {
         return;
     };
-    let mut docker = running.remove(at).docker;
+    let Helper {
+        mut docker,
+        mut events,
+        ..
+    } = running.remove(at);
+    let _ = events.kill();
+    let _ = events.wait();
     cx.background_executor()
         .spawn(async move {
             let mut left = ENDS_WITHIN;
@@ -101,8 +117,11 @@ pub fn off(name: &str, cx: &mut App) {
 
 /// `docker run -i` with the helper, its stdin and stdout one end of a
 /// socketpair; the other end is craked's, and so is its stderr, for why
-/// a link ended.
-fn start(tunnel: &Tunnel) -> Result<Started, String> {
+/// a link ended. `docker events` follows the client's restarts.
+fn start(
+    tunnel: &Tunnel,
+    requests: async_channel::Sender<crate::Request>,
+) -> Result<Started, String> {
     let place = Place::read(&tunnel.gateway)?;
     let cant = |e: std::io::Error| {
         format!(
@@ -120,8 +139,17 @@ fn start(tunnel: &Tunnel) -> Result<Started, String> {
         .spawn()
         .map_err(cant)?;
     let said = docker.stderr.take().map(OwnedFd::from);
+    let events = match super::restarts::follow(&tunnel.name, &place, requests) {
+        Ok(events) => events,
+        Err(e) => {
+            let _ = docker.kill();
+            let _ = docker.wait();
+            return Err(cant(e));
+        }
+    };
     Ok(Started {
         docker,
+        events,
         ends: LinkEnds {
             link: craked_end.into(),
             said: said.expect("asked for a pipe"),

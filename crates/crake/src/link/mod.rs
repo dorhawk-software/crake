@@ -9,6 +9,8 @@ mod image;
 #[cfg(unix)]
 mod place;
 #[cfg(unix)]
+mod restarts;
+#[cfg(unix)]
 mod start;
 #[cfg(unix)]
 mod tar;
