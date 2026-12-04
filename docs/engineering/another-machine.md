@@ -306,6 +306,25 @@ VM whose VPN address changes needs the helper started again); a VPN
 whose DNS or domains change while it is up isn't followed until it
 goes down and up.
 
+Slice 7, the panel's part (built 2026-12-04, as the prototype draws it
+and M, `crake/src/model/machine.rs`). A link tunnel that waits reads
+"Waiting for you" with "Sign in inside acme-vpn." under its profile
+line, and the tray's amber badge; one whose VPN went down reads "Its VPN
+is down" with "If acme-vpn asks, sign in there. What goes through it
+can’t be reached until it’s back.", no badge; either way the header
+still says Listening (the tunnel is on and Crake listens; it isn't
+coming up). Otherwise the profile line ends " · in acme-vpn" (M), cut
+with the line. craked's first line for it is the prototype's "ACME
+connected." / "The VPN in acme-vpn is up. Names under acme.internal are
+asked there."; the Log window draws the machine's name in mono. Proven
+by `panel/tests_machine.rs` (headless, each state's words and badge) and
+screenshots of `CRAKE_DEMO=machine-waiting|machine-down|machine
+CRAKE_SHOW=panel` beside the prototype's (`?view=panel&tun=wait|lost|on`),
+dark, row by row. Not yet: "Stopped" with Start it and Dismiss (the app
+follows only the client's start, not its stop), "Starting…", and the
+prototype's tunnel events in the panel's What Crake did (the panel shows
+decisions only, for every tunnel: a question for the user).
+
 ## 3. The stream between craked and the helper
 
 - **One byte stream:** `docker run -i` / `ssh -T` stdio (no shell, no port, as the design

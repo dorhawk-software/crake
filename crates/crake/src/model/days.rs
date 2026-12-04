@@ -95,6 +95,7 @@ impl Model {
                 question: self.row_question(e, &notices),
                 race: e.race,
                 dotted: Dotted::default(),
+                machine: super::machine::of_tunnel(&self.tunnels, e.tunnel.as_deref()),
             };
             shown.push(Shown { at: ts, entry: e });
             let date = at.date();
@@ -225,6 +226,8 @@ pub struct Row {
     pub race: Option<crake_proto::line::Race>,
     /// Where the line beside it is dotted (a tunnel was lost).
     pub dotted: Dotted,
+    /// Its tunnel's machine, for a tunnel through one: named in mono.
+    pub machine: Option<crake_proto::link::Machine>,
 }
 
 /// A short name's question in the log (waiting-for-you.html): each

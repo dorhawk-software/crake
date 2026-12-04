@@ -759,7 +759,6 @@ crates/crake/src/model/live.rs	swap	fn weight(secs: f64, over: f64) -> f64 {
 crates/crake/src/model/live.rs	unit	fn smoothed(old: Option<&Rates>, raw: Rates, secs: f64) -> Rates {
 crates/crake/src/model/live.rs	unit	fn weight(secs: f64, over: f64) -> f64 {
 crates/crake/src/model/mod.rs	closed	pub fn status(&self) -> &'static str {
-crates/crake/src/model/mod.rs	closed	pub fn tunnel_state(t: &Tunnel) -> String {
 crates/crake/src/model/mod.rs	const	assert_eq!(join_and(&["a", "b", "c"]), "a, b and c");
 crates/crake/src/model/mod.rs	index	assert_eq!(d[1].action, Some(Action::Redo));
 crates/crake/src/model/mod.rs	index	assert_eq!(d[2].action, Some(Action::Undo), "b is still routed");
@@ -784,12 +783,9 @@ crates/crake/src/model/mod.rs	list	pub fn setting_list(&self, key: &str) -> Vec<
 crates/crake/src/model/mod.rs	list	pub own_dns_browsers: Vec<String>,
 crates/crake/src/model/mod.rs	literal	"ask_unknown" | "keep_private" => "true",
 crates/crake/src/model/mod.rs	literal	"both" => "ask",
-crates/crake/src/model/mod.rs	literal	"connected" => format!("Connected · {} hosts", t.hosts),
-crates/crake/src/model/mod.rs	literal	"connecting" => "Connecting…".into(),
 crates/crake/src/model/mod.rs	literal	"forget_after_days" => "7",
 crates/crake/src/model/mod.rs	literal	"log_days" => "30",
 crates/crake/src/model/mod.rs	literal	"probe_wait_secs" => "3",
-crates/crake/src/model/mod.rs	literal	"trouble" => trouble_words(t).into(),
 crates/crake/src/model/mod.rs	literal	.all(|r| r.badge == "Nordbank" || r.badge == "\u{2014}")
 crates/crake/src/model/mod.rs	literal	.filter(|e| e.kind == LogKind::Routed && !e.message.starts_with("Pinned"))
 crates/crake/src/model/mod.rs	literal	.filter(|t| t.state == "connected")
@@ -797,7 +793,6 @@ crates/crake/src/model/mod.rs	literal	LogKind::Routed if !e.message.starts_with(
 crates/crake/src/model/mod.rs	literal	assert!(m.summary().starts_with("Listening · 4 tunnels · "));
 crates/crake/src/model/mod.rs	literal	if self.tunnels.iter().any(|t| t.state == "trouble") {
 crates/crake/src/model/mod.rs	literal	let by_crake = |how: &str| how != "you";
-crates/crake/src/model/mod.rs	literal	t.state == "connecting" && t.since > 0
 crates/crake/src/model/mod.rs	map	pub fn from_map(m: &std::collections::HashMap<String, String>) -> Self {
 crates/crake/src/model/mod.rs	map	pub host_rows: std::collections::HashMap<String, Vec<HostRow>>,
 crates/crake/src/model/mod.rs	map	pub settings: std::collections::HashMap<String, String>,
@@ -909,6 +904,11 @@ crates/crake/src/model/waiting.rs	text	fn at(ts: &str) -> jiff::Timestamp {
 crates/crake/src/model/waiting.rs	text	fn chosen(ts: &str, name: &str) -> LogEntry {
 crates/crake/src/model/waiting.rs	text	let up = |tunnel: &str| {
 crates/crake/src/model/waiting.rs	text	pub key: String,
+crates/crake/src/model/words.rs	closed	pub fn tunnel_state(t: &Tunnel) -> String {
+crates/crake/src/model/words.rs	literal	"connected" => format!("Connected · {} hosts", t.hosts),
+crates/crake/src/model/words.rs	literal	"connecting" => "Connecting…".into(),
+crates/crake/src/model/words.rs	literal	"trouble" => trouble_words(t).into(),
+crates/crake/src/model/words.rs	literal	t.state == "connecting" && t.since > 0
 crates/crake/src/motion.rs	literal	.map(|o| String::from_utf8_lossy(&o.stdout).trim() != "false")
 crates/crake/src/new_tunnel/import.rs	text	pub remote: String,
 crates/crake/src/new_tunnel/ipsec.rs	closed	pub(super) fn needs_password(method: &str) -> bool {
@@ -1333,7 +1333,6 @@ crates/crake/src/panel/tests.rs	literal	assert!(key.starts_with("keep:"), "{key}
 crates/crake/src/panel/tests.rs	literal	assert!(key.starts_with("short:"), "{key}");
 crates/crake/src/panel/tests.rs	literal	m.tunnels.iter().find(|t| t.name == "acme").cloned()
 crates/crake/src/panel/tests.rs	text	let press = |key: &str, cx: &mut TestAppContext| {
-crates/crake/src/panel/tunnels.rs	key	tunnel.own.get("mode").map_or("learn", String::as_str);
 crates/crake/src/panel/tunnels.rs	list	) -> Option<(usize, Vec<String>, String)> {
 crates/crake/src/panel/tunnels.rs	list	let keys: Vec<String> = names.iter().map(|n| browser_key(n)).collect();
 crates/crake/src/panel/tunnels.rs	list	let names: Vec<String> = model
@@ -3077,11 +3076,8 @@ crates/craked/src/manager/short_names.rs	text	short: &str,
 crates/craked/src/manager/tunnels.rs	closed	reason: Option<String>,
 crates/craked/src/manager/tunnels.rs	list	pub(super) fn describe(info: &TunnelInfo, domains: &[String]) -> String {
 crates/craked/src/manager/tunnels.rs	literal	&& !t.extra_args.iter().any(|a| a.starts_with("--useragent"))
-crates/craked/src/manager/tunnels.rs	literal	Some(if line.starts_with("ESP") {
 crates/craked/src/manager/tunnels.rs	literal	if no_dtls && !t.extra_args.iter().any(|a| a == "--no-dtls") {
 crates/craked/src/manager/tunnels.rs	literal	let configured = config.extra_args.iter().any(|a| a == "--no-dtls");
-crates/craked/src/manager/tunnels.rs	literal	line.starts_with("Microsoft (R) Windows Script Host")
-crates/craked/src/manager/tunnels.rs	literal	|| line.starts_with("Copyright (C) Microsoft Corporation")
 crates/craked/src/manager/tunnels.rs	map	transport: Arc<Mutex<HashMap<String, String>>>,
 crates/craked/src/manager/tunnels.rs	number	pub fn left_running(&self, tunnel: &str, profile: &str, pid: u32) {
 crates/craked/src/manager/tunnels.rs	swap	pub fn left_running(&self, tunnel: &str, profile: &str, pid: u32) {
@@ -3090,6 +3086,9 @@ crates/craked/src/manager/tunnels.rs	swap	pub(super) async fn tunnel_up(
 crates/craked/src/manager/tunnels.rs	text	display: &str,
 crates/craked/src/manager/tunnels.rs	text	pub fn left_running(&self, tunnel: &str, profile: &str, pid: u32) {
 crates/craked/src/manager/tunnels.rs	text	tunnel: String,
+crates/craked/src/manager/tunnels/output.rs	literal	Some(if line.starts_with("ESP") {
+crates/craked/src/manager/tunnels/output.rs	literal	line.starts_with("Microsoft (R) Windows Script Host")
+crates/craked/src/manager/tunnels/output.rs	literal	|| line.starts_with("Copyright (C) Microsoft Corporation")
 crates/craked/src/networks.rs	list	let bytes: Vec<u8> = parts
 crates/craked/src/networks.rs	list	let f: Vec<&str> = l.split_whitespace().collect();
 crates/craked/src/networks.rs	list	let f: Vec<&str> = l.split_whitespace().collect();

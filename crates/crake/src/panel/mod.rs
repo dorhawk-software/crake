@@ -38,6 +38,8 @@ mod version;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_machine;
 
 pub const WIDTH: f32 = 452.;
 

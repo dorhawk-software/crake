@@ -14,10 +14,12 @@ mod demo_states;
 mod helpdesk;
 mod kept;
 pub mod live;
+pub mod machine;
 mod moments;
 pub mod outage;
 mod row_kind;
 mod scrub;
+mod words;
 // Which decisions still stand (undo, redo), for the charts.
 mod standing;
 pub mod waiting;
@@ -36,6 +38,7 @@ pub use self::moments::{AlsoAnswered, demo_moment};
 pub use self::row_kind::RowKind;
 pub use self::scrub::{Keep, scrub, scrub_keeping};
 pub use self::waiting::Waiting;
+pub use self::words::{reconnecting, trouble_words, tunnel_state};
 
 /// How long the tray shows the "routed" shape after a decision.
 const ROUTED_SHAPE_FOR: Duration = Duration::from_secs(4);
@@ -334,31 +337,6 @@ pub fn human_bytes(bytes: u64) -> String {
     }
 }
 
-/// A tunnel in trouble: why, in a few words, when Crake recognises the
-/// reason (design/proposals/trouble-reason.html, option A).
-pub fn trouble_words(t: &Tunnel) -> &'static str {
-    crake_proto::trouble::label(&t.why).unwrap_or("Couldn\u{2019}t stay connected")
-}
-
-/// "Connected · 4 hosts", "Off", ...
-/// Coming up again after it lost its gateway (craked keeps `since` across
-/// a reconnect), not coming up for the first time.
-pub fn reconnecting(t: &Tunnel) -> bool {
-    t.state == "connecting" && t.since > 0
-}
-
-pub fn tunnel_state(t: &Tunnel) -> String {
-    match t.state.as_str() {
-        "connected" if t.dns_down => "Connected · its DNS doesn\u{2019}t answer".into(),
-        "connected" if t.hosts == 1 => "Connected · 1 host".into(),
-        "connected" => format!("Connected · {} hosts", t.hosts),
-        "connecting" if reconnecting(t) => "Lost the gateway \u{b7} trying again…".into(),
-        "connecting" => "Connecting…".into(),
-        "trouble" => trouble_words(t).into(),
-        _ => "Off".into(),
-    }
-}
-
 impl Model {
     /// A sign-in in this app started or ended. `handed_over`: the session
     /// went to craked, whose state takes over (no flicker back to off).
@@ -492,7 +470,13 @@ impl Model {
         }
         if self.tunnels.iter().any(|t| t.state == "trouble") {
             shape.with(Badge::Trouble)
-        } else if !self.leftovers.is_empty() || !self.waiting().is_empty() {
+        } else if !self.leftovers.is_empty()
+            || !self.waiting().is_empty()
+            || self
+                .tunnels
+                .iter()
+                .any(|t| machine::waits(t) == Some(machine::Waits::ForYou))
+        {
             shape.with(Badge::Warning)
         } else {
             shape
@@ -500,12 +484,15 @@ impl Model {
     }
 
     fn shape_untroubled(&self) -> Shape {
-        let any = |s: &str| self.tunnels.iter().any(|t| t.state == s);
+        // A tunnel through another machine that waits there is on, and
+        // Crake listens (another-machine/prototype.html): not coming up.
+        let waits = |t: &&Tunnel| machine::waits(t).is_some();
+        let any = |s: &str| self.tunnels.iter().any(|t| t.state == s && !waits(&t));
         if self.reachable != Some(true) {
             Shape::Off
         } else if any("connecting") {
             Shape::Connecting
-        } else if !any("connected") {
+        } else if !any("connected") && !self.tunnels.iter().any(|t| waits(&t)) {
             // A host routed a moment ago by a tunnel that's gone since
             // doesn't wake the head.
             Shape::Off

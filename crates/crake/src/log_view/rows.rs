@@ -309,8 +309,8 @@ pub(super) fn row(
                 .pb(px(12.))
                 .text_size(px(14.))
                 .line_height(px(20.))
-                .child(crate::said::said(&r.text))
-                .child(opened.unwrap_or_else(|| reason(&r.why, t.muted)))
+                .child(crate::model::machine::said(&r.text, r.machine.as_ref()))
+                .child(opened.unwrap_or_else(|| reason(&r.why, r.machine.as_ref(), t.muted)))
                 .children(under),
         );
     let end = |e: AnyElement| div().flex_none().pt(px(11.)).pl(px(16.)).child(e);
@@ -332,13 +332,13 @@ pub(super) fn row(
 }
 
 /// Why it happened, under its sentence.
-fn reason(text: &str, ink: gpui_kit::Rgba) -> Div {
+fn reason(text: &str, machine: Option<&crake_proto::link::Machine>, ink: gpui_kit::Rgba) -> Div {
     div()
         .mt(px(1.))
         .text_size(px(13.))
         .line_height(px(19.))
         .text_color(ink)
-        .child(crate::said::said(text))
+        .child(crate::model::machine::said(text, machine))
 }
 
 /// The gutter where the line and what leaves it are drawn (the panel's,

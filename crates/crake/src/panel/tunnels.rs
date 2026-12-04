@@ -15,10 +15,14 @@ impl Panel {
         for (i, tunnel) in model.tunnels.iter().enumerate() {
             let on = matches!(tunnel.state.as_str(), "connected" | "connecting");
             let name = tunnel.name.clone();
+            // With a line under it, the row keeps to its top
+            // (another-machine/prototype.html, `.tun.two-line`).
+            let two_lines = crate::model::machine::need(tunnel).is_some();
             list = list.child(
                 div()
                     .flex()
-                    .items_center()
+                    .when(two_lines, |d| d.items_start())
+                    .when(!two_lines, |d| d.items_center())
                     .gap(px(12.))
                     .py(px(9.))
                     .px(px(18.))
@@ -67,51 +71,12 @@ impl Panel {
                                         )
                                     }),
                             )
-                            .child({
-                                // Who decides, and what's allowed (DESIGN.md:
-                                // policy is visible). A full tunnel says it in ink.
-                                let (icon, text, color) = if tunnel.managed {
-                                    let icon = if tunnel.full_tunnel {
-                                        "crake/block.svg"
-                                    } else {
-                                        "crake/shield-small.svg"
-                                    };
-                                    let color = if tunnel.full_tunnel { t.ink } else { t.muted };
-                                    (icon, tunnel.policy.clone(), color)
-                                } else {
-                                    // The mode as New tunnel names it.
-                                    let mode =
-                                        tunnel.own.get("mode").map_or("learn", String::as_str);
-                                    (
-                                        "crake/person.svg",
-                                        format!(
-                                            "Your profile · {}",
-                                            crate::new_tunnel::mode_name(mode)
-                                        ),
-                                        t.muted,
-                                    )
-                                };
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(6.))
-                                    .mt(px(2.))
-                                    .text_size(px(13.))
-                                    .text_color(color)
-                                    .child(
-                                        svg()
-                                            .path(icon)
-                                            .size(px(15.))
-                                            .flex_none()
-                                            .text_color(color),
-                                    )
-                                    .child(
-                                        div().min_w_0().truncate().child(crate::said::said(&text)),
-                                    )
-                            }),
+                            .child(profile_line(tunnel, t))
+                            .children(need_line(tunnel, t.ink)),
                     )
                     .child(
                         switch(("switch", i), on, t)
+                            .when(two_lines, |s| s.mt(px(9.)))
                             .keys()
                             .on_click(cx.listener(move |this, _, _, _| {
                                 this.send(Request::Switch(name.clone(), !on));
@@ -215,6 +180,66 @@ fn dismiss(i: usize, name: String, t: &Theme, cx: &mut Context<Panel>) -> impl I
             this.send(Request::DismissTrouble(name.clone()));
         }))
         .test_support()
+}
+
+/// Who decides, and what's allowed (DESIGN.md: policy is visible); a full
+/// tunnel says it in ink. A tunnel through another machine ends it with
+/// the machine, unless the line under it names it
+/// (design/proposals/through-a-machine.html, M).
+fn profile_line(tunnel: &crate::client::Tunnel, t: &Theme) -> Div {
+    let (icon, mut text, color) = if tunnel.managed {
+        let icon = if tunnel.full_tunnel {
+            "crake/block.svg"
+        } else {
+            "crake/shield-small.svg"
+        };
+        let color = if tunnel.full_tunnel { t.ink } else { t.muted };
+        (icon, tunnel.policy.clone(), color)
+    } else {
+        // The mode as New tunnel names it.
+        // practices-allow types: the tunnel's own settings, as craked's API carries them
+        let mode = tunnel.own.get("mode").map_or("learn", String::as_str);
+        (
+            "crake/person.svg",
+            format!("Your profile · {}", crate::new_tunnel::mode_name(mode)),
+            t.muted,
+        )
+    };
+    let said = match crate::model::machine::named_in_profile(tunnel) {
+        Some(machine) => {
+            text += &format!(" \u{b7} in {}", machine.0);
+            crate::said::said(&text).about(&machine.0)
+        }
+        None => crate::said::said(&text),
+    };
+    div()
+        .flex()
+        .items_center()
+        .gap(px(6.))
+        .mt(px(2.))
+        .text_size(px(13.))
+        .text_color(color)
+        .child(svg().path(icon).size(px(15.)).flex_none().text_color(color))
+        .child(div().min_w_0().truncate().child(said))
+}
+
+/// What the person can do about a tunnel through another machine that
+/// waits there, naming the machine (another-machine/prototype.html,
+/// `.need`: under the profile line, from its text).
+fn need_line(tunnel: &crate::client::Tunnel, ink: gpui_kit::Rgba) -> Option<impl IntoElement> {
+    let need = crate::model::machine::need(tunnel)?;
+    Some(
+        div()
+            .id(gpui_kit::ElementId::Name(need.words.clone().into()))
+            .mt(px(2.))
+            .ml(px(21.))
+            .text_size(px(13.))
+            .line_height(px(19.))
+            .text_color(ink)
+            .child(crate::said::said(&need.words).about(&need.machine.0))
+            // Found by its words in tests.
+            .test_support(),
+    )
 }
 
 impl Panel {

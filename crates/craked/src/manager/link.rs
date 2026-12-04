@@ -248,6 +248,38 @@ impl Manager {
     }
 }
 
+impl Manager {
+    /// A tunnel through another machine, up for the first time: what the
+    /// log says (another-machine/prototype.html: "ACME connected. The VPN
+    /// in acme-vpn is up. Names under acme.internal are asked there."),
+    /// with the domains its DNS is asked for. None for any other tunnel.
+    pub(super) fn link_up(
+        &self,
+        name: &str,
+        // practices-allow types: the tunnel's domains, as its TunnelInfo keeps them
+        asked_there: &[String],
+    ) -> Option<super::record::GatewayEvent> {
+        let (display, machine) = {
+            let map = self.tunnels.lock().unwrap();
+            let config = &map.get(name)?.config;
+            if config.protocol != crate::config::Protocol::Link {
+                return None;
+            }
+            let machine = crake_proto::link::machine(&config.gateway)?;
+            (config.display().to_owned(), machine)
+        };
+        let mut why = format!("The VPN in {} is up.", machine.0);
+        if !asked_there.is_empty() {
+            why += &format!(" Names under {} are asked there.", asked_there.join(", "));
+        }
+        Some(super::record::GatewayEvent {
+            message: format!("{display} connected."),
+            reason_text: why,
+            outage: None,
+        })
+    }
+}
+
 /// What the tunnel has seen of the VPN since it was switched on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Seen {

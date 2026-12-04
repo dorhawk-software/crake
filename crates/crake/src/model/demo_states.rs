@@ -40,6 +40,11 @@ pub enum DemoState {
     Unlisted,
     Idle,
     Crowded,
+    /// ACME through a container, acme-vpn: connected, waiting for the
+    /// sign-in inside, or its VPN down there.
+    Machine,
+    MachineWaiting,
+    MachineDown,
 }
 
 impl DemoState {
@@ -63,6 +68,10 @@ impl DemoState {
                 }
             }
             Self::Nothing => m.log.clear(),
+            Self::Machine | Self::MachineWaiting | Self::MachineDown => {
+                machine(self, &mut m.tunnels);
+                m.log.extend(machine_said(self));
+            }
             Self::Unlisted | Self::Idle | Self::Crowded => {}
             away => {
                 m.tunnels.clear();
@@ -154,6 +163,58 @@ const ROWS: [fn(&mut Tunnel); 3] = [
 fn rows(tunnels: &mut [Tunnel]) {
     for (tunnel, row) in tunnels.iter_mut().zip(ROWS) {
         row(tunnel);
+    }
+}
+
+/// ACME as a tunnel through the container acme-vpn, your profile's, in
+/// the state asked for.
+fn machine(state: DemoState, tunnels: &mut [Tunnel]) {
+    let acme = tunnels
+        .iter_mut()
+        // practices-allow types: the demo's own tunnel, by its name
+        .find(|t| t.name == "acme")
+        .expect("the sample's ACME");
+    acme.protocol = "link".into();
+    acme.gateway = "container:acme-vpn".into();
+    acme.managed = false;
+    acme.own.insert("mode".into(), "learn".into());
+    let up_an_hour_ago =
+        jiff::Timestamp::now().as_second().max(0).unsigned_abs() - crate::units::SECS_PER_HOUR;
+    (acme.state, acme.since) = match state {
+        DemoState::MachineWaiting => ("connecting".into(), 0),
+        DemoState::MachineDown => ("connecting".into(), up_an_hour_ago),
+        _ => ("connected".into(), up_an_hour_ago),
+    };
+}
+
+/// What craked's log says of ACME through acme-vpn in that state.
+// literal: craked's sentences (manager/link.rs), as the prototype has them
+fn machine_said(state: DemoState) -> Vec<crake_proto::LogEntry> {
+    // practices-allow types: a log line's two sentences, as craked writes them
+    let said = |message: &str, why: &str| crake_proto::LogEntry {
+        ts: jiff::Timestamp::now().to_string(),
+        kind: crake_proto::LogKind::System,
+        tunnel: Some("acme".into()),
+        message: message.into(),
+        reason: Some(why.into()),
+        hosts: Vec::new(),
+        others: Vec::new(),
+        short: None,
+        race: None,
+        outage: None,
+    };
+    let up = said(
+        "ACME connected.",
+        "The VPN in acme-vpn is up. Names under acme.internal are asked there.",
+    );
+    let down = said(
+        "The VPN in acme-vpn is down.",
+        "What goes through ACME can\u{2019}t be reached until it\u{2019}s back. Everything else is as it was.",
+    );
+    match state {
+        DemoState::MachineDown => vec![up, down],
+        DemoState::Machine => vec![up],
+        _ => Vec::new(),
     }
 }
 

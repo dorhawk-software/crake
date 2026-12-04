@@ -667,11 +667,11 @@ crates/craked/src/manager/settings.rs	apply_hush	if let Err(e) = crate::hush::se
 crates/craked/src/manager/settings.rs	not_served	let d = d.trim_end_matches('.').to_ascii_lowercase();
 crates/craked/src/manager/settings.rs	refresh_hush	if !(self.cfg.apply_network && self.cfg.use_resolved) {
 crates/craked/src/manager/settings.rs	update_hush	if !(self.cfg.apply_network && self.cfg.use_resolved) {
-crates/craked/src/manager/tunnels.rs	forward_output	if let Some(err) = child.stderr.take() {
-crates/craked/src/manager/tunnels.rs	forward_output	if let Some(out) = child.stdout.take() {
-crates/craked/src/manager/tunnels.rs	pump	} else if failed || line.contains("using HTTPS instead") {
 crates/craked/src/manager/tunnels.rs	shutdown	if self.cfg.apply_network && self.cfg.use_resolved {
 crates/craked/src/manager/tunnels.rs	spawn_openconnect	if let (Some(pw), Some(mut stdin)) = (stdin_line, child.stdin.take()) {
+crates/craked/src/manager/tunnels/output.rs	forward_output	if let Some(err) = child.stderr.take() {
+crates/craked/src/manager/tunnels/output.rs	forward_output	if let Some(out) = child.stdout.take() {
+crates/craked/src/manager/tunnels/output.rs	pump	} else if failed || line.contains("using HTTPS instead") {
 crates/craked/src/networks.rs	(top level)	#[serde(default)]
 crates/craked/src/networks.rs	of	(f.first()?.parse::<Ipv4Addr>().ok()? == gateway)
 crates/craked/src/networks.rs	save	if let Ok(json) = serde_json::to_string_pretty(&self.saved) {

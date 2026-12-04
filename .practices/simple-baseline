@@ -29,11 +29,12 @@ crates/crake/src/model/days.rs 3
 crates/crake/src/model/demo.rs 2
 crates/crake/src/model/helpdesk.rs 2
 crates/crake/src/model/kept.rs 1
-crates/crake/src/model/mod.rs 3
+crates/crake/src/model/mod.rs 2
 crates/crake/src/model/moments.rs 2
 crates/crake/src/model/scrub.rs 2
 crates/crake/src/model/standing.rs 2
 crates/crake/src/model/waiting.rs 1
+crates/crake/src/model/words.rs 1
 crates/crake/src/new_tunnel/ipsec.rs 2
 crates/crake/src/new_tunnel/ipsec_proof.rs 2
 crates/crake/src/new_tunnel/mod.rs 3
