@@ -1,4 +1,6 @@
-//! The helper's Hello: the VPN as it looks from inside.
+//! The helper's Hello, and the VPN as it looks from inside: up while
+//! the device it keeps to has an address (a given source address always
+//! is), and then:
 //!
 //! - Its addresses: the device's, or the source address it was given.
 //! - Its DNS: resolved's list of servers when the system runs resolved
@@ -10,28 +12,61 @@
 //!   verified).
 
 use std::net::IpAddr;
+use std::time::Duration;
 
-use crake_proto::link::{Hello, Helper, VERSION, Via};
+use crake_proto::link::{Hello, Helper, Inside, VERSION, Via, Vpn};
+use tokio::sync::watch;
 
 use crate::system::{Dns, File, Route};
 
-/// The Hello for `via`, from what this system says.
-pub fn discover(via: Via) -> Hello {
+/// How often the VPN's state is looked at.
+const LOOK_EVERY: Duration = Duration::from_secs(1);
+
+/// The Hello for `via`.
+pub fn hello(via: Via) -> Hello {
+    Hello {
+        version: VERSION,
+        helper: helper(),
+        via,
+    }
+}
+
+/// The VPN now, from what this system says.
+pub fn vpn(via: &Via) -> Vpn {
+    let addresses = addresses(via);
+    if addresses.is_empty() {
+        return Vpn::Down;
+    }
     let resolv = File::Resolved.read().or_else(|| File::ResolvConf.read());
     let dns = Dns::from_resolv_conf(&resolv.unwrap_or_default());
     let mut routes = Route::from_routes4(&File::Routes4.read().unwrap_or_default());
     routes.extend(Route::from_routes6(
         &File::Routes6.read().unwrap_or_default(),
     ));
-    Hello {
-        version: VERSION,
-        helper: helper(),
-        addresses: addresses(&via),
-        gateways: gateways(&routes, &via),
-        via,
+    Vpn::Up(Inside {
+        addresses,
+        gateways: gateways(&routes, via),
         dns: dns.servers,
         domains: dns.domains,
-    }
+    })
+}
+
+/// The VPN's state, looked at every second for as long as anyone listens;
+/// a change is sent at once.
+pub fn watching(via: Via) -> watch::Receiver<Vpn> {
+    let (tx, rx) = watch::channel(vpn(&via));
+    tokio::spawn(async move {
+        while !tx.is_closed() {
+            tokio::time::sleep(LOOK_EVERY).await;
+            let now = vpn(&via);
+            tx.send_if_modified(|was| {
+                let changed = *was != now;
+                *was = now;
+                changed
+            });
+        }
+    });
+    rx
 }
 
 /// This helper and its version.
@@ -151,11 +186,20 @@ mod tests {
         );
     }
 
+    /// What an up VPN is; a test fails on a down one.
+    fn inside(vpn: Vpn) -> Inside {
+        match vpn {
+            Vpn::Up(inside) => inside,
+            Vpn::Down => panic!("the VPN was down"),
+        }
+    }
+
     #[test]
     fn a_source_address_is_the_vpns_address() {
         let address: IpAddr = "172.20.104.252".parse().unwrap();
-        let hello = discover(Via::Source { address });
-        assert_eq!(hello.addresses, [address]);
+        let via = Via::Source { address };
+        assert_eq!(inside(vpn(&via)).addresses, [address]);
+        let hello = hello(via);
         assert_eq!(hello.agrees(), Ok(()));
         assert_eq!(
             hello.helper,
@@ -163,16 +207,40 @@ mod tests {
         );
     }
 
+    /// Looked at every second, and said again only when it changed: a
+    /// source address is up, and stays so.
+    #[tokio::test(start_paused = true)]
+    async fn the_vpn_is_watched_and_only_a_change_is_said() {
+        let address: IpAddr = "172.20.104.252".parse().unwrap();
+        let mut watched = watching(Via::Source { address });
+        assert_eq!(
+            inside(watched.borrow_and_update().clone()).addresses,
+            [address]
+        );
+        tokio::time::sleep(LOOK_EVERY * 3).await;
+        assert!(!watched.has_changed().unwrap(), "said again unchanged");
+        drop(watched);
+        tokio::time::sleep(LOOK_EVERY * 2).await;
+    }
+
+    #[test]
+    fn a_device_that_isnt_there_is_a_vpn_thats_down() {
+        let via = Via::Device {
+            name: Device("crake-none0".into()),
+        };
+        assert_eq!(vpn(&via), Vpn::Down);
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn a_devices_addresses_are_the_vpns() {
-        let hello = discover(Via::Device {
+        let addresses = inside(vpn(&Via::Device {
             name: Device("lo".into()),
-        });
+        }))
+        .addresses;
         assert!(
-            hello.addresses.contains(&"127.0.0.1".parse().unwrap()),
-            "{:?}",
-            hello.addresses
+            addresses.contains(&"127.0.0.1".parse().unwrap()),
+            "{addresses:?}"
         );
     }
 }

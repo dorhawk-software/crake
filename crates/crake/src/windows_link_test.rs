@@ -19,7 +19,7 @@ use std::os::windows::io::OwnedHandle;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crake_proto::link::{Device, Hello, Helper, VERSION, Via};
+use crake_proto::link::{Device, Hello, Helper, Inside, VERSION, Via, Vpn};
 
 use crate::client::{self, Command, LinkEnds};
 use crate::test_app::{App, enabled};
@@ -58,10 +58,6 @@ fn hello() -> Hello {
         via: Via::Device {
             name: Device("tun0".into()),
         },
-        addresses: vec![],
-        dns: vec![],
-        domains: vec![],
-        gateways: vec![],
     }
 }
 
@@ -141,6 +137,7 @@ async fn switched_on(app: &mut App) -> Running {
     let serving = tokio::spawn(crake_link::serve(
         tokio::io::join(tokio_end(helper_reads), tokio_end(helper_writes)),
         hello(),
+        up(),
         Duration::from_secs(1),
     ));
     let ends = LinkEnds {
@@ -206,4 +203,15 @@ async fn switched_off(app: &mut App) {
     assert!(!gone.contains(ADAPTER), "its adapter went: {gone}");
     app.send(Command::RemoveTunnel(GLOBEX.into()));
     app.settle(Duration::from_secs(1)).await;
+}
+
+/// The VPN inside, up from the start (nothing to tell about it).
+fn up() -> tokio::sync::watch::Receiver<Vpn> {
+    tokio::sync::watch::channel(Vpn::Up(Inside {
+        addresses: vec![],
+        dns: vec![],
+        domains: vec![],
+        gateways: vec![],
+    }))
+    .1
 }

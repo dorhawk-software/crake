@@ -23,3 +23,4 @@ crake-os = { path = "../crake-os" }
 
 [dev-dependencies]
 socket2 = "0.6"
+tokio = { workspace = true, features = ["test-util"] }

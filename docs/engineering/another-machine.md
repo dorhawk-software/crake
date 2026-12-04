@@ -283,6 +283,29 @@ first), the panel's states and the machine's name in its line (M),
 tunnel detail's and Settings' facts, Traffic's frame (O), a container's
 VPN device other than tun0 (none is asked; the gateway may name one).
 
+Slice 7, the VPN's state (built 2026-12-04, as the prototype's panel
+states need it; decided then without the user, nothing on screen
+changed yet). Until then the Hello said what the VPN was even before
+anyone had signed in inside, and the tunnel was "Connected" with no VPN
+behind it. Link protocol 2: the Hello says only what the helper is and
+how it keeps to the VPN; the first stream then says `Vpn::Up(Inside)`
+(addresses, DNS, domains, gateways) or `Vpn::Down` at once and again on
+every change (the helper looks every second: a device is up while it
+has an address, a given source address always is). craked makes its
+device at the Hello and stays Connecting (since 0: the panel's "Waiting
+for you") until the first Up, which connects the tunnel as before; Down
+after Up keeps what was routed (never sent around the VPN meanwhile),
+is Connecting with `since` kept ("Its VPN is down") and logs "The VPN in
+acme-vpn is down."; Up again is "ACME is back." A client that stops
+reads as Down (its device went with it) until the app hears it start
+and switches the tunnel off and on. Proven by both_ends.rs (each state
+heard, in order, and the watch closing with the link) and macos_link.rs
+as root (waiting, connected, down with its host still routed, back).
+Not yet: `--source auto` is resolved once, when the helper starts (a
+VM whose VPN address changes needs the helper started again); a VPN
+whose DNS or domains change while it is up isn't followed until it
+goes down and up.
+
 ## 3. The stream between craked and the helper
 
 - **One byte stream:** `docker run -i` / `ssh -T` stdio (no shell, no port, as the design
@@ -294,8 +317,10 @@ VPN device other than tun0 (none is asked; the gateway may name one).
   `tokio-yamux` (MIT, nervos) is an alternative native to tokio; not read.
 - **On top, Crake's own small protocol** (serde_json or a fixed binary header; versioned),
   in crake-proto so both ends share it:
-  - Stream 0 / first frames: `Hello { version, link: {device or source address}, addresses,
-    dns servers, domains, gateway? }` from the helper; a version mismatch is a sentence
+  - Stream 0 / first frames: `Hello { version, helper, via: device or source address }`
+    from the helper, then the VPN's state (`Up { addresses, dns, domains, gateways }` or
+    `Down`) at once and on each change (link protocol 2, 2026-12-04; until then the Hello
+    carried what the VPN was); a version mismatch is a sentence
     ("crake-link 0.21 talks to Crake 0.20: …").
   - Per TCP flow, one yamux stream: `Connect { dst, port, family }` → `Connected` |
     `Refused` | `Unreachable` | `NoAnswer(after)` (these map one to one onto `probe::Direct`

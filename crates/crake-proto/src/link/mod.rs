@@ -5,7 +5,8 @@
 //!
 //! The two share one byte stream (`docker run -i`, `ssh -T`), multiplexed
 //! into streams by both ends. The helper's first stream starts with its
-//! [`Hello`]. Every other stream is one flow: craked's [`Open`], the
+//! [`Hello`], then says the VPN's state ([`Vpn`]) at once and whenever it
+//! changes, as long as the link lasts. Every other stream is one flow: craked's [`Open`], the
 //! helper's [`Opened`], then the connection's bytes (TCP) or its datagrams,
 //! each in a frame (UDP). How a frame is written: [`frame`].
 
@@ -19,15 +20,30 @@ use serde::{Deserialize, Serialize};
 use crate::line::Direct;
 
 /// This protocol's version. Both ends refuse another one, in a sentence.
-pub const VERSION: u16 = 1;
+/// 2 (2026-12-04): the VPN's state after the Hello, and what it is with
+/// it (until then the Hello said what it was, even before it was up).
+pub const VERSION: u16 = 2;
 
-/// The helper's first words: what it is and what the VPN is, as it sees it
-/// from inside.
+/// The helper's first words: what it is, and how it keeps to the VPN.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hello {
     pub version: u16,
     pub helper: Helper,
     pub via: Via,
+}
+
+/// The VPN's state, as the helper sees it: up (its device has an
+/// address), with what it is, or down (not signed in yet, or gone).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Vpn {
+    Down,
+    Up(Inside),
+}
+
+/// The VPN as the helper sees it from inside, once it's up.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Inside {
     /// The VPN's addresses inside.
     pub addresses: Vec<IpAddr>,
     /// Its DNS servers.
@@ -65,6 +81,22 @@ pub enum Via {
     /// FortiClient in a virtual machine puts its address on the ethernet).
     Source { address: IpAddr },
 }
+
+/// The machine a link tunnel's gateway names, as people know it: the
+/// container (`container:acme-vpn/tun0` is acme-vpn) or the ssh host
+/// (`ssh:acme-vm` is acme-vm). None for any other gateway.
+// practices-allow types: a tunnel's gateway, as its configuration keeps it
+pub fn machine(gateway: &str) -> Option<Machine> {
+    let place = gateway
+        .strip_prefix("container:")
+        .or_else(|| gateway.strip_prefix("ssh:"))?;
+    let name = place.split_once('/').map_or(place, |(name, _)| name);
+    (!name.is_empty()).then(|| Machine(name.to_owned()))
+}
+
+/// A machine's name, as [`machine`] reads it from a gateway.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Machine(pub String);
 
 /// A network device's name inside ("tun0").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -162,11 +194,16 @@ mod tests {
             via: Via::Device {
                 name: Device("tun0".into()),
             },
+        }
+    }
+
+    fn up() -> Vpn {
+        Vpn::Up(Inside {
             addresses: vec!["10.40.255.50".parse().unwrap()],
             dns: vec!["10.40.0.2".parse().unwrap()],
             domains: vec![Domain("acme.internal".into())],
             gateways: vec!["192.0.2.10".parse().unwrap()],
-        }
+        })
     }
 
     fn there_and_back<T: Serialize + serde::de::DeserializeOwned>(said: &T) -> T {
@@ -181,6 +218,24 @@ mod tests {
         let read = there_and_back(&hello());
         assert_eq!(read, hello());
         assert_eq!(read.agrees(), Ok(()));
+    }
+
+    #[test]
+    fn the_vpn_s_state_goes_there_and_back() {
+        assert_eq!(there_and_back(&up()), up());
+        let down = serde_json::to_string(&Vpn::Down).unwrap();
+        assert_eq!(down, r#""down""#);
+        assert_eq!(there_and_back(&Vpn::Down), Vpn::Down);
+    }
+
+    #[test]
+    fn a_link_s_gateway_names_its_machine() {
+        let name = |g| machine(g).map(|m| m.0);
+        assert_eq!(name("container:acme-vpn"), Some("acme-vpn".into()));
+        assert_eq!(name("container:acme-vpn/tun1"), Some("acme-vpn".into()));
+        assert_eq!(name("ssh:root@acme-vm/eth0"), Some("root@acme-vm".into()));
+        assert_eq!(name("vpn.acme.example"), None);
+        assert_eq!(name("container:"), None);
     }
 
     #[test]

@@ -1,12 +1,13 @@
-//! craked's end: read the helper's Hello, then open a stream per flow.
+//! craked's end: read the helper's Hello and follow the VPN's state, then
+//! open a stream per flow.
 
 use std::collections::VecDeque;
 use std::task::{Context, Poll};
 
-use crake_proto::link::{Hello, Open, Opened};
+use crake_proto::link::{Hello, Open, Opened, Vpn};
 use futures::future::poll_fn;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, watch};
 use tokio_util::compat::{Compat, FuturesAsyncReadCompatExt, TokioAsyncReadCompatExt};
 
 use crate::{Error, frames};
@@ -20,10 +21,13 @@ pub struct Session {
     asks: mpsc::UnboundedSender<Ask>,
 }
 
-/// A link just started: the session, and what the helper said it is.
+/// A link just started: the session, what the helper said it is, and the
+/// VPN's state as it says it (down until it says otherwise; closed when
+/// the link ends).
 pub struct Started {
     pub session: Session,
     pub hello: Hello,
+    pub vpn: watch::Receiver<Vpn>,
 }
 
 /// A flow just asked for: how opening it went, and its stream.
@@ -52,9 +56,18 @@ impl Session {
             .await?
             .ok_or(Error::NoHello)?;
         hello.agrees().map_err(Error::Link)?;
+        let (said, vpn) = watch::channel(Vpn::Down);
+        tokio::spawn(async move {
+            while let Ok(Some(now)) = frames::read_message::<Vpn, _>(&mut first).await {
+                if said.send(now).is_err() {
+                    return;
+                }
+            }
+        });
         Ok(Started {
             session: Self { asks },
             hello,
+            vpn,
         })
     }
 

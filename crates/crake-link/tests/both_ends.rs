@@ -7,9 +7,12 @@ use std::time::Duration;
 use crake_link::{Error, Session, Started, frames};
 use crake_proto::line::Direct;
 use crake_proto::link::frame::{Frame, MAX_DATAGRAM, message};
-use crake_proto::link::{Device, Hello, Helper, LinkError, Open, Opened, Sentence, VERSION, Via};
+use crake_proto::link::{
+    Device, Hello, Helper, Inside, LinkError, Open, Opened, Sentence, VERSION, Via, Vpn,
+};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, UdpSocket};
+use tokio::sync::watch;
 
 /// What the stream between the two ends buffers.
 const PIPE: usize = 64 * 1024;
@@ -29,6 +32,12 @@ fn hello(via: Via) -> Hello {
         version: VERSION,
         helper: Helper("crake-link test".into()),
         via,
+    }
+}
+
+/// The VPN up on loopback.
+fn inside() -> Inside {
+    Inside {
         addresses: vec![IpAddr::from([127, 0, 0, 1])],
         dns: vec![],
         domains: vec![],
@@ -36,10 +45,15 @@ fn hello(via: Via) -> Hello {
     }
 }
 
+/// A VPN that is up and stays so.
+fn up() -> watch::Receiver<Vpn> {
+    watch::channel(Vpn::Up(inside())).1
+}
+
 /// A helper serving `via`, and craked's session with it.
 async fn linked(via: Via) -> Started {
     let (here, there) = tokio::io::duplex(PIPE);
-    tokio::spawn(crake_link::serve(there, hello(via), WAIT));
+    tokio::spawn(crake_link::serve(there, hello(via), up(), WAIT));
     Session::start(here).await.expect("the link starts")
 }
 
@@ -58,8 +72,42 @@ async fn echo_server() -> SocketAddr {
 
 #[tokio::test]
 async fn the_hello_comes_first() {
-    let started = linked(loopback()).await;
+    let mut started = linked(loopback()).await;
     assert_eq!(started.hello, hello(loopback()));
+    let said = started.vpn.wait_for(|v| *v != Vpn::Down).await.unwrap();
+    assert_eq!(*said, Vpn::Up(inside()));
+}
+
+/// Signed in later, signed out, in again: craked hears each, with what
+/// the VPN is while it's up.
+#[tokio::test]
+async fn the_vpn_s_state_follows_it() {
+    let (here, there) = tokio::io::duplex(PIPE);
+    let (vpn, watched) = watch::channel(Vpn::Down);
+    tokio::spawn(crake_link::serve(there, hello(loopback()), watched, WAIT));
+    let mut started = Session::start(here).await.unwrap();
+    let within = Duration::from_secs(5);
+    let heard = |want: Vpn| {
+        let mut said = started.vpn.clone();
+        async move {
+            tokio::time::timeout(within, said.wait_for(|v| *v == want))
+                .await
+                .expect("craked heard the VPN's state within 5 s")
+                .unwrap();
+        }
+    };
+    heard(Vpn::Down).await;
+    vpn.send(Vpn::Up(inside())).unwrap();
+    heard(Vpn::Up(inside())).await;
+    vpn.send(Vpn::Down).unwrap();
+    heard(Vpn::Down).await;
+    // The helper gone: craked's watch ends with the link.
+    drop(vpn);
+    let ended = tokio::time::timeout(within, async {
+        while started.vpn.changed().await.is_ok() {}
+    })
+    .await;
+    assert!(ended.is_ok(), "craked's watch outlived the helper's");
 }
 
 #[tokio::test]
@@ -183,7 +231,7 @@ async fn another_version_is_refused_before_anything_is_opened() {
     let (here, there) = tokio::io::duplex(PIPE);
     let mut newer = hello(loopback());
     newer.version = VERSION + 1;
-    tokio::spawn(crake_link::serve(there, newer, WAIT));
+    tokio::spawn(crake_link::serve(there, newer, up(), WAIT));
     let Err(Error::Link(refused)) = Session::start(here).await.map(|s| s.hello) else {
         panic!("a newer helper was let in");
     };
@@ -199,7 +247,7 @@ async fn another_version_is_refused_before_anything_is_opened() {
 #[tokio::test]
 async fn a_helper_that_goes_away_ends_the_link() {
     let (here, there) = tokio::io::duplex(PIPE);
-    let helper = tokio::spawn(crake_link::serve(there, hello(loopback()), WAIT));
+    let helper = tokio::spawn(crake_link::serve(there, hello(loopback()), up(), WAIT));
     let started = Session::start(here).await.unwrap();
     helper.abort();
     let _ = helper.await;
@@ -215,7 +263,7 @@ async fn a_helper_that_goes_away_ends_the_link() {
 #[tokio::test]
 async fn a_stream_that_isnt_a_link_says_so() {
     let (mut here, there) = tokio::io::duplex(PIPE);
-    let helper = tokio::spawn(crake_link::serve(there, hello(loopback()), WAIT));
+    let helper = tokio::spawn(crake_link::serve(there, hello(loopback()), up(), WAIT));
     here.write_all(
         message(&Open::Tcp {
             to: "127.0.0.1:1".parse().unwrap(),
@@ -254,7 +302,7 @@ fn full_listener() -> (socket2::Socket, Vec<std::net::TcpStream>, SocketAddr) {
 #[cfg(target_os = "linux")]
 async fn opened_with_a_full_queue(wait: Duration) -> Opened {
     let (here, there) = tokio::io::duplex(PIPE);
-    tokio::spawn(crake_link::serve(there, hello(loopback()), wait));
+    tokio::spawn(crake_link::serve(there, hello(loopback()), up(), wait));
     let started = Session::start(here).await.unwrap();
     let (_listener, _queued, to) = full_listener();
     started.session.open(Open::Tcp { to }).await.unwrap().opened

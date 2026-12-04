@@ -442,7 +442,7 @@ async fn settled(app: &mut App, what: &str) -> crate::client::Tunnel {
 /// can't, so it's in trouble saying so; never that the other machine said
 /// nothing, which is what a descriptor lost on the way gives.
 async fn linked(app: &mut App) {
-    use crake_proto::link::{Device, Hello, Helper, VERSION, Via};
+    use crake_proto::link::{Device, Hello, Helper, Inside, VERSION, Via, Vpn};
     // practices-allow types: New tunnel's fields as craked's API carries them
     let mut added = fields(&[("display_name", "Globex"), ("protocol", "link")]);
     added.insert("gateway".into(), "container:globex-vpn".into());
@@ -468,12 +468,19 @@ async fn linked(app: &mut App) {
         via: Via::Device {
             name: Device("tun0".into()),
         },
+    };
+    let (_, vpn) = tokio::sync::watch::channel(Vpn::Up(Inside {
         addresses: vec![],
         dns: vec![],
         domains: vec![],
         gateways: vec![],
-    };
-    let helper = tokio::spawn(crake_link::serve(helper_end, hello, Duration::from_secs(1)));
+    }));
+    let helper = tokio::spawn(crake_link::serve(
+        helper_end,
+        hello,
+        vpn,
+        Duration::from_secs(1),
+    ));
     app.send(Command::OpenLink(GLOBEX.into(), std::sync::Arc::new(ends)));
     // Past the first attempt's trouble: switched on again, then settled.
     app.until("Globex switched on again", |m| {

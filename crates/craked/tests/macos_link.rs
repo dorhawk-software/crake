@@ -16,7 +16,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use crake_proto::TunnelState;
-use crake_proto::link::{Device, Hello, Helper, VERSION, Via};
+use crake_proto::link::{Device, Hello, Helper, Inside, VERSION, Via, Vpn};
 use craked::config::{Config, Protocol, TunnelConfig};
 use craked::link::said::Said;
 use craked::manager::Manager;
@@ -64,10 +64,6 @@ fn hello() -> Hello {
         via: Via::Device {
             name: Device("tun0".into()),
         },
-        addresses: vec![],
-        dns: vec![],
-        domains: vec![],
-        gateways: vec![],
     }
 }
 
@@ -90,21 +86,17 @@ fn connect(host: &str) -> std::io::Result<TcpStream> {
     TcpStream::connect_timeout(&at, ANSWER_WITHIN)
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_tunnel_through_another_machine_on_its_own_utun() {
-    if !enabled() {
-        return;
-    }
-    let dir = tempfile::tempdir().unwrap();
-    let log = dir.path().join("log");
+/// craked with Globex, a tunnel through globex-vpn; its log's path.
+async fn manager(dir: &std::path::Path) -> (std::sync::Arc<Manager>, std::path::PathBuf) {
+    let log = dir.join("log");
     let cfg = Config {
-        hook_socket: dir.path().join("hook.sock"),
+        hook_socket: dir.join("hook.sock"),
         log_path: log.clone(),
-        state_path: dir.path().join("hosts.json"),
+        state_path: dir.join("hosts.json"),
         probing: false,
         race_first_syn: false,
         use_resolved: false,
-        managed_dir: dir.path().join("managed.d"),
+        managed_dir: dir.join("managed.d"),
         tunnels: vec![TunnelConfig {
             display_name: Some("Globex".into()),
             ..TunnelConfig::new("globex", "container:globex-vpn", Protocol::Link)
@@ -113,8 +105,23 @@ async fn a_tunnel_through_another_machine_on_its_own_utun() {
     };
     let mgr = Manager::new(cfg).unwrap();
     mgr.init().await.unwrap();
+    (mgr, log)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tunnel_through_another_machine_on_its_own_utun() {
+    if !enabled() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let (mgr, log) = manager(dir.path()).await;
     let (ours, theirs) = tokio::io::duplex(64 * 1024);
-    let helper = tokio::spawn(crake_link::serve(theirs, hello(), Duration::from_secs(1)));
+    let helper = tokio::spawn(crake_link::serve(
+        theirs,
+        hello(),
+        up(),
+        Duration::from_secs(1),
+    ));
     mgr.link("globex", ours, Said::nothing()).unwrap();
     until(&mgr, TunnelState::Connected, &log).await;
 
@@ -148,6 +155,79 @@ async fn a_tunnel_through_another_machine_on_its_own_utun() {
     until(&mgr, TunnelState::Off, &log).await;
     let gone = sh("ifconfig", &[&dev]);
     assert!(gone.contains("does not exist"), "its utun went: {gone}");
+    mgr.shutdown().await;
+    helper.abort();
+}
+
+/// The VPN inside, up from the start (nothing to tell about it).
+fn up() -> tokio::sync::watch::Receiver<Vpn> {
+    tokio::sync::watch::channel(Vpn::Up(Inside {
+        addresses: vec![],
+        dns: vec![],
+        domains: vec![],
+        gateways: vec![],
+    }))
+    .1
+}
+
+/// Whether the log has a line saying `message`.
+fn logged(log: &std::path::Path, message: &str) -> bool {
+    std::fs::read_to_string(log).is_ok_and(|l| l.contains(message))
+}
+
+/// Switched on before anyone signed in inside: it waits for the VPN
+/// there, connects when it's up, waits again with its hosts still
+/// routed while it's down, and is back when it's up again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tunnel_through_another_machine_follows_the_vpn_in_it() {
+    if !enabled() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let (mgr, log) = manager(dir.path()).await;
+    let (ours, theirs) = tokio::io::duplex(64 * 1024);
+    let (vpn, watched) = tokio::sync::watch::channel(Vpn::Down);
+    let helper = tokio::spawn(crake_link::serve(
+        theirs,
+        hello(),
+        watched,
+        Duration::from_secs(1),
+    ));
+    let inside = || {
+        Vpn::Up(Inside {
+            addresses: vec![],
+            dns: vec![],
+            domains: vec![],
+            gateways: vec![],
+        })
+    };
+    mgr.link("globex", ours, Said::nothing()).unwrap();
+    // Its device is made, but it isn't connected while nobody signed in.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(
+        mgr.get("globex").map(|t| t.state),
+        Some(TunnelState::Connecting)
+    );
+    vpn.send(inside()).unwrap();
+    until(&mgr, TunnelState::Connected, &log).await;
+    mgr.add_host("globex", HOST4).await.unwrap();
+    let dev = mgr.get("globex").unwrap().info.unwrap().device;
+
+    vpn.send(Vpn::Down).unwrap();
+    until(&mgr, TunnelState::Connecting, &log).await;
+    assert!(logged(&log, "The VPN in globex-vpn is down."), "{log:?}");
+    assert_eq!(way(HOST4), dev, "its host stays routed while it's down");
+
+    vpn.send(inside()).unwrap();
+    until(&mgr, TunnelState::Connected, &log).await;
+    assert!(
+        logged(&log, "Globex is back."),
+        "{:?}",
+        std::fs::read_to_string(&log)
+    );
+
+    mgr.disconnect("globex").unwrap();
+    until(&mgr, TunnelState::Off, &log).await;
     mgr.shutdown().await;
     helper.abort();
 }

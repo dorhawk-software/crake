@@ -17,8 +17,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   (FortiClient with EMS, say), New tunnel → Choose the protocol yourself → Another machine lists your
   containers. Crake puts a small container of its own beside the one you choose, and sends through it
   only the hosts that need it, as with any tunnel; a stopped one is started when you switch the tunnel
-  on. You sign in inside the container, with its own client. Not yet tried with Docker on a real Mac or
-  Windows.
+  on. You sign in inside the container, with its own client: the tunnel connects once its VPN is up, and
+  while that VPN is down what goes through it waits for it, never sent around it. Not yet tried with
+  Docker on a real Mac or Windows.
 
 ## 0.20.2 (2026-12-04)
 

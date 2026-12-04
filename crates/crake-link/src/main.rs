@@ -25,8 +25,9 @@ async fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let io = tokio::io::join(tokio::io::stdin(), tokio::io::stdout());
-    let hello = crake_link::hello::discover(via);
-    match crake_link::serve(io, hello, crake_link::NO_ANSWER_AFTER).await {
+    let vpn = crake_link::hello::watching(via.clone());
+    let hello = crake_link::hello::hello(via);
+    match crake_link::serve(io, hello, vpn, crake_link::NO_ANSWER_AFTER).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{e}");

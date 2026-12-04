@@ -7,7 +7,7 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use crake_link::Session;
-use crake_proto::link::{Hello, Helper, VERSION, Via};
+use crake_proto::link::{Hello, Helper, Inside, VERSION, Via, Vpn};
 use craked::link::gate::Packet;
 use craked::link::{Device, run};
 use etherparse::{PacketBuilder, SlicedPacket, TransportSlice};
@@ -41,12 +41,8 @@ async fn engine() -> App {
         via: Via::Source {
             address: [127, 0, 0, 1].into(),
         },
-        addresses: vec![],
-        dns: vec![],
-        domains: vec![],
-        gateways: vec![],
     };
-    tokio::spawn(crake_link::serve(there, hello, HOST_WAIT));
+    tokio::spawn(crake_link::serve(there, hello, up(), HOST_WAIT));
     let started = Session::start(here).await.unwrap();
     let (send, read) = mpsc::channel(64);
     let (write, recv) = mpsc::unbounded_channel();
@@ -273,4 +269,15 @@ async fn datagrams_go_and_come_back() {
         (to.port(), 50002)
     );
     assert_eq!(udp.payload(), b"ping back");
+}
+
+/// The VPN inside, up from the start (nothing to tell about it).
+fn up() -> tokio::sync::watch::Receiver<Vpn> {
+    tokio::sync::watch::channel(Vpn::Up(Inside {
+        addresses: vec![],
+        dns: vec![],
+        domains: vec![],
+        gateways: vec![],
+    }))
+    .1
 }

@@ -2,8 +2,12 @@
 //! docker or ssh (its service and AppArmor profile keep it from the
 //! person's home and Docker's socket), so the app starts the helper there
 //! and hands craked the helper's stream; craked runs the engine on a device
-//! of its own (docs/engineering/another-machine.md).
+//! of its own (docs/engineering/another-machine.md). The tunnel connects
+//! when the VPN in the machine is up: until then it waits for the person
+//! to sign in there (the panel's "Waiting for you"); down again, what goes
+//! through it stays routed and waits for it ("Its VPN is down").
 
+use crake_proto::link::{Inside, Vpn};
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::*;
@@ -149,8 +153,8 @@ impl Manager {
         crate::link::device::open(&self.cfg.openvpn, wanted, address).await
     }
 
-    /// The tunnel up on its device, carried until it ends or is switched
-    /// off.
+    /// The device carried until the link ends or the tunnel is switched
+    /// off; routed as the VPN in the machine comes and goes.
     async fn carry_link(
         &self,
         config: &TunnelConfig,
@@ -158,28 +162,108 @@ impl Manager {
         stop_rx: &mut oneshot::Receiver<Stop>,
     ) -> Result<Ended> {
         let Opened { tun, own, started } = opened;
-        let dev = &tun.name;
+        let crake_link::Started {
+            session, mut vpn, ..
+        } = started;
+        let dev = tun.name.clone();
         self.net
-            .assign(dev, own.v4, hosts::V4_BITS, Some(u32::from(MTU_BYTES)))
+            .assign(&dev, own.v4, hosts::V4_BITS, Some(u32::from(MTU_BYTES)))
             .await?;
-        self.net.assign6(dev, own.v6, hosts::V6_BITS).await?;
-        let info = link_info(dev, own, &started.hello);
-        self.tunnel_up(&config.name, config.display(), info, true)
-            .await?;
-        let carried = crate::link::device::carry(tun.fd, started.session, MTU_BYTES);
+        self.net.assign6(&dev, own.v6, hosts::V6_BITS).await?;
+        let carried = crate::link::device::carry(tun.fd, session, MTU_BYTES);
         let mut engine = tokio::spawn(carried);
-        tokio::select! {
-            _ = &mut engine => Ok((
-                TunnelState::Trouble,
-                Some("The link to the other machine ended.".into()),
-            )),
-            _ = &mut *stop_rx => {
-                engine.abort();
-                let _ = engine.await;
-                Ok((TunnelState::Off, None))
+        let mut seen = Seen::Never;
+        // Once the helper stops saying, its link is ending too.
+        let mut saying = true;
+        loop {
+            let now = vpn.borrow_and_update().clone();
+            seen = self
+                .vpn_now(config, Device { dev: &dev, own }, now, seen)
+                .await?;
+            tokio::select! {
+                _ = &mut engine => return Ok((
+                    TunnelState::Trouble,
+                    Some("The link to the other machine ended.".into()),
+                )),
+                _ = &mut *stop_rx => {
+                    engine.abort();
+                    let _ = engine.await;
+                    return Ok((TunnelState::Off, None));
+                }
+                said = vpn.changed(), if saying => saying = said.is_ok(),
             }
         }
     }
+
+    /// The VPN's state, as the helper said it after `seen`: up for the
+    /// first time, the tunnel connects; up again, it's back; down after
+    /// being up, it waits with its hosts still routed.
+    async fn vpn_now(
+        &self,
+        config: &TunnelConfig,
+        device: Device<'_>,
+        now: Vpn,
+        seen: Seen,
+    ) -> Result<Seen> {
+        let (name, display) = (&config.name, config.display());
+        match (now, seen) {
+            (Vpn::Up(inside), Seen::Never | Seen::Down) => {
+                let info = link_info(device.dev, device.own, &inside);
+                self.tunnel_up(name, display, info, seen == Seen::Never)
+                    .await?;
+                Ok(Seen::Up)
+            }
+            (Vpn::Down, Seen::Up) => {
+                self.vpn_down(config);
+                Ok(Seen::Down)
+            }
+            // Nothing new: still waiting, still down, or up with the same
+            // VPN (one whose DNS changed while up isn't followed yet).
+            (_, seen) => Ok(seen),
+        }
+    }
+
+    /// The VPN in the machine went down: the panel's "Its VPN is down".
+    /// What goes through the tunnel stays routed, so it isn't sent direct
+    /// meanwhile; it can't be reached until the VPN is back.
+    fn vpn_down(&self, config: &TunnelConfig) {
+        let (name, display) = (&config.name, config.display());
+        let machine =
+            crake_proto::link::machine(&config.gateway).map_or_else(|| display.to_owned(), |m| m.0);
+        self.set_state(name, TunnelState::Connecting, false);
+        if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
+            e.ups += 1;
+            e.lost_at.get_or_insert_with(hosts::now);
+        }
+        self.record_gateway(
+            name,
+            super::record::GatewayEvent {
+                message: format!("The VPN in {machine} is down."),
+                reason_text: format!(
+                    "What goes through {display} can\u{2019}t be reached until it\u{2019}s back. Everything else is as it was."
+                ),
+                outage: Some(crake_proto::line::Outage::Lost),
+            },
+        );
+    }
+}
+
+/// What the tunnel has seen of the VPN since it was switched on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Seen {
+    /// Not up yet: waiting for the person to sign in there.
+    Never,
+    Up,
+    /// Up before, down now.
+    Down,
+}
+
+/// Crake's own device for the tunnel, and its addresses.
+#[derive(Clone, Copy)]
+struct Device<'a> {
+    // practices-allow types: a network device's name, as the kernel takes it
+    dev: &'a str,
+    own: crate::link::address::Own,
 }
 
 /// A link past its Hello, on Crake's own device.
@@ -203,12 +287,13 @@ fn own_addresses() -> Result<crate::link::address::Own> {
         .context("Every address Crake gives its own devices is taken")
 }
 
-/// What the tunnel is: the helper's Hello, on Crake's own device.
+/// What the tunnel is: the VPN as the helper sees it, on Crake's own
+/// device.
 fn link_info(
     // practices-allow types: a network device's name, as the kernel takes it
     device: &str,
     own: crate::link::address::Own,
-    hello: &crake_proto::link::Hello,
+    hello: &Inside,
 ) -> TunnelInfo {
     use std::net::IpAddr;
     let v4 = |a: &IpAddr| match a {
