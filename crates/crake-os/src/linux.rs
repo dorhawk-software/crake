@@ -4,8 +4,6 @@
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 
-use tokio::io::unix::AsyncFd;
-
 /// A netlink socket, owned: closed when dropped.
 pub struct Netlink(OwnedFd);
 
@@ -74,25 +72,12 @@ pub fn set_mark(sock: &impl AsRawFd, mark: u32) -> io::Result<()> {
     crate::unix::set_option(sock, libc::SOL_SOCKET, libc::SO_MARK, mark)
 }
 
-/// What owns its descriptor for as long as it lives: open, and the same
-/// one, until dropped. Only such things may be watched (`watch`), which
-/// is tokio's `AsyncFd::register` contract.
-pub trait OwnsFd: AsRawFd {}
+pub use crate::unix::{OwnsFd, watch};
 
 impl OwnsFd for Netlink {}
-impl OwnsFd for OwnedFd {}
-// A File closes its descriptor only when dropped (a tun device's, for one).
-impl OwnsFd for std::fs::File {}
 // nfq's Queue opens its netlink socket when made and closes it when
 // dropped, and hands out that one descriptor all along.
 impl OwnsFd for nfq_updated::Queue {}
-
-/// tokio watching `inner` for readiness.
-pub fn watch<T: OwnsFd>(inner: T) -> io::Result<AsyncFd<T>> {
-    // SAFETY: `OwnsFd`: the descriptor is valid, open and the same for
-    // as long as the AsyncFd owns `inner`.
-    unsafe { AsyncFd::register(inner) }.map_err(io::Error::from)
-}
 
 /// A tun device named `name` (no packet information: plain IP packets),
 /// open for reading and writing, non-blocking if asked: tests make their

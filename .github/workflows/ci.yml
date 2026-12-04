@@ -140,11 +140,11 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked
       - name: The tests that aren't Linux's own, on macOS
         run: cargo test --workspace --locked
-      - name: craked's macOS parts on a real utun device, and an OpenVPN tunnel, as root
+      - name: craked's macOS parts on a real utun device, an OpenVPN tunnel and a link, as root
         run: |
           # Homebrew's openvpn, as the cask brings it (macos_openvpn.rs).
           brew install openvpn
-          for t in macos macos_openvpn; do
+          for t in macos macos_openvpn macos_link; do
             BIN=$(cargo test -p craked --test $t --no-run --locked --message-format=json |
               jq -r "select(.executable != null and .target.name == \"$t\") | .executable")
             # One at a time: they change the Mac's routes and DNS as root.

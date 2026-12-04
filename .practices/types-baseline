@@ -8,7 +8,6 @@ crates/crake-os/src/macos.rs	list	pub fn sysctl(name: &CStr, room: usize) -> io:
 crates/crake-os/src/macos.rs	number	pub fn sysctl(name: &CStr, room: usize) -> io::Result<Vec<u8>> {
 crates/crake-os/src/macos.rs	pair	pub fn dict_pairs(dict: &CFDictionary) -> Vec<(CFType, CFType)> {
 crates/crake-os/src/macos.rs	pair	pub fn link_bytes() -> Vec<(String, u64)> {
-crates/crake-os/src/macos.rs	pair	pub fn open_utun() -> io::Result<(OwnedFd, String)> {
 crates/crake-os/src/macos.rs	swap	fn in_app(folder: &str, plist: &str) -> PathBuf {
 crates/crake-os/src/macos.rs	text	fn in_app(folder: &str, plist: &str) -> PathBuf {
 crates/crake-os/src/macos.rs	text	pub fn agent(plist: &str) -> Self {
@@ -3767,7 +3766,6 @@ crates/craked/tests/lifecycle.rs	map	let fields = |pairs: &[(&str, &str)]| -> Ha
 crates/craked/tests/lifecycle.rs	map	let fields = |pairs: &[(&str, &str)]| -> HashMap<String, String> {
 crates/craked/tests/lifecycle.rs	pair	let fields = |pairs: &[(&str, &str)]| -> HashMap<String, String> {
 crates/craked/tests/lifecycle.rs	pair	let fields = |pairs: &[(&str, &str)]| -> HashMap<String, String> {
-crates/craked/tests/macos.rs	pair	fn utun() -> (OwnedFd, String) {
 crates/craked/tests/macos_openvpn.rs	map	let fields: HashMap<String, String> = [
 crates/craked/tests/probe_netns.rs	pair	fn syn_of(p: &[u8]) -> Option<(IpAddr, IpAddr, u16)> {
 crates/craked/tests/probe_netns.rs	pair	fn udp_of(p: &[u8]) -> Option<(IpAddr, IpAddr)> {

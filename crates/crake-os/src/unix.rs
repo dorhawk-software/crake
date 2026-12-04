@@ -151,6 +151,22 @@ pub(crate) fn socklen<T>() -> libc::socklen_t {
     libc::socklen_t::try_from(size_of::<T>()).unwrap_or(libc::socklen_t::MAX)
 }
 
+/// What owns its descriptor for as long as it lives: open, and the same
+/// one, until dropped. Only such things may be watched (`watch`), which
+/// is tokio's `AsyncFd::register` contract.
+pub trait OwnsFd: std::os::fd::AsRawFd {}
+
+impl OwnsFd for std::os::fd::OwnedFd {}
+// A File closes its descriptor only when dropped (a tun device's, for one).
+impl OwnsFd for std::fs::File {}
+
+/// tokio watching `inner` for readiness.
+pub fn watch<T: OwnsFd>(inner: T) -> std::io::Result<tokio::io::unix::AsyncFd<T>> {
+    // SAFETY: `OwnsFd`: the descriptor is valid, open and the same for
+    // as long as the AsyncFd owns `inner`.
+    unsafe { tokio::io::unix::AsyncFd::register(inner) }.map_err(std::io::Error::from)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,5 +186,38 @@ mod tests {
     #[test]
     fn signalling_nobody_says_so() {
         assert!(signal(u32::MAX, libc::SIGTERM).is_err());
+    }
+
+    #[test]
+    fn a_watched_descriptor_says_when_it_can_be_read() {
+        use std::io::Write;
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let (read, mut write) = std::io::pipe().unwrap();
+            let watched = watch(std::os::fd::OwnedFd::from(read)).unwrap();
+            write.write_all(b"x").unwrap();
+            let ready =
+                tokio::time::timeout(std::time::Duration::from_secs(5), watched.readable()).await;
+            assert!(ready.is_ok(), "never readable");
+        });
+    }
+
+    #[test]
+    fn an_option_is_set_or_the_system_says_why_not() {
+        let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        set_option(&sock, libc::SOL_SOCKET, libc::SO_REUSEADDR, 1).unwrap();
+        let unknown = set_option(&sock, libc::SOL_SOCKET, -1, 1).unwrap_err();
+        assert!(unknown.raw_os_error().is_some(), "{unknown}");
+    }
+
+    #[test]
+    fn a_signal_reaches_a_process_and_never_a_pid_out_of_range() {
+        // Signal 0 only asks whether the process is there.
+        signal(std::process::id(), 0).unwrap();
+        let out_of_range = signal(u32::MAX, 0).unwrap_err();
+        assert_eq!(out_of_range.kind(), std::io::ErrorKind::InvalidInput);
     }
 }

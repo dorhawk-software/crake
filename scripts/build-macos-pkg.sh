@@ -3,7 +3,8 @@
 # Crake.app in /Applications (the menu bar app), with craked and the
 # launchd files the app registers itself (SMAppService: craked's in
 # Contents/Library/LaunchDaemons, the login agent's in .../LaunchAgents),
-# so System Settings lists them under Crake; the hook and the uninstaller
+# so System Settings lists them under Crake; the static Linux helper for
+# tunnels through another machine in Contents/Resources; the hook and the uninstaller
 # in /usr/local/libexec/crake (the system's /usr is sealed). openconnect isn't
 # bundled: Homebrew's is used. CRAKE_UNIVERSAL=1 builds for Apple Silicon
 # and Intel and joins each binary into one (lipo; releases do); otherwise
@@ -64,6 +65,19 @@ cp "$BIN/craked" "$APP/Contents/MacOS/craked"
 cp packaging/macos/software.dorhawk.crake.daemon.plist "$APP/Contents/Library/LaunchDaemons/"
 cp packaging/macos/software.dorhawk.crake.login.plist "$APP/Contents/Library/LaunchAgents/"
 cp assets/icons/app/crake.icns "$APP/Contents/Resources/Crake.icns"
+# The helper for tunnels through another machine: static Linux binaries,
+# one for each kind of Docker machine (Docker on a Mac runs Linux in a
+# machine of its own: arm64 on Apple Silicon, x86_64 on Intel), which the
+# app picks by what `docker info` says (crake/src/link/image.rs). Linked
+# by rust-lld: no Linux toolchain on the Mac.
+mkdir -p "$APP/Contents/Resources/crake-link"
+for arch in aarch64 x86_64; do
+  t=$arch-unknown-linux-musl
+  rustup target add "$t" >/dev/null
+  env "CARGO_TARGET_$(echo "$t" | tr 'a-z-' 'A-Z_')_LINKER=rust-lld" \
+    cargo build --profile "$PROFILE" --locked -p crake-link --bin crake-link --target "$t"
+  cp "target/$t/$DIR/crake-link" "$APP/Contents/Resources/crake-link/linux-$arch"
+done
 sed "s/@VERSION@/$VERSION/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
 cp "$BIN/crake-hook" "$ROOT/usr/local/libexec/crake/hook"
 if [ -n "${CRAKE_KEYCHAIN:-}" ]; then

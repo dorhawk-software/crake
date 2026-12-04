@@ -157,7 +157,12 @@ it doesn't, bundle, and own the updates.**
   docs/engineering/another-machine.md). The .deb puts it in
   `/usr/libexec/crake/crake-link` (`packaging/deb/build-inside.sh`, the
   target added with rustup) and the RPM takes it from the same staged
-  tree; Arch in `/usr/lib/crake/crake-link` (`rust-musl`). Docker isn't a
+  tree; Arch in `/usr/lib/crake/crake-link` (`rust-musl`). Crake.app
+  carries two, `Contents/Resources/crake-link/linux-aarch64` and
+  `linux-x86_64`, for Docker's Linux machine on a Mac (arm64 on Apple
+  Silicon); the app picks by what `docker info` says. They're cross-built
+  on the Mac and linked by rust-lld (`scripts/build-macos-pkg.sh`; the
+  package test checks both are static ELF). Docker isn't a
   dependency: only those who make such a tunnel need it. NixOS: not yet
   (a static build through `pkgsStatic` builds a toolchain of its own);
   until then switching such a tunnel on there says the helper isn't

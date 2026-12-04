@@ -9,7 +9,6 @@
 #![cfg(target_os = "macos")]
 
 use std::net::{IpAddr, Ipv4Addr, UdpSocket};
-use std::os::fd::OwnedFd;
 use std::process::Command;
 
 use craked::hosts::Target;
@@ -26,8 +25,8 @@ fn enabled() -> bool {
 }
 
 /// A utun device of our own: gone when the socket closes.
-fn utun() -> (OwnedFd, String) {
-    crake_os::macos::open_utun().expect("a new utun device")
+fn utun() -> crake_os::macos::Utun {
+    crake_os::macos::open_utun(false).expect("a new utun device")
 }
 
 fn sh(program: &str, args: &[&str]) -> String {
@@ -57,7 +56,7 @@ async fn a_tunnel_on_a_utun_device() {
     if !enabled() {
         return;
     }
-    let (_fd, dev) = utun();
+    let crake_os::macos::Utun { fd: _fd, name: dev } = utun();
     assert!(craked::sys::tunnel_device("acme", &dev), "{dev}");
 
     // Its address, and the one route Crake adds up front: its DNS.
@@ -447,7 +446,7 @@ async fn the_direct_mark_passes_a_learned_route() {
         return;
     }
     use std::time::Duration;
-    let (_fd, dev) = utun();
+    let crake_os::macos::Utun { fd: _fd, name: dev } = utun();
     sh("ifconfig", &[&dev, "10.99.0.1", "10.99.0.1", "up"]);
     sh(
         "route",

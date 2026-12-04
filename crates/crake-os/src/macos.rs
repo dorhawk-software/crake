@@ -127,9 +127,18 @@ pub fn run_loop_with(source: &CFRunLoopSource) {
     CFRunLoop::run_current();
 }
 
+/// A utun device: gone when its descriptor closes.
+pub struct Utun {
+    pub fd: OwnedFd,
+    /// The name the kernel gave it ("utun7").
+    pub name: String,
+}
+
 /// A new utun device, as openconnect makes one (the kernel control
-/// API): its descriptor and its name ("utun7"). Tests use it.
-pub fn open_utun() -> io::Result<(OwnedFd, String)> {
+/// API): its descriptor and its name ("utun7"), non-blocking if asked.
+/// Tests use it, and craked for a tunnel through another machine (each
+/// packet on it starts with its address family, 4 bytes).
+pub fn open_utun(nonblocking: bool) -> io::Result<Utun> {
     const CONTROL: &[u8] = b"com.apple.net.utun_control";
     const NAME_ROOM: usize = 32;
     // SAFETY: socket(2) takes plain integers.
@@ -186,7 +195,13 @@ pub fn open_utun() -> io::Result<(OwnedFd, String)> {
         .map_err(io::Error::other)?
         .to_string_lossy()
         .into_owned();
-    Ok((fd, name))
+    if nonblocking {
+        // SAFETY: fcntl(2) on a descriptor we own, with plain integers.
+        if unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) } < 0 {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    Ok(Utun { fd, name })
 }
 
 /// What `fd` has to read within `wait_ms`, into `buf`: the bytes read, or

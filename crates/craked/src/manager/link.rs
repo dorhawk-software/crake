@@ -10,12 +10,12 @@ use super::*;
 use crate::link::said::Said;
 
 /// How long the helper has to say what it is.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const HELLO_WAIT: Duration = Duration::from_secs(10);
 /// The MTU of Crake's own device: no packet between the apps and the engine
 /// is longer. The engine ends every connection here, so the VPN's own MTU
 /// inside doesn't bound it.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const MTU_BYTES: u16 = 1500;
 
 /// How a run ended, and why when it isn't Off.
@@ -88,7 +88,7 @@ impl Manager {
         self.finish(&name, &label, state, reason).await;
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     async fn run_link<T>(
         &self,
         config: &TunnelConfig,
@@ -107,11 +107,13 @@ impl Manager {
             }
             _ = &mut *stop_rx => return Ok((TunnelState::Off, None)),
         };
-        let dev = &interface_name(&config.name);
         let hello = &started.hello;
         tracing::info!("{}: the other end is {}", config.display(), hello.helper.0);
-        let tun = crate::link::tun::open(dev)
-            .with_context(|| format!("Crake couldn\u{2019}t make its device {dev}"))?;
+        let wanted = interface_name(&config.name);
+        let crate::link::tun::Tun { fd: tun, name } = crate::link::tun::open(&wanted)
+            .with_context(|| format!("Crake couldn\u{2019}t make its device {wanted}"))?;
+        // Linux: the name asked for; macOS: the utun the kernel named.
+        let dev = &name;
         let own = own_addresses()?;
         self.net
             .assign(dev, own.v4, hosts::V4_BITS, Some(u32::from(MTU_BYTES)))
@@ -134,7 +136,7 @@ impl Manager {
         }
     }
 
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     async fn run_link<T>(
         &self,
         _: &TunnelConfig,
@@ -146,7 +148,7 @@ impl Manager {
 }
 
 /// The addresses Crake gives its own device: the first no device has.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn own_addresses() -> Result<crate::link::address::Own> {
     let taken4: Vec<_> = crake_os::unix::interfaces()
         .into_iter()
@@ -161,7 +163,7 @@ fn own_addresses() -> Result<crate::link::address::Own> {
 }
 
 /// What the tunnel is: the helper's Hello, on Crake's own device.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn link_info(
     // practices-allow types: a network device's name, as the kernel takes it
     device: &str,

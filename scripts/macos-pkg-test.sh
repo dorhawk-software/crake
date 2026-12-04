@@ -57,6 +57,11 @@ for f in "$APP/Contents/Library/LaunchDaemons/$LABEL.plist" \
     plutil -lint "$f" >/dev/null || fail "$f"
 done
 test -x /usr/local/libexec/crake/hook || fail "no hook"
+# The static Linux helper for Docker's machines, both kinds.
+for arch in aarch64 x86_64; do
+    file "$APP/Contents/Resources/crake-link/linux-$arch" | grep -q "ELF 64-bit.*stat" \
+        || fail "no static crake-link for $arch in Crake.app"
+done
 codesign --verify --deep --strict "$APP" || fail "Crake.app's signature"
 # Built universal (CRAKE_UNIVERSAL): every binary for both kinds of Mac.
 if [ -n "${CRAKE_UNIVERSAL:-}" ]; then

@@ -181,6 +181,27 @@ each start asks for the tunnel off and on again (the app's Reconnect), as
 the helper is left in the client's old network; switching off stops it. Nothing in the app makes such a tunnel yet (New
 tunnel's design is slice 7's), so there is no CHANGELOG line.
 
+Slice 6, macOS (being built, 2026-12-04). craked's side: the link's device
+is a utun craked opens itself (crake-os's `open_utun`, the kernel control
+API openconnect uses, not tun-rs: one more dependency for twenty lines
+already there), named by the kernel ("utun7"), so the tunnel's device is
+whatever name it got. A utun puts the packet's address family (4 bytes)
+before each packet; `link/frame.rs` takes it off what's read and puts the
+right one on what's written. Everything else (addresses, routes, the
+resolver files) is the macOS code every tunnel uses. Tested as root on
+CI's Mac (`craked/tests/macos_link.rs`): the utun made, its addresses, two
+added hosts (IPv4 and IPv6) routed to it, and each connection answered by
+the engine through it (the helper in-process can't keep to a device on
+macOS, so each is refused, which the app hears at once; without the link
+it would wait). The app's side is the Linux one (`crake/src/link/` is
+Unix's, the descriptors cross macOS' app socket as they cross the system
+bus): Docker on a Mac runs Linux in a machine of its own (Colima or Docker
+Desktop), so Crake.app carries the static helper for both kinds of that
+machine (`Contents/Resources/crake-link/linux-aarch64`, `linux-x86_64`,
+cross-built and linked by rust-lld) and the app picks by `docker info`'s
+architecture (`link/image.rs`). Not yet: tried on a real Mac with Docker
+(CI's Mac has no Docker), and the scenario.
+
 ## 3. The stream between craked and the helper
 
 - **One byte stream:** `docker run -i` / `ssh -T` stdio (no shell, no port, as the design
@@ -273,7 +294,7 @@ a scenario (one per test, `not_here` where a system can't run it).
    running `docker run -i …`, `docker import`, `docker events` for restarts). wire_tests
    step; a Linux CI job with Docker (a client container with a stand-in VPN, the restart
    trap); the scenario suite's first link scenario.
-6. **macOS** (utun via tun-rs, Docker in Colima or Docker Desktop), then **Windows**
+6. **macOS** (a utun of craked's own, Docker in Colima or Docker Desktop), then **Windows**
    (tap-windows6 in TUN mode, after checking it gives IP packets; Docker Desktop).
 7. **The VM over ssh** (copy the binary, `--source`, Hello from resolved's settings), tried
    with that colleague. Then the sign-in relay (I, K) and the UI already decided (A, C,
