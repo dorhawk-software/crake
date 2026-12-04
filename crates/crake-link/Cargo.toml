@@ -1,0 +1,25 @@
+[package]
+name = "crake-link"
+description = "The helper that runs where a company's VPN client runs (a container, a virtual machine) and opens connections there for Crake (docs/engineering/another-machine.md)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+crake-proto = { path = "../crake-proto" }
+futures = "0.3"
+serde.workspace = true
+socket2 = { version = "0.6", features = ["all"] }
+tokio = { workspace = true }
+tokio-util = { version = "0.7", features = ["compat"] }
+yamux = "0.14"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+crake-os = { path = "../crake-os" }
+
+[dev-dependencies]
+socket2 = "0.6"

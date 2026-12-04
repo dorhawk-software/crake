@@ -155,8 +155,13 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   (`versions.rs`); Windows users would rather be updated by winget, like
   Homebrew's cask on a Mac. Then `versions::updated_elsewhere` should
   know a winget install.
-- **Undo in macOS notifications.** notify-rust has no actions there, so
-  "Use Nordbank" / Undo exist only in the panel on a Mac.
+- **Undo in macOS notifications.** "Use Nordbank" / Undo exist only in
+  the panel on a Mac. Until 2026-12-04 this said notify-rust has no actions
+  there; since 4.18 it has (found reviewing the update notification's
+  proposal): one action shows as a button beside macOS's Close, several as
+  an "Options" menu, and a click is reported (`wait_for_action`, which
+  needs the main run loop). Not tried on a Mac yet; the update
+  notification's proposal asks whether its Mac notification uses one.
 - **OpenVPN 3 sessions whose device openvpn3 doesn't name, under the
   package (2026-10-15).** craked finds such a device from the session's
   process (`/proc/<pid>/fdinfo`), which the packaged service can't read
@@ -560,7 +565,7 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   is another machine": its address, its DNS, the domains it knows. Being
   built from 2026-12-04 (the user: "maybe we could start hacking away at
   the containerized connection now?"), slice by slice as planned in
-  docs/engineering/another-machine.md; slice 1, the wire protocol, done.
+  docs/engineering/another-machine.md; slices 1 (the wire protocol) and 2 (the helper, `crake-link`) done.
   To find out first:
   - Whether the client runs there at all: FortiClient for Linux wants
     systemd, its registration with EMS and a browser for SAML, and EMS

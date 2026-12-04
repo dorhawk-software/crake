@@ -10,8 +10,10 @@ use notify_rust::{Timeout, Urgency};
 
 use crate::Request;
 
-// macOS: notify-rust shows plain notifications there (no actions, no
-// urgency); the panel offers what the buttons would.
+// macOS: Crake shows plain notifications there (no urgency; no actions,
+// though notify-rust 4.19 has them: one shows as a button, several as an
+// "Options" menu; not tried on a Mac yet, docs/engineering/not-now.md);
+// the panel offers what the buttons would.
 #[cfg(target_os = "macos")]
 pub use plain::{also_answered, asked, left_running, no_tray, routed, short_name, stopped};
 

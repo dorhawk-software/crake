@@ -3,7 +3,15 @@
 Groundwork for not-now.md's "A VPN client in a container" (designs A, C, E, G, I, K, M, O
 decided 2026-12-01). Read from the code at 2ab916b and from crate sources (crates.io tarballs,
 read only). "Not verified" marks what wasn't read or run.
-Built so far: slice 1, the wire protocol (`crake-proto::link`, 2026-12-04).
+Built so far: slice 1, the wire protocol (`crake-proto::link`, 2026-12-04);
+slice 2, `crake-link` (2026-12-04): the helper's `serve` and craked's
+`Session` in one crate, tested against each other over an in-memory stream
+with loopback servers (connected, refused, half-close, several flows, UDP,
+another version, a helper gone, no answer on Linux). Found on the way:
+macOS answers a full listen queue with a reset (ECONNRESET), which the
+helper reads as refused, like ECONNREFUSED; Linux drops the SYN. Not yet:
+musl static builds, and the gateways read from inside (host routes through
+a router) tried on a real client.
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
 

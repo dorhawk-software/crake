@@ -89,13 +89,18 @@ pub fn read_message<T: DeserializeOwned>(buf: &[u8]) -> Result<Option<Read<T>>, 
     let Some(frame) = unframe(buf, MAX_MESSAGE)? else {
         return Ok(None);
     };
-    let said = serde_json::from_slice(frame.content).map_err(|e| LinkError::NotUnderstood {
-        why: Sentence(e.to_string()),
-    })?;
     Ok(Some(Read {
-        said,
+        said: decode(frame.content)?,
         used_bytes: frame.used_bytes,
     }))
+}
+
+/// A message from a frame's content.
+// practices-allow types: bytes as they go on the stream; a frame's content is opaque here
+pub fn decode<T: DeserializeOwned>(content: &[u8]) -> Result<T, LinkError> {
+    serde_json::from_slice(content).map_err(|e| LinkError::NotUnderstood {
+        why: Sentence(e.to_string()),
+    })
 }
 
 #[cfg(test)]
