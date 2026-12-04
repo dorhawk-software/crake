@@ -10,6 +10,7 @@
 //! helper's [`Opened`], then the connection's bytes (TCP) or its datagrams,
 //! each in a frame (UDP). How a frame is written: [`frame`].
 
+pub mod command;
 pub mod frame;
 
 use std::net::{IpAddr, SocketAddr};
@@ -92,6 +93,27 @@ pub fn machine(gateway: &str) -> Option<Machine> {
         .or_else(|| gateway.strip_prefix("ssh:"))?;
     let name = place.split_once('/').map_or(place, |(name, _)| name);
     (!name.is_empty()).then(|| Machine(name.to_owned()))
+}
+
+/// Which kind of machine a link tunnel's gateway names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// `container:<name>[/<device>]`, through Docker.
+    Container,
+    /// `ssh:<host>[/<device>]`, a machine ssh reaches.
+    Ssh,
+}
+
+/// The kind of machine `gateway` names; None for any other gateway.
+// practices-allow types: a tunnel's gateway, as its configuration keeps it
+pub fn kind(gateway: &str) -> Option<Kind> {
+    machine(gateway)?;
+    // practices-allow types: the gateway's own prefix, the format this reads
+    if gateway.starts_with("container:") {
+        Some(Kind::Container)
+    } else {
+        Some(Kind::Ssh)
+    }
 }
 
 /// A machine's name, as [`machine`] reads it from a gateway.
@@ -236,6 +258,10 @@ mod tests {
         assert_eq!(name("ssh:root@acme-vm/eth0"), Some("root@acme-vm".into()));
         assert_eq!(name("vpn.acme.example"), None);
         assert_eq!(name("container:"), None);
+        assert_eq!(kind("container:acme-vpn/tun0"), Some(Kind::Container));
+        assert_eq!(kind("ssh:acme-vm"), Some(Kind::Ssh));
+        assert_eq!(kind("ssh:"), None);
+        assert_eq!(kind("vpn.acme.example"), None);
     }
 
     #[test]

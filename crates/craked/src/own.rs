@@ -126,10 +126,34 @@ pub struct OwnTunnel {
     /// IPsec: IT's certificate authority is kept for it.
     #[serde(default)]
     pub gateway_ca: bool,
+    /// A container's tunnel: the command that signs its client in, run by
+    /// the app in the container (decided I). Never in IT's files.
+    #[serde(default)]
+    // practices-allow types: the command as the person typed it, kept as their settings keep text
+    pub command: Option<String>,
 }
 
 fn yes() -> bool {
     true
+}
+
+/// The command that signs a container's client in, as typed: kept when it
+/// reads as one (`crake_proto::link::command`), and only for a container.
+// practices-allow types: the command as the person typed it, from the D-Bus API's text form
+fn command(typed: Option<&str>, protocol: Protocol, gateway: &str) -> Result<Option<String>> {
+    use crake_proto::link::command::Command;
+    let Some(typed) = typed else {
+        return Ok(None);
+    };
+    use crake_proto::link::Kind;
+    let in_a_container =
+        protocol == Protocol::Link && crake_proto::link::kind(gateway) == Some(Kind::Container);
+    if !in_a_container {
+        bail!("Only a container\u{2019}s client is signed in with a command from Crake.");
+    }
+    // `typed` is trimmed and not empty (`from_map`'s `get`): words, or refused.
+    Command::read(typed).map_err(|refused| anyhow::anyhow!(refused.said()))?;
+    Ok(Some(typed.to_owned()))
 }
 
 /// The AnyConnect version reported when asked to (Advanced).
@@ -208,6 +232,7 @@ impl OwnTunnel {
                 _ => bail!("{d:?} isn't a number of days"),
             },
         };
+        let command = command(get("command"), protocol, &gateway)?;
         Ok(Self {
             name: name.to_owned(),
             display_name,
@@ -226,6 +251,7 @@ impl OwnTunnel {
             keep_signed_in: get("keep_signed_in") != Some("false"),
             gateway_certificate: false,
             gateway_ca: false,
+            command,
         })
     }
 
@@ -263,6 +289,9 @@ impl OwnTunnel {
         m.insert("weak_ciphers".into(), self.weak_ciphers.to_string());
         m.insert("client_version".into(), self.client_version.to_string());
         m.insert("keep_signed_in".into(), self.keep_signed_in.to_string());
+        if self.protocol == Protocol::Link {
+            m.insert("command".into(), self.command.clone().unwrap_or_default());
+        }
         if self.protocol == Protocol::Ipsec {
             let proof = if self.gateway_certificate {
                 "certificate"
@@ -418,6 +447,46 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(said.contains("can\u{2019}t take everything"), "{said}");
+    }
+
+    /// Decided I: a container's client is signed in with the person's own
+    /// command, kept as typed and given back for Edit; no other tunnel
+    /// takes one.
+    #[test]
+    fn a_container_keeps_the_command_that_signs_its_client_in() {
+        // practices-allow types: a gateway and a command, as the app sends them over D-Bus
+        let with = |gateway: &str, command: &str| {
+            // practices-allow types: the fields, as the app sends them over D-Bus
+            let mut fields = map(&[("display_name", "Nordbank"), ("protocol", "link")]);
+            fields.extend([
+                ("gateway".into(), gateway.into()),
+                ("command".into(), command.into()),
+            ]);
+            fields
+        };
+        let typed = "nbvpn connect \"Nordbank Remote\"";
+        let t = OwnTunnel::from_map("nordbank", &with("container:nordbank-vpn", typed)).unwrap();
+        assert_eq!(t.command.as_deref(), Some(typed));
+        let again = OwnTunnel::from_map("nordbank", &t.to_map().into_iter().collect()).unwrap();
+        assert_eq!(again.command, t.command, "Edit gives it back as it is");
+        let empty = OwnTunnel::from_map("nordbank", &with("container:nordbank-vpn", "  ")).unwrap();
+        assert_eq!(empty.command, None, "empty: the person signs in there");
+        let said = |gateway, command| {
+            OwnTunnel::from_map("nordbank", &with(gateway, command))
+                .unwrap_err()
+                .to_string()
+        };
+        assert_eq!(
+            said("ssh:acme-vm", "vpn connect"),
+            "Only a container\u{2019}s client is signed in with a command from Crake."
+        );
+        assert_eq!(
+            said("container:nordbank-vpn", "nbvpn \"connect"),
+            "A quote in the command is never closed."
+        );
+        let plain = OwnTunnel::from_map("acme", &with("container:acme-vpn", "")).unwrap();
+        // practices-allow types: the text form's keys, as the app reads them for Edit
+        assert_eq!(plain.to_map().get("command").map(String::as_str), Some(""));
     }
 
     #[test]

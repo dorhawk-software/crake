@@ -242,7 +242,13 @@ impl NewTunnel {
 
     /// Enter in Another name or address: ask what was typed.
     pub(super) fn look_at_typed(&mut self, cx: &mut Context<Self>) {
-        let typed = self.ssh_host.read(cx).value().trim().to_owned();
+        let typed = self
+            .machine_fields
+            .ssh_host
+            .read(cx)
+            .value()
+            .trim()
+            .to_owned();
         if !typed.is_empty() {
             self.look_at(Host(typed), cx);
         }
@@ -258,7 +264,7 @@ impl NewTunnel {
         if hosts.is_empty() {
             return part
                 .child(label(WHICH))
-                .child(field(&self.ssh_host, true, t))
+                .child(field(&self.machine_fields.ssh_host, true, t))
                 .child(say(t.muted).child(
                     "Your ssh settings name no machines, so type its name or user@address. Crake asks it when you press Enter.",
                 ))
@@ -268,8 +274,12 @@ impl NewTunnel {
         part.child(label(WHICH))
             .child(self.ssh_hosts_block(hosts, t, cx))
             .when(typed, |d| {
-                d.child(div().mt(px(8.)).child(field(&self.ssh_host, true, t)))
-                    .child(say(t.muted).child("Crake asks it when you press Enter."))
+                d.child(
+                    div()
+                        .mt(px(8.))
+                        .child(field(&self.machine_fields.ssh_host, true, t)),
+                )
+                .child(say(t.muted).child("Crake asks it when you press Enter."))
             })
             .children(self.ssh_status(t, cx))
     }
@@ -337,7 +347,9 @@ impl NewTunnel {
         )
         .on_click(cx.listener(|this, _, window, cx| {
             this.machines.vm.picked = Some(Pick::Typed);
-            this.ssh_host.update(cx, |f, cx| f.focus(window, cx));
+            this.machine_fields
+                .ssh_host
+                .update(cx, |f, cx| f.focus(window, cx));
             cx.notify();
         }))
         .test_support()

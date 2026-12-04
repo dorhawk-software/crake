@@ -25,6 +25,7 @@ impl NewTunnel {
             ]
             .concat(),
             1 => vec![self.name.clone(), self.gateway.clone()],
+            2 if self.is_link() => vec![self.machine_fields.command.clone()],
             2 => vec![self.user.clone()],
             _ => Vec::new(),
         }
@@ -104,8 +105,8 @@ impl NewTunnel {
         if problem.is_none() && step == 1 && self.protocol == "ipsec" {
             self.problem = self.ipsec.problem(cx);
         }
-        if problem.is_none() && step == 1 && self.is_link() {
-            self.problem = self.machines.problem();
+        if problem.is_none() && self.is_link() {
+            self.problem = self.link_problem(step, cx);
         }
         self.problem.is_none()
     }
@@ -165,6 +166,7 @@ impl NewTunnel {
         f.insert("weak_ciphers".into(), self.weak_ciphers.to_string());
         f.insert("client_version".into(), self.client_version.to_string());
         f.insert("keep_signed_in".into(), self.keep_signed_in.to_string());
+        self.command_field(&mut f, cx);
         f
     }
 

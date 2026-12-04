@@ -353,6 +353,43 @@ impl NewTunnel {
     }
 }
 
+/// Another machine's text fields: the ssh host typed in (asked on
+/// Enter), and the command that signs a container's client in (decided I).
+pub(super) struct Fields {
+    pub(super) ssh_host: Entity<InputState>,
+    pub(super) command: Entity<InputState>,
+    /// Enter in the host's field asks that machine.
+    _on_enter: Subscription,
+}
+
+impl Fields {
+    /// Both, the command as the tunnel keeps it.
+    pub(super) fn new(
+        // practices-allow types: the command as the tunnel keeps it
+        command: String,
+        window: &mut Window,
+        cx: &mut Context<NewTunnel>,
+    ) -> Self {
+        let ssh_host =
+            cx.new(|cx| InputState::new(window, cx).placeholder("A name or user@address"));
+        let command = cx.new(|cx| {
+            let mut s = InputState::new(window, cx).placeholder("nbvpn connect");
+            s.set_value(command, window, cx);
+            s
+        });
+        let on_enter = cx.subscribe_in(&ssh_host, window, |this, _, event: &InputEvent, _, cx| {
+            if let InputEvent::PressEnter { .. } = event {
+                this.look_at_typed(cx);
+            }
+        });
+        Self {
+            ssh_host,
+            command,
+            _on_enter: on_enter,
+        }
+    }
+}
+
 impl NewTunnel {
     /// The container or machine chosen, by name, for the steps that speak
     /// of it.
@@ -363,69 +400,152 @@ impl NewTunnel {
         }
     }
 
-    /// Step 2 for another machine (decided E): the person signs in there,
-    /// and the amber notice says what the company's check covers. Continue
+    /// Step 2 for another machine. A container: the command that signs its
+    /// client in, or nothing and the person signs in there (decided I); a
+    /// virtual machine: the person signs in there (E). Either way the
+    /// amber notice says what the company's check covers, and Continue
     /// goes on without a tick.
-    pub(super) fn machine_sign_in(&self, t: &Theme) -> impl IntoElement + use<> {
+    pub(super) fn machine_sign_in(&self, t: &Theme) -> Div {
         let name = self.chosen_name();
-        let check = format!(
-            "Some companies check a computer before they let it in (FortiClient with EMS, Cisco\u{2019}s posture check). Their check covers {name}, while what you open comes from this computer, which it never saw. Their IT may see that as going round the check, and you are the one held to it. Ask them first. Going on is your decision."
-        );
+        // Windows: no terminal for a client's command yet (not-now.md).
+        if self.machines.vm.on || !cfg!(unix) {
+            return div()
+                .child(
+                    div()
+                        .text_size(px(22.))
+                        .line_height(px(32.))
+                        .font_weight(FontWeight::BOLD)
+                        .child(said(&format!("You sign in inside {name}")).about(&name)),
+                )
+                .child(
+                    div().mt(px(10.)).line_height(px(21.)).child(
+                        "Its VPN client asks there, in its own window or terminal. Crake takes no part in that sign-in.",
+                    ),
+                )
+                .child(check_notice(&name, t));
+        }
         div()
             .child(
                 div()
                     .text_size(px(22.))
                     .line_height(px(32.))
                     .font_weight(FontWeight::BOLD)
-                    .child(said(&format!("You sign in inside {name}")).about(&name)),
+                    .child("How does the client connect?"),
             )
             .child(
                 div().mt(px(10.)).line_height(px(21.)).child(
-                    "Its VPN client asks there, in its own window or terminal. Crake takes no part in that sign-in.",
+                    said(&format!(
+                        "Crake doesn\u{2019}t know the client in {name}. Type the command that connects, and Crake runs it there and shows you what the client says."
+                    ))
+                    .about(&name),
                 ),
             )
             .child(
                 div()
-                    .id("machine-check")
                     .mt(px(16.))
-                    .px(px(14.))
-                    .py(px(12.))
-                    .rounded(px(8.))
-                    .bg(t.warning_soft)
-                    .border_1()
-                    .border_color(t.warning_line)
-                    .flex()
-                    .gap(px(10.))
+                    .mb(px(6.))
                     .text_size(px(13.))
-                    .line_height(px(20.))
-                    .child(crate::panel::sized_warning_icon(t, px(22.)))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .text_size(px(14.))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(t.ink)
-                                    .child(
-                                        said(&format!(
-                                            "The company\u{2019}s check sees {name}, not this computer."
-                                        ))
-                                        .about(&name),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .mt(px(2.))
-                                    .text_color(t.muted)
-                                    .child(said(&check).about(&name)),
-                            ),
-                    )
-                    .test_support(),
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(said(&format!("Command in {name}")).about(&name)),
             )
+            .child(field(&self.machine_fields.command, true, t))
+            .child(
+                div()
+                    .mt(px(6.))
+                    .text_size(px(13.))
+                    .line_height(px(19.))
+                    .text_color(t.muted)
+                    .child(
+                        said(&format!(
+                            "Don\u{2019}t put a password in it: Docker keeps the command in its events. Leave it empty, and you sign in inside {name} yourself."
+                        ))
+                        .about(&name),
+                    ),
+            )
+            .child(check_notice(&name, t))
     }
 
+    /// A container's command, among the fields Add and Save send (none for
+    /// a virtual machine, which craked refuses one).
+    // practices-allow types: the fields, as craked's API carries them
+    pub(super) fn command_field(&self, f: &mut HashMap<String, String>, cx: &Context<Self>) {
+        if !self.is_link() || self.machines.vm.on {
+            return;
+        }
+        let command = self.machine_fields.command.read(cx).value();
+        f.insert("command".into(), command.trim().to_owned());
+    }
+
+    /// Why step `step` can't be left, for another machine.
+    pub(super) fn link_problem(&self, step: usize, cx: &Context<Self>) -> Option<String> {
+        match step {
+            1 => self.machines.problem(),
+            2 => self.command_problem(cx),
+            _ => None,
+        }
+    }
+
+    /// Why the command can't be kept as typed (`crake_proto::link::command`).
+    fn command_problem(&self, cx: &Context<Self>) -> Option<String> {
+        if self.machines.vm.on || !cfg!(unix) {
+            return None;
+        }
+        let typed = self.machine_fields.command.read(cx).value();
+        crake_proto::link::command::Command::read(&typed)
+            .err()
+            .map(|refused| refused.said().to_owned())
+    }
+}
+
+/// The amber notice of step 2 (E): the company's check sees the machine,
+/// not this computer.
+fn check_notice(name: &str, t: &Theme) -> impl IntoElement + use<> {
+    {
+        let check = format!(
+            "Some companies check a computer before they let it in (FortiClient with EMS, Cisco\u{2019}s posture check). Their check covers {name}, while what you open comes from this computer, which it never saw. Their IT may see that as going round the check, and you are the one held to it. Ask them first. Going on is your decision."
+        );
+        div()
+            .id("machine-check")
+            .mt(px(16.))
+            .px(px(14.))
+            .py(px(12.))
+            .rounded(px(8.))
+            .bg(t.warning_soft)
+            .border_1()
+            .border_color(t.warning_line)
+            .flex()
+            .gap(px(10.))
+            .text_size(px(13.))
+            .line_height(px(20.))
+            .child(crate::panel::sized_warning_icon(t, px(22.)))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(
+                        div()
+                            .text_size(px(14.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(t.ink)
+                            .child(
+                                said(&format!(
+                                    "The company\u{2019}s check sees {name}, not this computer."
+                                ))
+                                .about(name),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .mt(px(2.))
+                            .text_color(t.muted)
+                            .child(said(&check).about(name)),
+                    ),
+            )
+            .test_support()
+    }
+}
+
+impl NewTunnel {
     /// Step 3's line for another machine: why it has no Everything.
     pub(super) fn machine_cant_take_all(&self, muted: gpui_kit::Rgba) -> Div {
         let name = self.chosen_name();

@@ -191,8 +191,8 @@ pub struct NewTunnel {
     gateway: Entity<InputState>,
     user: Entity<InputState>,
     list_input: Entity<InputState>,
-    /// Another machine: a name or user@address typed for ssh.
-    ssh_host: Entity<InputState>,
+    /// Another machine's text fields: the ssh host, the client's command.
+    machine_fields: machine::Fields,
     /// Demo mode with a machine named: open at the body's end once it has
     /// answered, where its answer is (screenshots beside the proposal's).
     demo_to_end: bool,
@@ -377,7 +377,7 @@ impl NewTunnel {
             window,
             cx,
         );
-        let ssh_host = input(String::new(), "A name or user@address", window, cx);
+        let machine_fields = machine::Fields::new(field("command"), window, cx);
         let list_input = input(
             String::new(),
             "**.example.internal or 10.0.0.0/16",
@@ -389,11 +389,6 @@ impl NewTunnel {
             cx.subscribe_in(&gateway, window, |this, _, event: &InputEvent, _, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.gateway_changed(cx);
-                }
-            }),
-            cx.subscribe_in(&ssh_host, window, |this, _, event: &InputEvent, _, cx| {
-                if let InputEvent::PressEnter { .. } = event {
-                    this.look_at_typed(cx);
                 }
             }),
             cx.subscribe_in(&list_input, window, Self::list_entered),
@@ -488,7 +483,7 @@ impl NewTunnel {
             gateway,
             user,
             list_input,
-            ssh_host,
+            machine_fields,
             demo_to_end: demo && shown.as_deref().is_some_and(|v| v.contains(":link:ssh:")),
             protocol: shown_protocol.unwrap_or_else(|| first_protocol(&field("protocol"))),
             detect: if demo {

@@ -16,7 +16,10 @@ pub(super) fn open(cx: &mut TestAppContext) -> Opened {
     open_editing(cx, None)
 }
 
-fn open_editing(cx: &mut TestAppContext, editing: Option<crate::client::Tunnel>) -> Opened {
+pub(super) fn open_editing(
+    cx: &mut TestAppContext,
+    editing: Option<crate::client::Tunnel>,
+) -> Opened {
     cx.update(|cx| {
         gpui_kit::init(cx);
         cx.set_global(crate::chrome::Chrome {
@@ -93,6 +96,21 @@ impl Opened {
         cx.run_until_parked();
     }
 
+    /// `field` holding `text` alone, as if typed over what was there.
+    pub(super) fn retype(
+        &self,
+        field: impl Fn(&NewTunnel) -> Entity<InputState>,
+        text: &str,
+        cx: &mut TestAppContext,
+    ) {
+        let input = self.view.read_with(cx, |this, _| field(this));
+        cx.update_window(self.window, |_, window, cx| {
+            input.update(cx, |f, cx| f.set_value(text.to_owned(), window, cx));
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
     pub(super) fn read<T>(&self, cx: &mut TestAppContext, f: impl Fn(&NewTunnel) -> T) -> T {
         self.view.read_with(cx, |this, _| f(this))
     }
@@ -115,6 +133,15 @@ impl Opened {
         match self.requests.try_recv() {
             Ok(Request::AddTunnel(fields, None)) => fields,
             other => panic!("expected AddTunnel, got {other:?}"),
+        }
+    }
+
+    /// The fields Save sent for the tunnel edited.
+    // practices-allow types: the fields, as craked's API carries them
+    pub(super) fn saved(&self) -> HashMap<String, String> {
+        match self.requests.try_recv() {
+            Ok(Request::UpdateTunnel(_, fields, None)) => fields,
+            other => panic!("expected UpdateTunnel, got {other:?}"),
         }
     }
 }

@@ -51,10 +51,27 @@ fn a_container_s_vpn_client_is_a_tunnel(cx: &mut TestAppContext) {
     w.click("machine-acme-vpn", cx);
     w.click("next", cx);
 
-    // Step 2: signed in there; the check's notice, and Continue at once.
+    // Step 2 (decided I): the command that connects, refused when no
+    // terminal would read it as one line; the check's notice.
     assert_eq!(w.read(cx, |t| t.step), 2);
     assert!(w.shown("machine-check", cx));
     assert!(!w.shown(("method", 0usize), cx), "no sign-in methods");
+    w.type_into(
+        |t| t.machine_fields.command.clone(),
+        "acmevpn \"connect",
+        cx,
+    );
+    w.click("next", cx);
+    assert_eq!(w.read(cx, |t| t.step), 2);
+    assert_eq!(
+        w.read(cx, |t| t.problem.clone()).as_deref(),
+        Some("A quote in the command is never closed.")
+    );
+    w.retype(
+        |t| t.machine_fields.command.clone(),
+        " acmevpn connect \"ACME Remote\" ",
+        cx,
+    );
     w.click("next", cx);
 
     // Step 3: three modes, no Everything.
@@ -72,6 +89,8 @@ fn a_container_s_vpn_client_is_a_tunnel(cx: &mut TestAppContext) {
     assert_eq!(fields["gateway"], "container:acme-vpn");
     // practices-allow types: the fields, as craked's API carries them
     assert_eq!(fields["mode"], "learn");
+    // practices-allow types: the fields, as craked's API carries them
+    assert_eq!(fields["command"], "acmevpn connect \"ACME Remote\"");
 }
 
 #[gpui_kit::test]
@@ -123,6 +142,11 @@ fn a_virtual_machine_over_ssh_is_a_tunnel(cx: &mut TestAppContext) {
     assert_eq!(fields["gateway"], "ssh:acme-box");
     // practices-allow types: the fields, as craked's API carries them
     assert_eq!(fields["protocol"], "link");
+    assert!(
+        // practices-allow types: the fields, as craked's API carries them
+        !fields.contains_key("command"),
+        "a virtual machine signs in there (E): craked refuses a command"
+    );
 }
 
 /// A machine ssh can't sign in to holds step 1, says why with the command
@@ -171,7 +195,7 @@ fn a_name_typed_in_is_asked_on_enter(cx: &mut TestAppContext) {
     w.click("machine-vm", cx);
     to_the_end(w.window, cx);
     w.click("ssh-host-other", cx);
-    w.type_into(|t| t.ssh_host.clone(), "mac-mini", cx);
+    w.type_into(|t| t.machine_fields.ssh_host.clone(), "mac-mini", cx);
     assert!(!w.shown("ssh-answer", cx), "not asked while typing");
     cx.simulate_keystrokes(w.window, "enter");
     cx.run_until_parked();
@@ -236,4 +260,46 @@ fn the_journeys_detour_leaves_the_protocols_open(cx: &mut TestAppContext) {
     );
     w.click(("protocol", super::tests::ANYCONNECT), cx);
     assert_eq!(w.read(cx, |t| t.protocol), "anyconnect");
+}
+
+/// Edit gives a container's command back in step 2, and saves it as
+/// changed (decided I).
+#[gpui_kit::test]
+fn a_container_s_command_comes_back_on_edit(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let mut nordbank = crate::client::Tunnel {
+        name: "nordbank".into(),
+        display: "Nordbank".into(),
+        gateway: "container:nordbank-vpn".into(),
+        protocol: "link".into(),
+        ..Default::default()
+    };
+    nordbank
+        .own
+        .insert("display_name".into(), "Nordbank".into());
+    nordbank.own.insert("protocol".into(), "link".into());
+    nordbank
+        .own
+        .insert("gateway".into(), "container:nordbank-vpn".into());
+    nordbank
+        .own
+        .insert("command".into(), "nbvpn connect".into());
+    let w = super::tests::open_editing(cx, Some(nordbank));
+    assert_eq!(
+        w.read(cx, |t| t.machine_fields.command.clone())
+            .read_with(cx, |f, _| f.value().to_string()),
+        "nbvpn connect"
+    );
+    w.click("next", cx);
+    assert_eq!(w.read(cx, |t| t.step), 2);
+    w.retype(
+        |t| t.machine_fields.command.clone(),
+        "nbvpn connect --quiet",
+        cx,
+    );
+    w.click("next", cx);
+    w.click("next", cx);
+    let fields = w.saved();
+    // practices-allow types: the fields, as craked's API carries them
+    assert_eq!(fields["command"], "nbvpn connect --quiet");
 }
