@@ -832,3 +832,25 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
      its author. Free for open source where it can be had (look at what
      OSTIF, the Open Technology Fund and NLnet offer then), paid otherwise:
      the user's call. Every finding is fixed or written down.
+- **Whether a tunnel's key exchange is post-quantum (the user,
+  2026-12-04: "add it to the roadmap").** On 2 December 2026 the NSA
+  urged a faster move to post-quantum cryptography ("harvest now,
+  decrypt later": traffic recorded today, read once a quantum computer
+  can). Crake does no VPN cryptography itself; openconnect (GnuTLS or
+  OpenSSL), OpenVPN 2.x and openvpn3 (OpenSSL), strongSwan and, for a
+  machine reached over ssh, OpenSSH do, and the key exchange is only
+  post-quantum when the gateway offers it too: IT's to change, not
+  Crake's. What Crake can do is say which a tunnel got: a line in tunnel
+  detail and in Diagnostics' report, "Its key exchange is post-quantum
+  (X25519MLKEM768)." or "Its key exchange isn't post-quantum yet: the
+  gateway's to change.", so the person, and their IT, see which gateways
+  still need it. Where it would come from: the group the engines log
+  (openconnect's "Connected to HTTPS … with ciphersuite" line, OpenVPN's
+  "Control Channel: TLSv1.3 … peer temp key" line, strongSwan's
+  IKE proposal with its additional key exchanges); which version of each
+  library names the hybrid group, and how, to be read on real logs
+  before a word is written (no engine's output is guessed). Crake's own
+  TLS (rustls with ring, only to read a gateway certificate's expiry
+  date, nothing secret sent) and the update check (the system's curl,
+  a public version number) carry nothing a recording would expose.
+  A proposal first (where the line sits, its words for each engine).

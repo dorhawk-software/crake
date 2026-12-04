@@ -335,6 +335,8 @@ one line each:
   the user's roadmap: designed, decided (A, C, E, G, I, K, M, O), being built
   (docs/engineering/another-machine.md, slices 1 to 6 of 7 built, 7's ssh half, New tunnel for a container, the panel's states (Stopped and Start it too), tunnel detail, Settings and Traffic; the VM's row (a proposal first) and the rest, not); Crake says
   what its check vouches for, the person decides.
+- Whether a tunnel's key exchange is post-quantum: a line in tunnel
+  detail and Diagnostics, read from the engines' logs (a proposal first).
 - Security: ten steps in order (SECURITY.md and daily advisories first,
   fuzzing, a threat model, an independent review last).
 - A tunnel made with the removed "System keyring": Edit says it's kept.
