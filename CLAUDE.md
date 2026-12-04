@@ -330,7 +330,8 @@ one line each:
   and opens the installer): decided 2026-12-03, its proposal after
   Friday 2026-12-04.
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
-  the user's roadmap: designed, decided (A, C, E, G, I, K, M, O), not built; Crake says
+  the user's roadmap: designed, decided (A, C, E, G, I, K, M, O), being built
+  (docs/engineering/another-machine.md, slice 1 of 7 done); Crake says
   what its check vouches for, the person decides.
 - Security: ten steps in order (SECURITY.md and daily advisories first,
   fuzzing, a threat model, an independent review last).

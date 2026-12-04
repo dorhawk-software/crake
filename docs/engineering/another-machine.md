@@ -1,0 +1,214 @@
+# A tunnel that is another machine: the engine underneath (plan, 2026-12-04)
+
+Groundwork for not-now.md's "A VPN client in a container" (designs A, C, E, G, I, K, M, O
+decided 2026-12-01). Read from the code at 2ab916b and from crate sources (crates.io tarballs,
+read only). "Not verified" marks what wasn't read or run.
+Built so far: slice 1, the wire protocol (`crake-proto::link`, 2026-12-04).
+
+## 1. How craked models a tunnel today, and where a new kind plugs in
+
+- **Config:** `config.rs` `TunnelConfig` with `protocol: Protocol` (anyconnect, gp, pulse, nc,
+  fortinet, f5, array, openvpn3, openvpn, ipsec). `gateway` is overloaded already (openvpn3:
+  a profile name). A new `Protocol::Link` (name to settle) can carry the machine in
+  `gateway` ("container:acme-vpn", "ssh:acme-vm") or in a field of its own (`machine`).
+  `deny_unknown_fields`, so a new field is added to the struct, not smuggled.
+- **Starting:** `manager/tunnels.rs` `connect_with` branches per protocol and spawns a
+  supervisor: `supervise` (openconnect), `supervise_openvpn` (manager/openvpn/run.rs),
+  `supervise_ipsec` (Linux). openvpn3 is different: the *app* runs the session and hands
+  craked the device over D-Bus (`manager/attached.rs` `attach`). A link tunnel needs a
+  `supervise_link(config, stop_rx)` beside them, and, because the app runs docker/ssh
+  (below), an `attach`-like call from the app too.
+- **The one shared entry:** every engine ends in `Manager::tunnel_up(name, display, info:
+  TunnelInfo, first)` (manager/tunnels.rs:180). It checks clashes (`clash`, `own_net`),
+  routes the DNS servers to the device (`net.route_dns`), applies routing
+  (`apply_routing` → `Routing::up(&Plan)`), tracks traffic by device, re-syncs the SYN
+  race, registers DNS (`register_dns` → `resolved.set_link(device, servers, domains)`),
+  updates the hush, logs "X is up". The down path is `finish(name, label, state, reason)`.
+- **What a tunnel must provide: `info.rs` `TunnelInfo`**: `device`, `address`/`prefix`,
+  `mtu`, `dns`/`dns6`/`servers`, `domains`, `address6`, `gateway`/`gateway6`,
+  `split_include`/`exclude`. For a link tunnel: device = Crake's own tun; address = one
+  Crake picks (a /32, so `own_net` can't clash; range to decide, e.g. 100.64.0.0/10 or
+  198.18.0.0/15; not decided); servers + domains = what the helper reports from inside;
+  gateway = the VPN gateway's address if the helper can tell it (needed to keep it direct;
+  see risks).
+- **Routing is per device on every system, so it is reused whole:**
+  - Linux (`sys/linux/routing.rs`): nftables `inet crake` sets per tunnel, a mark, `ip rule
+    fwmark → table`, the table's default via the device.
+  - macOS (`sys/macos/routing.rs`): per-host routes on the device, a scoped default for
+    sockets bound to it (`route_add_scoped`), pf NAT per device (`nat()`); `set_path(mark,
+    device)` names the device for probes.
+  - Windows (`sys/windows/routing.rs`): IP Helper routes by the adapter's LUID, a
+    high-metric default for bound sockets, `set_path` likewise.
+  - Probes (`probe.rs` `Attempt::through`, by mark) and the DNS rescue
+    (`manager/naming.rs` `ask_within`: UDP socket + `sys::bind_device`) reach a tunnel by
+    its device. So anything that answers *correctly* on the device works with probing,
+    the first-SYN race, the rescue, split-horizon and the DNS checks unchanged.
+- **DNS registration per OS** takes the device: Linux systemd-resolved per link, macOS
+  /etc/resolver + craked's DNS server (`sys/dns_server.rs`, `dns_links.rs`), Windows NRPT +
+  craked's DNS server. Nothing link-specific needed if the tunnel's DNS servers' addresses
+  are reached through the device.
+- **Constraint found:** craked can't run docker or ssh itself on Linux: craked.service has
+  `ProtectHome=yes`, the AppArmor profile (`packaging/apparmor/usr.sbin.craked`) allows
+  only `ip`, `nft`, `ss`, `resolvectl`, `openconnect`, `sh`, the hook and `openvpn` to
+  execute, and nothing for /run/docker.sock; the user's ssh config, keys and agent are in
+  their home. On macOS the Docker socket is the user's too (Colima's or Docker Desktop's,
+  in the home folder). This matches design C ("Crake uses your Docker while its app runs;
+  quit the app and this tunnel stops"): **the app runs `docker`/`ssh`, craked runs the
+  engine.**
+
+## 2. How connections reach the helper: recommendation (a)
+
+**(a) A tun device of Crake's own + a userspace TCP/IP stack in craked. Recommended.**
+- It needs no new routing code (section 1): learned/pinned hosts go to the device as for
+  any tunnel, on all three systems.
+- Candidates, read from their sources:
+  - `ipstack` 1.0.1 (Apache-2.0, 3.1 k lines, tokio, IPv4+IPv6, TCP+UDP, unknown transports
+    as raw; `IpStack::new(config, device: AsyncRead+AsyncWrite)`; deps etherparse, rand,
+    ahash, log, thiserror; updated 2026-07, 129 k downloads). README still says "Unstable,
+    under development".
+  - `netstack-smoltcp` 0.2.5 (MIT OR Apache-2.0, 1.4 k lines over smoltcp 0.14, tokio;
+    updated 2026-11, 262 k downloads).
+  - `smoltcp` 0.14 (0BSD) directly: most mature, most code to write (socket set, polling).
+  - Licences all in deny.toml's allow list. `tun` (WTFPL) and `tun2` (WTFPL) are **not**.
+- **A finding that decides the design: both stacks answer a SYN at once.** ipstack's TCP
+  stream sends SYN|ACK when the stream is created (src/stream/tcp.rs ~l.515-534), before
+  `accept()`'s caller has connected anything; netstack-smoltcp puts a smoltcp socket in
+  `listen` per SYN (src/tcp.rs l.149), which also answers at once. With either as is,
+  **every probe through a link tunnel would "answer"** and Crake would learn every host.
+  So craked keeps a **SYN gate** between the device and the stack: a new flow's SYN is
+  held; craked asks the helper to connect; connected → the SYN is fed to the stack (which
+  now answers); refused → craked writes a RST back to the device; unreachable → an ICMP
+  unreachable (or RST); no answer → nothing (the client's own SYN retries keep waiting,
+  held ones are dropped). The stack's device is then an in-memory duplex fed by the gate,
+  which ipstack's `AsyncRead+AsyncWrite` device parameter allows. craked already parses
+  SYNs (`packet.rs`, `probe::syn_flow`); writing a RST needs a small builder (etherparse
+  comes with ipstack).
+- Pick **ipstack** (whole streams, tokio-native, IPv6, UDP; the gate covers its one
+  problem). Keep the stack behind one module so smoltcp can replace it.
+- **The device:** `tun-rs` 2.8.20 (Apache-2.0, updated 2026-12-02, 884 k downloads;
+  `async_tokio` feature): Linux tun (via nix, /dev/net/tun, which craked's AppArmor
+  profile already allows), macOS utun (named by the system, utunN, as for openconnect:
+  `sys/macos/mod.rs` already treats utun devices), Windows: **tap-windows6** through its
+  `tap` module (`TapDevice::open("tap0901", name, …)`, the hardware ID of the adapter
+  craked already makes with tapctl, `sys/windows/adapters.rs`), never its Wintun path
+  (wintun.dll was dropped for SignPath, 0.20.1). **Not verified:** that tun-rs puts
+  tap-windows6 in TUN mode (IP packets, not Ethernet frames); its `tap` is layer 2, and
+  ipstack wants IP packets. Windows comes last for that reason. tun-rs has its own unsafe
+  (536 matches, an external crate); Crake's own code stays without unsafe.
+
+**(b) A transparent-proxy redirect per OS. Not recommended.** Linux has nftables `redirect`/
+`tproxy` (and craked owns `inet crake`), macOS pf `rdr` (craked already runs pf for NAT), but
+Windows has nothing short of the WFP driver not-now.md already defers. Routing by device would
+fork into a second mechanism per OS, probing/rescue would need special cases, and UDP/DNS
+redirection differs per system.
+
+## 3. The stream between craked and the helper
+
+- **One byte stream:** `docker run -i` / `ssh -T` stdio (no shell, no port, as the design
+  keeps). Multiplexing and per-connection flow control are needed: one slow download must
+  not stall the rest or buffer without bound.
+- **Recommended: `yamux` 0.14.1** (Apache-2.0 OR MIT, paritytech/libp2p, 33.7 M downloads,
+  updated 2026-09; 256 KiB credit per stream by the spec, 512 streams default, settable).
+  It is futures-io based: wrap tokio's halves with `tokio-util`'s `compat` (MIT).
+  `tokio-yamux` (MIT, nervos) is an alternative native to tokio; not read.
+- **On top, Crake's own small protocol** (serde_json or a fixed binary header; versioned),
+  in crake-proto so both ends share it:
+  - Stream 0 / first frames: `Hello { version, link: {device or source address}, addresses,
+    dns servers, domains, gateway? }` from the helper; a version mismatch is a sentence
+    ("crake-link 0.21 talks to Crake 0.20: …").
+  - Per TCP flow, one yamux stream: `Connect { dst, port, family }` → `Connected` |
+    `Refused` | `Unreachable` | `NoAnswer(after)` (these map one to one onto `probe::Direct`
+    and the gate's answers), then raw bytes; half-close as yamux close.
+  - Per UDP flow, one yamux stream with length-prefixed datagrams (DNS rides this: the
+    tunnel's DNS servers are routed to the device like any host).
+  - Errors as sentences (practices: "Errors are sentences").
+- Plain length-prefixed frames of our own instead of yamux: ~300 lines plus credit-based
+  flow control written and tested by hand; only if yamux proves awkward.
+
+## 4. The helper `crake-link`
+
+- A new workspace crate `crates/crake-link`: a static binary (musl) for linux x86_64 and
+  aarch64 (Docker on a Mac runs an aarch64 or x86_64 Linux VM; a VM can be either).
+  Its only jobs: say Hello, open connections bound to the VPN, copy bytes, answer UDP.
+  No listener, no shell, no file access beyond reading the system's DNS settings.
+- **Container (design C):** the app runs, as the person, roughly
+  `docker run -i --rm --name crake-link-<tunnel> --network container:<client>
+  --cap-drop ALL --user 65534:65534 --read-only --security-opt no-new-privileges
+  crake-link:<version>`. Proven 2026-12-01 (not-now.md): such a container, all caps dropped
+  and not root, sees the client's link, routes, DNS server and domains, answers over
+  `docker run -i`, and a TCP socket bound to the stand-in link (`SO_BINDTODEVICE`) went
+  nowhere else. The image without a registry: a tar of `/crake-link` piped into `docker
+  import - crake-link:<version>` (**not verified**). The restart trap: after the client's
+  container restarts, the helper is in the old network namespace; the app watches
+  `docker events` for the client and starts the helper again.
+- **VM (a colleague's case, Nordbank's FortiClient in a VM):** the app runs `ssh -T <host alias> <path>/crake-link
+  --source <VPN address>` with the person's own ssh config and agent. The binary goes there
+  over the same ssh (`ssh <alias> 'mkdir -p ~/.cache/crake-link && cat > …'`, arch from
+  `uname -m`), versioned by name. FortiClient there makes **no tun device**: its address is
+  a /32 on the VM's ethernet with a default route by it, so the helper binds to the
+  **source address**, not a device (seen 2026-12-02: a request bound to that address
+  reached the company's server; public names resolve through its DNS). DNS settings read
+  from systemd-resolved's files or `/etc/resolv.conf` inside (which works where: **not
+  verified**).
+- **App → craked:** the app owns the child's stdio; craked owns the engine. Simplest
+  portable join: a D-Bus call (polkit-guarded like the rest, `dbus/guard.rs`) `OpenLink(name)`
+  returns a one-time token; the app connects to a local socket of craked's (Unix socket in
+  /run/crake, Windows named pipe, like `hook_server.rs`), presents the token, and copies
+  bytes both ways. Later, on Unix, the child's fds could be passed (SCM_RIGHTS) to skip the
+  copy; that is unsafe code and would live in crake-os.
+
+## 5. Build order, slice by slice
+
+Each slice: red before green, the size/lint/magic-number rules, coverage floors kept.
+New D-Bus calls get a `wire_tests.rs` step; new entry points a journey step; new behaviour
+a scenario (one per test, `not_here` where a system can't run it).
+
+1. **The wire protocol** (crake-proto `link` module, shared). Unit tests: Hello round trip,
+   version refusal sentence, each Connect outcome, UDP framing, bounds (frame size, stream
+   count). Files: `crates/crake-proto/src/link.rs`.
+2. **`crake-link` itself** (new crate, workspace member, lints and `forbid(unsafe_code)`).
+   Unit tests over an in-memory duplex with a local TCP/UDP server: connected/refused/no
+   answer/half-close; binding to a device (Linux) and to a source address. Add to
+   `.practices/coverage-floors` and the magic-numbers list.
+3. **The engine in craked, no OS device yet** (`craked/src/link/`: `gate.rs`, `stack.rs`,
+   `relay.rs`, each under 700 lines): ipstack over an in-memory device, the SYN gate, the
+   relay to a yamux session. Unit tests feed packets: SYN to a refusing host → RST; to a
+   silent host → nothing; to a listening one → SYN|ACK only after `Connected`, data both
+   ways; UDP round trip; IPv6.
+4. **The tunnel kind on Linux** (`config.rs` Protocol, `manager/link.rs` with
+   `supervise_link` → `tunnel_up`, the tun device behind `sys/linux/`), driven in tests by
+   a helper run in another namespace over pipes (`ip netns exec client crake-link`), a
+   stand-in for docker. netns test (`crates/craked/tests/link_netns.rs`, its own fresh
+   container per `scripts/netns-test.sh`): a "client" namespace with a stand-in VPN link
+   and a server only it reaches; assert a pinned host is reached, a probe learns a host that
+   only answers inside, a refused host isn't learned, the rescue finds a name only the
+   inside DNS knows, nothing leaves past the stand-in link.
+5. **The app side and the D-Bus join** (`OpenLink`, the local socket, token, the app
+   running `docker run -i …`, `docker import`, `docker events` for restarts). wire_tests
+   step; a Linux CI job with Docker (a client container with a stand-in VPN, the restart
+   trap); the scenario suite's first link scenario.
+6. **macOS** (utun via tun-rs, Docker in Colima or Docker Desktop), then **Windows**
+   (tap-windows6 in TUN mode, after checking it gives IP packets; Docker Desktop).
+7. **The VM over ssh** (copy the binary, `--source`, Hello from resolved's settings), tried
+   with that colleague. Then the sign-in relay (I, K) and the UI already decided (A, C,
+   E, G, M, O).
+
+## Risks and unknowns
+
+- ipstack's "unstable" label and its SYN-at-once behaviour (the gate answers the second;
+  a soak test answers the first). `unmaintained = "workspace"` in deny.toml applies to it
+  as a direct dependency.
+- Loops: the VPN gateway's own address must stay direct on this computer, or the client's
+  packets (which leave through Docker's VM or the VM's NAT, looking like this computer's)
+  would be routed back into the link. The helper must report the gateway, or Crake must
+  refuse to learn addresses the client itself is talking to. How the helper finds the
+  gateway (openconnect/FortiClient routes inside) is **not verified**.
+- UDP: ipstack keeps per-flow state with a timeout; QUIC through the link is untested.
+  ICMP isn't carried (ping fails; the proposal says "only outgoing connections").
+- tap-windows6 TUN mode through tun-rs (not verified); musl static builds of crake-link for
+  two architectures shipped in every package, Mac and Windows installers included (new CI
+  targets, and the Windows inventory grows).
+- The app must run for a link tunnel to work (design C's stated cost); the bytes go through
+  the app once (one more copy; the 2026-12-01 trial measured 104 MB/s through Docker alone).
+- Docker's `container:` network mode copying the client's resolv.conf is what the
+  2026-12-01 trial saw on Colima; Docker Desktop and Linux Docker are not tried.

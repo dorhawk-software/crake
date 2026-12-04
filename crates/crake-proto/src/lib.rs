@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 pub mod line;
+pub mod link;
 pub mod live;
 pub mod openvpn_profile;
 pub mod report;

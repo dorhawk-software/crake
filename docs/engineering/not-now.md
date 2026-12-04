@@ -557,8 +557,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   the machine itself); the seven protocols openconnect speaks, OpenVPN and
   IPsec gain nothing from it. The same tunnel kind would reach a VM, what
   that colleague uses today, so the first thing to build is "a tunnel that
-  is another machine": its address, its DNS, the domains it knows. To find
-  out first:
+  is another machine": its address, its DNS, the domains it knows. Being
+  built from 2026-12-04 (the user: "maybe we could start hacking away at
+  the containerized connection now?"), slice by slice as planned in
+  docs/engineering/another-machine.md; slice 1, the wire protocol, done.
+  To find out first:
   - Whether the client runs there at all: FortiClient for Linux wants
     systemd, its registration with EMS and a browser for SAML, and EMS
     reads the kernel and the antivirus process it finds (on a Mac or
