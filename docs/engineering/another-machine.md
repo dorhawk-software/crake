@@ -171,10 +171,11 @@ tunnel connecting while the image is made and the helper started (a
 second or two the first time), and off again with the reason if that
 fails; craked's state takes over once it has the link. Not yet: the
 scenario suite's link scenario (on every
-system once slices 6 and 7 bring the others). Tested with real Docker by
-`scripts/link-e2e-test.sh` (CI's check job): the image made, a host added
-by hand and one learned through the client's network, the client's
-restart heard and the tunnel back. Part 4, restarts
+system once slices 6 and 7 bring the others). Proven with real Docker by
+`scripts/link-e2e-test.sh` (CI's check job; first passed in run
+47310071511, 6.9 s): the image made, a host added by hand and one
+learned through the client's network, the client's restart heard and
+the tunnel back. Part 4, restarts
 (`crake/src/link/restarts.rs`): while the tunnel is on, `docker events
 --filter container=<client> --filter event=start` runs beside the helper;
 each start asks for the tunnel off and on again (the app's Reconnect), as

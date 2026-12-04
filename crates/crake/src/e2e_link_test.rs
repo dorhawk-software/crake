@@ -154,7 +154,10 @@ async fn a_tunnel_through_a_container_reaches_what_only_it_reaches() {
     let image = crate::link::image();
     docker(&["rmi", "-f", &image]);
     crate::link::image::ensure_from(Some(helper.into())).unwrap();
-    assert!(docker(&["image", "inspect", &image]), "{image} wasn't made");
+    assert!(
+        docker(&["image", "inspect", "--format", "{{.Id}}", &image]),
+        "{image} wasn't made"
+    );
 
     let dir = tempfile::tempdir().unwrap();
     let mgr = Manager::new(config(dir.path(), &client)).unwrap();
