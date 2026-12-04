@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.20.2 (2026-12-04)
+
 ### Better
 
 - **A reason names the address one way.** “Only ACME’s DNS knows it, as 10.40.1.20” and “ACME’s DNS
