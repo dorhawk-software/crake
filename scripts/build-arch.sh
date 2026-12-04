@@ -33,7 +33,7 @@ fi
 # shellcheck disable=SC2086
 docker run --rm -v "$B:/arch" $CACHES -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
   archlinux:latest sh -euc '
-    pacman -Syu --noconfirm --needed base-devel rust cmake pkgconf fontconfig freetype2 \
+    pacman -Syu --noconfirm --needed base-devel rust rust-musl cmake pkgconf fontconfig freetype2 \
       libxcb libxkbcommon libxkbcommon-x11 nftables iproute2 polkit >/dev/null 2>&1
     useradd -m builder
     chown -R builder /arch /cargo /cargo-target

@@ -31,7 +31,7 @@ sha256sums=('SKIP') # filled in with the first release
 
 prepare() {
   cd "$pkgname-$pkgver"
-  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')" --target x86_64-unknown-linux-musl
 }
 
 build() {
