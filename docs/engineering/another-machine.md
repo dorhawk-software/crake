@@ -202,6 +202,32 @@ cross-built and linked by rust-lld) and the app picks by `docker info`'s
 architecture (`link/image.rs`). Not yet: tried on a real Mac with Docker
 (CI's Mac has no Docker), and the scenario.
 
+Slice 6, Windows (built 2026-12-04, decided then without the user:
+nothing anyone sees differs from the other systems). The device is a
+tap-windows6 adapter, `crake-<tunnel>`, made with tapctl as openconnect's
+is, opened by craked in TUN mode as openconnect opens it (crake-os's
+`windows/tap.rs`: `\\.\Global\{GUID}.tap`, CONFIG_TUN with network and
+mask 0.0.0.0 so the driver answers ARP for every address, media
+connected), read and written with overlapped I/O by a thread each
+(`craked/src/link/tap.rs`), removed when the tunnel ends; IPv6 goes via
+the driver's fe80::8 as for openconnect. The join: Windows' loopback
+D-Bus can't carry a handle, so the app sends the values of its handles
+to docker's stdin, stdout and stderr in `OpenLink` and craked, the
+service, takes them over from the caller's process, whose id the
+connection vouches for (crake-os's `windows/handles.rs`, DuplicateHandle;
+`link/handles.rs`), as Unix passes descriptors; tokio reads and writes
+the anonymous pipes on its blocking threads. The installer carries the
+static helper for Docker Desktop's Linux machine of its kind
+(`crake-link\linux-x86_64`, or `linux-aarch64` on Windows on ARM), built
+on Linux and linked by rust-lld; every docker the app starts has no
+console window. Tested in CI's windows-gateways job against the
+installed service (`crake/src/windows_link_test.rs`): the test plays the
+app with pipes of its own and serves the helper in-process, so the
+handles taken over, the adapter in TUN mode, two hosts (IPv4 and IPv6)
+routed to it and each connection answered through it are proven; Docker
+isn't there for Linux on GitHub's Windows runners. First run is CI's.
+Not yet: tried with Docker Desktop on a real Windows.
+
 ## 3. The stream between craked and the helper
 
 - **One byte stream:** `docker run -i` / `ssh -T` stdio (no shell, no port, as the design

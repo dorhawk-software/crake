@@ -10,12 +10,10 @@ use super::*;
 use crate::link::said::Said;
 
 /// How long the helper has to say what it is.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 const HELLO_WAIT: Duration = Duration::from_secs(10);
 /// The MTU of Crake's own device: no packet between the apps and the engine
 /// is longer. The engine ends every connection here, so the VPN's own MTU
 /// inside doesn't bound it.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 const MTU_BYTES: u16 = 1500;
 
 /// How a run ended, and why when it isn't Off.
@@ -88,7 +86,6 @@ impl Manager {
         self.finish(&name, &label, state, reason).await;
     }
 
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
     async fn run_link<T>(
         &self,
         config: &TunnelConfig,
@@ -107,22 +104,70 @@ impl Manager {
             }
             _ = &mut *stop_rx => return Ok((TunnelState::Off, None)),
         };
-        let hello = &started.hello;
-        tracing::info!("{}: the other end is {}", config.display(), hello.helper.0);
+        tracing::info!(
+            "{}: the other end is {}",
+            config.display(),
+            started.hello.helper.0
+        );
         let wanted = interface_name(&config.name);
-        let crate::link::tun::Tun { fd: tun, name } = crate::link::tun::open(&wanted)
-            .with_context(|| format!("Crake couldn\u{2019}t make its device {wanted}"))?;
-        // Linux: the name asked for; macOS: the utun the kernel named.
-        let dev = &name;
         let own = own_addresses()?;
+        let tun = self
+            .device(&wanted, own.v4)
+            .await
+            .with_context(|| format!("Crake couldn\u{2019}t make its device {wanted}"))?;
+        // Linux and Windows: the name asked for; macOS: the utun the kernel
+        // named.
+        let dev = tun.name.clone();
+        let ended = self
+            .carry_link(config, Opened { tun, own, started }, stop_rx)
+            .await;
+        #[cfg(windows)]
+        crate::link::device::close(&self.cfg.openvpn, &dev).await;
+        #[cfg(not(windows))]
+        drop(dev);
+        ended
+    }
+
+    /// Crake's own device for the tunnel, `wanted`, with its IPv4 address.
+    #[cfg(not(windows))]
+    async fn device(
+        &self,
+        // practices-allow types: a network device's name, as the system takes it
+        wanted: &str,
+        _: std::net::Ipv4Addr,
+    ) -> Result<crate::link::device::Tun> {
+        Ok(crate::link::device::open(wanted)?)
+    }
+
+    #[cfg(windows)]
+    async fn device(
+        &self,
+        // practices-allow types: a network device's name, as the system takes it
+        wanted: &str,
+        address: std::net::Ipv4Addr,
+    ) -> Result<crate::link::device::Tun> {
+        crate::link::device::open(&self.cfg.openvpn, wanted, address).await
+    }
+
+    /// The tunnel up on its device, carried until it ends or is switched
+    /// off.
+    async fn carry_link(
+        &self,
+        config: &TunnelConfig,
+        opened: Opened,
+        stop_rx: &mut oneshot::Receiver<Stop>,
+    ) -> Result<Ended> {
+        let Opened { tun, own, started } = opened;
+        let dev = &tun.name;
         self.net
             .assign(dev, own.v4, hosts::V4_BITS, Some(u32::from(MTU_BYTES)))
             .await?;
         self.net.assign6(dev, own.v6, hosts::V6_BITS).await?;
-        let info = link_info(dev, own, hello);
+        let info = link_info(dev, own, &started.hello);
         self.tunnel_up(&config.name, config.display(), info, true)
             .await?;
-        let mut engine = tokio::spawn(crate::link::tun::carry(tun, started.session, MTU_BYTES));
+        let carried = crate::link::device::carry(tun.fd, started.session, MTU_BYTES);
+        let mut engine = tokio::spawn(carried);
         tokio::select! {
             _ = &mut engine => Ok((
                 TunnelState::Trouble,
@@ -135,26 +180,22 @@ impl Manager {
             }
         }
     }
+}
 
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    async fn run_link<T>(
-        &self,
-        _: &TunnelConfig,
-        _: T,
-        _: &mut oneshot::Receiver<Stop>,
-    ) -> Result<Ended> {
-        bail!("Tunnels through another machine aren\u{2019}t built for this system yet.")
-    }
+/// A link past its Hello, on Crake's own device.
+struct Opened {
+    tun: crate::link::device::Tun,
+    own: crate::link::address::Own,
+    started: crake_link::Started,
 }
 
 /// The addresses Crake gives its own device: the first no device has.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn own_addresses() -> Result<crate::link::address::Own> {
-    let taken4: Vec<_> = crake_os::unix::interfaces()
+    let taken4: Vec<_> = crate::sys::interfaces()
         .into_iter()
         .map(|(_, a, _)| a)
         .collect();
-    let taken6: Vec<_> = crake_os::unix::interfaces6()
+    let taken6: Vec<_> = crate::sys::interfaces6()
         .into_iter()
         .map(|(_, a, _)| a)
         .collect();
@@ -163,7 +204,6 @@ fn own_addresses() -> Result<crate::link::address::Own> {
 }
 
 /// What the tunnel is: the helper's Hello, on Crake's own device.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn link_info(
     // practices-allow types: a network device's name, as the kernel takes it
     device: &str,

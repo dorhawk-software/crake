@@ -115,11 +115,20 @@ impl Service {
     }
 }
 
+/// The caller's process, as the connection tells it (Windows: zbus reads
+/// the loopback connection's owner).
+#[cfg(windows)]
+pub(super) async fn caller(conn: &Connection) -> Option<u32> {
+    conn.peer_creds().await.ok().and_then(|c| c.process_id())
+}
+
 /// The caller runs in the console session (Windows).
 #[cfg(windows)]
 async fn in_console_session(conn: &Connection) -> fdo::Result<()> {
-    let pid = conn.peer_creds().await.ok().and_then(|c| c.process_id());
-    if pid.is_some_and(crate::sys::in_console_session) {
+    if caller(conn)
+        .await
+        .is_some_and(crate::sys::in_console_session)
+    {
         Ok(())
     } else {
         Err(fdo::Error::AccessDenied(

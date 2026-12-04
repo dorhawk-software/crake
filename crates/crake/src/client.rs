@@ -19,13 +19,13 @@ use serde::de::value::Error;
 use zbus::Connection;
 use zbus::OwnedVariant;
 
-/// A link tunnel's ends craked takes: the helper's stream (one end of a
-/// socketpair) and the read end of docker's stderr.
-#[cfg(unix)]
-#[derive(Debug)]
-pub struct LinkEnds {
-    pub link: std::os::fd::OwnedFd,
-    pub said: std::os::fd::OwnedFd,
+pub use crate::link::LinkEnds;
+
+/// craked's live view, read: another version's that doesn't read is
+/// nothing live.
+// practices-allow contracts: craked may be another version than the app
+fn live(json: &str) -> crake_proto::live::Live {
+    serde_json::from_str(json).unwrap_or_default()
 }
 
 /// What the UI asks of craked.
@@ -67,7 +67,6 @@ pub enum Command {
     Detach(String, String),
     /// A tunnel through another machine: craked takes its ends of the
     /// helper's stream and of docker's stderr (`OpenLink`).
-    #[cfg(unix)]
     OpenLink(String, std::sync::Arc<LinkEnds>),
     /// New tunnel: its fields; Settings → Tunnels: change or remove one.
     AddTunnel(HashMap<String, String>),
@@ -607,6 +606,8 @@ async fn session(
                         let (link, said) = (zbus::Fd::from(&ends.link), zbus::Fd::from(&ends.said));
                         api.call::<_, ()>("OpenLink", &(t, link, said)).await
                     }
+                    #[cfg(windows)]
+                    Command::OpenLink(t, ends) => api.call::<_, ()>("OpenLink", &(t, ends.values())).await,
                     Command::Pin(t, targets) => {
                         let mut done = Ok(());
                         for x in targets {
@@ -629,7 +630,7 @@ async fn session(
                     },
                     Command::Live => match api.call::<_, String>("Live", &()).await {
                         Ok(json) => {
-                            let live = serde_json::from_str(&json).unwrap_or_default();
+                            let live = live(&json);
                             if !send(Update::Live(live)).await { return Ok(()); }
                             Ok(())
                         }

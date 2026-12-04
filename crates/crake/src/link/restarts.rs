@@ -4,7 +4,7 @@
 //! starts (`docker events`), and each switches the tunnel off and on again.
 
 use std::io::{BufRead, BufReader};
-use std::process::{Child, Command as Process, Stdio};
+use std::process::{Child, Stdio};
 
 use super::Place;
 use crate::Request;
@@ -34,7 +34,7 @@ pub fn follow(
     place: &Place,
     requests: async_channel::Sender<Request>,
 ) -> std::io::Result<Child> {
-    let mut events = Process::new("docker")
+    let mut events = super::docker()
         .args(events_args(place))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

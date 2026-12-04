@@ -2,10 +2,12 @@
 //! routes), and the rest of the Win32 calls craked and the app make.
 
 pub mod credentials;
+pub mod handles;
 pub mod host;
 pub mod iphelper;
 pub mod registry;
 pub mod services;
+pub mod tap;
 pub mod tcp;
 #[cfg(feature = "app")]
 pub mod ui;

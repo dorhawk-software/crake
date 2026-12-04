@@ -1,9 +1,9 @@
-//! Starting and ending a link tunnel's helper (Unix: the stream crosses to
-//! craked as a descriptor, which Windows' loopback port can't carry).
+//! Starting and ending a link tunnel's helper. Unix: its stdin and stdout
+//! are one end of a socketpair, the other crossing to craked as a
+//! descriptor; Windows: three pipes, whose handles craked takes over (its
+//! loopback port can't carry them).
 
-use std::os::fd::OwnedFd;
-use std::os::unix::net::UnixStream;
-use std::process::{Child, Command as Process, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -131,9 +131,9 @@ pub fn stop(mut docker: Child, mut events: Child) {
     let _ = docker.wait();
 }
 
-/// `docker run -i` with the helper, its stdin and stdout one end of a
-/// socketpair; the other end is craked's, and so is its stderr, for why
-/// a link ended. `docker events` follows the client's restarts.
+/// `docker run -i` with the helper, its stdin and stdout craked's (and
+/// its stderr, for why a link ended). `docker events` follows the
+/// client's restarts.
 pub fn launch(
     tunnel: &Tunnel,
     requests: async_channel::Sender<crate::Request>,
@@ -145,16 +145,9 @@ pub fn launch(
             tunnel.gateway
         )
     };
-    let (craked_end, helper_end) = UnixStream::pair().map_err(cant)?;
-    let stdin = helper_end.try_clone().map_err(cant)?;
-    let mut docker = Process::new("docker")
-        .args(docker_args(&tunnel.name, &place, &image()))
-        .stdin(Stdio::from(OwnedFd::from(stdin)))
-        .stdout(Stdio::from(OwnedFd::from(helper_end)))
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(cant)?;
-    let said = docker.stderr.take().map(OwnedFd::from);
+    let mut docker = super::docker();
+    docker.args(docker_args(&tunnel.name, &place, &image()));
+    let Spawned { mut docker, ends } = spawn(&mut docker).map_err(cant)?;
     let events = match super::restarts::follow(&tunnel.name, &place, requests) {
         Ok(events) => events,
         Err(e) => {
@@ -166,9 +159,54 @@ pub fn launch(
     Ok(Started {
         docker,
         events,
-        ends: LinkEnds {
-            link: craked_end.into(),
-            said: said.expect("asked for a pipe"),
-        },
+        ends,
+    })
+}
+
+/// docker running, and craked's ends of it.
+struct Spawned {
+    docker: Child,
+    ends: LinkEnds,
+}
+
+/// docker started, its stdin and stdout one end of a socketpair; the
+/// other end is craked's, and so is the read end of its stderr.
+#[cfg(unix)]
+fn spawn(docker: &mut std::process::Command) -> std::io::Result<Spawned> {
+    use std::os::fd::OwnedFd;
+    let (craked_end, helper_end) = std::os::unix::net::UnixStream::pair()?;
+    let stdin = helper_end.try_clone()?;
+    let mut child = docker
+        .stdin(Stdio::from(OwnedFd::from(stdin)))
+        .stdout(Stdio::from(OwnedFd::from(helper_end)))
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let said = child.stderr.take().map(OwnedFd::from);
+    let ends = LinkEnds {
+        link: craked_end.into(),
+        said: said.expect("asked for a pipe"),
+    };
+    Ok(Spawned {
+        docker: child,
+        ends,
+    })
+}
+
+/// docker started with three pipes, whose app ends craked takes over.
+#[cfg(windows)]
+fn spawn(docker: &mut std::process::Command) -> std::io::Result<Spawned> {
+    let mut child = docker
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let ends = LinkEnds {
+        stdin: child.stdin.take().expect("asked for a pipe").into(),
+        stdout: child.stdout.take().expect("asked for a pipe").into(),
+        stderr: child.stderr.take().expect("asked for a pipe").into(),
+    };
+    Ok(Spawned {
+        docker: child,
+        ends,
     })
 }

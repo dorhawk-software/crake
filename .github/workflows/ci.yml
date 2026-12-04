@@ -501,7 +501,7 @@ jobs:
       matrix:
         include:
           - half: anyconnect
-            filter: scenarios::anyconnect scenarios::it_anyconnect scenarios::new_tunnel gateway_tests windows_journey e2e_protocols::each_protocols_sign_in
+            filter: scenarios::anyconnect scenarios::it_anyconnect scenarios::new_tunnel gateway_tests windows_journey e2e_protocols::each_protocols_sign_in windows_link_test
           - half: openvpn
             filter: scenarios::openvpn scenarios::it_openvpn
     name: windows-gateways (${{ matrix.half }})

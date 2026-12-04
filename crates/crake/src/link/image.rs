@@ -4,7 +4,7 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command as Process, Stdio};
+use std::process::Stdio;
 
 use super::image;
 use super::tar::Tar;
@@ -22,7 +22,7 @@ pub fn ensure() -> Result<(), String> {
 /// The image is there, imported from `helper` (the static binary) if it
 /// wasn't.
 pub fn ensure_from(helper: Option<PathBuf>) -> Result<(), String> {
-    let inspected = Process::new("docker")
+    let inspected = super::docker()
         .args(["image", "inspect", "--format", "{{.Id}}", &image()])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -38,7 +38,7 @@ pub fn ensure_from(helper: Option<PathBuf>) -> Result<(), String> {
 }
 
 /// The helper for Docker's machine: the package's, the one inside
-/// Crake.app, or a development build's static one (`cargo build -p
+/// Crake.app or beside crake.exe, or a development build's static one (`cargo build -p
 /// crake-link --target <arch>-unknown-linux-musl`, beside the app's own
 /// target folder).
 fn helper() -> Option<PathBuf> {
@@ -51,7 +51,7 @@ fn helper() -> Option<PathBuf> {
 /// Docker's machine's architecture as Rust names it ("aarch64",
 /// "x86_64"); this computer's when Docker doesn't say.
 fn docker_arch() -> String {
-    let said = Process::new("docker")
+    let said = super::docker()
         .args(["info", "--format", "{{.Architecture}}"])
         .stderr(Stdio::null())
         .output()
@@ -80,9 +80,11 @@ fn rust_arch(said: &str) -> &str {
 // practices-allow types: an architecture's name, as Rust writes it
 fn places(exe: &Path, arch: &str) -> Vec<PathBuf> {
     let mut at: Vec<PathBuf> = PACKAGED.iter().map(PathBuf::from).collect();
-    let Some(bin) = exe.parent() else {
-        return at;
-    };
+    let bin = exe
+        .parent()
+        .expect("the app's path names a file in a folder");
+    // Windows' installer puts them beside crake.exe.
+    at.push(bin.join(INSIDE).join(format!("linux-{arch}")));
     if let Some(contents) = bin.parent() {
         // Crake.app carries one for each of Docker's machines: Docker on a
         // Mac runs Linux in a machine of its own, arm64 on Apple Silicon.
@@ -106,7 +108,16 @@ fn not_installed(arch: &str) -> String {
     )
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+// practices-allow types: an architecture's name, as Rust writes it
+fn not_installed(arch: &str) -> String {
+    format!(
+        "Crake\u{2019}s helper for other machines isn\u{2019}t beside crake.exe here \
+         for Docker\u{2019}s {arch} machine."
+    )
+}
+
+#[cfg(target_os = "linux")]
 // practices-allow types: an architecture's name, as Rust writes it
 fn not_installed(arch: &str) -> String {
     format!(
@@ -120,7 +131,7 @@ fn not_installed(arch: &str) -> String {
 fn import(tar: &Tar) -> Result<(), String> {
     let cant =
         |e: std::io::Error| format!("Crake couldn\u{2019}t make its helper\u{2019}s image: {e}");
-    let mut docker = Process::new("docker")
+    let mut docker = super::docker()
         .args([
             "import",
             "--change",
@@ -168,6 +179,10 @@ mod tests {
             "/src/crake/target/x86_64-unknown-linux-musl/debug/crake-link"
         )));
         assert!(dev.contains(&PathBuf::from(PACKAGED[0])));
+        let windows = places(Path::new("/Program Files/Crake/crake.exe"), "x86_64");
+        assert!(windows.contains(&PathBuf::from(
+            "/Program Files/Crake/crake-link/linux-x86_64"
+        )));
     }
 
     #[test]

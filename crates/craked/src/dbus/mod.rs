@@ -352,8 +352,8 @@ impl Service {
     /// to its helper, which the app started there (`docker run -i`), passed
     /// as a descriptor; craked reads and writes it itself, so the bytes
     /// don't go through the app. `said` is the read end of docker's stderr:
-    /// its last line joins the reason when the link ends in trouble. Unix only: Windows' loopback port can't
-    /// carry a descriptor (docs/engineering/another-machine.md).
+    /// its last line joins the reason when the link ends in trouble. Unix's: Windows' loopback port can't
+    /// carry a descriptor (docs/engineering/another-machine.md), so its `OpenLink` below takes handles' values.
     #[cfg(unix)]
     // practices-allow simple: a D-Bus method's arguments are the call's, plus zbus's header and connection
     async fn open_link(
@@ -368,6 +368,32 @@ impl Service {
         self.authorize(&hdr, conn).await?;
         let stream = crate::link::stream::from_descriptor(link.into()).map_err(failed)?;
         let said = crate::link::stream::said_from_descriptor(said.into()).map_err(failed)?;
+        self.mgr.link(tunnel, stream, said).map_err(failed)
+    }
+
+    /// Windows' `OpenLink`: the values of the app's handles to docker's
+    /// stdin, stdout and stderr, which craked (the service) takes over from
+    /// the caller's process, the one D-Bus vouched for
+    /// (`link/handles.rs`); its loopback port can't carry the handles
+    /// themselves.
+    #[cfg(windows)]
+    // practices-allow simple: a D-Bus method's arguments are the call's, plus zbus's header and connection
+    async fn open_link(
+        &self,
+        // practices-allow types: D-Bus carries the tunnel's name as a string
+        tunnel: &str,
+        // practices-allow types: handles' values in the app, as D-Bus carries them
+        handles: (u64, u64, u64),
+        #[zbus(header)] hdr: Header<'_>,
+        #[zbus(connection)] conn: &Connection,
+    ) -> fdo::Result<()> {
+        self.authorize(&hdr, conn).await?;
+        let pid = guard::caller(conn)
+            .await
+            .expect("a caller the guard let in has a process");
+        let ends = crate::link::handles::Ends::of(pid, handles);
+        let stream = ends.stream().map_err(failed)?;
+        let said = ends.said().map_err(failed)?;
         self.mgr.link(tunnel, stream, said).map_err(failed)
     }
 

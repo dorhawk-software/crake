@@ -10,7 +10,8 @@
 # crake-windows -D target/windows/app`; crake.exe needs a Windows runner,
 # GPUI's shaders need the Windows SDK). openconnect comes from
 # target/windows/openconnect (scripts/build-openconnect-windows.sh), OpenVPN
-# from target/windows/openvpn (scripts/fetch-openvpn-windows.sh).
+# from target/windows/openvpn (scripts/fetch-openvpn-windows.sh). The static
+# Linux helper for tunnels through another machine is built here (rustup).
 # CRAKE_WINDOWS_ARCH=arm64 builds Crake for Windows on ARM64 from
 # target/windows-arm64/ instead (its openconnect built on an ARM64 runner,
 # scripts/build-openconnect-windows-arm64.sh), as crake-setup-<version>-arm64.exe.
@@ -41,6 +42,20 @@ cp LICENSE "$STAGE/LICENSE.txt"
 cp -r "$BASE/openconnect" "$STAGE/openconnect"
 cp -r "$BASE/openvpn" "$STAGE/openvpn"
 cp packaging/windows/crake.nsi "$STAGE/"
+# The helper for tunnels through another machine: a static Linux binary
+# for Docker's Linux machine, of this Windows' kind (Docker Desktop runs
+# it in WSL 2: arm64 on Windows on ARM; crake/src/link/image.rs), linked
+# by rust-lld.
+case "$ARCH" in
+  amd64) LINUX=x86_64 ;;
+  arm64) LINUX=aarch64 ;;
+esac
+MUSL=$LINUX-unknown-linux-musl
+rustup target add "$MUSL" >/dev/null
+env "CARGO_TARGET_$(echo "$MUSL" | tr 'a-z-' 'A-Z_')_LINKER=rust-lld" \
+  cargo build --release --locked -p crake-link --bin crake-link --target "$MUSL"
+mkdir -p "$STAGE/crake-link"
+cp "target/$MUSL/release/crake-link" "$STAGE/crake-link/linux-$LINUX"
 # No Wintun: its licence keeps SignPath Foundation from signing an
 # installer with it (platforms.md, Signing); openconnect uses the
 # tap-windows6 adapter craked makes. A stale build mustn't bring it back.

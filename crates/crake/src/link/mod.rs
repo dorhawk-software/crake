@@ -1,38 +1,25 @@
 //! A tunnel through another machine, the app's side
 //! (docs/engineering/another-machine.md). craked can't run docker (its
 //! service keeps it from Docker's socket), so the app starts the helper,
-//! as the person, and hands craked one end of the helper's stdin and
-//! stdout (`OpenLink`); craked reads and writes it itself.
+//! as the person, and hands craked the helper's stdin and stdout
+//! (`OpenLink`: on Unix one end of a socketpair as a descriptor, on Windows
+//! the pipes' handles, which craked takes over); craked reads and writes
+//! them itself.
 
-#[cfg(unix)]
+mod ends;
 pub mod image;
-#[cfg(unix)]
 mod place;
-#[cfg(unix)]
 mod restarts;
-#[cfg(unix)]
 pub mod start;
-#[cfg(unix)]
 mod tar;
-#[cfg(unix)]
+pub use ends::LinkEnds;
 pub use place::{Place, docker_args, image};
-#[cfg(unix)]
 pub use start::{off, on};
 
-/// Windows: its loopback port can't carry the stream to craked (slice 6
-/// of docs/engineering/another-machine.md); switching on says so.
-#[cfg(not(unix))]
-pub fn on(_: &crate::client::Tunnel, cx: &mut gpui_kit::App) {
-    let model = cx.global::<crate::Shell>().model.clone();
-    model.update(cx, |m, cx| {
-        m.failed = Some((
-            "Tunnels through another machine aren\u{2019}t built for this system yet.".into(),
-            std::time::Instant::now(),
-        ));
-        cx.notify();
-    });
+/// docker, as the person runs it: on Windows without a console window of
+/// its own popping up.
+fn docker() -> std::process::Command {
+    let mut docker = std::process::Command::new("docker");
+    crate::sys::no_console(&mut docker);
+    docker
 }
-
-/// Windows: no helper was started, so none is stopped.
-#[cfg(not(unix))]
-pub fn off(_: &str, _: &mut gpui_kit::App) {}

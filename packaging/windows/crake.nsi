@@ -109,6 +109,11 @@ Section "Crake"
   File /r "${SRC}\openconnect\*"
   SetOutPath "$INSTDIR\openvpn"
   File /r "${SRC}\openvpn\*"
+  ; The helper for tunnels through another machine: a static Linux binary
+  ; the app makes Docker's image of (Docker Desktop's Linux machine).
+  RMDir /r "$INSTDIR\crake-link"
+  SetOutPath "$INSTDIR\crake-link"
+  File /r "${SRC}\crake-link\*"
   SetOutPath "$INSTDIR"
 
   ; OpenVPN's drivers (signed by Microsoft for OpenVPN Inc.): ovpn-dco, its
@@ -156,6 +161,7 @@ Section "Uninstall"
   ; The drivers stay in Windows' driver store (with no adapter left, they
   ; do nothing; OpenVPN's own installer may share them).
   RMDir /r "$INSTDIR\openvpn"
+  RMDir /r "$INSTDIR\crake-link"
   Delete "$INSTDIR\crake.exe"
   Delete "$INSTDIR\craked.exe"
   Delete "$INSTDIR\crake-hook.exe"

@@ -138,6 +138,9 @@ mod windows_journey;
 mod macos_journey;
 #[cfg(all(test, windows))]
 mod windows_tests;
+// A tunnel through another machine, against the installed craked: Windows.
+#[cfg(all(test, windows))]
+mod windows_link_test;
 
 // What the parts of the app call on each other.
 use requests::{keep_certificate, on_request, start_left_on};
