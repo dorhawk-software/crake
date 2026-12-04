@@ -26,6 +26,23 @@ waiting shutdown: a link that ended while its last bytes were in flight
 left the app's connection open for good (failed 2 runs in 3);
 `closing.rs` asks again every 20 ms, and the test holds its ACK back to
 prove it (without it: 3 failures in 3).
+Slice 4, the tunnel kind on Linux (2026-12-04): `protocol = "link"`
+(`Protocol::Link`, switched on from the app only, like OpenVPN 3),
+`Manager::link(name, stream)` (`manager/link.rs`), which slice 5's join
+will call with the app's stream: the helper's Hello within 10 s, then a tun
+device craked opens itself (`link/tun.rs`, `crake_os::linux::open_tun`;
+the kernel removes it when the engine ends), its addresses
+(`link/address.rs`: the first free of 198.18.0.0/15 and of Crake's
+unique local fd5f:9b2c:1d3e::/48, decided 2026-12-04 without the user:
+nobody sees them), MTU 1500, and `tunnel_up` with the Hello's DNS servers,
+domains and the first gateway of each family (more aren't kept direct
+yet). Tested by `tests/link_netns.rs` (Linux only: CI's check job runs it through scripts/netns-test.sh): the
+other machine and the company behind it are namespaces of their own,
+crake-link runs in one over `ip netns exec`; a host added by hand is
+reached, one that refuses is refused to the app, one that doesn't answer
+directly is learned by probing, switching off removes the device and ends
+the helper. Not yet: the DNS rescue through the link, a name only the
+inside DNS knows, IPv6 through the link, several gateways.
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
 

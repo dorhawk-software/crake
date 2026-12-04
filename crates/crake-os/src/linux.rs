@@ -81,6 +81,8 @@ pub trait OwnsFd: AsRawFd {}
 
 impl OwnsFd for Netlink {}
 impl OwnsFd for OwnedFd {}
+// A File closes its descriptor only when dropped (a tun device's, for one).
+impl OwnsFd for std::fs::File {}
 // nfq's Queue opens its netlink socket when made and closes it when
 // dropped, and hands out that one descriptor all along.
 impl OwnsFd for nfq_updated::Queue {}

@@ -93,6 +93,10 @@ pub enum Protocol {
     Openvpn,
     /// IPsec (IKEv2), with craked's own strongSwan charon (`crate::ipsec`).
     Ipsec,
+    /// Another machine where the company's VPN client runs (a container or
+    /// a virtual machine): the app starts Crake's helper there and hands
+    /// craked its stream (`crate::link`, `Manager::link`).
+    Link,
 }
 
 impl std::str::FromStr for Protocol {
@@ -110,12 +114,20 @@ impl std::str::FromStr for Protocol {
             "openvpn3" => Self::Openvpn3,
             "openvpn" => Self::Openvpn,
             "ipsec" => Self::Ipsec,
+            // practices-allow types: the config file's own word for the protocol
+            "link" => Self::Link,
             other => bail!("{other:?} isn't a protocol Crake speaks"),
         })
     }
 }
 
 impl Protocol {
+    /// Switched on from the app only: an OpenVPN 3 session is the user's,
+    /// and another machine's helper is reached by the app.
+    pub fn started_by_the_app(self) -> bool {
+        matches!(self, Self::Openvpn3 | Self::Link)
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Anyconnect => "anyconnect",
@@ -128,6 +140,7 @@ impl Protocol {
             Self::Openvpn3 => "openvpn3",
             Self::Openvpn => "openvpn",
             Self::Ipsec => "ipsec",
+            Self::Link => "link",
         }
     }
 }

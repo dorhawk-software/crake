@@ -41,6 +41,7 @@ mod ipsec;
 mod ipsec_credential;
 #[cfg(target_os = "linux")]
 mod ipsec_trust;
+mod link;
 mod live;
 mod naming;
 mod openvpn;

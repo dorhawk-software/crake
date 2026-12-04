@@ -26,8 +26,7 @@ impl Manager {
             if matches!(e.state, TunnelState::Connecting | TunnelState::Connected) {
                 bail!("{} is already on", e.config.display());
             }
-            // OpenVPN 3 sessions are the user's: the app starts them.
-            if e.config.protocol == crate::config::Protocol::Openvpn3 {
+            if e.config.protocol.started_by_the_app() {
                 bail!("{} is switched on from the app.", e.config.display());
             }
             let (tx, rx) = oneshot::channel();
