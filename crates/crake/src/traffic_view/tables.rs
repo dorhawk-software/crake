@@ -41,6 +41,29 @@ pub struct Row {
     pub cols: Vec<String>,
 }
 
+/// Why a tunnel that isn't connected doesn't carry a host now, before why
+/// it would: direct for now; or, through another machine whose VPN is down
+/// or which stopped, not reached until it's back, never sent around it
+/// (design/proposals/through-a-machine.html, 2).
+fn not_carried(
+    tunnel: &crate::client::Tunnel,
+    // practices-allow types: the row's reason, as tunnel detail words it
+    why: &str,
+) -> String {
+    use crate::model::machine::{Waits, machine, waits};
+    let display = &tunnel.display;
+    let back = "not reached until it\u{2019}s back";
+    match (waits(tunnel), machine(tunnel)) {
+        (Some(Waits::VpnDown), _) => format!("{display}\u{2019}s VPN is down: {back} \u{b7} {why}"),
+        (Some(Waits::Stopped | Waits::Starting), Some(m)) => {
+            format!("{} isn\u{2019}t running: {back} \u{b7} {why}", m.0)
+        }
+        // practices-allow types: craked's word for the state, as client.rs keeps it
+        _ if tunnel.state == "off" => format!("{display} is off: direct for now \u{b7} {why}"),
+        _ => format!("{display} isn\u{2019}t connected: direct for now \u{b7} {why}"),
+    }
+}
+
 /// "Where things go": what each tunnel sends (learned, pinned), what was
 /// sent direct with Undo, the never list, and everything else.
 pub fn where_things_go(model: &Model) -> Vec<Row> {
@@ -63,16 +86,7 @@ pub fn where_things_go(model: &Model) -> Vec<Row> {
             };
             let learned = matches!(r.kind, RowKind::Learned | RowKind::Short);
             let off = off && way.is_some();
-            let why = if off {
-                let is = if tunnel.state == "off" {
-                    "is off"
-                } else {
-                    "isn\u{2019}t connected"
-                };
-                format!("{} {is}: direct for now \u{b7} {why}", tunnel.display)
-            } else {
-                why
-            };
+            let why = if off { not_carried(tunnel, &why) } else { why };
             rows.push(Row {
                 dest: r.name.clone().unwrap_or_else(|| r.target.clone()),
                 under: r.name.as_ref().map(|_| r.target.clone()),
@@ -362,5 +376,32 @@ mod tests {
             .state = "connecting".into();
         let rows = where_things_go(&m);
         assert!(rows[0].cols[0].starts_with(&format!("{display} isn\u{2019}t connected: ")));
+        // Through a container whose VPN went down, or which stopped: the
+        // host waits for it, never direct (through-a-machine.html, 2).
+        let acme = the_sample_s_acme(&mut m.tunnels);
+        acme.protocol = "link".into();
+        acme.gateway = "container:acme-vpn".into();
+        acme.since = 1;
+        let rows = where_things_go(&m);
+        assert!(
+            rows[0].cols[0].starts_with(&format!(
+                "{display}\u{2019}s VPN is down: not reached until it\u{2019}s back \u{b7} "
+            )),
+            "{}",
+            rows[0].cols[0]
+        );
+        let acme = the_sample_s_acme(&mut m.tunnels);
+        acme.machine = crate::model::machine::Running::Stopped;
+        let rows = where_things_go(&m);
+        let machine = "acme-vpn";
+        assert!(rows[0].cols[0].starts_with(&format!(
+            "{machine} isn\u{2019}t running: not reached until it\u{2019}s back \u{b7} "
+        )));
+    }
+
+    /// The sample's ACME, to change.
+    fn the_sample_s_acme(tunnels: &mut [crate::client::Tunnel]) -> &mut crate::client::Tunnel {
+        // practices-allow types: the sample's own tunnel, by its name
+        tunnels.iter_mut().find(|t| t.name == "acme").unwrap()
     }
 }

@@ -1990,7 +1990,6 @@ crates/crake/src/traffic_view/tables.rs	literal	.find(|t| t.full_tunnel && t.sta
 crates/crake/src/traffic_view/tables.rs	literal	.find(|t| t.name == "acme")
 crates/crake/src/traffic_view/tables.rs	literal	let acme = &m.tunnels.iter().find(|t| t.name == "acme").unwrap().display;
 crates/crake/src/traffic_view/tables.rs	literal	let acme = m.tunnels.iter_mut().find(|t| t.name == "acme").unwrap();
-crates/crake/src/traffic_view/tables.rs	literal	let is = if tunnel.state == "off" {
 crates/crake/src/traffic_view/tables.rs	literal	let off = tunnel.state != "connected";
 crates/crake/src/traffic_view/tables.rs	literal	let quiet = off || label == DIRECT;
 crates/crake/src/traffic_view/tables.rs	text	pub dest: String,

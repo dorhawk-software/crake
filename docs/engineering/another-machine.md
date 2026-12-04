@@ -367,6 +367,13 @@ stands in a frame named after the machine (`traffic_view/mod.rs`,
 at the frame's edges (`graph::paths`). Proven by a unit test (the lines'
 ends with and without a frame) and crops of `CRAKE_DEMO=machine
 CRAKE_SHOW=traffic` beside t-o.webp, light and dark, at full size.
+Where things go (the same page, 2): a tunnel's hosts while its VPN is
+down read "ACME's VPN is down: not reached until it's back", while its
+container is stopped or starting "acme-vpn isn't running: not reached
+until it's back", since "direct for now" would be untrue there; waiting
+for the first sign-in stays "isn't connected: direct for now" (craked
+routes nothing for it until the VPN is first up). Proven by
+`traffic_view/tables.rs`'s test.
 Decided with the user (2026-12-04, asked in the questionnaire): the
 prototype's tunnel events ("ACME connected.", "The VPN in acme-vpn is
 down.") stay in the Log window; the panel's What Crake did keeps to

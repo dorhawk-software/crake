@@ -22,7 +22,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   “Waiting for you” with where to sign in, or “Its VPN is down”, and the container’s name ends the
   tunnel’s line. When the container stops, the panel says so and can start it again. Tunnel detail
   and Settings name the container, and that the company’s check sees it, not this computer; in
-  Traffic the tunnel stands in a frame named after it. Not yet tried with Docker on a real Mac or Windows.
+  Traffic the tunnel stands in a frame named after it, and Where things go says its hosts wait
+  while its VPN is down or the container stopped, rather than “direct for now”. Not yet tried with Docker on a real Mac or Windows.
 
 ## 0.20.2 (2026-12-04)
 
