@@ -431,3 +431,71 @@ pub(crate) fn short_name(cx: &mut TestAppContext, look_up: &dyn Fn(&'static str)
     // Back on Learned: the window keeps its tab when it opens again.
     click(cx, d, ("tab", 0usize));
 }
+
+/// New tunnel's virtual machine, on the way to the tunnel a journey adds
+/// (every system; the ssh hosts are the tests' own, `new_tunnel::vm`):
+/// Another machine, A virtual machine, a host from the ssh settings, its
+/// answer. Then back at the top with every protocol shown, for the journey
+/// to choose its own.
+pub(crate) fn a_virtual_machine_on_the_way(cx: &mut TestAppContext, w: AnyWindowHandle) {
+    show_the_protocol(cx, w, "protocol-link");
+    for id in ["protocol-link", "machine-vm", "ssh-host-acme-box"] {
+        scroll_new_tunnel(cx, w, To::End);
+        click(cx, w, id);
+    }
+    assert!(
+        found(cx, w, "ssh-answer"),
+        "acme-box's answer under the hosts"
+    );
+    scroll_new_tunnel(cx, w, To::Top);
+    // Chosen, Another machine folds the rest away.
+    show_the_protocol(cx, w, ("protocol", 1usize));
+}
+
+/// Where New tunnel's body is scrolled to.
+enum To {
+    Top,
+    End,
+}
+
+/// Far enough to scroll New tunnel's body to either end.
+// literal: more than any step of New tunnel is tall
+const BODY_END: f32 = 4000.;
+
+/// Opens "Choose the protocol yourself" when `id` is folded away.
+fn show_the_protocol(
+    cx: &mut TestAppContext,
+    w: AnyWindowHandle,
+    id: impl Into<gpui_kit::ElementId>,
+) {
+    if !found(cx, w, id) {
+        click(cx, w, "protocols-more");
+    }
+}
+
+fn scroll_new_tunnel(cx: &mut TestAppContext, w: AnyWindowHandle, to: To) {
+    let by = match to {
+        To::Top => BODY_END,
+        To::End => -BODY_END,
+    };
+    settle(cx, w);
+    cx.update_window(w, |_, window, cx| {
+        window.render_frame(cx);
+        window.scroll(
+            "body",
+            gpui_kit::ScrollDelta::Pixels(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(by))),
+            cx,
+        );
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+fn found(cx: &mut TestAppContext, w: AnyWindowHandle, id: impl Into<gpui_kit::ElementId>) -> bool {
+    let id = id.into();
+    cx.update_window(w, |_, window, cx| {
+        window.render_frame(cx);
+        window.try_find(id).is_some()
+    })
+    .unwrap()
+}

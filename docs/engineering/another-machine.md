@@ -277,15 +277,52 @@ prototype's "a virtual machine doesn't" (no VM row yet). Proven by
 headless window tests (`new_tunnel/tests_machine.rs`: the whole flow to
 AddTunnel's fields) and by screenshots of `CRAKE_DEMO=1
 CRAKE_SHOW=newtunnel:<step>:link` beside the prototype's, dark, all
-three steps. Not yet: the VM's row (the prototype's "You run one
-command in it" was the port-and-code way that ssh replaced; its own
-proposal, design/proposals/another-machine-vm.html, Q picked by the user
-on 2026-12-04 after three independent reviews: the hosts of the
-person's ssh settings, one on this computer's networks first, the rest
-folded, "Another name or address", and what Crake says for each way ssh
-can turn it away), the panel's states and the machine's name in its line (M),
-tunnel detail's and Settings' facts, Traffic's frame (O), a container's
-VPN device other than tun0 (none is asked; the gateway may name one).
+three steps. Built since (below and in later slices): the VM's row,
+the panel's states and the machine's name in its line (M), tunnel
+detail's and Settings' facts, Traffic's frame (O). Not yet: a
+container's VPN device other than tun0 (none is asked; the gateway may
+name one).
+
+The VM's row in New tunnel (Q, built 2026-12-04). The prototype's "You
+run one command in it" was the port-and-code way that ssh replaced; its
+own proposal, design/proposals/another-machine-vm.html, Q picked by the
+user on 2026-12-04 ("Q lgtm") after three independent reviews. "A
+virtual machine" follows the containers (alone, all corners round, when
+none are listed; without Docker it's the one choice: "Crake didn't find
+Docker here. A container needs it; a virtual machine doesn't."). Its
+hosts are the `Host` names of `~/.ssh/config` without `*`, `?` or `!`,
+`Include` followed 16 deep as ssh does, each resolved with `ssh -G`
+(address, user, port); a host whose user is `git` is a code host, not a
+machine, and is left out (`link/ssh_hosts.rs`). One whose address is
+on a network of this computer comes first, the rest in the fold (Unix:
+the interfaces' own networks; Windows doesn't tell yet, so every host
+is in the fold there). Picked, the machine is asked at once and nothing
+is copied (`ssh -T -o BatchMode=yes -o ConnectTimeout=10 <host> 'uname
+-s; cat /etc/os-release'`, `link/ssh_look.rs`; the tunnel's own ssh
+waits 10 s too since then): Linux answers with its distribution;
+macOS, Windows or another system says so and can't be chosen; each way
+ssh turns Crake away has its own amber notice or line: a key turned
+down (`ssh-copy-id <host>`, then "If it says you have no key, run
+ssh-keygen first"; no command on Windows, whose ssh has none), a
+machine ssh hasn't met (`ssh <host>` once, answered there: Crake never
+answers that for you), a changed key (`ssh-keygen -R`, `[address]:port`
+off port 22), no ssh server (`sudo apt install openssh-server`), no
+answer in 10 seconds, anything else in ssh's last line; each with Ask
+again. Continue waits for an answer ("Crake needs build-01 to answer
+first."). Edited, an `ssh:` tunnel has its machine picked and asked
+again. One departure from the mock: the command's Copy is DESIGN.md's
+joined Copy (IPsec's install line), the component the app has, not
+the mock's separate button. Demo mode: `CRAKE_SHOW=newtunnel:1:link:ssh:<host>`
+opens scrolled to the answer. Proven by headless window tests
+(`new_tunnel/tests_machine.rs`: a host picked to AddTunnel's
+`ssh:acme-box`; a refusal holding step 1, its Copy and Ask again; a
+name typed and asked on Enter; each refusal's command; an edited
+tunnel's machine), unit tests of reading the settings and ssh's answers
+(a fake ssh), a step in all three journeys
+(`journey_kit::a_virtual_machine_on_the_way`), and screenshots of each
+state beside the proposal's mocks, both themes. Not yet: a host the
+settings name only with a pattern (typed instead), a VM running macOS
+or Windows (the helper needs Linux), a real VM.
 
 Slice 7, the VPN's state (built 2026-12-04, as the prototype's panel
 states need it; decided then without the user, nothing on screen

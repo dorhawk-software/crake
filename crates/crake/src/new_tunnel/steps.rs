@@ -70,9 +70,6 @@ impl NewTunnel {
             {
                 Some("Which profile? Import its .ovpn file.")
             }
-            1 if self.is_link() && self.machines.chosen.is_none() => {
-                Some("Which container? Choose the one its VPN client runs in.")
-            }
             1 if self.is_link() => None,
             1 if self.protocol != "openvpn" && self.gateway.read(cx).value().trim().is_empty() => {
                 Some("Which gateway? Its name or address, like vpn.example.com.")
@@ -106,6 +103,9 @@ impl NewTunnel {
         self.problem = problem.map(str::to_owned);
         if problem.is_none() && step == 1 && self.protocol == "ipsec" {
             self.problem = self.ipsec.problem(cx);
+        }
+        if problem.is_none() && step == 1 && self.is_link() {
+            self.problem = self.machines.problem();
         }
         self.problem.is_none()
     }

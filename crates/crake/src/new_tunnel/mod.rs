@@ -28,6 +28,8 @@ mod ipsec;
 mod ipsec_proof;
 // Another machine: a container's VPN client (another-machine.html).
 mod machine;
+mod vm;
+mod vm_said;
 
 mod routing;
 
@@ -57,7 +59,10 @@ const DETECT_TIMEOUT: Duration = Duration::from_secs(12);
 // What the steps share, and what the rest of the app uses.
 pub use self::server::{beta, beta_tag};
 use self::sign_in::CertificateFrom;
-use self::widgets::{Place, block, checkbox, choice, field, fold, heading, label, quiet};
+use self::widgets::{
+    Place, block, checkbox, choice, copy_button, copy_line, field, fold, heading, label, quiet,
+    show_copied_until_it_fades,
+};
 
 pub const WIDTH: f32 = 720.;
 
@@ -186,6 +191,11 @@ pub struct NewTunnel {
     gateway: Entity<InputState>,
     user: Entity<InputState>,
     list_input: Entity<InputState>,
+    /// Another machine: a name or user@address typed for ssh.
+    ssh_host: Entity<InputState>,
+    /// Demo mode with a machine named: open at the body's end once it has
+    /// answered, where its answer is (screenshots beside the proposal's).
+    demo_to_end: bool,
     protocol: &'static str,
     detect: Detect,
     detecting: Option<Task<()>>,
@@ -314,6 +324,26 @@ impl NewTunnel {
         self.ovpn.as_ref().map(|o| o.remote.clone())
     }
 
+    /// Enter in the list's field: what was typed joins the list.
+    fn list_entered(
+        &mut self,
+        input: &Entity<InputState>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let InputEvent::PressEnter { .. } = event else {
+            return;
+        };
+        let item = input.read(cx).value().trim().to_owned();
+        if !item.is_empty() && !self.list.contains(&item) {
+            self.list.push(item);
+        }
+        input.update(cx, |f, cx| f.set_value("", window, cx));
+        self.adding_list = false;
+        cx.notify();
+    }
+
     pub fn new(
         model: Entity<Model>,
         requests: async_channel::Sender<Request>,
@@ -347,6 +377,7 @@ impl NewTunnel {
             window,
             cx,
         );
+        let ssh_host = input(String::new(), "A name or user@address", window, cx);
         let list_input = input(
             String::new(),
             "**.example.internal or 10.0.0.0/16",
@@ -360,21 +391,12 @@ impl NewTunnel {
                     this.gateway_changed(cx);
                 }
             }),
-            cx.subscribe_in(
-                &list_input,
-                window,
-                |this, input, event: &InputEvent, window, cx| {
-                    if let InputEvent::PressEnter { .. } = event {
-                        let item = input.read(cx).value().trim().to_owned();
-                        if !item.is_empty() && !this.list.contains(&item) {
-                            this.list.push(item);
-                        }
-                        input.update(cx, |f, cx| f.set_value("", window, cx));
-                        this.adding_list = false;
-                        cx.notify();
-                    }
-                },
-            ),
+            cx.subscribe_in(&ssh_host, window, |this, _, event: &InputEvent, _, cx| {
+                if let InputEvent::PressEnter { .. } = event {
+                    this.look_at_typed(cx);
+                }
+            }),
+            cx.subscribe_in(&list_input, window, Self::list_entered),
             cx.observe_window_appearance(window, |_, _, cx| {
                 Theme::current(cx).sync_components(cx);
                 cx.notify();
@@ -444,6 +466,9 @@ impl NewTunnel {
                 // Another machine edited, or shown: its containers.
                 if this.is_link() {
                     this.look_for_machines(cx);
+                    if this.machines.vm.on {
+                        this.read_ssh_hosts(cx);
+                    }
                 }
                 // A new tunnel where the browser can't sign in starts on the
                 // password instead (Ubuntu 22.04's openconnect).
@@ -463,6 +488,8 @@ impl NewTunnel {
             gateway,
             user,
             list_input,
+            ssh_host,
+            demo_to_end: demo && shown.as_deref().is_some_and(|v| v.contains(":link:ssh:")),
             protocol: shown_protocol.unwrap_or_else(|| first_protocol(&field("protocol"))),
             detect: if demo {
                 Detect::Done(Found::AnyConnect {
@@ -523,9 +550,8 @@ impl NewTunnel {
             editing_protocol: field("protocol"),
             kept_gateway: field("gateway"),
             ipsec,
-            // Demo: the prototype's own, acme-vpn chosen.
             machines: machine::Machines::of(&if shown_protocol == Some(machine::LINK) {
-                "container:acme-vpn".to_owned()
+                machine::shown(shown.as_deref())
             } else {
                 field("gateway")
             }),

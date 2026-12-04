@@ -163,6 +163,8 @@ pub(super) enum Place {
     Top,
     Middle,
     Bottom,
+    /// The block's only row: all four corners.
+    Only,
 }
 
 impl Place {
@@ -180,6 +182,7 @@ impl Place {
             Self::Top => row.rounded_t(px(8.)),
             Self::Middle => row,
             Self::Bottom => row.rounded_b(px(8.)),
+            Self::Only => row.rounded(px(8.)),
         }
     }
 }
@@ -328,4 +331,62 @@ pub(super) fn checkbox(
         )
         .child(text)
         .on_click(toggle)
+}
+
+/// A command to copy, with Copy joined on (DESIGN.md, Small actions and
+/// links): `button` from `copy_button`, its click the caller's.
+// practices-allow types: a command, as the person types it in a terminal
+pub(super) fn copy_line(command: &str, button: impl IntoElement, surface: gpui_kit::Rgba) -> Div {
+    div()
+        .mt(px(8.))
+        .flex()
+        .items_stretch()
+        .rounded(px(6.))
+        .bg(surface)
+        // practices-allow clip: a long command stays inside; no child paints a corner
+        .overflow_hidden()
+        .text_size(px(13.))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .px(px(12.))
+                .py(px(8.))
+                .font_family(fonts::MONO)
+                .child(command.to_owned()),
+        )
+        .child(button)
+}
+
+/// Copy, or Copied for a moment after.
+pub(super) fn copy_button(
+    id: impl Into<gpui_kit::ElementId>,
+    copied: bool,
+    t: &Theme,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex_none()
+        .flex()
+        .items_center()
+        .gap(px(6.))
+        .px(px(12.))
+        .border_l_1()
+        .border_color(t.line)
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(if copied { t.muted } else { t.ink })
+        .cursor_pointer()
+        .child(if copied { "Copied" } else { "Copy" })
+}
+
+/// Copied stays for a moment, then turns back into Copy.
+pub(super) fn show_copied_until_it_fades(cx: &mut Context<NewTunnel>) {
+    cx.notify();
+    cx.spawn(async move |this, cx| {
+        cx.background_executor()
+            .timer(super::ipsec::COPIED_FOR)
+            .await;
+        let _ = this.update(cx, |_, cx| cx.notify());
+    })
+    .detach();
 }

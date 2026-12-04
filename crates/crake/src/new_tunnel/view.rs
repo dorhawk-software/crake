@@ -121,6 +121,10 @@ impl NewTunnel {
 impl Render for NewTunnel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let new_tunnel_body_scroll = crate::controls::scroll_handle("new-tunnel-body", window, cx);
+        if self.demo_to_end && self.machines.vm.is_done() {
+            self.demo_to_end = false;
+            new_tunnel_body_scroll.scroll_to_bottom();
+        }
         // A name taken from an imported .ovpn (`import`): set here, where
         // there's the window.
         if let Some(name) = self.pending_name.take() {

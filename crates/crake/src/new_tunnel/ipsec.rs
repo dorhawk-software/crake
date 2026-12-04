@@ -74,8 +74,8 @@ pub(super) struct Kept {
     pub(super) sign_in: &'static str,
 }
 
-/// How long "Copied" shows after the install command is copied.
-const COPIED_FOR: Duration = Duration::from_secs(3);
+/// How long "Copied" shows after a command is copied.
+pub(super) const COPIED_FOR: Duration = Duration::from_secs(3);
 
 impl Ipsec {
     /// `domains`: the tunnel's, as AddTunnel's text gives them (a line each).
@@ -231,51 +231,15 @@ impl NewTunnel {
     pub(super) fn ipsec_install(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
         let release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
         let command = crate::engines::strongswan_install(&release);
+        let shown = command.clone();
         let copied = self.ipsec.copied.is_some_and(|c| c.elapsed() < COPIED_FOR);
-        div()
-            .mt(px(8.))
-            .flex()
-            .items_stretch()
-            .rounded(px(6.))
-            .bg(t.surface)
-            // practices-allow clip: a long command stays inside; no child paints a corner
-            .overflow_hidden()
-            .text_size(px(13.))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .px(px(12.))
-                    .py(px(8.))
-                    .font_family(fonts::MONO)
-                    .child(command.clone()),
-            )
-            .child(
-                div()
-                    .id("ipsec-copy")
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .px(px(12.))
-                    .border_l_1()
-                    .border_color(t.line)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(if copied { t.muted } else { t.ink })
-                    .cursor_pointer()
-                    .child(if copied { "Copied" } else { "Copy" })
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(command.clone()));
-                        this.ipsec.copied = Some(std::time::Instant::now());
-                        cx.notify();
-                        cx.spawn(async move |this, cx| {
-                            cx.background_executor().timer(COPIED_FOR).await;
-                            let _ = this.update(cx, |_, cx| cx.notify());
-                        })
-                        .detach();
-                    }))
-                    .test_support(),
-            )
+        let button =
+            copy_button("ipsec-copy", copied, t).on_click(cx.listener(move |this, _, _, cx| {
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(command.clone()));
+                this.ipsec.copied = Some(std::time::Instant::now());
+                show_copied_until_it_fades(cx);
+            }));
+        copy_line(&shown, button.test_support(), t.surface)
     }
 
     /// Step 1's key and domains, under the protocol (the list folds once

@@ -223,8 +223,8 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
                 == Some("vpn.globex.example")
         },
     );
-    // The list folded behind OpenVPN: open it.
-    click(cx, n, "protocols-more");
+    // The list folded behind OpenVPN: open it, past a virtual machine.
+    crate::journey_kit::a_virtual_machine_on_the_way(cx, n);
     // On with AnyConnect instead.
     click(cx, n, ("protocol", 1usize));
     type_into(cx, n, gateway, &crate::test_app::gateway());

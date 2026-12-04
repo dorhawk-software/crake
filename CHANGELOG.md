@@ -24,6 +24,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
   and Settings name the container, and that the company’s check sees it, not this computer; in
   Traffic the tunnel stands in a frame named after it, and Where things go says its hosts wait
   while its VPN is down or the container stopped, rather than “direct for now”. Not yet tried with Docker on a real Mac or Windows.
+- **A VPN client in a virtual machine can be a tunnel too.** Another machine → A virtual machine lists
+  the hosts of your ssh settings, those on this computer’s networks first, or takes a name or address.
+  Crake asks the machine at once, over ssh as you and never with a password, and says what it runs. When
+  ssh turns it away, Crake says why and gives the command that helps: `ssh-copy-id` for a key it doesn’t
+  have yet, `ssh` once for a machine it hasn’t met, and so on. The machine runs Linux.
 
 ## 0.20.2 (2026-12-04)
 

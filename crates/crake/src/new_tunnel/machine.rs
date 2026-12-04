@@ -2,10 +2,8 @@
 //! another-machine.html, decided A and C): last in the protocol list
 //! under "Connected by another program"; chosen, the gateway's field
 //! leaves and Machine takes its place, the containers the person's Docker
-//! knows. Crake puts its own container beside the one chosen when the
-//! tunnel is added (C). A virtual machine isn't offered here yet: its row
-//! was drawn for a port and a code, and Crake reaches one over ssh now
-//! (docs/engineering/not-now.md).
+//! knows, then "A virtual machine" (vm.rs). Crake puts its own container
+//! beside the one chosen when the tunnel is added (C).
 
 use std::time::Duration;
 
@@ -28,6 +26,8 @@ const LOOK_AGAIN: Duration = Duration::from_secs(3);
 pub(super) struct Machines {
     looked: Option<Result<Vec<Found>, Trouble>>,
     pub(super) chosen: Option<ContainerName>,
+    /// "A virtual machine", chosen or not.
+    pub(super) vm: super::vm::Vm,
     all: bool,
     looking: Option<Task<()>>,
 }
@@ -36,19 +36,37 @@ impl Machines {
     /// A tunnel's machine as its gateway names it (`container:<name>`).
     // practices-allow types: the tunnel's gateway as craked's API carries it
     pub(super) fn of(gateway: &str) -> Self {
-        let chosen = match crate::link::Place::read(gateway) {
-            Ok(crate::link::Place::Container(c)) => Some(c.name),
-            _ => None,
-        };
-        Self {
-            chosen,
-            ..Self::default()
+        match crate::link::Place::read(gateway) {
+            Ok(crate::link::Place::Container(c)) => Self {
+                chosen: Some(c.name),
+                ..Self::default()
+            },
+            Ok(crate::link::Place::Ssh(ssh)) => Self {
+                vm: super::vm::Vm::of(ssh.host),
+                ..Self::default()
+            },
+            Err(_) => Self::default(),
         }
     }
 
-    /// The gateway craked keeps for the chosen container.
+    /// The gateway craked keeps for the chosen container, or the machine
+    /// that answered over ssh.
     pub(super) fn gateway(&self) -> String {
-        format!("container:{}", self.chosen().0)
+        match self.vm.answered() {
+            Some(host) if self.vm.on => format!("ssh:{}", host.0),
+            _ => format!("container:{}", self.chosen().0),
+        }
+    }
+
+    /// Why step 1 can't be left yet: no machine chosen, or the virtual
+    /// machine hasn't answered.
+    pub(super) fn problem(&self) -> Option<String> {
+        if self.vm.on {
+            return self.vm.problem();
+        }
+        self.chosen
+            .is_none()
+            .then(|| "Which container? Choose the one its VPN client runs in.".to_owned())
     }
 
     /// The container chosen: step 1 isn't left without one.
@@ -64,6 +82,16 @@ impl Machines {
             _ => &[],
         }
     }
+}
+
+/// The machine demo mode shows: the one CRAKE_SHOW names after the
+/// protocol (`newtunnel:1:link:ssh:acme-box`), or the prototype's own,
+/// acme-vpn.
+// practices-allow types: CRAKE_SHOW, as the environment carries it
+pub(super) fn shown(show: Option<&str>) -> String {
+    show.and_then(|v| v.split_once(":link:").map(|(_, machine)| machine))
+        .unwrap_or("container:acme-vpn")
+        .to_owned()
 }
 
 /// The containers tests and demo mode see, never this computer's: one
@@ -182,11 +210,20 @@ impl NewTunnel {
             .collect();
         let hidden = self.machines.found().iter().any(|c| !c.can_hold);
         let mut rows = block();
+        let count = shown.len() + 1;
         for (i, found) in shown.iter().enumerate() {
-            let place = (shown.len() > 1).then(|| Place::of(i, shown.len()));
-            rows = rows.child(self.machine_row(found, place, t, cx));
+            rows = rows.child(self.machine_row(found, Place::of(i, count), t, cx));
         }
+        let vm_place = if shown.is_empty() {
+            Place::Only
+        } else {
+            Place::Bottom
+        };
+        rows = rows.child(self.vm_row(vm_place, t, cx));
         let part = div().mt(px(18.)).child(label("Machine")).child(rows);
+        if self.machines.vm.on {
+            return part.child(self.ssh_part(t, cx));
+        }
         let said_here = match &self.machines.looked {
             Some(Err(trouble)) => Some(trouble_said(*trouble).to_owned()),
             Some(Ok(found)) if found.is_empty() => Some(
@@ -234,7 +271,7 @@ impl NewTunnel {
     fn machine_row(
         &self,
         found: &Found,
-        place: Option<Place>,
+        place: Place,
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
@@ -270,17 +307,16 @@ impl NewTunnel {
                             .text_color(t.muted),
                     ),
             );
-        let row = match place {
-            Some(place) => place.round(row),
-            None => row.rounded(px(8.)),
-        };
         let name = found.name.clone();
-        row.on_click(cx.listener(move |this, _, _, cx| {
-            this.machines.chosen = Some(name.clone());
-            this.problem = None;
-            cx.notify();
-        }))
-        .test_support()
+        place
+            .round(row)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.machines.chosen = Some(name.clone());
+                this.machines.vm.on = false;
+                this.problem = None;
+                cx.notify();
+            }))
+            .test_support()
     }
 
     /// "Containers that usually can't hold a VPN are left out. Show them",
@@ -318,9 +354,13 @@ impl NewTunnel {
 }
 
 impl NewTunnel {
-    /// The container chosen, by name, for the steps that speak of it.
+    /// The container or machine chosen, by name, for the steps that speak
+    /// of it.
     fn chosen_name(&self) -> String {
-        self.machines.chosen().0.clone()
+        match self.machines.vm.answered() {
+            Some(host) if self.machines.vm.on => host.0.clone(),
+            _ => self.machines.chosen().0.clone(),
+        }
     }
 
     /// Step 2 for another machine (decided E): the person signs in there,
@@ -439,14 +479,15 @@ fn machine_sub(found: &Found) -> Div {
     }
 }
 
-/// Why Machine lists no containers. A virtual machine isn't offered yet,
-/// so "a virtual machine doesn't" is left out of the missing Docker's.
+/// Why Machine lists no containers.
 fn trouble_said(trouble: Trouble) -> &'static str {
     match trouble {
         Trouble::Off => {
             "Docker isn\u{2019}t running, so Crake can\u{2019}t see any containers. Start it and they appear here."
         }
-        Trouble::Missing => "Crake didn\u{2019}t find Docker here. A container needs it.",
+        Trouble::Missing => {
+            "Crake didn\u{2019}t find Docker here. A container needs it; a virtual machine doesn\u{2019}t."
+        }
         Trouble::Denied => {
             "Docker didn\u{2019}t let Crake see its containers: your account isn\u{2019}t allowed to use it."
         }

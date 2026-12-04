@@ -83,3 +83,157 @@ fn everything_chosen_before_is_learning_for_another_machine(cx: &mut TestAppCont
     w.click("protocol-link", cx);
     assert_eq!(w.read(cx, |t| t.mode), "learn");
 }
+
+/// Another machine, then "A virtual machine": the hosts of the ssh
+/// settings (tests see `vm::sample_hosts`), one on this computer's
+/// networks first; picked, it's asked at once, and the tunnel names it
+/// once it answered (design/proposals/another-machine-vm.html, Q).
+#[gpui_kit::test]
+fn a_virtual_machine_over_ssh_is_a_tunnel(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let w = open(cx);
+    w.type_into(|t| t.name.clone(), "ACME", cx);
+    to_the_end(w.window, cx);
+    w.click("protocol-link", cx);
+    to_the_end(w.window, cx);
+    w.click("machine-vm", cx);
+    assert!(
+        w.shown("ssh-host-acme-box", cx),
+        "the host on a network here"
+    );
+    assert!(w.shown("ssh-hosts-more", cx), "the rest folded");
+    assert!(!w.shown("ssh-host-build-01", cx));
+
+    // Nothing picked: nothing asked, and Continue says so.
+    w.click("next", cx);
+    assert_eq!(
+        w.read(cx, |t| t.problem.clone()).as_deref(),
+        Some("Which machine? Pick the one its VPN client runs in.")
+    );
+    to_the_end(w.window, cx);
+    w.click("ssh-host-acme-box", cx);
+    assert!(w.shown("ssh-answer", cx));
+    w.click("next", cx);
+    assert_eq!(w.read(cx, |t| t.step), 2);
+    assert!(w.shown("machine-check", cx));
+    w.click("next", cx);
+    w.click("next", cx);
+    let fields = w.added();
+    // practices-allow types: the fields, as craked's API carries them
+    assert_eq!(fields["gateway"], "ssh:acme-box");
+    // practices-allow types: the fields, as craked's API carries them
+    assert_eq!(fields["protocol"], "link");
+}
+
+/// A machine ssh can't sign in to holds step 1, says why with the command
+/// that helps, and is asked again on Ask again.
+#[gpui_kit::test]
+fn a_machine_that_turns_ssh_away_holds_step_one(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let w = open(cx);
+    w.type_into(|t| t.name.clone(), "ACME", cx);
+    to_the_end(w.window, cx);
+    w.click("protocol-link", cx);
+    to_the_end(w.window, cx);
+    w.click("machine-vm", cx);
+    to_the_end(w.window, cx);
+    w.click("ssh-hosts-more", cx);
+    to_the_end(w.window, cx);
+    w.click("ssh-host-build-01", cx);
+    assert!(w.shown("ssh-answer", cx));
+    to_the_end(w.window, cx);
+    w.click("ssh-copy", cx);
+    assert_eq!(
+        cx.read_from_clipboard().and_then(|c| c.text()).as_deref(),
+        Some("ssh-copy-id build-01")
+    );
+    w.click("next", cx);
+    assert_eq!(w.read(cx, |t| t.step), 1);
+    assert_eq!(
+        w.read(cx, |t| t.problem.clone()).as_deref(),
+        Some("Crake needs build-01 to answer first.")
+    );
+    to_the_end(w.window, cx);
+    w.click("ssh-ask-again", cx);
+    assert!(w.shown("ssh-answer", cx), "asked again, and said again");
+    assert_eq!(w.read(cx, |t| t.machines.vm.answered().cloned()), None);
+}
+
+/// Another name or address: the field opens, and what is typed is asked
+/// when Enter is pressed.
+#[gpui_kit::test]
+fn a_name_typed_in_is_asked_on_enter(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let w = open(cx);
+    to_the_end(w.window, cx);
+    w.click("protocol-link", cx);
+    to_the_end(w.window, cx);
+    w.click("machine-vm", cx);
+    to_the_end(w.window, cx);
+    w.click("ssh-host-other", cx);
+    w.type_into(|t| t.ssh_host.clone(), "mac-mini", cx);
+    assert!(!w.shown("ssh-answer", cx), "not asked while typing");
+    cx.simulate_keystrokes(w.window, "enter");
+    cx.run_until_parked();
+    assert!(w.shown("ssh-answer", cx));
+    assert_eq!(
+        w.read(cx, |t| t.machines.vm.answered().cloned()),
+        None,
+        "macOS isn't a machine Crake's helper runs on"
+    );
+}
+
+/// What each refusal offers to copy: the known host's name with its port
+/// off 22, and no command where there's nothing to run.
+#[test]
+fn each_refusal_offers_the_command_that_helps() {
+    use super::vm_said::Needs;
+    use crate::link::ssh_look::{Address, Said};
+    let words = |needs| {
+        super::vm_said::refused_words("acme-box", &Address("[192.0.2.11]:2222".into()), needs)
+            .copy_text
+    };
+    assert_eq!(
+        words(Needs::Changed).as_deref(),
+        Some("ssh-keygen -R [192.0.2.11]:2222")
+    );
+    assert_eq!(words(Needs::Unknown).as_deref(), Some("ssh acme-box"));
+    assert_eq!(
+        words(Needs::Closed).as_deref(),
+        Some("sudo apt install openssh-server")
+    );
+    let said = Said("Permission denied (publickey).".into());
+    let key = words(Needs::Key(&said));
+    if cfg!(windows) {
+        assert_eq!(key, None, "Windows' ssh has no ssh-copy-id");
+    } else {
+        assert_eq!(key.as_deref(), Some("ssh-copy-id acme-box"));
+    }
+}
+
+/// A tunnel through a machine ssh reaches, edited: the machine picked,
+/// asked again when the window looks.
+#[test]
+fn an_ssh_tunnel_edited_has_its_machine_picked() {
+    let machines = super::machine::Machines::of("ssh:acme-box");
+    assert!(machines.vm.on);
+    assert_eq!(
+        machines.vm.picked,
+        Some(super::vm::Pick::Host(crate::link::Host("acme-box".into())))
+    );
+}
+
+/// The journeys' detour through a virtual machine (journey_kit) leaves
+/// New tunnel where they go on: the protocols open, AnyConnect at hand.
+#[gpui_kit::test]
+fn the_journeys_detour_leaves_the_protocols_open(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let w = open(cx);
+    crate::journey_kit::a_virtual_machine_on_the_way(cx, w.window);
+    assert_eq!(
+        w.read(cx, |t| t.machines.vm.answered().map(|h| h.0.clone())),
+        Some("acme-box".to_owned())
+    );
+    w.click(("protocol", super::tests::ANYCONNECT), cx);
+    assert_eq!(w.read(cx, |t| t.protocol), "anyconnect");
+}
