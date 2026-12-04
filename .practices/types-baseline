@@ -251,12 +251,7 @@ crates/crake/src/chart.rs	number	pub fn rounded_bar(x: f32, top: f32, base: f32,
 crates/crake/src/chart.rs	swap	pub fn bar(
 crates/crake/src/chart.rs	swap	pub fn circle(cx: f32, cy: f32, r: f32, stroke: Option<f32>) -> Option<gpui_kit::Path<Pixels>> {
 crates/crake/src/chart.rs	swap	pub fn rounded_bar(x: f32, top: f32, base: f32, w: f32) -> Option<gpui_kit::Path<Pixels>> {
-crates/crake/src/client.rs	closed	pub state: String,
 crates/crake/src/client.rs	closed	pub(crate) async fn call<B, R>(&self, method: &str, body: &B) -> zbus::Result<R>
-crates/crake/src/client.rs	key	.get("asking")
-crates/crake/src/client.rs	key	.get("hosts")
-crates/crake/src/client.rs	key	.get("own")
-crates/crake/src/client.rs	key	.get("since")
 crates/crake/src/client.rs	list	AddHosts(String, Vec<String>),
 crates/crake/src/client.rs	list	Diagnostics(Vec<String>),
 crates/crake/src/client.rs	list	Move(String, String, Vec<String>),
@@ -267,12 +262,6 @@ crates/crake/src/client.rs	list	if let Ok(d) = api.call::<_, Vec<String>>("Diagn
 crates/crake/src/client.rs	list	if let Ok(d) = api.call::<_, Vec<String>>("Diagnostics", &()).await
 crates/crake/src/client.rs	list	let new: Vec<String> = tunnels
 crates/crake/src/client.rs	list	let raw: Vec<String> = self.call("RecentLog", &(count,)).await?;
-crates/crake/src/client.rs	list	pub auth_args: Vec<String>,
-crates/crake/src/client.rs	list	pub dns: Vec<String>,
-crates/crake/src/client.rs	list	pub dns_domains: Vec<String>,
-crates/crake/src/client.rs	list	pub extra_args: Vec<String>,
-crates/crake/src/client.rs	list	pub learn: Vec<String>,
-crates/crake/src/client.rs	list	pub split_include: Vec<String>,
 crates/crake/src/client.rs	literal	Some("LogAppended") => {
 crates/crake/src/client.rs	literal	Some("SettingsChanged") => {
 crates/crake/src/client.rs	literal	Some("TunnelChanged") => {
@@ -286,14 +275,10 @@ crates/crake/src/client.rs	map	Hosts(String, Vec<HashMap<String, String>>),
 crates/crake/src/client.rs	map	Settings(HashMap<String, String>),
 crates/crake/src/client.rs	map	UpdateTunnel(String, HashMap<String, String>),
 crates/crake/src/client.rs	map	asked: &mut HashMap<String, u32>,
-crates/crake/src/client.rs	map	fn tunnel(d: &HashMap<String, OwnedVariant>) -> Tunnel {
 crates/crake/src/client.rs	map	let map: HashMap<String, String> = session.to_map().into_iter().collect();
 crates/crake/src/client.rs	map	let mut asked: HashMap<String, u32> = HashMap::new();
 crates/crake/src/client.rs	map	let raw: Vec<HashMap<String, OwnedVariant>> = self.call("ListTunnels", &()).await?;
 crates/crake/src/client.rs	map	let settings = api.call::<_, HashMap<String, String>>("Settings", &()).await?;
-crates/crake/src/client.rs	map	pub own: HashMap<String, String>,
-crates/crake/src/client.rs	number	pub asking: u32,
-crates/crake/src/client.rs	number	pub since: u64,
 crates/crake/src/client.rs	pair	Command::TunnelTraffic(t) => match api.call::<_, Vec<(u64, u64)>>("TunnelTraffic", &(t.clone(),)).await {
 crates/crake/src/client.rs	pair	Days(Vec<(u64, u64)>),
 crates/crake/src/client.rs	pair	Traffic(Vec<(u64, u64)>),
@@ -302,18 +287,32 @@ crates/crake/src/client.rs	pair	if let Ok(d) = api.call::<_, Vec<(u64, u64)>>("T
 crates/crake/src/client.rs	pair	if let Ok(t) = api.call::<_, Vec<(u64, u64)>>("TrafficLastHour", &()).await
 crates/crake/src/client.rs	pair	pub(crate) async fn connect(socket: Option<&Path>) -> zbus::Result<(Connection, bool)> {
 crates/crake/src/client.rs	text	fn tracing_like(msg: &str) {
-crates/crake/src/client.rs	text	pub address: String,
-crates/crake/src/client.rs	text	pub clash: String,
-crates/crake/src/client.rs	text	pub display: String,
-crates/crake/src/client.rs	text	pub gateway: String,
-crates/crake/src/client.rs	text	pub managed_file: String,
-crates/crake/src/client.rs	text	pub organisation: String,
-crates/crake/src/client.rs	text	pub policy: String,
-crates/crake/src/client.rs	text	pub protocol: String,
-crates/crake/src/client.rs	text	pub transport: String,
-crates/crake/src/client.rs	text	pub user: String,
-crates/crake/src/client.rs	text	pub why: String,
 crates/crake/src/client.rs	unit	secs: u64,
+crates/crake/src/client/tunnel.rs	closed	pub state: String,
+crates/crake/src/client/tunnel.rs	key	.get("asking")
+crates/crake/src/client/tunnel.rs	key	.get("hosts")
+crates/crake/src/client/tunnel.rs	key	.get("own")
+crates/crake/src/client/tunnel.rs	key	.get("since")
+crates/crake/src/client/tunnel.rs	list	pub auth_args: Vec<String>,
+crates/crake/src/client/tunnel.rs	list	pub dns: Vec<String>,
+crates/crake/src/client/tunnel.rs	list	pub dns_domains: Vec<String>,
+crates/crake/src/client/tunnel.rs	list	pub extra_args: Vec<String>,
+crates/crake/src/client/tunnel.rs	list	pub learn: Vec<String>,
+crates/crake/src/client/tunnel.rs	list	pub split_include: Vec<String>,
+crates/crake/src/client/tunnel.rs	map	pub own: HashMap<String, String>,
+crates/crake/src/client/tunnel.rs	number	pub asking: u32,
+crates/crake/src/client/tunnel.rs	number	pub since: u64,
+crates/crake/src/client/tunnel.rs	text	pub address: String,
+crates/crake/src/client/tunnel.rs	text	pub clash: String,
+crates/crake/src/client/tunnel.rs	text	pub display: String,
+crates/crake/src/client/tunnel.rs	text	pub gateway: String,
+crates/crake/src/client/tunnel.rs	text	pub managed_file: String,
+crates/crake/src/client/tunnel.rs	text	pub organisation: String,
+crates/crake/src/client/tunnel.rs	text	pub policy: String,
+crates/crake/src/client/tunnel.rs	text	pub protocol: String,
+crates/crake/src/client/tunnel.rs	text	pub transport: String,
+crates/crake/src/client/tunnel.rs	text	pub user: String,
+crates/crake/src/client/tunnel.rs	text	pub why: String,
 crates/crake/src/controls.rs	id	id: &'static str,
 crates/crake/src/controls.rs	id	pub fn scroll_handle(id: &'static str, window: &mut Window, cx: &mut App) -> ScrollHandle {
 crates/crake/src/controls.rs	number	chosen: Option<usize>,

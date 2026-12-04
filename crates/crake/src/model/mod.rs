@@ -379,7 +379,8 @@ impl Model {
                 }
             }
             Update::Tunnels(t) => {
-                self.tunnels = t;
+                let was = std::mem::replace(&mut self.tunnels, t);
+                machine::keep(&was, &mut self.tunnels);
                 self.shown_connecting.clear();
                 self.show_signing_in();
             }
@@ -468,6 +469,9 @@ impl Model {
         if self.reachable != Some(true) {
             return shape;
         }
+        if self.machine_stopped() {
+            return shape.with(Badge::Trouble);
+        }
         if self.tunnels.iter().any(|t| t.state == "trouble") {
             shape.with(Badge::Trouble)
         } else if !self.leftovers.is_empty()
@@ -481,6 +485,14 @@ impl Model {
         } else {
             shape
         }
+    }
+
+    /// A tunnel's container stopped while it's on: trouble, as the
+    /// prototype draws it.
+    fn machine_stopped(&self) -> bool {
+        self.tunnels
+            .iter()
+            .any(|t| machine::waits(t) == Some(machine::Waits::Stopped))
     }
 
     fn shape_untroubled(&self) -> Shape {

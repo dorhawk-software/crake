@@ -41,10 +41,13 @@ pub enum DemoState {
     Idle,
     Crowded,
     /// ACME through a container, acme-vpn: connected, waiting for the
-    /// sign-in inside, or its VPN down there.
+    /// sign-in inside, its VPN down there, the container stopped, or
+    /// starting.
     Machine,
     MachineWaiting,
     MachineDown,
+    MachineStopped,
+    MachineStarting,
 }
 
 impl DemoState {
@@ -68,7 +71,11 @@ impl DemoState {
                 }
             }
             Self::Nothing => m.log.clear(),
-            Self::Machine | Self::MachineWaiting | Self::MachineDown => {
+            Self::Machine
+            | Self::MachineWaiting
+            | Self::MachineDown
+            | Self::MachineStopped
+            | Self::MachineStarting => {
                 machine(self, &mut m.tunnels);
                 m.log.extend(machine_said(self));
             }
@@ -182,8 +189,15 @@ fn machine(state: DemoState, tunnels: &mut [Tunnel]) {
         jiff::Timestamp::now().as_second().max(0).unsigned_abs() - crate::units::SECS_PER_HOUR;
     (acme.state, acme.since) = match state {
         DemoState::MachineWaiting => ("connecting".into(), 0),
-        DemoState::MachineDown => ("connecting".into(), up_an_hour_ago),
+        DemoState::MachineDown | DemoState::MachineStopped | DemoState::MachineStarting => {
+            ("connecting".into(), up_an_hour_ago)
+        }
         _ => ("connected".into(), up_an_hour_ago),
+    };
+    acme.machine = match state {
+        DemoState::MachineStopped => super::machine::Running::Stopped,
+        DemoState::MachineStarting => super::machine::Running::Starting,
+        _ => super::machine::Running::Unheard,
     };
 }
 
@@ -212,7 +226,9 @@ fn machine_said(state: DemoState) -> Vec<crake_proto::LogEntry> {
         "What goes through ACME can\u{2019}t be reached until it\u{2019}s back. Everything else is as it was.",
     );
     match state {
-        DemoState::MachineDown => vec![up, down],
+        DemoState::MachineDown | DemoState::MachineStopped | DemoState::MachineStarting => {
+            vec![up, down]
+        }
         DemoState::Machine => vec![up],
         _ => Vec::new(),
     }

@@ -10,7 +10,7 @@ pub mod containers;
 mod ends;
 pub mod image;
 mod place;
-mod restarts;
+pub mod restarts;
 pub mod ssh;
 pub mod start;
 mod tar;

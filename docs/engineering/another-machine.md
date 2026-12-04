@@ -320,10 +320,35 @@ asked there."; the Log window draws the machine's name in mono. Proven
 by `panel/tests_machine.rs` (headless, each state's words and badge) and
 screenshots of `CRAKE_DEMO=machine-waiting|machine-down|machine
 CRAKE_SHOW=panel` beside the prototype's (`?view=panel&tun=wait|lost|on`),
-dark, row by row. Not yet: "Stopped" with Start it and Dismiss (the app
-follows only the client's start, not its stop), "Starting…", and the
-prototype's tunnel events in the panel's What Crake did (the panel shows
-decisions only, for every tunnel: a question for the user).
+dark, row by row.
+
+Stopped and Starting… (built 2026-12-04, the prototype's `tun=stopped`
+and `tun=start`, G). The app follows the client's ends as well as its
+starts (`docker events`, `event=start` and `event=die`: a stop, a crash
+and a restart's first half all end in `die`; `link/restarts.rs`) and
+keeps what it heard with the tunnel while it's on
+(`model::machine::Running`; craked doesn't know it). Stopped: "Stopped"
+with Dismiss (switches it off), "acme-vpn isn't running. What goes
+through it can't be reached until it's back." and Start it, which runs
+`docker start` and shows "Starting…" with the dashed head and "Then you
+sign in inside acme-vpn." until Docker's start is heard (then off and on
+again, as before) or `docker start` fails (Stopped again, and why). The
+badge is the red one, and the header says Trouble, as for any tunnel that
+stopped on its own; the prototype's header is the same "Listening" in
+every state, not a choice for this one. Proven by
+`panel/tests_machine.rs` (the words, the badge, Start it and Dismiss
+pressed), `model/machine.rs`'s and `link/restarts.rs`'s unit tests,
+`e2e_link_test.rs` (a real `docker restart` heard as a stop, then a
+start) and screenshots of `CRAKE_DEMO=machine-stopped|machine-starting`
+beside the prototype's, dark. Not yet: a stop said in the Log window (the
+prototype's "acme-vpn stopped.": craked doesn't hear Docker, the app
+writes no log), and a VM's or an ssh machine's stop (no events to follow:
+there the VPN is down, which is what it says).
+Decided with the user (2026-12-04, asked in the questionnaire): the
+prototype's tunnel events ("ACME connected.", "The VPN in acme-vpn is
+down.") stay in the Log window; the panel's What Crake did keeps to
+decisions, for every tunnel, as the row already says the state. The
+prototype differs there on purpose.
 
 ## 3. The stream between craked and the helper
 

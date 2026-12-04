@@ -18,6 +18,8 @@ impl Panel {
             // With a line under it, the row keeps to its top
             // (another-machine/prototype.html, `.tun.two-line`).
             let two_lines = crate::model::machine::need(tunnel).is_some();
+            let waits = crate::model::machine::waits(tunnel);
+            let stopped = waits == Some(crate::model::machine::Waits::Stopped);
             list = list.child(
                 div()
                     .flex()
@@ -46,7 +48,14 @@ impl Panel {
                                     // Stopped on its own: seen, it's plain Off
                                     // (design/proposals/dismiss-trouble.html, A).
                                     .when(tunnel.state == "trouble", |row| {
-                                        row.child(dismiss(i, tunnel.name.clone(), t, cx))
+                                        let seen = Request::DismissTrouble(tunnel.name.clone());
+                                        row.child(dismiss(i, seen, t, cx))
+                                    })
+                                    // Its container stopped: seen, it's off
+                                    // (another-machine/prototype.html).
+                                    .when(stopped, |row| {
+                                        let seen = Request::Switch(tunnel.name.clone(), false);
+                                        row.child(dismiss(i, seen, t, cx))
                                     })
                                     .when(tunnel.managed, |row| {
                                         row.child(
@@ -72,7 +81,10 @@ impl Panel {
                                     }),
                             )
                             .child(profile_line(tunnel, t))
-                            .children(need_line(tunnel, t.ink)),
+                            .children(need_line(tunnel, t.ink))
+                            .when(stopped, |d| {
+                                d.child(start_it(i, tunnel.name.clone(), t, cx))
+                            }),
                     )
                     .child(
                         switch(("switch", i), on, t)
@@ -159,7 +171,7 @@ impl Panel {
 /// A tunnel that stopped on its own, seen: it's plain Off
 /// (design/proposals/dismiss-trouble.html, A; a word, not an ×, which
 /// could read as removing the tunnel).
-fn dismiss(i: usize, name: String, t: &Theme, cx: &mut Context<Panel>) -> impl IntoElement {
+fn dismiss(i: usize, seen: Request, t: &Theme, cx: &mut Context<Panel>) -> impl IntoElement {
     div()
         .id(("dismiss", i))
         .flex_none()
@@ -177,9 +189,40 @@ fn dismiss(i: usize, name: String, t: &Theme, cx: &mut Context<Panel>) -> impl I
         .child("Dismiss")
         .keys()
         .on_click(cx.listener(move |this, _, _, _| {
-            this.send(Request::DismissTrouble(name.clone()));
+            this.send(seen.clone());
         }))
         .test_support()
+}
+
+/// A stopped container's Start it, under the line that says so
+/// (another-machine/prototype.html, `.box.s`; G: the app can start a
+/// container, never a virtual machine).
+fn start_it(i: usize, name: String, t: &Theme, cx: &mut Context<Panel>) -> impl IntoElement {
+    div().mt(px(6.)).mb(px(2.)).ml(px(21.)).flex().child(
+        div()
+            .id(("start-it", i))
+            .h(px(30.))
+            .px(px(11.))
+            .flex()
+            .flex_none()
+            .items_center()
+            .border_1()
+            .border_color(t.line)
+            .rounded(px(6.))
+            .bg(t.panel)
+            .text_color(t.ink)
+            .text_size(px(13.))
+            .font_weight(FontWeight::SEMIBOLD)
+            .whitespace_nowrap()
+            .cursor_pointer()
+            .hover(|b| b.border_color(t.muted))
+            .child("Start it")
+            .keys()
+            .on_click(cx.listener(move |this, _, _, _| {
+                this.send(Request::StartMachine(name.clone()));
+            }))
+            .test_support(),
+    )
 }
 
 /// Who decides, and what's allowed (DESIGN.md: policy is visible); a full
@@ -252,7 +295,7 @@ impl Panel {
             .flex()
             .items_center()
             .gap(px(6.))
-            .when(crate::model::reconnecting(tunnel), |d| {
+            .when(under_way(tunnel), |d| {
                 d.child(crate::head::under_way(t.ink, self.motion.opened))
             })
             .text_size(px(13.))
@@ -295,4 +338,11 @@ pub(super) fn browser_notice(
         "{who} {verb} (DNS over HTTPS), so the first visit there to a site only {d} knows waits a few seconds. Turning DNS over HTTPS off in {whose} settings fixes it."
     );
     Some((at, names, text))
+}
+
+/// Under way, though not Crake's doing: reconnecting, or a container
+/// starting (the dashed head).
+fn under_way(tunnel: &crate::client::Tunnel) -> bool {
+    crate::model::reconnecting(tunnel)
+        || crate::model::machine::waits(tunnel) == Some(crate::model::machine::Waits::Starting)
 }

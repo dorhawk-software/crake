@@ -249,6 +249,8 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
         Request::Traffic => open_traffic(cx),
         Request::EditProfile(t) => open_profile_editor(t, cx),
         Request::Reconnect(t) => reconnect(t, cx),
+        Request::Machine(t, event) => crate::link::restarts::heard(t, event, cx),
+        Request::StartMachine(t) => crate::link::start::start_client(t, cx),
         Request::Live => {
             if cx.global::<Shell>().demo {
                 // No craked: the proposal's sample, moving.

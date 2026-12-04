@@ -22,6 +22,7 @@ use craked::manager::Manager;
 
 use crate::client::Command;
 use crate::link::start::{Started, launch, stop};
+use crate::model::machine::Event;
 use crate::test_app::App;
 
 /// What the company's servers answer.
@@ -202,14 +203,17 @@ async fn a_tunnel_through_a_container_reaches_what_only_it_reaches() {
     assert_eq!(learned.as_deref().ok(), Some(ANSWER), "{learned:?}");
     step("both hosts answered");
 
-    // The client restarts: the app hears it and switches ACME off and on.
+    // The client restarts: the app hears it stop, then start (which
+    // switches ACME off and on).
     assert!(docker(&["restart", "--time", "1", &client]));
     step("the client restarted");
-    let heard = tokio::time::timeout(Duration::from_secs(20), asked.recv()).await;
-    assert!(
-        matches!(&heard, Ok(Ok(crate::Request::Reconnect(t))) if t == ACME),
-        "the client's restart wasn't heard: {heard:?}"
-    );
+    for said in [Event::Stopped, Event::Started] {
+        let heard = tokio::time::timeout(Duration::from_secs(20), asked.recv()).await;
+        assert!(
+            matches!(&heard, Ok(Ok(crate::Request::Machine(t, e))) if t == ACME && *e == said),
+            "the client's restart wasn't heard ({said:?}): {heard:?}"
+        );
+    }
     step("the restart heard");
     switched_off(&mut app, helper, events).await;
     step("ACME off");

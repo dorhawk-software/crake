@@ -3,7 +3,9 @@
 //! what they can do about it on a line of its own
 //! (design/proposals/another-machine/prototype.html), and the machine's
 //! name ending the profile line when no such line names it
-//! (design/proposals/through-a-machine.html, M).
+//! (design/proposals/through-a-machine.html, M). Whether the client's
+//! container runs is the app's own knowledge (`docker events`, followed
+//! while the tunnel is on): stopped, it says so and offers to start it.
 
 use crake_proto::link::Machine;
 
@@ -19,6 +21,10 @@ pub enum Waits {
     ForYou,
     /// Its VPN was up and went down.
     VpnDown,
+    /// The client's container stopped.
+    Stopped,
+    /// Crake is starting it (the panel's Start it).
+    Starting,
 }
 
 impl Waits {
@@ -27,8 +33,67 @@ impl Waits {
         match self {
             Self::ForYou => "Waiting for you",
             Self::VpnDown => "Its VPN is down",
+            Self::Stopped => "Stopped",
+            Self::Starting => "Starting\u{2026}",
         }
     }
+}
+
+/// The client's container, as Docker said it last while the tunnel is on;
+/// craked doesn't know it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Running {
+    /// Nothing said: as craked has the tunnel.
+    #[default]
+    Unheard,
+    Stopped,
+    Starting,
+}
+
+/// What Docker says of the client's container.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Event {
+    Started,
+    Stopped,
+}
+
+impl From<Event> for Running {
+    fn from(event: Event) -> Self {
+        match event {
+            // Running again: craked's word on the tunnel holds.
+            Event::Started => Self::Unheard,
+            Event::Stopped => Self::Stopped,
+        }
+    }
+}
+
+/// What the app heard of a tunnel's container, kept while the tunnel is
+/// on (switched off, there's nothing to say of it).
+pub fn hear(tunnels: &mut [Tunnel], name: &str, running: Running) {
+    for t in tunnels
+        .iter_mut()
+        .filter(|t| t.name == name && on(&t.state))
+    {
+        t.machine = running;
+    }
+}
+
+/// craked's tunnels, new, keep what the app heard of their containers;
+/// a tunnel switched off forgets it.
+pub fn keep(was: &[Tunnel], now: &mut [Tunnel]) {
+    for t in now {
+        let heard = was.iter().find(|w| w.name == t.name).map(|w| w.machine);
+        t.machine = match heard {
+            Some(running) if on(&t.state) => running,
+            _ => Running::Unheard,
+        };
+    }
+}
+
+/// Switched on: coming up or up.
+// practices-allow types: craked's words for the state, as client.rs keeps them
+fn on(state: &str) -> bool {
+    matches!(state, "connecting" | "connected")
 }
 
 /// The machine a tunnel goes through, when it goes through one.
@@ -43,8 +108,16 @@ pub fn machine(t: &Tunnel) -> Option<Machine> {
 /// What a tunnel through another machine waits for, while it's on and not
 /// connected: craked keeps `since` once it was up.
 pub fn waits(t: &Tunnel) -> Option<Waits> {
+    if !on(&t.state) || machine(t).is_none() {
+        return None;
+    }
+    match t.machine {
+        Running::Stopped => return Some(Waits::Stopped),
+        Running::Starting => return Some(Waits::Starting),
+        Running::Unheard => {}
+    }
     // practices-allow types: craked's word for the state, as client.rs keeps it
-    if t.state != "connecting" || machine(t).is_none() {
+    if t.state != "connecting" {
         return None;
     }
     Some(if t.since > 0 {
@@ -70,6 +143,10 @@ pub fn need(t: &Tunnel) -> Option<Need> {
         Waits::VpnDown => format!(
             "If {name} asks, sign in there. What goes through it can\u{2019}t be reached until it\u{2019}s back."
         ),
+        Waits::Stopped => format!(
+            "{name} isn\u{2019}t running. What goes through it can\u{2019}t be reached until it\u{2019}s back."
+        ),
+        Waits::Starting => format!("Then you sign in inside {name}."),
     };
     Some(Need { machine, words })
 }
@@ -106,6 +183,7 @@ mod tests {
     // practices-allow types: craked's words and clock, as client.rs keeps them
     fn link(state: &str, since: u64) -> Tunnel {
         Tunnel {
+            name: "acme".into(),
             protocol: LINK.into(),
             gateway: "container:acme-vpn".into(),
             state: state.into(),
@@ -159,6 +237,61 @@ mod tests {
         assert_eq!(of_tunnel(&tunnels, Some("acme")), acme);
         assert_eq!(of_tunnel(&tunnels, Some("home")), None);
         assert_eq!(of_tunnel(&tunnels, None), None);
+    }
+
+    #[test]
+    fn a_stopped_container_says_so_until_it_starts() {
+        let mut stopped = link("connecting", 1_790_000_000);
+        stopped.machine = Running::Stopped;
+        assert_eq!(waits(&stopped), Some(Waits::Stopped));
+        assert_eq!(
+            need(&stopped).map(|n| n.words).as_deref(),
+            Some(
+                "acme-vpn isn\u{2019}t running. What goes through it can\u{2019}t be reached until it\u{2019}s back."
+            )
+        );
+        let mut starting = link("connected", 1_790_000_000);
+        starting.machine = Running::Starting;
+        assert_eq!(waits(&starting), Some(Waits::Starting));
+        assert_eq!(
+            need(&starting).map(|n| n.words).as_deref(),
+            Some("Then you sign in inside acme-vpn.")
+        );
+    }
+
+    #[test]
+    fn docker_is_heard_only_while_the_tunnel_is_on() {
+        let on = link("connecting", 1);
+        let mut tunnels = vec![on];
+        hear(&mut tunnels, "acme", Event::Stopped.into());
+        assert!(tunnels.iter().all(|t| t.machine == Running::Stopped));
+        hear(&mut tunnels, "acme", Running::Starting);
+        assert!(tunnels.iter().all(|t| t.machine == Running::Starting));
+        hear(&mut tunnels, "acme", Event::Started.into());
+        assert!(tunnels.iter().all(|t| t.machine == Running::Unheard));
+        let switched_off = link("off", 0);
+        let mut off = vec![switched_off];
+        hear(&mut off, "acme", Event::Stopped.into());
+        assert!(off.iter().all(|t| t.machine == Running::Unheard));
+    }
+
+    #[test]
+    fn what_was_heard_is_kept_while_the_tunnel_is_on() {
+        let mut was = link("connecting", 1);
+        was.machine = Running::Stopped;
+        let other = Tunnel {
+            name: "other".into(),
+            ..link("connecting", 1)
+        };
+        let mut now = vec![link("connecting", 1), other];
+        keep(std::slice::from_ref(&was), &mut now);
+        let heard: Vec<Running> = now.iter().map(|t| t.machine).collect();
+        assert_eq!(heard, [Running::Stopped, Running::Unheard]);
+        // Switched off (Dismiss): forgotten.
+        let switched_off = link("off", 0);
+        let mut off = vec![switched_off];
+        keep(&[was], &mut off);
+        assert!(off.iter().all(|t| t.machine == Running::Unheard));
     }
 
     #[test]

@@ -13,6 +13,7 @@ use super::place::{Container, Ssh};
 use super::ssh::Remote;
 use super::{Place, docker_args, image};
 use crate::client::{Command, LinkEnds, Tunnel};
+use crate::model::machine;
 
 /// How long a helper has to end by itself once craked let go of the
 /// link (its stdin closes, it ends, `--rm` removes its container) before
@@ -184,6 +185,61 @@ fn beside(
         events: Some(events),
         ends,
     })
+}
+
+/// The panel's Start it: the client's container started, shown Starting…
+/// meanwhile; Docker's start, heard, does the rest (`restarts`). Not
+/// started: Stopped again, and why.
+pub fn start_client(
+    // practices-allow types: the tunnel's name as craked's API carries it
+    tunnel: String,
+    cx: &mut App,
+) {
+    let model = cx.global::<crate::Shell>().model.clone();
+    let gateway = model
+        .read(cx)
+        .tunnels
+        .iter()
+        .find(|t| t.name == tunnel)
+        .map(|t| t.gateway.clone());
+    // practices-allow contracts: the tunnel may have gone since the press
+    let Some(Ok(Place::Container(client))) = gateway.as_deref().map(Place::read) else {
+        return;
+    };
+    heard_as(&tunnel, machine::Running::Starting, cx);
+    if cx.global::<crate::Shell>().demo {
+        return;
+    }
+    cx.spawn(async move |cx| {
+        let started = cx
+            .background_executor()
+            .spawn(async move { running(&client.name) })
+            .await;
+        if let Err(why) = started {
+            cx.update(|cx| {
+                heard_as(&tunnel, machine::Running::Stopped, cx);
+                model.update(cx, |m, cx| {
+                    m.failed = Some((why.to_string(), std::time::Instant::now()));
+                    cx.notify();
+                });
+            });
+        }
+    })
+    .detach();
+}
+
+/// The tunnel's container as the app has it now.
+fn heard_as(
+    // practices-allow types: the tunnel's name as craked's API carries it
+    tunnel: &str,
+    running: machine::Running,
+    cx: &mut App,
+) {
+    let model = cx.global::<crate::Shell>().model.clone();
+    model.update(cx, |m, cx| {
+        machine::hear(&mut m.tunnels, tunnel, running);
+        cx.notify();
+    });
 }
 
 /// The client's container running: a stopped one is started (the row

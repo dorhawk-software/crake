@@ -245,6 +245,10 @@ pub enum Request {
     EditProfile(String),
     /// Off and on again if it's on (its profile changed).
     Reconnect(String),
+    /// What Docker said of a tunnel's client container (`link::restarts`).
+    Machine(String, model::machine::Event),
+    /// The panel's Start it: a tunnel's stopped client container started.
+    StartMachine(String),
     /// An OpenVPN 3 session followed here is connected again after
     /// reconnecting: hand it to craked again (its device, as now).
     Reattach(String, std::collections::HashMap<String, String>),
