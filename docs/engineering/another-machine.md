@@ -371,9 +371,12 @@ dots, Ran, up; a failure in the client's words; Don't connect switching
 the tunnel off, a mutation proving it), and against real Docker in CI
 (`e2e_link_test.rs`, an Alpine shell playing a client: the password not
 echoed back). Step 2 matched to i.webp by screenshot, both themes (the
-window's own frame is the app's). Not yet: the raw board's screenshot
-(macOS doesn't redraw a window behind the front one, and bringing it
-forward would take the person's typing); the browser relay ("tab"),
+window's own frame is the app's); the question matched to raw.webp the
+same way (`CRAKE_DEMO=machine CRAKE_SHOW=signin:acme
+CRAKE_DOCKER=<a stand-in client>`, the window in front, the person
+asked first: macOS doesn't redraw a window behind the front app), at
+the sign-in window's own width (340, design/screens/sign-in.html),
+where the proposal drew it 452 wide. Not yet: the browser relay ("tab"),
 K's known clients (Cisco Secure Client first, its words unknown until a
 real client is tried), a real client.
 
