@@ -24,6 +24,15 @@ CARGO_TARGET_DIR=/target CARGO_PROFILE_RELEASE_STRIP=symbols \
   cargo build --release --locked --manifest-path /src/Cargo.toml -p crake -p craked \
   --message-format=json-render-diagnostics > /tmp/release.json
 
+# The helper for tunnels through another machine, static (musl): it runs
+# alone in an image of its own (crake/src/link/image.rs). RPM packs it too
+# (it takes this staged tree).
+MUSL="$(uname -m)-unknown-linux-musl"
+rustup target add "$MUSL" >/dev/null
+CARGO_TARGET_DIR=/target CARGO_PROFILE_RELEASE_STRIP=symbols \
+  cargo build --release --locked --manifest-path /src/Cargo.toml -p crake-link --bin crake-link \
+  --target "$MUSL" --message-format=json-render-diagnostics > /tmp/link.json
+
 # The journey's test binary, built here like the packages so it runs on
 # every system they're tested on (scripts/deb-test.sh, its journey phase).
 # Without debug info: smaller and quicker, and it's never debugged here.
@@ -32,12 +41,13 @@ CARGO_TARGET_DIR=/target CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 \
   --no-run --message-format=json 2>/dev/null | tee /tmp/journey.json \
   | sed -n 's/.*"executable":"\([^"]*\/deps\/crake-[^"]*\)".*/\1/p' | head -n1 > /tmp/journey-bin
 cp "$(cat /tmp/journey-bin)" /out/journey && strip /out/journey && chown "$HOST_UID:$HOST_GID" /out/journey
-sh /src/.practices/bin/sweep-target /target /root/.cargo /tmp/release.json /tmp/journey.json
+sh /src/.practices/bin/sweep-target /target /root/.cargo /tmp/release.json /tmp/journey.json /tmp/link.json
 
 root=$(mktemp -d)/crake
 install -Dm755 /target/release/crake "$root/usr/bin/crake"
 install -Dm755 /target/release/craked "$root/usr/sbin/craked"
 install -Dm755 /target/release/crake-hook "$root/usr/libexec/crake/hook"
+install -Dm755 "/target/$MUSL/release/crake-link" "$root/usr/libexec/crake/crake-link"
 install -Dm644 /src/packaging/craked.service "$root/usr/lib/systemd/system/craked.service"
 # IPsec's charon as a unit of its own; Debian's and Ubuntu's charon (the
 # RPM's spec puts Fedora's in).

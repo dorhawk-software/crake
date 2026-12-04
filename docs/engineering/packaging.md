@@ -151,6 +151,17 @@ it doesn't, bundle, and own the updates.**
   `scripts/deb-test.sh archlinux:latest` tests it, its gateway in a second
   container wired by `relay.py` (ocserv is AUR-only). Publishing to the
   AUR needs the user's AUR account.
+- **The helper for tunnels through another machine (2026-12-04):**
+  `crake-link`, Crake's own code, built static (musl) because it runs alone
+  in an image the app makes from it (`crake/src/link/image.rs`,
+  docs/engineering/another-machine.md). The .deb puts it in
+  `/usr/libexec/crake/crake-link` (`packaging/deb/build-inside.sh`, the
+  target added with rustup) and the RPM takes it from the same staged
+  tree; Arch in `/usr/lib/crake/crake-link` (`rust-musl`). Docker isn't a
+  dependency: only those who make such a tunnel need it. NixOS: not yet
+  (a static build through `pkgsStatic` builds a toolchain of its own);
+  until then switching such a tunnel on there says the helper isn't
+  installed.
 - **Not Flatpak or Snap:** craked needs root-level network control on the
   host (nftables, policy routing, resolved), which sandboxes don't allow.
 - **NixOS: built.** `flake.nix`: `packages.x86_64-linux.default`

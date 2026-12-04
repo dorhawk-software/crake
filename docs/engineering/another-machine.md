@@ -162,8 +162,11 @@ helper (`/usr/libexec/crake/crake-link`, or a development build's
 written here (ustar, read back by the system's tar in its test) piped into
 `docker import --change 'ENTRYPOINT ["/crake-link"]'`; nothing comes from a
 registry. The gateway names the VPN's device inside when it isn't tun0
-(`container:acme-vpn/ppp0`); the helper gets `--device`. Not yet: packages
-building and shipping the static helper; the first switch-on shows nothing
+(`container:acme-vpn/ppp0`); the helper gets `--device`. The packages ship
+the static helper (.deb and RPM, Arch; docs/engineering/packaging.md); not
+NixOS yet. Not verified: that AppArmor lets craked read a pipe the app
+passed (its profile allows `network unix stream`, which covers the link
+itself; the VM test with AppArmor will say). Not yet: the first switch-on shows nothing
 while the image is made (a second or two; the tunnel says Connecting only
 once craked has the link), for the UI slice to settle; restarts through
 `docker events`; a CI job with Docker and the scenario. Nothing in the app makes such a tunnel yet (New

@@ -9,8 +9,9 @@ use std::process::{Command as Process, Stdio};
 use super::image;
 use super::tar::Tar;
 
-/// Where packages put the helper: a static Linux binary.
-const PACKAGED: &str = "/usr/libexec/crake/crake-link";
+/// Where packages put the helper, a static Linux binary: Debian's,
+/// Ubuntu's and Fedora's; Arch's (which keeps helpers in /usr/lib).
+const PACKAGED: [&str; 2] = ["/usr/libexec/crake/crake-link", "/usr/lib/crake/crake-link"];
 /// The helper's path inside the image.
 const INSIDE: &str = "crake-link";
 
@@ -26,7 +27,9 @@ pub fn ensure() -> Result<(), String> {
         return Ok(());
     }
     let helper = helper().ok_or_else(|| {
-        format!("Crake\u{2019}s helper for other machines isn\u{2019}t installed ({PACKAGED}).")
+        "Crake\u{2019}s helper for other machines isn\u{2019}t installed here: it comes with \
+         Crake\u{2019}s package for Debian, Ubuntu, Fedora and Arch."
+            .to_owned()
     })?;
     let bytes = std::fs::read(&helper)
         .map_err(|e| format!("Crake couldn\u{2019}t read {}: {e}", helper.display()))?;
@@ -37,8 +40,7 @@ pub fn ensure() -> Result<(), String> {
 /// (`cargo build -p crake-link --target <arch>-unknown-linux-musl`, beside
 /// the app's own target folder).
 fn helper() -> Option<PathBuf> {
-    let packaged = PathBuf::from(PACKAGED);
-    if packaged.is_file() {
+    if let Some(packaged) = PACKAGED.iter().map(PathBuf::from).find(|p| p.is_file()) {
         return Some(packaged);
     }
     let exe = std::env::current_exe().ok()?;

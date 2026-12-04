@@ -11,7 +11,8 @@ url="https://dorhawk.software/crake/"
 license=('GPL-3.0-or-later' 'OFL-1.1')
 depends=('glibc' 'gcc-libs' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11'
          'nftables' 'iproute2' 'systemd' 'polkit' 'dbus')
-makedepends=('rust' 'cmake' 'pkgconf' 'fontconfig' 'freetype2')
+# rust-musl: the helper for tunnels through another machine is static.
+makedepends=('rust' 'rust-musl' 'cmake' 'pkgconf' 'fontconfig' 'freetype2')
 # pacman can't say "one of these": each engine is optional, and the app
 # says which one a tunnel needs when it isn't installed.
 optdepends=('openconnect: AnyConnect, GlobalProtect, Fortinet and the other openconnect protocols'
@@ -39,6 +40,8 @@ build() {
   # (scripts/build-arch.sh in CI, between runs).
   export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}"
   cargo build --frozen --release -p crake -p craked
+  # Static: it runs alone in an image of its own (crake/src/link/image.rs).
+  cargo build --frozen --release -p crake-link --bin crake-link --target x86_64-unknown-linux-musl
 }
 
 package() {
@@ -47,6 +50,7 @@ package() {
   install -Dm755 "${CARGO_TARGET_DIR:-target}"/release/craked "$pkgdir/usr/bin/craked"
   # Arch keeps helpers in /usr/lib/<package>, not /usr/libexec.
   install -Dm755 "${CARGO_TARGET_DIR:-target}"/release/crake-hook "$pkgdir/usr/lib/crake/hook"
+  install -Dm755 "${CARGO_TARGET_DIR:-target}"/x86_64-unknown-linux-musl/release/crake-link "$pkgdir/usr/lib/crake/crake-link"
   install -Dm644 packaging/craked.service "$pkgdir/usr/lib/systemd/system/craked.service"
   # IPsec's charon as a unit of its own, Arch's charon in it.
   sed 's#@CHARON@#/usr/lib/strongswan/charon#' packaging/crake-charon.service > crake-charon.service
