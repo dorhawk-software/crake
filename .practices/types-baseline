@@ -1446,7 +1446,6 @@ crates/crake/src/said.rs	table	("Left 10.62.0.77 alone.", "10.62.0.77"),
 crates/crake/src/said.rs	table	("Left 2001:db8::7 alone.", "2001:db8::7"),
 crates/crake/src/said.rs	table	("Only 10.40.0.0/16.", "10.40.0.0/16"),
 crates/crake/src/said.rs	table	("Sent git.acme.internal through ACME.", "git.acme.internal"),
-crates/crake/src/said.rs	table	("Undid (jira.acme.internal).", "jira.acme.internal"),
 crates/crake/src/scenarios/checks.rs	const	const GIT: &str = "10.40.1.10";
 crates/crake/src/scenarios/checks.rs	const	const TURNED_AWAY: &str = "10.40.1.17";
 crates/crake/src/scenarios/checks.rs	const	const UNTOUCHED: &str = "10.40.1.12";

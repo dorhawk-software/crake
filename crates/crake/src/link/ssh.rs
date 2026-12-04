@@ -14,6 +14,10 @@ use std::process::{Command, Stdio};
 
 use crake_proto::link::Device;
 
+/// How long ssh waits for a machine that doesn't answer: a VM that is
+/// off, or an address gone stale (design/proposals/another-machine-vm.html).
+const CONNECT_WAIT: &str = "ConnectTimeout=10";
+
 /// Where the helper is kept there, from the home folder (where ssh runs
 /// what it's given).
 const FOLDER: &str = ".cache/crake-link";
@@ -27,7 +31,8 @@ pub struct Remote<'a> {
 
 impl Remote<'_> {
     /// ssh's options for Crake's use: no terminal, no password asked, a
-    /// machine gone noticed within half a minute.
+    /// machine gone noticed within half a minute, one that doesn't answer
+    /// given up on after 10 seconds.
     // practices-allow types: a command line, as a process takes it
     fn options(&self) -> Vec<String> {
         [
@@ -38,6 +43,8 @@ impl Remote<'_> {
             "ServerAliveInterval=10",
             "-o",
             "ServerAliveCountMax=3",
+            "-o",
+            CONNECT_WAIT,
             self.host,
         ]
         .map(str::to_owned)

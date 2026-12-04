@@ -12,10 +12,12 @@ pub mod image;
 mod place;
 pub mod restarts;
 pub mod ssh;
+pub mod ssh_hosts;
+pub mod ssh_look;
 pub mod start;
 mod tar;
 pub use ends::LinkEnds;
-pub use place::{ContainerName, Place, docker_args, image};
+pub use place::{ContainerName, Host, Place, docker_args, image};
 pub use start::{off, on};
 
 use std::ffi::OsStr;

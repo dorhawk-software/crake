@@ -52,7 +52,7 @@ pub struct Ssh {
 
 /// A machine as the person's ssh knows it: an alias from their ssh
 /// config, a name or `user@name`.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Host(pub String);
 
 impl Place {

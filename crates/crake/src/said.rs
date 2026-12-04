@@ -64,8 +64,12 @@ impl Said {
             let start = word.as_ptr() as usize - text.as_ptr() as usize;
             let opened = word.trim_start_matches(['(', '\u{201c}']);
             let start = start + word.len() - opened.len();
-            let host =
-                opened.trim_end_matches(['.', ',', ';', ':', '?', ')', '\u{201d}', '\u{2019}']);
+            let ends = ['.', ',', ';', ':', '?', ')', '\u{201d}', '\u{2019}'];
+            let host = opened.trim_end_matches(ends);
+            // A name before its possessive: "acme-box\u{2019}s password".
+            let host = host
+                .strip_suffix("\u{2019}s")
+                .map_or(host, |h| h.trim_end_matches(ends));
             let name = host.replace(['\u{200B}', '\u{2060}'], "");
             if is_host(&name) || self.short_names.contains(&name) {
                 found.push(start..start + host.len());
@@ -151,6 +155,8 @@ mod tests {
             ),
             ("Only 10.40.0.0/16.", "10.40.0.0/16"),
             ("Undid (jira.acme.internal).", "jira.acme.internal"),
+            // practices-allow types: a test's sentence and the host found in it
+            ("Ask git.acme.internal\u{2019}s owner.", "git.acme.internal"),
         ];
         for (text, host) in cases {
             assert_eq!(found(text), [host], "{text}");
@@ -176,6 +182,13 @@ mod tests {
         assert_eq!(&about.text[at], "expert");
         let other = super::said("An expertise.").about("expert");
         assert!(other.hosts().is_empty());
+    }
+
+    #[test]
+    fn a_short_name_before_its_possessive_is_still_the_name() {
+        let about = super::said("Asking for acme-box\u{2019}s password once.").about("acme-box");
+        let at = about.hosts().pop().expect("the name is found");
+        assert_eq!(&about.text[at], "acme-\u{2060}box");
     }
 
     #[test]
