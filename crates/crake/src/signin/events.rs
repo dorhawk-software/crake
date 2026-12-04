@@ -21,7 +21,9 @@ pub enum Ask {
     Secret,
     Text,
     /// A container's client Crake doesn't know (`link::relay`): its own
-    /// words, and one answer, in dots when it asks for a secret.
+    /// words, and one answer, in dots when it asks for a secret. Unix
+    /// only, as the relay is (Windows: not-now.md).
+    #[cfg(unix)]
     Client {
         secret: bool,
         /// What its terminal shows, the question last.
@@ -64,7 +66,8 @@ pub enum Event {
     /// OpenVPN: a sign-in page opened in the browser (its address).
     Browser(String),
     /// A container's sign-in command finished well: the tunnel comes up
-    /// once its VPN does (`link::relay`).
+    /// once its VPN does (`link::relay`, Unix only).
+    #[cfg(unix)]
     Ran,
 }
 

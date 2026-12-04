@@ -70,6 +70,7 @@ impl SignIn {
             }
             // A container's client Crake doesn't know: its words, as it
             // wrote them (another-machine-sign-in.html, "raw").
+            #[cfg(unix)]
             Ask::Client { words, .. } => {
                 body = body
                     .child(title(format!("Sign in to {display}")))
@@ -201,7 +202,7 @@ impl SignIn {
             .when(!focused, |b| b.border_1().border_color(t.line_strong))
             .rounded(px(6.))
             // A client's answer is typed as in its terminal.
-            .when(matches!(ask, Ask::Client { .. }), |b| {
+            .when(super::client::typed_as_in_a_terminal(ask), |b| {
                 b.font_family(fonts::MONO)
             })
             .child(
@@ -345,6 +346,7 @@ impl SignIn {
 }
 
 /// What a client wrote, as its terminal showed it: grey, in mono.
+#[cfg(unix)]
 fn client_words(words: &str, surface: gpui_kit::Rgba) -> Div {
     div()
         .mt(px(14.))

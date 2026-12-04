@@ -512,6 +512,7 @@ impl SignIn {
             }
             // A container's command finished well: its VPN brings the
             // tunnel up (the model's "connected").
+            #[cfg(unix)]
             Event::Ran => self.stage = Stage::Connecting,
             Event::Failed(reason) => {
                 if reason == "Cancelled." {

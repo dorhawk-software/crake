@@ -203,7 +203,9 @@ async fn sign_in(
             _ => return (asked, Err("sign-in went quiet".into())),
         };
         let answer = match event {
-            Event::Reached | Event::Attached(..) | Event::Browser(_) | Event::Ran => continue,
+            Event::Reached | Event::Attached(..) | Event::Browser(_) => continue,
+            #[cfg(unix)]
+            Event::Ran => continue,
             Event::Done(session) => return (asked, Ok(session)),
             Event::Failed(why) => return (asked, Err(why)),
             Event::Prompt(p) if asked.len() >= MOST_ASKED => {
@@ -242,6 +244,7 @@ async fn sign_in(
                 Ask::CertificatePassword { .. } => {
                     return (asked, Err("asked a certificate's password".into()));
                 }
+                #[cfg(unix)]
                 Ask::Client { .. } => {
                     return (asked, Err("asked as a container's client".into()));
                 }

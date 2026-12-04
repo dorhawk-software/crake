@@ -34,17 +34,41 @@ pub(super) fn relayed(
         }
     }
     let _ = cx;
-    let _ = events.send_blocking(crate::signin::Event::Failed(format!(
-        "{} has no command Crake can run. Edit the tunnel, or sign in inside its container yourself.",
-        spec.display
-    )));
+    let _ = events.send_blocking(crate::signin::Event::Failed(cant_run(spec)));
     async_channel::unbounded().0
+}
+
+/// Why the window goes no further: no command that reads, or (Windows,
+/// not-now.md) no terminal to run one on yet.
+fn cant_run(spec: &Spec) -> String {
+    let display = &spec.display;
+    if cfg!(unix) || spec.command.is_none() {
+        format!(
+            "{display} has no command Crake can run. Edit the tunnel, or sign in inside its container yourself."
+        )
+    } else {
+        format!(
+            "Crake can\u{2019}t run {display}\u{2019}s command on Windows yet. Sign in inside its container yourself."
+        )
+    }
 }
 
 /// An answer shown in dots, with Show.
 pub(super) fn secret(ask: &Ask) -> bool {
-    matches!(
-        ask,
-        Ask::Secret | Ask::CertificatePassword { .. } | Ask::Client { secret: true, .. }
-    )
+    match ask {
+        Ask::Secret | Ask::CertificatePassword { .. } => true,
+        #[cfg(unix)]
+        Ask::Client { secret, .. } => *secret,
+        _ => false,
+    }
+}
+
+/// A client's answer is typed as in its terminal: in mono.
+pub(super) fn typed_as_in_a_terminal(ask: &Ask) -> bool {
+    #[cfg(unix)]
+    if matches!(ask, Ask::Client { .. }) {
+        return true;
+    }
+    let _ = ask;
+    false
 }
