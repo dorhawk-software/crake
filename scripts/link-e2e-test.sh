@@ -117,5 +117,25 @@ if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
   done
   echo "--- the tests' processes:" >&2
   docker top "$TESTS" -o pid,stat,wchan:20,args 2>&1 | sed 's/^/  /' >&2 || true
+  # The tests run as the container's first process, which SIGTERM
+  # doesn't end: still there to be looked at. Each thread, what it waits
+  # in, and where (run 47344128547's hang showed only the main thread's
+  # futex). Root's, through sudo where it's allowed without a password
+  # (CI); gdb is fetched there if the runner lacks it.
+  pid=$(docker inspect -f '{{.State.Pid}}' "$TESTS" 2>/dev/null || echo 0)
+  if [ "$pid" -gt 0 ] && sudo -n true 2>/dev/null; then
+    echo "--- every thread of the tests (id, name, waits in):" >&2
+    for t in /proc/"$pid"/task/*; do
+      printf '  %s %s %s\n' "${t##*/}" "$(sudo -n cat "$t/comm")" "$(sudo -n cat "$t/wchan")" >&2
+    done
+    command -v gdb >/dev/null \
+      || { sudo -n apt-get update -qq && sudo -n apt-get install -y -qq gdb; } >/dev/null 2>&1 \
+      || true
+    if command -v gdb >/dev/null; then
+      echo "--- where each thread is (gdb):" >&2
+      sudo -n timeout 60 gdb -batch -nx -p "$pid" -ex 'thread apply all bt 25' 2>&1 \
+        | grep -E '^(Thread|#)' | sed 's/^/  /' >&2 || true
+    fi
+  fi
 fi
 exit "$status"

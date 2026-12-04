@@ -748,10 +748,20 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   link to the same tunnel). The test passed in the two runs before
   (3a77b4d, d236729) and nothing on its way changed in 3dc67d6. Not
   retried (no retries for flaky tests); main is red until it's found,
-  and nothing after 3dc67d6 is pushed. Next: the script prints every
-  thread's stack when it stops the test (`gdb -batch -p <pid> -ex
-  "thread apply all bt"`), then read which lock a second OpenLink takes
-  in craked's manager and link (`manager/link.rs`, `craked/src/link/`).
+  and nothing after 3dc67d6 was pushed with it. Read again the same
+  evening: every ssh connection ended "disconnected by user" (ssh closed
+  it itself, once craked let its end go and the helper ended), and no
+  ssh was left in the tests' container, not even exited and unreaped: the
+  test had already reaped them, which only the last switch-off does. So
+  the test's body most likely ran to its end (no step was named after
+  "ACME off" then) and the hang was its runtime ending, which waits for
+  every blocking task, or something dropped there. Not found in the code
+  read (the stderr pipe is read without blocking; conntrack's delete asks
+  for and gets its ack; no lock taken in two orders turned up). Since
+  then the test names its last steps, and the script, when it stops the
+  tests, prints each thread with what it waits in and gdb's backtrace of
+  every thread (through sudo on CI, gdb fetched if missing). Not yet
+  seen working: it needs a hang to show.
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
   Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS

@@ -284,7 +284,11 @@ async fn a_tunnel_through_a_machine_over_ssh_reaches_what_only_it_reaches() {
 
     // On again: the helper copied before is used as it is.
     let (ssh, events) = switched_on(&mut app, &requests).await;
+    step("ACME on again, over ssh");
     let again = answers("10.40.1.14", Duration::from_secs(10)).await;
     assert_eq!(again.as_deref().ok(), Some(ANSWER), "again: {again:?}");
     switched_off(&mut app, ssh, events).await;
+    // A hang after this is the test's runtime ending (run 47344128547 hung
+    // after "ACME off", its last step then: not-now.md).
+    step("ACME off again; the test's end");
 }
