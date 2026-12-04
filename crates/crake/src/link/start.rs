@@ -38,9 +38,26 @@ struct Started {
     ends: LinkEnds,
 }
 
-/// Switched on: the helper started, and craked given its end of the link.
+/// Switched on: the helper's image made if it isn't there, the helper
+/// started, and craked given its ends of the link.
 pub fn on(tunnel: &Tunnel, cx: &mut App) {
-    match start(tunnel) {
+    let tunnel = tunnel.clone();
+    cx.spawn(async move |cx| {
+        let started = cx
+            .background_executor()
+            .spawn({
+                let tunnel = tunnel.clone();
+                async move { super::image::ensure().and_then(|()| start(&tunnel)) }
+            })
+            .await;
+        cx.update(|cx| started_or_not(&tunnel, started, cx))
+    })
+    .detach();
+}
+
+/// The helper running, kept, and craked given its ends; or why not.
+fn started_or_not(tunnel: &Tunnel, started: Result<Started, String>, cx: &mut App) {
+    match started {
         Ok(Started { docker, ends }) => {
             cx.default_global::<Running>().0.push(Helper {
                 tunnel: tunnel.name.clone(),

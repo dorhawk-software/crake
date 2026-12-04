@@ -155,8 +155,18 @@ of docker's stderr crosses in the same call (`link/said.rs`); a link that
 ends in trouble quotes its last line ("The other machine ended the link
 before it said what it is. It said: “docker: Error response from daemon:
 No such container: acme-vpn.”"); the wire step proves it with docker's
-words on a pipe. Not yet: the image (`docker import` of a static helper),
-restarts through `docker events`, a CI job with Docker and the scenario. Nothing in the app makes such a tunnel yet (New
+words on a pipe. Part 3, the image (`crake/src/link/image.rs`, `tar.rs`):
+`crake-link:<version>` is made the first time it's needed, from the static
+helper (`/usr/libexec/crake/crake-link`, or a development build's
+`target/<arch>-unknown-linux-musl/<profile>/crake-link`), as a one-file tar
+written here (ustar, read back by the system's tar in its test) piped into
+`docker import --change 'ENTRYPOINT ["/crake-link"]'`; nothing comes from a
+registry. The gateway names the VPN's device inside when it isn't tun0
+(`container:acme-vpn/ppp0`); the helper gets `--device`. Not yet: packages
+building and shipping the static helper; the first switch-on shows nothing
+while the image is made (a second or two; the tunnel says Connecting only
+once craked has the link), for the UI slice to settle; restarts through
+`docker events`; a CI job with Docker and the scenario. Nothing in the app makes such a tunnel yet (New
 tunnel's design is slice 7's), so there is no CHANGELOG line.
 
 ## 3. The stream between craked and the helper
