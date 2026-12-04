@@ -56,8 +56,19 @@ fn the_machines() {
         ip route add default via 192.168.0.1 dev uplink");
 }
 
+/// The company's server, stopped (and waited for) when dropped, a failed
+/// assertion included.
+struct Server(std::process::Child);
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
 /// The company's server: answers each connection and closes it.
-fn server() -> std::process::Child {
+fn server() -> Server {
     let code = format!(
         "import socket\n\
          s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n\
@@ -72,6 +83,7 @@ fn server() -> std::process::Child {
     Command::new("ip")
         .args(["netns", "exec", "company", "python3", "-c", &code])
         .spawn()
+        .map(Server)
         .unwrap()
 }
 
@@ -136,7 +148,7 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
         return;
     }
     the_machines();
-    let mut server = server();
+    let _server = server();
     let dir = tempfile::tempdir().unwrap();
     let mgr = Manager::new(config(dir.path())).unwrap();
     mgr.init().await.unwrap();
@@ -189,5 +201,4 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     assert!(set.contains("10.40.1.16"), "{set}");
 
     switched_off(&mgr, link).await;
-    let _ = server.kill();
 }
