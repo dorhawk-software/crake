@@ -13,8 +13,10 @@ use tokio::net::{TcpListener, UdpSocket};
 
 /// What the stream between the two ends buffers.
 const PIPE: usize = 64 * 1024;
-/// How long a connection may take in these tests.
-const WAIT: Duration = Duration::from_secs(2);
+/// How long a connection may take in these tests: past the 2 s Windows
+/// takes to say a closed port is refused (CI, 2026-12-04: a 2 s wait read
+/// it as no answer).
+const WAIT: Duration = Duration::from_secs(5);
 
 fn loopback() -> Via {
     Via::Source {

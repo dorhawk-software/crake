@@ -23,6 +23,7 @@ path = "src/bin/crake-hook.rs"
 [dependencies]
 crake-proto = { path = "../crake-proto" }
 crake-os = { path = "../crake-os" }
+crake-link = { path = "../crake-link" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -37,6 +38,10 @@ clap = { version = "4", features = ["derive"] }
 hickory-proto = { version = "0.26", default-features = false, features = ["std"] }
 base64 = "0.23"
 sha2 = "0.11"
+# A tunnel that is another machine: its packets, and the userspace stack
+# that turns them into connections (link/).
+etherparse = "0.20"
+ipstack = "1"
 # A user's IPsec certificate from a .p12 file (legacy: 3DES and RC2, as
 # company-issued files often are).
 p12-keystore = { version = "0.4", features = ["pbes1"] }

@@ -1610,10 +1610,13 @@ dependencies = [
  "anyhow",
  "base64 0.23.1",
  "clap",
+ "crake-link",
  "crake-os",
  "crake-proto",
+ "etherparse",
  "futures-util",
  "hickory-proto",
+ "ipstack",
  "libc",
  "nfq-updated",
  "p12-keystore",
@@ -2198,6 +2201,15 @@ checksum = "fc89bf99e5dc15954a60f707c1e09d7540e5cd9af85fa75caa0b510bc08c5342"
 dependencies = [
  "euclid",
  "svg_fmt",
+]
+
+[[package]]
+name = "etherparse"
+version = "0.20.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "73d959354dc058031f9944438972841ce014100e8692bbfe56d4ba7947fed59c"
+dependencies = [
+ "arrayvec",
 ]
 
 [[package]]
@@ -4583,6 +4595,21 @@ name = "ipnet"
 version = "2.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
+
+[[package]]
+name = "ipstack"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e889a45c1ce3e97268ad2249951528563ec1d02a120fecbd4db690beac34f7fd"
+dependencies = [
+ "ahash",
+ "etherparse",
+ "log",
+ "rand 0.10.3",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+]
 
 [[package]]
 name = "is-docker"

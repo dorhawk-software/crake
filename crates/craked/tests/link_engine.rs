@@ -1,0 +1,276 @@
+//! The link's engine end to end, without an OS device: packets an app would
+//! send on Crake's device go in on a channel, the engine carries them over a
+//! real helper (`crake-link`, over an in-memory stream) to servers on this
+//! machine's loopback, and what the app would get back comes out.
+
+use std::net::SocketAddr;
+use std::time::Duration;
+
+use crake_link::Session;
+use crake_proto::link::{Hello, Helper, VERSION, Via};
+use craked::link::gate::Packet;
+use craked::link::{Device, run};
+use etherparse::{PacketBuilder, SlicedPacket, TransportSlice};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, UdpSocket};
+use tokio::sync::mpsc;
+
+/// The app's address on Crake's device.
+const APP: [u8; 4] = [10, 88, 0, 2];
+/// The device's MTU.
+const MTU: u16 = 1500;
+/// How long the helper waits for a host: past the 2 s Windows takes to
+/// say a closed port is refused.
+const HOST_WAIT: Duration = Duration::from_secs(5);
+/// How long a test waits for a packet that should come.
+const SOON: Duration = Duration::from_secs(8);
+/// The app's first sequence number.
+const FIRST_SEQ: u32 = 1000;
+/// Its receive window.
+const WINDOW: u16 = 64240;
+/// How long the app holds back its acknowledgement of the answer: past the
+/// server's close, so the link ends while the answer is still in flight.
+const LATE_ACK: Duration = Duration::from_millis(200);
+
+/// The engine over a helper serving loopback; the app's side of the device.
+async fn engine() -> App {
+    let (here, there) = tokio::io::duplex(64 * 1024);
+    let hello = Hello {
+        version: VERSION,
+        helper: Helper("crake-link test".into()),
+        via: Via::Source {
+            address: [127, 0, 0, 1].into(),
+        },
+        addresses: vec![],
+        dns: vec![],
+        domains: vec![],
+        gateways: vec![],
+    };
+    tokio::spawn(crake_link::serve(there, hello, HOST_WAIT));
+    let started = Session::start(here).await.unwrap();
+    let (send, read) = mpsc::channel(64);
+    let (write, recv) = mpsc::unbounded_channel();
+    tokio::spawn(run(
+        Device {
+            read,
+            write,
+            mtu_bytes: MTU,
+        },
+        started.session,
+    ));
+    App { send, recv }
+}
+
+/// An app on this computer, speaking TCP in packets.
+struct App {
+    send: mpsc::Sender<Packet>,
+    recv: mpsc::UnboundedReceiver<Packet>,
+}
+
+/// A TCP segment the app got.
+#[derive(Debug)]
+struct Got {
+    syn: bool,
+    ack: bool,
+    rst: bool,
+    fin: bool,
+    seq: u32,
+    ack_number: u32,
+    data: Vec<u8>,
+}
+
+/// A connection the app makes.
+#[derive(Clone, Copy)]
+struct Conn {
+    from_port: u16,
+    to: SocketAddr,
+}
+
+/// A segment the app sends: its sequence number and flags.
+#[derive(Clone, Copy, Default)]
+struct Flags {
+    seq: u32,
+    syn: bool,
+    ack: Option<u32>,
+    psh: bool,
+    fin: bool,
+}
+
+impl App {
+    async fn tcp(&self, conn: Conn, flags: Flags, data: &[u8]) {
+        let SocketAddr::V4(to) = conn.to else {
+            panic!("IPv4 only here")
+        };
+        let mut tcp = PacketBuilder::ipv4(APP, to.ip().octets(), 64).tcp(
+            conn.from_port,
+            to.port(),
+            flags.seq,
+            WINDOW,
+        );
+        if flags.syn {
+            tcp = tcp.syn();
+        }
+        if let Some(n) = flags.ack {
+            tcp = tcp.ack(n);
+        }
+        if flags.psh {
+            tcp = tcp.psh();
+        }
+        if flags.fin {
+            tcp = tcp.fin();
+        }
+        let mut bytes = Vec::new();
+        tcp.write(&mut bytes, data).unwrap();
+        self.send.send(Packet(bytes)).await.unwrap();
+    }
+
+    /// The next TCP segment that comes, or None within `wait`.
+    async fn next(&mut self, wait: Duration) -> Option<Got> {
+        loop {
+            let Packet(bytes) = tokio::time::timeout(wait, self.recv.recv()).await.ok()??;
+            let sliced = SlicedPacket::from_ip(&bytes).unwrap();
+            if let Some(TransportSlice::Tcp(t)) = sliced.transport {
+                return Some(Got {
+                    syn: t.syn(),
+                    ack: t.ack(),
+                    rst: t.rst(),
+                    fin: t.fin(),
+                    seq: t.sequence_number(),
+                    ack_number: t.acknowledgment_number(),
+                    data: t.payload().to_vec(),
+                });
+            }
+        }
+    }
+}
+
+/// A server that answers "hi" with "hi back" and closes. (Not one that
+/// reads to the end first: ipstack doesn't keep half a connection open,
+/// docs/engineering/another-machine.md, "Risks".)
+async fn echo_server() -> SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let at = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let (mut conn, _) = listener.accept().await.unwrap();
+        let mut got = [0u8; 2];
+        conn.read_exact(&mut got).await.unwrap();
+        conn.write_all(&got).await.unwrap();
+        conn.write_all(b" back").await.unwrap();
+    });
+    at
+}
+
+#[tokio::test]
+async fn a_connection_goes_through_once_the_other_end_has_connected() {
+    let mut app = engine().await;
+    let conn = Conn {
+        from_port: 50000,
+        to: echo_server().await,
+    };
+    let syn = Flags {
+        seq: FIRST_SEQ,
+        syn: true,
+        ..Flags::default()
+    };
+    app.tcp(conn, syn, b"").await;
+    // Sent again before the answer: held, so one SYN-ACK only.
+    app.tcp(conn, syn, b"").await;
+    let syn_ack = app.next(SOON).await.expect("a SYN-ACK");
+    assert!(syn_ack.syn && syn_ack.ack, "{syn_ack:?}");
+    assert_eq!(syn_ack.ack_number, FIRST_SEQ + 1);
+    let mut seq = FIRST_SEQ + 1;
+    let mut theirs = syn_ack.seq.wrapping_add(1);
+    let ack = |seq, n| Flags {
+        seq,
+        ack: Some(n),
+        ..Flags::default()
+    };
+    app.tcp(conn, ack(seq, theirs), b"").await;
+    let data = Flags {
+        psh: true,
+        ..ack(seq, theirs)
+    };
+    app.tcp(conn, data, b"hi").await;
+    seq += 2;
+    let mut answer = Vec::new();
+    let mut their_fin = false;
+    while !their_fin {
+        let got = app.next(SOON).await.expect("the answer and the end");
+        assert!(!got.rst, "{got:?}");
+        if !got.data.is_empty() && got.seq == theirs {
+            // ipstack used to close only when nothing was in flight, and
+            // never looked again: the connection hung (link/closing.rs).
+            tokio::time::sleep(LATE_ACK).await;
+            answer.extend_from_slice(&got.data);
+            theirs = theirs.wrapping_add(u32::try_from(got.data.len()).unwrap());
+        }
+        their_fin = got.fin;
+        if got.fin {
+            theirs = theirs.wrapping_add(1);
+        }
+        app.tcp(conn, ack(seq, theirs), b"").await;
+    }
+    let fin = Flags {
+        fin: true,
+        ..ack(seq, theirs)
+    };
+    app.tcp(conn, fin, b"").await;
+    assert_eq!(answer, b"hi back");
+}
+
+#[tokio::test]
+async fn a_host_that_refuses_is_refused_to_the_app() {
+    let mut app = engine().await;
+    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let conn = Conn {
+        from_port: 50001,
+        to: closed.local_addr().unwrap(),
+    };
+    drop(closed);
+    let syn = Flags {
+        seq: FIRST_SEQ,
+        syn: true,
+        ..Flags::default()
+    };
+    app.tcp(conn, syn, b"").await;
+    let reset = app.next(SOON).await.expect("a reset");
+    assert!(reset.rst && reset.ack && !reset.syn, "{reset:?}");
+    assert_eq!(reset.ack_number, FIRST_SEQ + 1);
+    // Nothing else came: no SYN-ACK from the stack.
+    assert!(app.next(Duration::from_millis(300)).await.is_none());
+}
+
+#[tokio::test]
+async fn datagrams_go_and_come_back() {
+    let mut app = engine().await;
+    let server = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let SocketAddr::V4(to) = server.local_addr().unwrap() else {
+        unreachable!()
+    };
+    tokio::spawn(async move {
+        let mut buf = [0u8; 64];
+        let (got, from) = server.recv_from(&mut buf).await.unwrap();
+        let mut answer = buf[..got].to_vec();
+        answer.extend_from_slice(b" back");
+        server.send_to(&answer, from).await.unwrap();
+    });
+    let mut bytes = Vec::new();
+    PacketBuilder::ipv4(APP, to.ip().octets(), 64)
+        .udp(50002, to.port())
+        .write(&mut bytes, b"ping")
+        .unwrap();
+    app.send.send(Packet(bytes)).await.unwrap();
+    let Packet(back) = tokio::time::timeout(SOON, app.recv.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    let sliced = SlicedPacket::from_ip(&back).unwrap();
+    let Some(TransportSlice::Udp(udp)) = sliced.transport else {
+        panic!("not UDP");
+    };
+    assert_eq!(
+        (udp.source_port(), udp.destination_port()),
+        (to.port(), 50002)
+    );
+    assert_eq!(udp.payload(), b"ping back");
+}

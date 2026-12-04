@@ -12,6 +12,20 @@ macOS answers a full listen queue with a reset (ECONNRESET), which the
 helper reads as refused, like ECONNREFUSED; Linux drops the SYN. Not yet:
 musl static builds, and the gateways read from inside (host routes through
 a router) tried on a real client.
+Slice 3, the engine in craked (2026-12-04, `craked/src/link/`): `gate.rs`
+(the SYN gate, pure), `reply.rs` (RST|ACK for refused and a helper that
+couldn't try, ICMP host/address unreachable quoting the SYN), `pipe.rs`
+(ipstack's device: one packet per read and write), `relay.rs` (the loop:
+gate, `Session::open`, ipstack's streams joined to the helper's) and
+`closing.rs`. Tested by the gate's unit tests (IPv4 and IPv6) and
+`tests/link_engine.rs`: packets in on a channel, the real helper over an
+in-memory stream, loopback servers (connected with a held retransmitted
+SYN, refused, UDP). Found on the way: ipstack 1.0.1 sends its FIN only when
+nothing it sent is unacknowledged, and an ACK wakes its writer, never a
+waiting shutdown: a link that ended while its last bytes were in flight
+left the app's connection open for good (failed 2 runs in 3);
+`closing.rs` asks again every 20 ms, and the test holds its ACK back to
+prove it (without it: 3 failures in 3).
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
 
@@ -211,6 +225,12 @@ a scenario (one per test, `not_here` where a system can't run it).
   would be routed back into the link. The helper must report the gateway, or Crake must
   refuse to learn addresses the client itself is talking to. How the helper finds the
   gateway (openconnect/FortiClient routes inside) is **not verified**.
+- **Half-close isn't carried.** When the app sends its FIN with nothing in flight,
+  ipstack 1.0.1 answers with its own FIN at once (`stream/tcp.rs`, "we don't wait"), so
+  an app that sends its request, shuts down writing and then reads the answer (`nc -N`,
+  some HTTP/1.0 clients) gets nothing back. Read 2026-12-04, not yet seen in a real app;
+  a patch to ipstack (stay in CLOSE_WAIT until the stream is shut down) or a fork if it
+  bites.
 - UDP: ipstack keeps per-flow state with a timeout; QUIC through the link is untested.
   ICMP isn't carried (ping fails; the proposal says "only outgoing connections").
 - tap-windows6 TUN mode through tun-rs (not verified); musl static builds of crake-link for

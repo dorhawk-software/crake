@@ -565,7 +565,7 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   is another machine": its address, its DNS, the domains it knows. Being
   built from 2026-12-04 (the user: "maybe we could start hacking away at
   the containerized connection now?"), slice by slice as planned in
-  docs/engineering/another-machine.md; slices 1 (the wire protocol) and 2 (the helper, `crake-link`) done.
+  docs/engineering/another-machine.md; slices 1 (the wire protocol), 2 (the helper, `crake-link`) and 3 (the engine in craked, no OS device yet) done.
   To find out first:
   - Whether the client runs there at all: FortiClient for Linux wants
     systemd, its registration with EMS and a browser for SAML, and EMS

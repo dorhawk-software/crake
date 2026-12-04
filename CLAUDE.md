@@ -331,7 +331,7 @@ one line each:
   (A, C, G, E); not built.
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
   the user's roadmap: designed, decided (A, C, E, G, I, K, M, O), being built
-  (docs/engineering/another-machine.md, slices 1 and 2 of 7 done); Crake says
+  (docs/engineering/another-machine.md, slices 1 to 3 of 7 done); Crake says
   what its check vouches for, the person decides.
 - Security: ten steps in order (SECURITY.md and daily advisories first,
   fuzzing, a threat model, an independent review last).
