@@ -166,11 +166,16 @@ fn a_machine_that_turns_ssh_away_holds_step_one(cx: &mut TestAppContext) {
     w.click("ssh-host-build-01", cx);
     assert!(w.shown("ssh-answer", cx));
     to_the_end(w.window, cx);
-    w.click("ssh-copy", cx);
-    assert_eq!(
-        cx.read_from_clipboard().and_then(|c| c.text()).as_deref(),
-        Some("ssh-copy-id build-01")
-    );
+    // Windows' ssh has no ssh-copy-id: no command to copy there.
+    if cfg!(windows) {
+        assert!(!w.shown("ssh-copy", cx), "no ssh-copy-id on Windows");
+    } else {
+        w.click("ssh-copy", cx);
+        assert_eq!(
+            cx.read_from_clipboard().and_then(|c| c.text()).as_deref(),
+            Some("ssh-copy-id build-01")
+        );
+    }
     w.click("next", cx);
     assert_eq!(w.read(cx, |t| t.step), 1);
     assert_eq!(
