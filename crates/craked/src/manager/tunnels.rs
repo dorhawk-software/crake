@@ -93,11 +93,11 @@ impl Manager {
         // With a kept session, switch off without logging off, so switching
         // on again needs no new sign-in (unless the tunnel says otherwise).
         let keep = e.config.own.as_ref().is_none_or(|o| o.keep_signed_in);
-        let how = if (e.session.is_some() || e.token.is_some()) && keep {
-            Stop::KeepSession
-        } else {
-            Stop::LogOff
+        let now = SignInNow {
+            keep,
+            held: e.session.is_some(),
         };
+        let how = Stop::switched_off(e.config.protocol, &now);
         match e.stop.take() {
             Some(tx) => {
                 let _ = tx.send(how);

@@ -35,6 +35,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
   into the client, never kept or written anywhere. A password goes in as dots. Leave the command empty
   and you sign in inside the container, as before. On Linux and macOS for now.
 
+### Fixed
+
+- **An OpenVPN tunnel switched off just after it connected keeps your sign-in.** Switched on again, it
+  asked for your password once more, though you keep your sign-in: the gateway’s token hadn’t been read
+  yet when it was switched off.
+
 ## 0.20.2 (2026-12-04)
 
 ### Better

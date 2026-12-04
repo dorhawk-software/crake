@@ -23,6 +23,7 @@ use crate::resolved::Resolved;
 use crate::routing::{Plan, Routing};
 use hickory_proto::op::{Message, ResponseCode};
 use hickory_proto::rr::RecordType;
+use stop::{SignInNow, Stop};
 
 mod added;
 mod app_tunnels;
@@ -54,6 +55,7 @@ mod report_settings;
 mod routes;
 mod settings;
 mod short_names;
+mod stop;
 mod tunnels;
 mod unasked;
 
@@ -87,16 +89,6 @@ pub struct Snapshot {
     pub why: Option<String>,
     /// OpenVPN: the id of what its sign-in asks the user now (`Asking`).
     pub asking: Option<u32>,
-}
-
-/// How to stop openconnect.
-#[derive(Debug, Clone, Copy)]
-enum Stop {
-    /// SIGHUP: disconnect without logging the session off, so it can be
-    /// resumed with the same cookie.
-    KeepSession,
-    /// SIGTERM: log off.
-    LogOff,
 }
 
 /// One row of a tunnel's host list.

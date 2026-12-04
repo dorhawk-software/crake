@@ -185,9 +185,12 @@ impl Manager {
                     });
                 }
                 how = &mut *stop_rx => {
-                    if !matches!(how, Ok(Stop::KeepSession))
-                        && let Some(e) = self.tunnels.lock().unwrap().get_mut(name)
-                    {
+                    if matches!(how, Ok(Stop::KeepSession)) {
+                        // Said, but not read yet: kept too.
+                        if let Some(token) = token_said_by_now(&mut lines, &mut sign_in).await {
+                            self.keep_token(name, Some(token));
+                        }
+                    } else if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
                         e.token = None;
                     }
                     stop(&mut child, &mut writer).await;
@@ -520,9 +523,71 @@ async fn pump<R: tokio::io::AsyncRead + Unpin>(
     }
 }
 
+/// How long a stop waits for what openvpn has said: what's already there
+/// comes at once.
+const SAID_BY_NOW: Duration = Duration::from_millis(50);
+
+/// A token openvpn said before it was stopped and not yet read: kept
+/// with the rest of the sign-in.
+async fn token_said_by_now(
+    lines: &mut tokio::io::Lines<impl tokio::io::AsyncBufRead + Unpin>,
+    sign_in: &mut SignIn,
+) -> Option<openvpn::Token> {
+    let mut kept = None;
+    // What's there already, and what comes within a moment: never longer.
+    while let Ok(Ok(Some(line))) = tokio::time::timeout(SAID_BY_NOW, lines.next_line()).await {
+        for todo in sign_in.said(mgmt::parse(&line)) {
+            if let Do::Keep(token) = todo {
+                kept = Some(token);
+            }
+        }
+    }
+    kept
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Switched off a moment after it connected, before openvpn's token
+    /// was read: the sign-in is still kept (CI's Mac, 2026-12-04: IT's
+    /// tunnel asked for a password again, and its scenario waited).
+    #[test]
+    fn switched_off_before_its_token_came_openvpn_keeps_the_sign_in() {
+        use crate::config::Protocol;
+        let off = |protocol, keep, held| Stop::switched_off(protocol, &SignInNow { keep, held });
+        assert!(matches!(
+            off(Protocol::Openvpn, true, false),
+            Stop::KeepSession
+        ));
+        assert!(matches!(off(Protocol::Openvpn, false, true), Stop::LogOff));
+        // openconnect with no session logs off: nothing could resume it.
+        assert!(matches!(
+            off(Protocol::Anyconnect, true, false),
+            Stop::LogOff
+        ));
+        assert!(matches!(
+            off(Protocol::Anyconnect, true, true),
+            Stop::KeepSession
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_token_said_before_the_stop_is_kept() {
+        // practices-allow types: openvpn's management lines, as it writes them
+        let said: &[u8] =
+            b">STATE:1,CONNECTED,SUCCESS,10.40.254.10\r\n>PASSWORD:Auth-Token:SESS_ID_AT_1\r\n";
+        let mut lines = BufReader::new(said).lines();
+        let mut sign_in = SignIn::new(None, Some(("alice".into(), None)));
+        let token = token_said_by_now(&mut lines, &mut sign_in).await;
+        assert_eq!(token.map(|t| t.token), Some("SESS_ID_AT_1".to_owned()));
+        let mut nothing = BufReader::new(&b""[..]).lines();
+        assert!(
+            token_said_by_now(&mut nothing, &mut sign_in)
+                .await
+                .is_none()
+        );
+    }
 
     #[tokio::test]
     async fn a_command_waits_for_the_answer_to_the_one_before() {
