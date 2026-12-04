@@ -5,7 +5,7 @@
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{AnyWindowHandle, AppContext, ScrollDelta, TestAppContext, point, px};
 
-use super::tests::open;
+use super::tests::{Opened, open};
 
 /// The step scrolled to its end, where Another machine and the
 /// containers are.
@@ -56,22 +56,12 @@ fn a_container_s_vpn_client_is_a_tunnel(cx: &mut TestAppContext) {
     assert_eq!(w.read(cx, |t| t.step), 2);
     assert!(w.shown("machine-check", cx));
     assert!(!w.shown(("method", 0usize), cx), "no sign-in methods");
-    w.type_into(
-        |t| t.machine_fields.command.clone(),
-        "acmevpn \"connect",
-        cx,
-    );
-    w.click("next", cx);
-    assert_eq!(w.read(cx, |t| t.step), 2);
-    assert_eq!(
-        w.read(cx, |t| t.problem.clone()).as_deref(),
-        Some("A quote in the command is never closed.")
-    );
-    w.retype(
-        |t| t.machine_fields.command.clone(),
-        " acmevpn connect \"ACME Remote\" ",
-        cx,
-    );
+    // Windows has no terminal to run it on yet: no command asked there
+    // (E's "You sign in inside", not-now.md).
+    let typed = cfg!(unix);
+    if typed {
+        a_command_typed(&w, cx);
+    }
     w.click("next", cx);
 
     // Step 3: three modes, no Everything.
@@ -89,8 +79,31 @@ fn a_container_s_vpn_client_is_a_tunnel(cx: &mut TestAppContext) {
     assert_eq!(fields["gateway"], "container:acme-vpn");
     // practices-allow types: the fields, as craked's API carries them
     assert_eq!(fields["mode"], "learn");
-    // practices-allow types: the fields, as craked's API carries them
-    assert_eq!(fields["command"], "acmevpn connect \"ACME Remote\"");
+    assert_eq!(
+        // practices-allow types: the fields, as craked's API carries them
+        fields.get("command").map(String::as_str),
+        typed.then_some("acmevpn connect \"ACME Remote\"")
+    );
+}
+
+/// Step 2's command: an unclosed quote refused, then one that reads.
+fn a_command_typed(w: &Opened, cx: &mut TestAppContext) {
+    w.type_into(
+        |t| t.machine_fields.command.clone(),
+        "acmevpn \"connect",
+        cx,
+    );
+    w.click("next", cx);
+    assert_eq!(w.read(cx, |t| t.step), 2);
+    assert_eq!(
+        w.read(cx, |t| t.problem.clone()).as_deref(),
+        Some("A quote in the command is never closed.")
+    );
+    w.retype(
+        |t| t.machine_fields.command.clone(),
+        " acmevpn connect \"ACME Remote\" ",
+        cx,
+    );
 }
 
 #[gpui_kit::test]
