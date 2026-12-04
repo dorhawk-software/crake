@@ -166,9 +166,11 @@ registry. The gateway names the VPN's device inside when it isn't tun0
 the static helper (.deb and RPM, Arch; docs/engineering/packaging.md); not
 NixOS yet. Not verified: that AppArmor lets craked read a pipe the app
 passed (its profile allows `network unix stream`, which covers the link
-itself; the VM test with AppArmor will say). Not yet: the first switch-on shows nothing
-while the image is made (a second or two; the tunnel says Connecting only
-once craked has the link), for the UI slice to settle; the scenario suite's link scenario (on every
+itself; the VM test with AppArmor will say). The press answers at once: the app shows the
+tunnel connecting while the image is made and the helper started (a
+second or two the first time), and off again with the reason if that
+fails; craked's state takes over once it has the link. Not yet: the
+scenario suite's link scenario (on every
 system once slices 6 and 7 bring the others). Tested with real Docker by
 `scripts/link-e2e-test.sh` (CI's check job): the image made, a host added
 by hand and one learned through the client's network, the client's

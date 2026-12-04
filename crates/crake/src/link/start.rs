@@ -45,6 +45,9 @@ pub struct Started {
 /// Switched on: the helper's image made if it isn't there, the helper
 /// started, and craked given its ends of the link.
 pub fn on(tunnel: &Tunnel, cx: &mut App) {
+    // The press answers at once: making the image the first time takes a
+    // second or two before craked has anything to say.
+    shown(&tunnel.name, true, cx);
     let tunnel = tunnel.clone();
     let requests = cx.global::<crate::Shell>().requests.clone();
     cx.spawn(async move |cx| {
@@ -79,6 +82,7 @@ fn started_or_not(tunnel: &Tunnel, started: Result<Started, String>, cx: &mut Ap
                 .ok();
         }
         Err(why) => {
+            shown(&tunnel.name, false, cx);
             let model = cx.global::<crate::Shell>().model.clone();
             model.update(cx, |m, cx| {
                 m.failed = Some((why, std::time::Instant::now()));
@@ -86,6 +90,18 @@ fn started_or_not(tunnel: &Tunnel, started: Result<Started, String>, cx: &mut Ap
             });
         }
     }
+}
+
+/// The tunnel shown connecting (`starting`) or off again, until craked
+/// says otherwise.
+fn shown(name: &str, starting: bool, cx: &mut App) {
+    let model = cx.global::<crate::Shell>().model.clone();
+    model.update(cx, |m, cx| {
+        if let Some(t) = m.tunnels.iter_mut().find(|t| t.name == name) {
+            t.state = if starting { "connecting" } else { "off" }.into();
+        }
+        cx.notify();
+    });
 }
 
 /// Switched off: craked lets go of the link, and the helper, its stdin
