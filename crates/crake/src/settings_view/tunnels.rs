@@ -127,24 +127,15 @@ impl Settings {
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
-        let protocol = match tunnel.protocol.as_str() {
-            "anyconnect" => "AnyConnect",
-            "gp" => "GlobalProtect",
-            "pulse" => "Ivanti Connect Secure",
-            "nc" => "Network Connect",
-            "fortinet" => "Fortinet SSL VPN",
-            "f5" => "F5 BIG-IP",
-            "array" => "Array Networks",
-            "openvpn3" => "OpenVPN 3",
-            "openvpn" => "OpenVPN",
-            "ipsec" => "IPsec (IKEv2)",
-            other => other,
-        }
-        .to_owned();
-        let meta = if tunnel.gateway.is_empty() {
+        let protocol = crate::tunnel_detail::protocol_name(&tunnel.protocol).to_owned();
+        // A tunnel through another machine shows the machine where others
+        // show their gateway (through-a-machine.html).
+        let gateway =
+            crate::model::machine::machine(tunnel).map_or_else(|| tunnel.gateway.clone(), |m| m.0);
+        let meta = if gateway.is_empty() {
             protocol
         } else {
-            format!("{} \u{b7} {protocol}", tunnel.gateway)
+            format!("{gateway} \u{b7} {protocol}")
         };
         let on = matches!(tunnel.state.as_str(), "connected" | "connecting");
         let right = self.row_actions(tunnel, position, t, cx);

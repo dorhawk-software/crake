@@ -3,18 +3,16 @@
 use crake_proto::TunnelState;
 
 use super::*;
+use crate::model::machine::{self, Waits};
 
 /// "ACME", the Managed tag, and the state.
 pub(super) fn title_row(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
-    let (dot, state) = match tunnel.is() {
-        TunnelState::Connected if tunnel.dns_down => {
-            (t.danger, "Connected \u{b7} its DNS doesn\u{2019}t answer")
-        }
-        TunnelState::Connected => (t.accent, "Connected"),
-        // As the panel's header: teal is for a tunnel that's up.
-        TunnelState::Connecting => (t.line_strong, "Connecting\u{2026}"),
-        TunnelState::Trouble => (t.danger, crate::model::trouble_words(tunnel)),
-        TunnelState::Off => (t.line_strong, "Off"),
+    let (dot, state) = match machine::waits(tunnel) {
+        // A tunnel through another machine says what it waits for, as the
+        // panel does (another-machine/prototype.html, the detail).
+        Some(Waits::Stopped) => (t.danger, Waits::Stopped.words()),
+        Some(waits) => (t.line_strong, waits.words()),
+        None => state_words(tunnel, t),
     };
     div()
         .flex()
@@ -61,6 +59,20 @@ pub(super) fn title_row(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
                 .child(div().size(px(8.)).rounded_full().bg(dot))
                 .child(state),
         )
+}
+
+/// The title row's dot and words for any tunnel.
+fn state_words(tunnel: &Tunnel, t: &Theme) -> (gpui_kit::Rgba, &'static str) {
+    match tunnel.is() {
+        TunnelState::Connected if tunnel.dns_down => {
+            (t.danger, "Connected \u{b7} its DNS doesn\u{2019}t answer")
+        }
+        TunnelState::Connected => (t.accent, "Connected"),
+        // As the panel's header: teal is for a tunnel that's up.
+        TunnelState::Connecting => (t.line_strong, "Connecting\u{2026}"),
+        TunnelState::Trouble => (t.danger, crate::model::trouble_words(tunnel)),
+        TunnelState::Off => (t.line_strong, "Off"),
+    }
 }
 
 /// Connected for, your address, protocol, gateway.
@@ -137,7 +149,7 @@ pub(super) fn facts(
                     div()
                         .flex()
                         .items_center()
-                        .child(label(if openvpn3 { "Profile" } else { "Gateway" }))
+                        .child(label(place_label(tunnel)))
                         .child(div().flex_1())
                         .when(openvpn3 && profile_locked == Some(true), |row| {
                             row.child(label("Locked"))
@@ -162,7 +174,8 @@ pub(super) fn facts(
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(crate::full_name::host_name(
                             "gateway-name",
-                            tunnel.gateway.clone(),
+                            machine::machine(tunnel)
+                                .map_or_else(|| tunnel.gateway.clone(), |m| m.0),
                             GATEWAY_SIZE,
                             t,
                             cx,
@@ -171,11 +184,84 @@ pub(super) fn facts(
         )
 }
 
+/// What the last fact names: the gateway, an OpenVPN 3 tunnel's profile,
+/// or the machine a tunnel goes through (another-machine/detail).
+fn place_label(tunnel: &Tunnel) -> &'static str {
+    // practices-allow types: craked's word for the protocol, as client.rs keeps it
+    if tunnel.protocol == "openvpn3" {
+        return "Profile";
+    }
+    machine::place_word(tunnel).unwrap_or("Gateway")
+}
+
 /// The gateway's or profile's name (px), as the other monospace facts.
 const GATEWAY_SIZE: f32 = 15.;
 
-/// Who decides what goes through, in plain words.
-pub(super) fn policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
+/// Who decides what goes through, in plain words; for a tunnel through
+/// another machine, also who the company's check sees
+/// (another-machine/detail).
+pub(super) fn policy(tunnel: &Tunnel, t: &Theme) -> AnyElement {
+    match machine::machine(tunnel) {
+        Some(through) if !tunnel.managed => {
+            // practices-allow types: the tunnel's own settings, as craked's API carries them
+            let mode = tunnel.own.get("mode").map(String::as_str);
+            checked_there(mode, &through, t).into_any_element()
+        }
+        _ => any_policy(tunnel, t).into_any_element(),
+    }
+}
+
+/// Your profile's mode, and that the company's check sees the machine.
+fn checked_there(
+    // practices-allow types: the tunnel's own settings, as craked's API carries them
+    mode: Option<&str>,
+    through: &crake_proto::link::Machine,
+    t: &Theme,
+) -> impl IntoElement {
+    let mode = match mode {
+        // practices-allow types: New tunnel's word for the mode, as craked keeps it
+        Some("ask") => "asking before each host",
+        // practices-allow types: New tunnel's word for the mode, as craked keeps it
+        Some("list") => "sending only what you list",
+        _ => "learning as it goes",
+    };
+    let checked = format!(
+        "The company\u{2019}s check sees {}, not this computer.",
+        through.0
+    );
+    div()
+        .flex()
+        .gap(px(10.))
+        .items_start()
+        .py(px(16.))
+        .child(
+            svg()
+                .path("crake/person.svg")
+                .size(px(20.))
+                .flex_none()
+                .mt(px(1.))
+                .text_color(t.ink),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(
+                    div()
+                        .font_weight(FontWeight::BOLD)
+                        .child(format!("Your profile, {mode}.")),
+                )
+                .child(
+                    div()
+                        .text_size(px(13.))
+                        .text_color(t.muted)
+                        .child(crate::said::said(&checked).about(&through.0)),
+                ),
+        )
+}
+
+/// Who decides what goes through any other tunnel.
+fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
     let display = &tunnel.display;
     let mono = |text: &str| {
         div()
@@ -294,6 +380,8 @@ pub fn protocol_name(protocol: &str) -> &str {
         "openvpn3" => "OpenVPN 3",
         "openvpn" => "OpenVPN",
         "ipsec" => "IPsec (IKEv2)",
+        // practices-allow types: craked's word for the protocol, as the others here
+        "link" => "Its own VPN client",
         other => other,
     }
 }
@@ -329,6 +417,23 @@ pub(super) fn why(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
 mod tests {
     use super::*;
     use crate::tunnel_detail::hosts::learned_how;
+
+    #[test]
+    fn a_tunnel_through_a_container_names_its_client_and_the_container() {
+        let acme = Tunnel {
+            protocol: "link".into(),
+            gateway: "container:acme-vpn/tun1".into(),
+            ..Default::default()
+        };
+        assert_eq!(protocol_name(&acme.protocol), "Its own VPN client");
+        assert_eq!(place_label(&acme), "Container");
+        let openvpn3 = Tunnel {
+            protocol: "openvpn3".into(),
+            ..Default::default()
+        };
+        assert_eq!(place_label(&openvpn3), "Profile");
+        assert_eq!(place_label(&Tunnel::default()), "Gateway");
+    }
 
     #[test]
     fn durations_read_like_the_design() {

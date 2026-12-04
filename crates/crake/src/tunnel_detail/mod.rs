@@ -23,6 +23,7 @@ mod facts;
 mod hosts;
 mod short_names;
 mod stars;
+pub(crate) use self::facts::protocol_name;
 pub(crate) use self::hosts::{added_how, learned_how};
 
 #[cfg(test)]

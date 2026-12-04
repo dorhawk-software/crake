@@ -184,6 +184,10 @@ fn machine(state: DemoState, tunnels: &mut [Tunnel]) {
     acme.protocol = "link".into();
     acme.gateway = "container:acme-vpn".into();
     acme.managed = false;
+    acme.managed_file.clear();
+    acme.policy.clear();
+    acme.transport.clear();
+    acme.source = "app".into();
     acme.own.insert("mode".into(), "learn".into());
     let up_an_hour_ago =
         jiff::Timestamp::now().as_second().max(0).unsigned_abs() - crate::units::SECS_PER_HOUR;

@@ -80,7 +80,7 @@ crates/crake/src/settings_view/mod.rs 5
 crates/crake/src/settings_view/names.rs 2
 crates/crake/src/settings_view/privacy.rs 1
 crates/crake/src/settings_view/tray_row.rs 1
-crates/crake/src/settings_view/tunnels.rs 5
+crates/crake/src/settings_view/tunnels.rs 4
 crates/crake/src/settings_view/widgets.rs 5
 crates/crake/src/signin/mod.rs 6
 crates/crake/src/signin/trust.rs 1

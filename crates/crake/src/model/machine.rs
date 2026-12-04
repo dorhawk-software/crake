@@ -105,6 +105,16 @@ pub fn machine(t: &Tunnel) -> Option<Machine> {
     crake_proto::link::machine(&t.gateway)
 }
 
+/// What the machine is, as tunnel detail labels it: a container, or a
+/// machine ssh reaches.
+pub fn place_word(t: &Tunnel) -> Option<&'static str> {
+    machine(t)?;
+    Some(match crate::link::Place::read(&t.gateway).ok()? {
+        crate::link::Place::Container(_) => "Container",
+        crate::link::Place::Ssh(_) => "Machine",
+    })
+}
+
 /// What a tunnel through another machine waits for, while it's on and not
 /// connected: craked keeps `since` once it was up.
 pub fn waits(t: &Tunnel) -> Option<Waits> {
@@ -257,6 +267,21 @@ mod tests {
             need(&starting).map(|n| n.words).as_deref(),
             Some("Then you sign in inside acme-vpn.")
         );
+    }
+
+    #[test]
+    fn tunnel_detail_names_a_container_or_a_machine() {
+        assert_eq!(place_word(&link("connected", 1)), Some("Container"));
+        let over_ssh = Tunnel {
+            gateway: "ssh:acme-vm".into(),
+            ..link("connected", 1)
+        };
+        assert_eq!(place_word(&over_ssh), Some("Machine"));
+        let other = Tunnel {
+            protocol: "anyconnect".into(),
+            ..link("connected", 1)
+        };
+        assert_eq!(place_word(&other), None);
     }
 
     #[test]

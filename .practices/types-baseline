@@ -1662,18 +1662,8 @@ crates/crake/src/settings_view/tray_row.rs	number	fn badge(shape: Shape, side: f
 crates/crake/src/settings_view/tray_row.rs	pair	const LEGEND: [(Shape, &str); 6] = [
 crates/crake/src/settings_view/tray_row.rs	swap	fn badge(shape: Shape, side: f32, head: f32) -> Div {
 crates/crake/src/settings_view/tunnels.rs	list	let names: Vec<String> = tried.iter().map(|x| x.name.clone()).collect();
-crates/crake/src/settings_view/tunnels.rs	literal	"anyconnect" => "AnyConnect",
 crates/crake/src/settings_view/tunnels.rs	literal	"app" => {
-crates/crake/src/settings_view/tunnels.rs	literal	"array" => "Array Networks",
-crates/crake/src/settings_view/tunnels.rs	literal	"f5" => "F5 BIG-IP",
-crates/crake/src/settings_view/tunnels.rs	literal	"fortinet" => "Fortinet SSL VPN",
-crates/crake/src/settings_view/tunnels.rs	literal	"gp" => "GlobalProtect",
-crates/crake/src/settings_view/tunnels.rs	literal	"ipsec" => "IPsec (IKEv2)",
 crates/crake/src/settings_view/tunnels.rs	literal	"managed" => div()
-crates/crake/src/settings_view/tunnels.rs	literal	"nc" => "Network Connect",
-crates/crake/src/settings_view/tunnels.rs	literal	"openvpn" => "OpenVPN",
-crates/crake/src/settings_view/tunnels.rs	literal	"openvpn3" => "OpenVPN 3",
-crates/crake/src/settings_view/tunnels.rs	literal	"pulse" => "Ivanti Connect Secure",
 crates/crake/src/settings_view/widgets.rs	id	id: &'static str,
 crates/crake/src/settings_view/widgets.rs	id	pub(super) fn toggle(id: &'static str, on: bool, t: &Theme) -> Stateful<Div> {
 crates/crake/src/settings_view/widgets.rs	pair	options: &[(&'static str, &'static str)],

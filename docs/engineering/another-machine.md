@@ -344,6 +344,21 @@ beside the prototype's, dark. Not yet: a stop said in the Log window (the
 prototype's "acme-vpn stopped.": craked doesn't hear Docker, the app
 writes no log), and a VM's or an ssh machine's stop (no events to follow:
 there the VPN is down, which is what it says).
+
+Tunnel detail and Settings (built 2026-12-04, as the reviewed mocks
+another-machine/detail and through-a-machine.html say). Tunnel detail's
+facts: Protocol "Its own VPN client", and "Container" (or "Machine", over
+ssh) with the machine's name in place of the gateway; its title row says
+what the tunnel waits for, as the panel does (Stopped with the red dot);
+the policy box is the person's, "Your profile, learning as it goes." (or
+asking before each host, or sending only what you list) over "The
+company's check sees acme-vpn, not this computer.". Settings → Tunnels
+shows "acme-vpn · Its own VPN client" where other tunnels show their
+gateway, from tunnel detail's protocol names (Settings' copy of the table
+went). Proven by unit tests (`tunnel_detail/facts.rs`,
+`model/machine.rs`) and screenshots of `CRAKE_DEMO=machine
+CRAKE_SHOW=detail:acme` and `settings:tunnels` beside the mock, dark: the
+same facts and policy box.
 Decided with the user (2026-12-04, asked in the questionnaire): the
 prototype's tunnel events ("ACME connected.", "The VPN in acme-vpn is
 down.") stay in the Log window; the panel's What Crake did keeps to
