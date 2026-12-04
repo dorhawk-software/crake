@@ -327,8 +327,8 @@ one line each:
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - The update notification ("once, then a week later"; Crake downloads
-  and opens the installer): decided 2026-12-03, its proposal after
-  Friday 2026-12-04.
+  and opens the installer): decided 2026-12-03, designed 2026-12-04
+  (A, C, G, E); not built.
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
   the user's roadmap: designed, decided (A, C, E, G, I, K, M, O), being built
   (docs/engineering/another-machine.md, slices 1 and 2 of 7 done); Crake says

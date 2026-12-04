@@ -120,6 +120,26 @@ opens the panel. Decided the same day, in two questions:
   the installer closes Crake and its last page offers to run it; the
   tunnels are handed over on both. A .deb or .rpm installed from a file
   keeps opening the release page.
-Not built yet. Next: a proposal with the notification on each system,
-"Downloading…", a failed download or check, and how it sits with the
-notification setting "Say nothing".
+The proposal (design/proposals/update-notification.html, reviewed
+mock by mock) asked four questions; the user chose each recommendation
+on 2026-12-04:
+- **The Mac (A):** words only, as Crake's Mac notifications are; a click
+  opens the panel at its notice (notify-rust 4.19 reports the click; Crake
+  doesn't listen for it yet).
+- **The download (C):** "Download and install", pressed in a notification
+  or the panel, opens the panel at its notice: the dashed bird,
+  "Downloading Crake X…", "14 of 38 MB", "Stop downloading".
+- **The installer (G):** waits for a press. "Crake X is ready to
+  install." in the panel and a notification, "Install now" / "Not now";
+  asked again because the 3 December "opens it" could bring Windows'
+  User Account Control up minutes later, over a call. While a tunnel
+  connects or signs in, only the installer waits ("It waits until ACME
+  has connected"). The installer's notice goes back to "ready to
+  install" if it closes without installing.
+- **The switch (E):** "Tell me when there's a new version" alone governs
+  these notifications; "Say nothing" stays about hosts.
+Built with it: an app ID for Crake's Windows notifications (today they
+say "Windows PowerShell"); the upgrade's "Open Crake" ticked on
+Windows; the Mac download marked as downloaded, so its notarization is
+checked; the bird before "Restart to finish" and What's new; the Settings
+row saying Crake downloads from GitHub. Not built yet.
