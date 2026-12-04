@@ -14,8 +14,11 @@ NAME=crake-ci-gateways
 # Mac's and Windows' take ~10 minutes; past this something hangs. Until
 # 2026-10-25 it counted from the gateways' start, so a Windows build that
 # missed its cache (40 minutes, after the 0.15.0 version bump) used it up
-# and the gateways went in the middle of Windows' tests.
-WAIT_MINUTES=50
+# and the gateways went in the middle of Windows' tests. Until 2026-12-04
+# 50: the Mac's job builds before it uses them, and on a cold cache took
+# 60 minutes in all (its tests' build 18 instead of 3, the installer 11
+# instead of 1; run 47316174863), and the gateways job failed it.
+WAIT_MINUTES=75
 # And how long the gateways wait in all, for jobs that haven't started yet
 # (their builds before them): GitHub's own limit for a job is six hours.
 ALL_MINUTES=180

@@ -41,6 +41,9 @@ env:
 jobs:
   check:
     runs-on: ubuntu-24.04
+    # 24-39 minutes on the 8 runs before 2026-12-04, when the Docker test
+    # hung and the job ran on toward GitHub's 6 hours until cancelled.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       # The shared practices (dorhawk-software/practices): Ubuntu's packages
