@@ -565,7 +565,7 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   is another machine": its address, its DNS, the domains it knows. Being
   built from 2026-12-04 (the user: "maybe we could start hacking away at
   the containerized connection now?"), slice by slice as planned in
-  docs/engineering/another-machine.md; slices 1 (the wire protocol), 2 (the helper, `crake-link`) and 3 (the engine in craked) done; 4 (the tunnel kind on Linux) built.
+  docs/engineering/another-machine.md; slices 1 (the wire protocol), 2 (the helper, `crake-link`), 3 (the engine in craked) and 4 (the tunnel kind on Linux, proven in a netns test) done.
   To find out first:
   - Whether the client runs there at all: FortiClient for Linux wants
     systemd, its registration with EMS and a browser for SAML, and EMS
@@ -701,6 +701,28 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   runs in the test process there and nothing printed its lines; it does
   now (info), and "never saw" names each tunnel's state. Next time: read
   those lines first.
+- **Two IPsec journeys once never connected after "Trust it" (2026-12-04,
+  run 47287132632, 127ef30).** `journey_ipsec::an_ipsec_gateway_with_a_certificate_trusted_in_the_sign_in_window`
+  and `an_ipsec_tunnel_with_the_users_own_certificate`, in the same run:
+  craked asked to trust the gateway's certificate (07:19:08), the
+  journey saw the question and clicked "yes", and charon never tried
+  again for 30 s: craked was still waiting for the answer. Both passed
+  on the runs before and after (8f460b2, 934e704); nothing between them
+  touches sign-in. Read so far: craked drops an answer whose id isn't
+  the question's without a word (`ipsec.rs`, `answer_more`), so an
+  answer with the previous question's id (the key's password, 117 ms
+  before) would look exactly like this; the app sets the id it answers
+  with (`openvpn::show`) before it shows the question, so how that could
+  happen isn't found. Since then craked traces an answer it drops, with
+  both ids (IPsec and OpenVPN alike). Next time: read whether it did.
+- **A Windows scenario once never saw its tunnel added (2026-12-04, run
+  47293613367, 934e704).** `scenarios::anyconnect::everything_goes_through_a_full_tunnel`
+  (not run on Windows: it failed in the shared setup) sent AddTunnel and
+  heard nothing for 5 s; craked's uploaded log is silent from 08:12:30 to
+  08:12:41, and it logged nothing for an add then. Since then craked
+  traces each tunnel added (debug) and "never saw" counts the updates
+  that came meanwhile. Next time: read whether craked added it and
+  whether the app heard anything at all.
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
   Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS

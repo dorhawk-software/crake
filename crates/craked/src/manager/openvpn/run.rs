@@ -223,6 +223,7 @@ impl Manager {
                 }
                 Some((id, text)) = answer_rx.recv() => {
                     if asked_id != Some(id) {
+                        tracing::debug!(tunnel = name, got = id, asked = ?asked_id, "an answer to another question, dropped");
                         continue;
                     }
                     asked_id = None;

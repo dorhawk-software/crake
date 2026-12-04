@@ -63,6 +63,9 @@ impl Manager {
             format!("Added {}.", own.display_name),
             Some(format!("{} at {}.", own.protocol.as_str(), own.gateway)),
         );
+        // In the trace too: a scenario on Windows once never saw its tunnel
+        // added, and nothing said whether craked had (2026-12-04).
+        tracing::debug!(tunnel = name, "added from the app");
         Ok(name)
     }
 

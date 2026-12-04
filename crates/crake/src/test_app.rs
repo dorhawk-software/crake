@@ -41,6 +41,9 @@ impl App {
 
     pub async fn within(&mut self, wait: Duration, what: &str, done: impl Fn(&Model) -> bool) {
         let end = Instant::now() + wait;
+        // How many updates came meanwhile: none says craked (or the way to
+        // it) went quiet, rather than that it said something else.
+        let mut heard = 0usize;
         while !done(&self.model) {
             let left = end.saturating_duration_since(Instant::now());
             match tokio::time::timeout(left, self.updates.recv()).await {
@@ -48,10 +51,12 @@ impl App {
                     panic!("craked refused while waiting for {what}: {text}")
                 }
                 Ok(Ok(u)) => {
+                    heard += 1;
                     self.model.apply(u);
                 }
                 _ => panic!(
-                    "never saw {what} in {} s; the tunnels then: {}",
+                    "never saw {what} in {} s ({heard} updates from craked meanwhile); \
+                     the tunnels then: {}",
                     wait.as_secs(),
                     self.tunnel_states()
                 ),

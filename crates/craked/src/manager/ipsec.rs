@@ -324,6 +324,9 @@ impl Manager {
                         self.asked(name);
                         return Some(text);
                     }
+                    // Not this question's: said, as two journeys once
+                    // waited for an answer that never matched (2026-12-04).
+                    tracing::debug!(tunnel = name, got, asked = id, "an answer to another question, dropped");
                 }
             }
         }

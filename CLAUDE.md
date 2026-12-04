@@ -299,6 +299,8 @@ one line each:
 - A bigger Nix cache (Cloudflare R2), if Cachix's free 5 GB runs out.
 - CI's fake servers, one set per system (Cloudflare hostnames, the
   user's dashboard); until then the Mac and Windows take turns (`Held`).
+- Two CI failures seen once each on 2026-12-04 (an IPsec journey after
+  "Trust it", a Windows scenario's add): read so far, not found.
 - A colleague's requests (Traffic, the split as a whole, "Is it safe?",
   the profile editor): built; the Traffic window's open ends are listed.
 - New tunnel's protocol list folded (the user, on a Mac): a proposal first.
@@ -331,7 +333,7 @@ one line each:
   (A, C, G, E); not built.
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
   the user's roadmap: designed, decided (A, C, E, G, I, K, M, O), being built
-  (docs/engineering/another-machine.md, slices 1 to 3 of 7 done); Crake says
+  (docs/engineering/another-machine.md, slices 1 to 4 of 7 done); Crake says
   what its check vouches for, the person decides.
 - Security: ten steps in order (SECURITY.md and daily advisories first,
   fuzzing, a threat model, an independent review last).
