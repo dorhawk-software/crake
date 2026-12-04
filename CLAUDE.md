@@ -299,8 +299,9 @@ one line each:
 - A bigger Nix cache (Cloudflare R2), if Cachix's free 5 GB runs out.
 - CI's fake servers, one set per system (Cloudflare hostnames, the
   user's dashboard); until then the Mac and Windows take turns (`Held`).
-- Two CI failures seen once each on 2026-12-04 (an IPsec journey after
-  "Trust it", a Windows scenario's add): read so far, not found.
+- Three CI failures seen once each on 2026-12-04 (an IPsec journey after
+  "Trust it", a Windows scenario's add, the Mac's names refused by
+  craked's DNS): read so far, not found.
 - A colleague's requests (Traffic, the split as a whole, "Is it safe?",
   the profile editor): built; the Traffic window's open ends are listed.
 - New tunnel's protocol list folded (the user, on a Mac): a proposal first.

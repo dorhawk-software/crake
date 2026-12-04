@@ -60,10 +60,15 @@ pub(crate) fn public_questions() -> Option<String> {
 }
 
 pub(crate) fn diagnose(device: &str) -> String {
-    sh(&format!(
+    let system = sh(&format!(
         "route -n get 10.40.1.10; ifconfig {device}; netstat -rn -f inet | head -40; \
          scutil --dns | head -60; cat /etc/resolver/* 2>/dev/null"
-    ))
+    ));
+    // craked runs in this process here: what its DNS server knows.
+    format!(
+        "{system}craked's DNS server knows:\n{}",
+        craked::sys::dns_links_described()
+    )
 }
 
 /// Crake's NAT rule left in pf (the Doctor saw one stay with the tunnel

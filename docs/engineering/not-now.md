@@ -699,8 +699,27 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   in 60 s. Windows' OpenVPN half had finished 11 minutes before, nothing
   restarted the gateway, and its token lasts an hour. The scenarios' craked
   runs in the test process there and nothing printed its lines; it does
-  now (info), and "never saw" names each tunnel's state. Next time: read
-  those lines first.
+  now (info), and "never saw" names each tunnel's state. **Found
+  (2026-12-04, run 47427401388, the same scenario):** switched off 4 ms
+  after it connected, before craked had read openvpn's token, it logged
+  off and dropped the token, and switching on asked for the password
+  again. Fixed (`manager/stop.rs`: OpenVPN keeps its sign-in whether or
+  not the token was read; a token said by the stop is still kept), with
+  a test for each part.
+- **The Mac's names once refused by craked's own DNS (2026-12-04, run
+  47434918657, db92d80).** Eight name scenarios failed in one run
+  (AnyConnect's and OpenVPN's tunnel names, the rescue, public names,
+  short names), others like them passing in between (the rescue at
+  22:16:45, public names at 22:21:06): dig through 127.53.0.1 got REFUSED
+  at once, while Crake's /etc/resolver file for the tunnel (utun4) was
+  there. So craked's in-process table of links (`sys::dns_links`, one for
+  the whole process) had no utun4 and no public names right then: what
+  `revert` leaves when it runs between `set_link`'s table entry and its
+  file, or what another craked in the same process (the scenarios run
+  one after another there, each tunnel on utun4) would leave by reverting
+  utun4 late. Within one craked both run under its operations lock, so
+  no second party was found. Since then the Mac's diagnosis prints what
+  craked's DNS server knows (`dns_links::described`). Next time: read it.
 - **Two IPsec journeys once never connected after "Trust it" (2026-12-04,
   run 47287132632, 127ef30).** `journey_ipsec::an_ipsec_gateway_with_a_certificate_trusted_in_the_sign_in_window`
   and `an_ipsec_tunnel_with_the_users_own_certificate`, in the same run:

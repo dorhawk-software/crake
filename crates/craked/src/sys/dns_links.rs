@@ -41,6 +41,21 @@ pub fn remove(device: &str) {
 
 /// Whether craked serves this link now (a tunnel going away is taken out
 /// first: then nothing of its should be put back).
+/// What craked's DNS server knows now, in a line per link and one for
+/// public names: beside a failed scenario (CI's Mac, 2026-12-04: names
+/// refused while Crake's /etc/resolver file for the tunnel was there).
+pub fn described() -> String {
+    // practices-allow types: plain text for whoever reads a failed test
+    let mut wording: String = links()
+        .iter()
+        .map(|(device, (servers, domains, everything))| {
+            format!("{device}: {servers:?} for {domains:?}, everything: {everything}\n")
+        })
+        .collect();
+    wording += &format!("public names: {}, given back: {}\n", public(), given_back());
+    wording
+}
+
 pub fn registered(device: &str) -> bool {
     links().contains_key(device)
 }
@@ -114,6 +129,16 @@ mod tests {
         // The most specific domain wins; a full tunnel takes the rest.
         super::set("crake-acme", &dns(1), &["acme.internal".into()], false);
         super::set("crake-dev", &dns(2), &["dev.acme.internal".into()], false);
+        // What a failed scenario prints beside it.
+        let told = super::described();
+        assert!(
+            told.contains("crake-acme: [10.0.0.1] for [\"acme.internal\"], everything: false\n"),
+            "{told}"
+        );
+        assert!(
+            told.ends_with("public names: false, given back: false\n"),
+            "{told}"
+        );
         assert_eq!(owner("git.acme.internal").as_deref(), Some("crake-acme"));
         assert_eq!(owner("ci.dev.acme.internal").as_deref(), Some("crake-dev"));
         assert_eq!(owner("example.org"), None);
