@@ -449,7 +449,8 @@ found, the e2e containers, CI's jobs and caches:
   (`not_here`), never passes quietly. New behaviour gets a scenario.
 - Tests never touch this computer: e2e and netns tests run in containers
   with no network (`scripts/e2e-test.sh`, `CRAKE_E2E_FILTER`,
-  `CRAKE_E2E_KEEP`; `scripts/netns-test.sh`); AppArmor only in VMs
+  `CRAKE_E2E_KEEP`; `scripts/netns-test.sh`); the one exception is
+  `scripts/link-e2e-test.sh`, given Docker's socket (CI runs it); AppArmor only in VMs
   (`scripts/vm-test.sh`); Windows in its VM (`scripts/windows-vm-test.sh`).
 - A new D-Bus call gets a step in `wire_tests.rs`; every window has
   headless window tests (`.test_support()` makes an element clickable).

@@ -168,8 +168,11 @@ NixOS yet. Not verified: that AppArmor lets craked read a pipe the app
 passed (its profile allows `network unix stream`, which covers the link
 itself; the VM test with AppArmor will say). Not yet: the first switch-on shows nothing
 while the image is made (a second or two; the tunnel says Connecting only
-once craked has the link), for the UI slice to settle; a CI job with
-Docker and the scenario, which also prove the restarts. Part 4, restarts
+once craked has the link), for the UI slice to settle; the scenario suite's link scenario (on every
+system once slices 6 and 7 bring the others). Tested with real Docker by
+`scripts/link-e2e-test.sh` (CI's check job): the image made, a host added
+by hand and one learned through the client's network, the client's
+restart heard and the tunnel back. Part 4, restarts
 (`crake/src/link/restarts.rs`): while the tunnel is on, `docker events
 --filter container=<client> --filter event=start` runs beside the helper;
 each start asks for the tunnel off and on again (the app's Reconnect), as

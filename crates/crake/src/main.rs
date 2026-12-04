@@ -103,6 +103,9 @@ mod e2e_openvpn;
 #[cfg(test)]
 mod e2e_protocols;
 // Real gateways through Cloudflare, on CI's Mac and Windows (CLAUDE.md, 7j).
+// A tunnel through another machine, with real Docker (scripts/link-e2e-test.sh).
+#[cfg(all(test, target_os = "linux"))]
+mod e2e_link_test;
 #[cfg(all(test, target_os = "linux"))]
 mod e2e_tests;
 #[cfg(all(test, any(target_os = "macos", windows)))]

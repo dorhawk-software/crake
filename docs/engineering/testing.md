@@ -94,6 +94,18 @@ The user doesn't want development builds installed on their machine.
   `/run` of its own: until 2026-10-15 the container saw this computer's
   /run, so a test running as root reached its system bus, the user's real
   openvpn3 and systemd-resolved; the e2e containers too).
+- `scripts/link-e2e-test.sh` (`crates/crake/src/e2e_link_test.rs`, 2026-12-04):
+  a tunnel through another machine with real Docker. A company network of
+  Docker's own (internal: no way out) with two servers and a client
+  container standing in for a VPN client; the test, as root in a container
+  with no network like netns-test's, plays the app with the app's code
+  (the image made from the static helper, the helper started beside the
+  client, its ends handed to craked over real D-Bus), reaches a host added
+  by hand and one learned by probing, restarts the client and expects the
+  reconnect. It is the one test given Docker's socket: it starts
+  containers on the Docker it runs against, and removes and remakes
+  Crake's helper image there (`crake-link:<version>`), so it runs in CI
+  (the check job); it removes everything else it started.
 - `scripts/e2e-test.sh` (`crates/crake/src/e2e_tests.rs`, skipped unless
   `CRAKE_E2E=1`): a real gateway. ocserv in one container (`scripts/e2e/`:
   user alice, password hunter2, a self-signed certificate; ACME's network

@@ -17,6 +17,12 @@ const INSIDE: &str = "crake-link";
 
 /// The image is there, imported now if it wasn't.
 pub fn ensure() -> Result<(), String> {
+    ensure_from(helper())
+}
+
+/// The image is there, imported from `helper` (the static binary) if it
+/// wasn't.
+pub fn ensure_from(helper: Option<PathBuf>) -> Result<(), String> {
     let inspected = Process::new("docker")
         .args(["image", "inspect", "--format", "{{.Id}}", &image()])
         .stdout(Stdio::null())
@@ -26,7 +32,7 @@ pub fn ensure() -> Result<(), String> {
     if inspected.success() {
         return Ok(());
     }
-    let helper = helper().ok_or_else(|| {
+    let helper = helper.ok_or_else(|| {
         "Crake\u{2019}s helper for other machines isn\u{2019}t installed here: it comes with \
          Crake\u{2019}s package for Debian, Ubuntu, Fedora and Arch."
             .to_owned()

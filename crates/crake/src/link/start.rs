@@ -36,10 +36,10 @@ impl Global for Running {}
 
 /// A helper just started, what follows its client, and craked's ends of
 /// it.
-struct Started {
-    docker: Child,
-    events: Child,
-    ends: LinkEnds,
+pub struct Started {
+    pub docker: Child,
+    pub events: Child,
+    pub ends: LinkEnds,
 }
 
 /// Switched on: the helper's image made if it isn't there, the helper
@@ -52,7 +52,7 @@ pub fn on(tunnel: &Tunnel, cx: &mut App) {
             .background_executor()
             .spawn({
                 let tunnel = tunnel.clone();
-                async move { super::image::ensure().and_then(|()| start(&tunnel, requests)) }
+                async move { super::image::ensure().and_then(|()| launch(&tunnel, requests)) }
             })
             .await;
         cx.update(|cx| started_or_not(&tunnel, started, cx))
@@ -95,30 +95,30 @@ pub fn off(name: &str, cx: &mut App) {
     let Some(at) = running.iter().position(|h| h.tunnel == name) else {
         return;
     };
-    let Helper {
-        mut docker,
-        mut events,
-        ..
-    } = running.remove(at);
+    let Helper { docker, events, .. } = running.remove(at);
+    cx.background_executor()
+        .spawn(async move { stop(docker, events) })
+        .detach();
+}
+
+/// The helper ended once craked let go of its link (stopped if it
+/// doesn't within a moment), and the client no longer followed. Blocks.
+pub fn stop(mut docker: Child, mut events: Child) {
     let _ = events.kill();
     let _ = events.wait();
-    cx.background_executor()
-        .spawn(async move {
-            let mut left = ENDS_WITHIN;
-            while matches!(docker.try_wait(), Ok(None)) && !left.is_zero() {
-                std::thread::sleep(LOOK_EVERY);
-                left = left.saturating_sub(LOOK_EVERY);
-            }
-            let _ = docker.kill();
-            let _ = docker.wait();
-        })
-        .detach();
+    let mut left = ENDS_WITHIN;
+    while matches!(docker.try_wait(), Ok(None)) && !left.is_zero() {
+        std::thread::sleep(LOOK_EVERY);
+        left = left.saturating_sub(LOOK_EVERY);
+    }
+    let _ = docker.kill();
+    let _ = docker.wait();
 }
 
 /// `docker run -i` with the helper, its stdin and stdout one end of a
 /// socketpair; the other end is craked's, and so is its stderr, for why
 /// a link ended. `docker events` follows the client's restarts.
-fn start(
+pub fn launch(
     tunnel: &Tunnel,
     requests: async_channel::Sender<crate::Request>,
 ) -> Result<Started, String> {
