@@ -7,6 +7,7 @@
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::*;
+use crate::link::said::Said;
 
 /// How long the helper has to say what it is.
 #[cfg(target_os = "linux")]
@@ -22,7 +23,9 @@ type Ended = (TunnelState, Option<String>);
 
 impl Manager {
     /// The helper of the tunnel `name` is reached over `io`: switch it on.
-    pub fn link<T>(self: &Arc<Self>, name: &str, io: T) -> Result<()>
+    /// `said` is what started it says on its way out, for a link that ends
+    /// in trouble.
+    pub fn link<T>(self: &Arc<Self>, name: &str, io: T, said: Said) -> Result<()>
     where
         T: AsyncRead + AsyncWrite + Send + Unpin + 'static,
     {
@@ -55,7 +58,7 @@ impl Manager {
         let line = format!("Switched {} on.", config.display());
         self.log.system(Some(name), line, None);
         let this = Arc::clone(self);
-        tokio::spawn(async move { this.supervise_link(config, io, stop_rx).await });
+        tokio::spawn(async move { this.supervise_link(config, io, said, stop_rx).await });
         Ok(())
     }
 
@@ -63,6 +66,7 @@ impl Manager {
         self: Arc<Self>,
         config: TunnelConfig,
         io: T,
+        said: Said,
         mut stop_rx: oneshot::Receiver<Stop>,
     ) where
         T: AsyncRead + AsyncWrite + Send + Unpin + 'static,
@@ -75,6 +79,11 @@ impl Manager {
                 tracing::error!("{label}: {e:#}");
                 (TunnelState::Trouble, Some(format!("{e:#}")))
             }
+        };
+        // A reason comes only with trouble (`Ended`).
+        let reason = match reason {
+            Some(why) => Some(said.after(why).await),
+            None => None,
         };
         self.finish(&name, &label, state, reason).await;
     }

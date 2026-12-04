@@ -410,12 +410,37 @@ fn globex(tunnels: &[crate::client::Tunnel]) -> Option<&crate::client::Tunnel> {
     tunnels.iter().find(|t| t.name == GLOBEX)
 }
 
-/// A tunnel through another machine: the app hands craked its end of the
-/// helper's stream as a descriptor (`OpenLink`), and craked hears the
-/// helper's Hello through it. Here the helper is crake-link's own serve, in
-/// this process; past the Hello, craked makes its device, which a test
-/// without root can't, so it's in trouble saying so; never that the other
-/// machine said nothing, which is what a descriptor lost on the way gives.
+/// The ends the app passes for a link (the stream, docker's stderr with
+/// `message` on it), and the helper's end of the stream.
+fn link_ends(message: &str) -> (crate::client::LinkEnds, tokio::net::UnixStream) {
+    use std::io::Write;
+    let (craked_end, helper_end) = std::os::unix::net::UnixStream::pair().unwrap();
+    helper_end.set_nonblocking(true).unwrap();
+    let (docker_said, mut docker_says) = std::io::pipe().unwrap();
+    docker_says.write_all(message.as_bytes()).unwrap();
+    let ends = crate::client::LinkEnds {
+        link: craked_end.into(),
+        said: docker_said.into(),
+    };
+    (ends, tokio::net::UnixStream::from_std(helper_end).unwrap())
+}
+
+/// Globex, once it's past `what`.
+async fn settled(app: &mut App, what: &str) -> crate::client::Tunnel {
+    app.within(Duration::from_secs(8), what, |m| {
+        globex(&m.tunnels).is_some_and(|t| matches!(t.state.as_str(), "trouble" | "connected"))
+    })
+    .await;
+    globex(&app.model.tunnels).unwrap().clone()
+}
+
+/// A tunnel through another machine: the app hands craked its ends of the
+/// helper's stream and of docker's stderr as descriptors (`OpenLink`).
+/// Docker that couldn't start the helper: its words are the tunnel's why.
+/// A helper that did (crake-link's own serve, in this process): craked
+/// hears its Hello, then makes its device, which a test without root
+/// can't, so it's in trouble saying so; never that the other machine said
+/// nothing, which is what a descriptor lost on the way gives.
 async fn linked(app: &mut App) {
     use crake_proto::link::{Device, Hello, Helper, VERSION, Via};
     // practices-allow types: New tunnel's fields as craked's API carries them
@@ -424,9 +449,19 @@ async fn linked(app: &mut App) {
     app.send(Command::AddTunnel(added));
     app.until("Globex added", |m| globex(&m.tunnels).is_some())
         .await;
-    let (craked_end, helper_end) = std::os::unix::net::UnixStream::pair().unwrap();
-    helper_end.set_nonblocking(true).unwrap();
-    let helper_end = tokio::net::UnixStream::from_std(helper_end).unwrap();
+
+    let no_such = "docker: Error response from daemon: No such container: globex-vpn.";
+    let (ends, helper_end) = link_ends(&format!("{no_such}\n"));
+    drop(helper_end);
+    app.send(Command::OpenLink(GLOBEX.into(), std::sync::Arc::new(ends)));
+    let refused = settled(app, "Globex refused by docker").await;
+    assert!(
+        refused.why.contains(no_such),
+        "docker's words aren't the why: {}",
+        refused.why
+    );
+
+    let (ends, helper_end) = link_ends("");
     let hello = Hello {
         version: VERSION,
         helper: Helper("crake-link wire test".into()),
@@ -439,18 +474,18 @@ async fn linked(app: &mut App) {
         gateways: vec![],
     };
     let helper = tokio::spawn(crake_link::serve(helper_end, hello, Duration::from_secs(1)));
-    app.send(Command::OpenLink(
-        GLOBEX.into(),
-        std::sync::Arc::new(craked_end.into()),
-    ));
-    app.within(Duration::from_secs(8), "Globex past its Hello", |m| {
-        globex(&m.tunnels).is_some_and(|t| matches!(t.state.as_str(), "trouble" | "connected"))
+    app.send(Command::OpenLink(GLOBEX.into(), std::sync::Arc::new(ends)));
+    // Past the first attempt's trouble: switched on again, then settled.
+    app.until("Globex switched on again", |m| {
+        globex(&m.tunnels).is_some_and(|t| !t.why.contains(no_such))
     })
     .await;
-    let why = &globex(&app.model.tunnels).unwrap().why;
+    let past = settled(app, "Globex past its Hello").await;
     assert!(
-        !why.contains("say what it is"),
-        "the Hello never reached craked: {why}"
+        !past.why.contains("say what it is"),
+        "the Hello never reached craked ({}): {}",
+        past.state,
+        past.why
     );
     app.send(Command::Disconnect(GLOBEX.into()));
     app.send(Command::RemoveTunnel(GLOBEX.into()));

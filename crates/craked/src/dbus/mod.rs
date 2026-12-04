@@ -351,20 +351,24 @@ impl Service {
     /// A tunnel through another machine: `link` is one end of the stream
     /// to its helper, which the app started there (`docker run -i`), passed
     /// as a descriptor; craked reads and writes it itself, so the bytes
-    /// don't go through the app. Unix only: Windows' loopback port can't
+    /// don't go through the app. `said` is the read end of docker's stderr:
+    /// its last line joins the reason when the link ends in trouble. Unix only: Windows' loopback port can't
     /// carry a descriptor (docs/engineering/another-machine.md).
     #[cfg(unix)]
+    // practices-allow simple: a D-Bus method's arguments are the call's, plus zbus's header and connection
     async fn open_link(
         &self,
         // practices-allow types: D-Bus carries the tunnel's name as a string
         tunnel: &str,
         link: zbus::OwnedFd,
+        said: zbus::OwnedFd,
         #[zbus(header)] hdr: Header<'_>,
         #[zbus(connection)] conn: &Connection,
     ) -> fdo::Result<()> {
         self.authorize(&hdr, conn).await?;
         let stream = crate::link::stream::from_descriptor(link.into()).map_err(failed)?;
-        self.mgr.link(tunnel, stream).map_err(failed)
+        let said = crate::link::stream::said_from_descriptor(said.into()).map_err(failed)?;
+        self.mgr.link(tunnel, stream, said).map_err(failed)
     }
 
     /// OpenVPN 3: the session ended; `failed` says why if it dropped.

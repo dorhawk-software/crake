@@ -158,7 +158,8 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     assert!(refused.contains("from the app"), "{refused}");
 
     let (link, io) = helper_in_client();
-    mgr.link("acme", io).unwrap();
+    mgr.link("acme", io, craked::link::said::Said::nothing())
+        .unwrap();
     wait_for(&mgr, "acme", TunnelState::Connected).await;
     let device = sh("ip -br addr show crake-acme");
     assert!(device.contains("198.18.0.1/32"), "{device}");

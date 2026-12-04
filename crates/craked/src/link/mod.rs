@@ -11,6 +11,7 @@ pub mod gate;
 mod pipe;
 mod relay;
 mod reply;
+pub mod said;
 #[cfg(unix)]
 pub mod stream;
 mod syn;

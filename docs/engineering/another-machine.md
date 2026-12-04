@@ -150,11 +150,13 @@ crake-link-<tunnel> --network container:<client> --cap-drop ALL --user
 the other end; switching off lets craked close its end, so the helper's stdin
 ends and `--rm` removes it (stopped after 10 s if it doesn't). Tested by
 `wire_tests.rs`'s `linked` step (Linux): a real socketpair over real D-Bus,
-crake-link's serve in-process, craked past the Hello. Not yet: the image
-(`docker import` of a static helper, part 3), docker's own error ("No such
-container") as the tunnel's why (today it reads "The link to the other
-machine ended."), restarts through `docker events`, a CI job with Docker and
-the scenario (part 4). Nothing in the app makes such a tunnel yet (New
+crake-link's serve in-process, craked past the Hello. Part 2: the read end
+of docker's stderr crosses in the same call (`link/said.rs`); a link that
+ends in trouble quotes its last line ("The other machine ended the link
+before it said what it is. It said: “docker: Error response from daemon:
+No such container: acme-vpn.”"); the wire step proves it with docker's
+words on a pipe. Not yet: the image (`docker import` of a static helper),
+restarts through `docker events`, a CI job with Docker and the scenario. Nothing in the app makes such a tunnel yet (New
 tunnel's design is slice 7's), so there is no CHANGELOG line.
 
 ## 3. The stream between craked and the helper
@@ -208,7 +210,7 @@ tunnel's design is slice 7's), so there is no CHANGELOG line.
 - **App → craked (built 2026-12-04, decided then without the user: nothing
   anyone sees changes):** the app makes a socketpair, gives one end to
   `docker run -i` as its stdin and stdout, and passes the other to craked as a
-  descriptor in the D-Bus call `OpenLink(tunnel, h)` (zbus carries it on the
+  descriptor in the D-Bus call `OpenLink(tunnel, h, h)` (the stream, and docker's stderr) (zbus carries it on the
   system bus and on macOS' app socket; polkit-guarded like the rest). craked
   reads and writes the helper's stream itself: no token, no socket of its own
   for others to find, and the bytes don't pass through the app. Windows'

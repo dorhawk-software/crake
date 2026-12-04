@@ -19,6 +19,15 @@ use serde::de::value::Error;
 use zbus::Connection;
 use zbus::OwnedVariant;
 
+/// A link tunnel's ends craked takes: the helper's stream (one end of a
+/// socketpair) and the read end of docker's stderr.
+#[cfg(unix)]
+#[derive(Debug)]
+pub struct LinkEnds {
+    pub link: std::os::fd::OwnedFd,
+    pub said: std::os::fd::OwnedFd,
+}
+
 /// What the UI asks of craked.
 #[derive(Clone, Debug)]
 pub enum Command {
@@ -56,10 +65,10 @@ pub enum Command {
     /// OpenVPN 3: route through a session's device (its fields) / it ended.
     Attach(String, HashMap<String, String>),
     Detach(String, String),
-    /// A tunnel through another machine: craked takes this end of the
-    /// stream to its helper (`OpenLink`); the other end is the helper's.
+    /// A tunnel through another machine: craked takes its ends of the
+    /// helper's stream and of docker's stderr (`OpenLink`).
     #[cfg(unix)]
-    OpenLink(String, std::sync::Arc<std::os::fd::OwnedFd>),
+    OpenLink(String, std::sync::Arc<LinkEnds>),
     /// New tunnel: its fields; Settings → Tunnels: change or remove one.
     AddTunnel(HashMap<String, String>),
     UpdateTunnel(String, HashMap<String, String>),
@@ -594,8 +603,9 @@ async fn session(
                     },
                     Command::Detach(t, why) => api.call::<_, ()>("Detach", &(t, why)).await,
                     #[cfg(unix)]
-                    Command::OpenLink(t, link) => {
-                        api.call::<_, ()>("OpenLink", &(t, zbus::Fd::from(&*link))).await
+                    Command::OpenLink(t, ends) => {
+                        let (link, said) = (zbus::Fd::from(&ends.link), zbus::Fd::from(&ends.said));
+                        api.call::<_, ()>("OpenLink", &(t, link, said)).await
                     }
                     Command::Pin(t, targets) => {
                         let mut done = Ok(());
