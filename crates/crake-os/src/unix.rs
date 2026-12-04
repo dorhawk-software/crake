@@ -1,5 +1,5 @@
 //! What Linux and macOS do alike: the machine's interfaces, interface
-//! names and indexes, signals.
+//! names and indexes, signals, a pseudo-terminal.
 
 use std::ffi::{CStr, CString};
 use std::net::{Ipv4Addr, Ipv6Addr};
@@ -167,9 +167,82 @@ pub fn watch<T: OwnsFd>(inner: T) -> std::io::Result<tokio::io::unix::AsyncFd<T>
     unsafe { tokio::io::unix::AsyncFd::register(inner) }.map_err(std::io::Error::from)
 }
 
+/// A pseudo-terminal: the end the app reads and writes (`master`), and
+/// the terminal a program runs on, which takes it for a person's.
+pub struct Pty {
+    pub master: std::os::fd::OwnedFd,
+    pub terminal: std::os::fd::OwnedFd,
+}
+
+/// A new pseudo-terminal's size: a terminal's usual columns and rows.
+const COLUMNS: u16 = 80;
+const ROWS: u16 = 24;
+
+/// A new pseudo-terminal, both ends closed in programs started from here
+/// (the terminal is given to one as its stdin, stdout and stderr).
+pub fn open_pty() -> std::io::Result<Pty> {
+    use std::os::fd::FromRawFd;
+    let (mut master, mut terminal): (libc::c_int, libc::c_int) = (-1, -1);
+    let mut size = libc::winsize {
+        ws_row: ROWS,
+        ws_col: COLUMNS,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    };
+    // SAFETY: openpty writes a descriptor into each of the two integers,
+    // reads `size`, and takes null for the name and the settings.
+    let r = unsafe {
+        libc::openpty(
+            &raw mut master,
+            &raw mut terminal,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &raw mut size,
+        )
+    };
+    if r != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: openpty succeeded: both are open, and nothing else owns them.
+    let (master, terminal) = unsafe {
+        (
+            std::os::fd::OwnedFd::from_raw_fd(master),
+            std::os::fd::OwnedFd::from_raw_fd(terminal),
+        )
+    };
+    closed_on_exec(&master)?;
+    closed_on_exec(&terminal)?;
+    Ok(Pty { master, terminal })
+}
+
+/// `fd` closed in programs started from here.
+fn closed_on_exec(fd: &impl AsRawFd) -> std::io::Result<()> {
+    // SAFETY: fcntl with F_SETFD and an integer touches no memory of ours.
+    if unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_a_program_writes_on_the_terminal_comes_out_of_the_master() {
+        use std::io::{Read, Write};
+        let pty = open_pty().unwrap();
+        let mut terminal = std::fs::File::from(pty.terminal);
+        terminal.write_all(b"Password: ").unwrap();
+        let mut master = std::fs::File::from(pty.master);
+        let mut got = [0u8; 16];
+        let n = master.read(&mut got).unwrap();
+        assert_eq!(&got[..n], b"Password: ");
+        // SAFETY (the test's own check): F_GETFD reads the flags.
+        let flags = unsafe { libc::fcntl(master.as_raw_fd(), libc::F_GETFD) };
+        assert_eq!(flags & libc::FD_CLOEXEC, libc::FD_CLOEXEC);
+    }
 
     #[test]
     fn loopback_is_there_both_ways() {

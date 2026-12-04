@@ -37,6 +37,7 @@ mod tests {
             certificate_kept: true,
             openconnect: Some("/nonexistent/openconnect".into()),
             trusted: None,
+            command: None,
         };
         let said = run(&spec, &events, &replies, &rt).unwrap_err();
         assert_eq!(said, super::NONE_KEPT);

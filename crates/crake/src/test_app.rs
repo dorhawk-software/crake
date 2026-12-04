@@ -197,6 +197,7 @@ pub(crate) async fn sign_in_as(
         certificate_kept: false,
         openconnect: None,
         trusted: None,
+        command: None,
     };
     sign_in_with(spec, passwords).await
 }
@@ -265,7 +266,7 @@ async fn sign_in_once(
             .map_err(|_| Quiet)?
             .expect("sign-in ended");
         let answer = match event {
-            Event::Reached | Event::Attached(..) | Event::Browser(_) => continue,
+            Event::Reached | Event::Attached(..) | Event::Browser(_) | Event::Ran => continue,
             Event::Done(session) => return Ok(Ok((session, asked))),
             Event::Failed(why) => panic!("sign-in failed: {why} (asked {asked:?})"),
             Event::Prompt(p) => match p.ask {
@@ -376,6 +377,7 @@ mod tests {
             certificate_kept: false,
             openconnect: Some(fake),
             trusted: None,
+            command: None,
         }
     }
 

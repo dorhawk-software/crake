@@ -94,6 +94,7 @@ mod tests {
                 pin: "pin-sha256:OLD=".into(),
                 on: "2026-10-21".into(),
             }),
+            command: None,
         };
         let asked = std::thread::spawn(move || {
             loop {

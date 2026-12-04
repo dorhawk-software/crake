@@ -192,6 +192,7 @@ async fn sign_in(
         certificate_kept: false,
         openconnect: None,
         trusted: None,
+        command: None,
     };
     let (tx, events) = async_channel::unbounded();
     let replies = signin::start(spec, tx);
@@ -202,7 +203,7 @@ async fn sign_in(
             _ => return (asked, Err("sign-in went quiet".into())),
         };
         let answer = match event {
-            Event::Reached | Event::Attached(..) | Event::Browser(_) => continue,
+            Event::Reached | Event::Attached(..) | Event::Browser(_) | Event::Ran => continue,
             Event::Done(session) => return (asked, Ok(session)),
             Event::Failed(why) => return (asked, Err(why)),
             Event::Prompt(p) if asked.len() >= MOST_ASKED => {
@@ -240,6 +241,9 @@ async fn sign_in(
                 }
                 Ask::CertificatePassword { .. } => {
                     return (asked, Err("asked a certificate's password".into()));
+                }
+                Ask::Client { .. } => {
+                    return (asked, Err("asked as a container's client".into()));
                 }
             },
         };

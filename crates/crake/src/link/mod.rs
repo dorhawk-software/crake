@@ -10,6 +10,8 @@ pub mod containers;
 mod ends;
 pub mod image;
 mod place;
+#[cfg(unix)]
+pub mod relay;
 pub mod restarts;
 pub mod ssh;
 pub mod ssh_hosts;
@@ -25,7 +27,7 @@ use std::path::{Path, PathBuf};
 
 /// docker, as the person runs it: found where it was installed, and on
 /// Windows without a console window of its own popping up.
-fn docker() -> std::process::Command {
+pub(crate) fn docker() -> std::process::Command {
     let path = std::env::var_os("PATH");
     let program = docker_program(path.as_deref(), &docker_dirs());
     let mut docker = std::process::Command::new(&program);

@@ -1,0 +1,182 @@
+//! The relay's reading of a client's terminal, and a run against a fake
+//! docker (a shell script): nothing here touches this computer's Docker.
+
+use super::*;
+
+// practices-allow types: what a client wrote on its terminal, as bytes
+fn screen(bytes: &[u8]) -> Screen {
+    let mut s = Screen::default();
+    s.add(bytes);
+    s
+}
+
+#[test]
+fn the_client_s_words_read_as_its_terminal_shows_them() {
+    let s = screen(b"Nordbank remote access\r\nUser: ");
+    assert_eq!(s.shown(), "Nordbank remote access\nUser: ");
+    assert_eq!(s.last_line(), "User: ");
+    // Colours and the cursor's moves are dropped; a title (OSC) too.
+    let s = screen(b"\x1b[1;32mConnected\x1b[0m\r\n\x1b]0;vpn\x07\x1b[?25lDone\x1b=");
+    assert_eq!(s.shown(), "Connected\nDone");
+    // A spinner writes over its line; a backspace takes one back.
+    let s = screen(b"Signing in |\rSigning in /\rSigned in.  \r\nPIN: 12\x083");
+    assert_eq!(s.shown(), "Signed in.  \nPIN: 13");
+    // Read in pieces, a sequence split between them is still dropped.
+    let mut s = Screen::default();
+    s.add(b"a\x1b[3");
+    s.add(b"1mb");
+    assert_eq!(s.shown(), "ab");
+}
+
+#[test]
+fn only_the_last_lines_are_kept() {
+    // practices-allow types: a client's many lines
+    let many: String = (0..100).map(|i| format!("line {i}\n")).collect();
+    let s = screen(many.as_bytes());
+    let shown = s.shown();
+    assert_eq!(shown.lines().count(), LINES_KEPT - 1);
+    // practices-allow types: the client's text, as shown
+    assert!(shown.starts_with("line 61\n"), "{shown}");
+}
+
+#[test]
+fn a_question_for_a_secret_gets_dots() {
+    for asks in ["Password:", "Enter PIN: ", "passcode>", "Your secret?"] {
+        assert!(secret(asks), "{asks}");
+    }
+    for asks in [
+        "User:",
+        "Enter your 6-digit OTP:",
+        "[1] Internal",
+        "Spinning",
+    ] {
+        assert!(!secret(asks), "{asks}");
+    }
+    let p = prompt(&screen(
+        b"Nordbank remote access\r\nUser: jana\r\nPassword: ",
+    ));
+    assert_eq!(p.ask, Ask::Client { secret: true });
+    assert_eq!(p.label, ANSWER);
+    assert_eq!(
+        p.words.as_deref(),
+        Some("Nordbank remote access\nUser: jana\nPassword: ")
+    );
+}
+
+/// A fake docker that plays a client: asks a user and a password, reads
+/// them from its terminal and says what it got (the password's length
+/// only), asks once more (what the terminal shows by then is checked),
+/// then ends as `$FAKE_END` says.
+#[cfg(unix)]
+fn fake_docker(dir: &std::path::Path) -> std::process::Command {
+    use std::os::unix::fs::PermissionsExt;
+    let fake = dir.join("docker");
+    std::fs::write(
+        &fake,
+        "#!/bin/sh\n\
+         [ -t 0 ] || { echo 'not a terminal'; exit 3; }\n\
+         echo \"args: $*\"\n\
+         printf 'User: '; read user\n\
+         stty -echo; printf 'Password: '; read pass; stty echo; echo\n\
+         echo \"Hello $user, ${#pass} letters\"\n\
+         printf 'Go on? '; read more\n\
+         exit $FAKE_END\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::process::Command::new(fake)
+}
+
+/// What the person types to the fake: user, password, and yes.
+// practices-allow types: the answers typed, in order
+const ANSWERS: [&str; 3] = ["jana", "example1", "y"];
+
+/// The fake run once: its events as they came, answering each question
+/// from `answers`.
+#[cfg(unix)]
+// practices-allow types: the answers typed, in order
+fn played(end: &str, answers: &[&str]) -> Vec<Event> {
+    let dir = tempfile::tempdir().unwrap();
+    let mut docker = fake_docker(dir.path());
+    docker.env("FAKE_END", end);
+    let (events, heard) = async_channel::unbounded();
+    let run = Run {
+        container: ContainerName("nordbank-vpn".into()),
+        command: Command::read("nbvpn connect \"Nordbank Remote\"")
+            .unwrap()
+            .unwrap(),
+        events,
+    };
+    let (replies, incoming) = async_channel::unbounded();
+    let thread = std::thread::spawn(move || {
+        if let Err(why) = run.run(docker, &incoming) {
+            let _ = run.events.send_blocking(Event::Failed(why));
+        }
+    });
+    let mut answers = answers.iter();
+    let mut seen = Vec::new();
+    while let Ok(event) = heard.recv_blocking() {
+        if let Event::Prompt(p) = &event
+            && let Some(a) = answers.next()
+        {
+            assert!(p.words.is_some());
+            replies
+                .send_blocking(Reply::Answer {
+                    text: (*a).to_owned(),
+                    remember: false,
+                    keep_certificate: false,
+                })
+                .unwrap();
+        }
+        seen.push(event);
+    }
+    thread.join().unwrap();
+    seen
+}
+
+#[cfg(unix)]
+#[test]
+fn the_command_runs_on_a_terminal_and_takes_the_answers_typed() {
+    let seen = played("0", &ANSWERS);
+    let mut prompts = seen.iter().filter_map(|e| match e {
+        Event::Prompt(p) => Some(p),
+        _ => None,
+    });
+    let (user, password, more) = (
+        prompts.next().unwrap(),
+        prompts.next().unwrap(),
+        prompts.next().unwrap(),
+    );
+    assert!(matches!(seen.first(), Some(Event::Reached)), "{seen:?}");
+    assert!(matches!(seen.last(), Some(Event::Ran)), "{seen:?}");
+    let first = user.words.as_deref().unwrap();
+    // Its words as given, one argument with its space.
+    assert!(
+        // practices-allow types: what the fake client printed first
+        first.starts_with("args: exec -i -t nordbank-vpn nbvpn connect Nordbank Remote\n"),
+        "{first}"
+    );
+    assert_eq!(user.ask, Ask::Client { secret: false });
+    assert_eq!(password.ask, Ask::Client { secret: true });
+    let words = password.words.as_deref().unwrap();
+    assert!(words.ends_with("User: jana\nPassword: "), "{words}");
+    // After the password: the terminal shows its line empty.
+    let after = more.words.as_deref().unwrap();
+    assert!(
+        after.ends_with("Password: \nHello jana, 8 letters\nGo on? "),
+        "a password not echoed: {after}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_command_that_fails_says_so_in_the_client_s_last_words() {
+    let seen = played("1", &ANSWERS);
+    match seen.last() {
+        Some(Event::Failed(why)) => assert_eq!(
+            why,
+            "The command in nordbank-vpn ended. The client said: \u{201c}Go on? y\u{201d}"
+        ),
+        other => panic!("{other:?}"),
+    }
+}

@@ -1672,7 +1672,7 @@ crates/crake/src/settings_view/widgets.rs	text	explain: Option<&str>,
 crates/crake/src/signin/mod.rs	const	let secret = ["password", "passcode", "pin", "token", "code", "otp"]
 crates/crake/src/signin/mod.rs	index	assert_eq!(args[1], "--user=alice");
 crates/crake/src/signin/mod.rs	list	) -> Result<Result<String, Vec<String>>, String> {
-crates/crake/src/signin/mod.rs	list	Choice(Vec<String>),
+crates/crake/src/signin/events.rs	list	Choice(Vec<String>),
 crates/crake/src/signin/mod.rs	list	auth_args: &[String],
 crates/crake/src/signin/mod.rs	list	fn certificate_arg(args: &[String]) -> Option<(usize, PathBuf)> {
 crates/crake/src/signin/mod.rs	list	fn failure(lines: &[String]) -> String {
@@ -1702,12 +1702,12 @@ crates/crake/src/signin/mod.rs	literal	|| l.starts_with("Please enter")
 crates/crake/src/signin/mod.rs	literal	|| l.starts_with("Unexpected 404 result")
 crates/crake/src/signin/mod.rs	literal	|| l.starts_with("XML response")
 crates/crake/src/signin/mod.rs	literal	|| line.starts_with("SSL negotiation"))
-crates/crake/src/signin/mod.rs	map	Attached(String, std::collections::HashMap<String, String>),
+crates/crake/src/signin/events.rs	map	Attached(String, std::collections::HashMap<String, String>),
 crates/crake/src/signin/mod.rs	pair	fn certificate_arg(args: &[String]) -> Option<(usize, PathBuf)> {
 crates/crake/src/signin/mod.rs	pair	to_save: Option<(String, bool)>,
 crates/crake/src/signin/mod.rs	parse	.split('|')
-crates/crake/src/signin/mod.rs	text	about: Option<String>,
-crates/crake/src/signin/mod.rs	text	fingerprint: Option<String>,
+crates/crake/src/signin/events.rs	text	about: Option<String>,
+crates/crake/src/signin/events.rs	text	fingerprint: Option<String>,
 crates/crake/src/signin/mod.rs	text	let said = |protocol: &str| {
 crates/crake/src/signin/mod.rs	text	login_to_save: Option<String>,
 crates/crake/src/signin/mod.rs	text	pub display: String,
@@ -1720,7 +1720,7 @@ crates/crake/src/signin/mod.rs	text	pub user: String,
 crates/crake/src/signin/mod.rs	text	pub user_agent: Option<String>,
 crates/crake/src/signin/mod.rs	text	replaced: Option<String>,
 crates/crake/src/signin/mod.rs	text	servercert: Option<String>,
-crates/crake/src/signin/mod.rs	text	trusted_on: Option<String>,
+crates/crake/src/signin/events.rs	text	trusted_on: Option<String>,
 crates/crake/src/signin/mod.rs	text	user_agent: Option<&str>,
 crates/crake/src/signin/trust.rs	list	pub(super) fn mismatched(lines: &[String]) -> bool {
 crates/crake/src/signin/trust.rs	list	pub(super) fn pinned(spec: &Spec, auth_args: &[String]) -> Option<String> {

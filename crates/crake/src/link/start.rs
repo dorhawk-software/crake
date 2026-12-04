@@ -110,6 +110,9 @@ fn shown(name: &str, starting: bool, cx: &mut App) {
 /// Switched off: craked lets go of the link, and the helper, its stdin
 /// closed, ends; one that doesn't is stopped.
 pub fn off(name: &str, cx: &mut App) {
+    // Its client's sign-in command, if one runs, ends too.
+    #[cfg(unix)]
+    cx.default_global::<super::relay::Relays>().end(name);
     let running = &mut cx.default_global::<Running>().0;
     let Some(at) = running.iter().position(|h| h.tunnel == name) else {
         return;

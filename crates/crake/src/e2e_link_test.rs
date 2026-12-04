@@ -292,3 +292,67 @@ async fn a_tunnel_through_a_machine_over_ssh_reaches_what_only_it_reaches() {
     // after "ACME off", its last step then: not-now.md).
     step("ACME off again; the test's end");
 }
+
+/// A container's client signed in from Crake (decided I), against real
+/// Docker: `docker exec -it` on the app's own pseudo-terminal, what the
+/// client says read as its terminal shows it, the answers typed in, the
+/// password not echoed back.
+#[test]
+fn a_container_s_client_is_signed_in_through_a_terminal() {
+    use crate::link::relay::Run;
+    use crate::signin::{Ask, Event as Said, Reply};
+    let Ok(client) = std::env::var("CRAKE_LINK_CLIENT") else {
+        eprintln!("skipped: scripts/link-e2e-test.sh runs it");
+        return;
+    };
+    assert!(docker(&["start", &client]));
+    let typed = r#"sh -c 'echo "Nordbank remote access"; printf "User: "; read u; stty -echo; printf "Password: "; read p; stty echo; echo; [ "$p" = example1 ] && echo "Hello $u"; printf "Go on? "; read more'"#;
+    let command = crake_proto::link::command::Command::read(typed)
+        .unwrap()
+        .unwrap();
+    let (events, heard) = async_channel::unbounded();
+    let replies = Run {
+        container: crate::link::ContainerName(client),
+        command,
+        events,
+    }
+    .start(crate::link::docker());
+    let mut last_words = String::new();
+    let ended = loop {
+        let event = heard
+            .recv_blocking()
+            .expect("the relay ended without a word");
+        let Said::Prompt(prompt) = event else {
+            if matches!(event, Said::Ran | Said::Failed(_)) {
+                break event;
+            }
+            continue;
+        };
+        last_words = prompt
+            .words
+            .expect("the relay's question has the client's words");
+        let text = match prompt.ask {
+            Ask::Client { secret: true } => "example1",
+            Ask::Client { secret: false } if last_words.ends_with("User: ") => "jana",
+            Ask::Client { secret: false } if last_words.ends_with("Go on? ") => "y",
+            // Said more, but asked nothing yet.
+            _ => continue,
+        };
+        replies
+            .send_blocking(Reply::Answer {
+                text: text.into(),
+                remember: false,
+                keep_certificate: false,
+            })
+            .unwrap();
+    };
+    assert!(
+        matches!(ended, Said::Ran),
+        "{ended:?}; it said {last_words:?}"
+    );
+    assert!(
+        // The password's line empty: it wasn't echoed back.
+        last_words.ends_with("User: jana\nPassword: \nHello jana\nGo on? "),
+        "{last_words:?}"
+    );
+}
