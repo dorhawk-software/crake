@@ -42,7 +42,13 @@ pub fn ensure_from(helper: Option<PathBuf>) -> Result<(), String> {
 /// crake-link --target <arch>-unknown-linux-musl`, beside the app's own
 /// target folder).
 fn helper() -> Option<PathBuf> {
-    helper_for(&docker_arch())
+    helper_with(super::docker())
+}
+
+/// The helper for the machine `docker` (a docker command, not yet run)
+/// reaches.
+pub fn helper_with(docker: std::process::Command) -> Option<PathBuf> {
+    helper_for(&arch_of(docker))
 }
 
 /// The helper for a Linux machine of kind `arch`, wherever this Crake
@@ -56,7 +62,12 @@ pub fn helper_for(arch: &str) -> Option<PathBuf> {
 /// Docker's machine's architecture as Rust names it ("aarch64",
 /// "x86_64"); this computer's when Docker doesn't say.
 fn docker_arch() -> String {
-    let said = super::docker()
+    arch_of(super::docker())
+}
+
+/// The architecture of the machine `docker` reaches, as Rust names it.
+fn arch_of(mut docker: std::process::Command) -> String {
+    let said = docker
         .args(["info", "--format", "{{.Architecture}}"])
         .stderr(Stdio::null())
         .output()

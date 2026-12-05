@@ -29,6 +29,29 @@ fn the_client_s_words_read_as_its_terminal_shows_them() {
 }
 
 #[test]
+fn a_page_the_client_opens_is_taken_from_its_terminal() {
+    // Crake's stand-in for xdg-open writes it among the client's words.
+    let mut s = screen(
+        b"Opening your browser\r\n\x1b]7301;page;https://login.nordbank.example/sso?s=1\x07Waiting",
+    );
+    assert_eq!(s.shown(), "Opening your browser\nWaiting");
+    let page = s.page().expect("the page");
+    assert_eq!(page.address(), "https://login.nordbank.example/sso?s=1");
+    assert_eq!(s.page(), None, "taken once");
+    // Split between two reads, and ended with ESC \ as terminals may.
+    let mut s = Screen::default();
+    s.add(b"\x1b]7301;page;https://sso.nord");
+    s.add(b"bank.example/\x1b\\");
+    assert_eq!(
+        s.page().map(|p| p.host().to_owned()).as_deref(),
+        Some("sso.nordbank.example")
+    );
+    // Another program's sequence, or a page Crake doesn't carry: nothing.
+    let mut s = screen(b"\x1b]0;https://a.example/\x07\x1b]7301;page;http://a.example/\x07");
+    assert_eq!(s.page(), None);
+}
+
+#[test]
 fn only_the_last_lines_are_kept() {
     // practices-allow types: a client's many lines
     let many: String = (0..100).map(|i| format!("line {i}\n")).collect();

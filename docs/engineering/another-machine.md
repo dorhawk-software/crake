@@ -401,10 +401,19 @@ Crake takes on that port here, for that sign-in only. In four parts:
 read from a container's /proc/net/tcp, a connection carried both ways,
 the names it answers to); (2) the relay: the stand-in placed, the
 sequence read, the "tab" card ("Asked the client in acme-vpn", "Waiting
-for you in Firefox", Open the page again); (3) the answer's way back:
+for you in Firefox", Open the page again) (built 2026-12-05:
+`link::stand_in` copies the helper for Docker's machine in with `docker
+cp` to /tmp/crake-sign-in and runs the command with that folder first
+in the image's PATH and BROWSER set; the relay's `Screen` takes the
+sequence out of the client's words, the first page of a sign-in opens,
+a second doesn't; while it's open the client's quiet isn't taken
+for a question unless it stops mid-line, as a program waiting for a
+typed answer does; without a helper, or when Docker refuses the copy,
+the command runs as before, said with CRAKE_DEBUG: the client's own
+opener then fails in its own words, which the window shows); (3) the answer's way back:
 this computer's listener on the same port and each connection through
 the helper's container; (4) a test against real Docker in CI. Not yet:
-parts 2 to 4,
+parts 3 and 4,
 K's known clients (Cisco Secure Client first, its words unknown until a
 real client is tried), a real client.
 

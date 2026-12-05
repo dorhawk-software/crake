@@ -12,7 +12,7 @@
 
 use std::net::{Ipv4Addr, SocketAddr};
 
-use crake_proto::link::page::Page;
+use crake_proto::link::page::{Page, STAND_IN};
 use tokio::io::{AsyncRead, AsyncWrite};
 
 /// A TCP port.
@@ -20,7 +20,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 pub struct Port(pub u16);
 
 /// The name the helper answers to as the client's browser.
-pub const AS_BROWSER: &str = "xdg-open";
+pub const AS_BROWSER: &str = STAND_IN;
 
 /// Writes the page's sequence to `terminal` (the client's: `/dev/tty`),
 /// or says why it doesn't.

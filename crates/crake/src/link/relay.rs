@@ -20,6 +20,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use crake_proto::link::command::Command;
+use crake_proto::link::page::{self, Page};
 use gpui_kit::Global;
 
 use super::place::ContainerName;
@@ -27,7 +28,7 @@ use crate::signin::{Ask, Event, Prompt, Reply};
 
 /// How long the client is quiet before what it said is taken as a
 /// question.
-const QUIET: Duration = Duration::from_millis(400);
+pub const QUIET: Duration = Duration::from_millis(400);
 /// The most lines of the client's words kept and shown.
 const LINES_KEPT: usize = 40;
 /// What a read of the terminal takes at most.
@@ -84,6 +85,13 @@ pub struct Screen {
     text: String,
     /// Inside a control sequence: what of it was read.
     escape: Option<Escape>,
+    /// An operating system command's text, as far as it was read (at most
+    /// a page's sequence long).
+    // practices-allow types: a terminal sequence's own text, read here only
+    osc: String,
+    /// A page Crake's stand-in for the client's browser passed on, until
+    /// the relay takes it.
+    page: Option<Page>,
 }
 
 /// Where a control sequence is, as it's read.
@@ -105,11 +113,37 @@ impl Screen {
     pub fn add(&mut self, bytes: &[u8]) {
         for c in String::from_utf8_lossy(bytes).chars() {
             match self.escape {
-                Some(state) => self.escape = step(state, c),
+                Some(state) => {
+                    let next = step(state, c);
+                    self.in_osc(state, next, c);
+                    self.escape = next;
+                }
                 None => self.put(c),
             }
         }
         self.keep_last_lines();
+    }
+
+    /// A page the client asked to open, taken once.
+    pub fn page(&mut self) -> Option<Page> {
+        self.page.take()
+    }
+
+    /// An operating system command read one character further: its text
+    /// kept, and once it ends, a page of Crake's taken from it.
+    fn in_osc(&mut self, state: Escape, next: Option<Escape>, c: char) {
+        match (state, next) {
+            (Escape::Osc, Some(Escape::Osc)) if self.osc.len() < OSC_KEPT => self.osc.push(c),
+            (Escape::Osc | Escape::OscEsc, None) => {
+                let osc = std::mem::take(&mut self.osc);
+                if let Some(address) = osc.strip_prefix(PAGE)
+                    && let Ok(page) = Page::read(address)
+                {
+                    self.page = Some(page);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// One character outside a control sequence.
@@ -178,6 +212,11 @@ fn step(state: Escape, c: char) -> Option<Escape> {
     }
 }
 
+/// A page's sequence after its `ESC ]`.
+const PAGE: &str = "7301;page;";
+/// The most of an operating system command kept: a page's whole sequence.
+const OSC_KEPT: usize = PAGE.len() + page::LONGEST;
+
 /// The words of a question whose answer is a secret: dots, and Show.
 // practices-allow types: words matched in the client's own text
 const SECRET_WORDS: [&str; 5] = ["password", "passcode", "passphrase", "secret", "pin"];
@@ -220,6 +259,24 @@ pub struct Run {
 }
 
 impl Run {
+    /// Crake's stand-in for the client's browser, put in its container
+    /// for this sign-in (`stand_in`); without it the client's own
+    /// browser opener runs, as before (the helper not found, or Docker
+    /// refused the copy: said with CRAKE_DEBUG).
+    fn stand_in(
+        &self,
+        docker: impl Fn() -> std::process::Command,
+        exec: &mut std::process::Command,
+    ) {
+        let placed = super::image::helper_with(docker())
+            .ok_or_else(|| "no helper for Docker's machine".to_owned())
+            .and_then(|helper| super::stand_in::place(&docker, &self.container, &helper));
+        match placed {
+            Ok(placed) => placed.settings(exec),
+            Err(why) => crate::debug(&format!("the sign-in's browser stand-in: {why}")),
+        }
+    }
+
     /// Runs it with `program` (docker as the person runs it; tests: a
     /// fake), on a thread of its own; the answers come back through what
     /// it returns.
@@ -245,8 +302,11 @@ impl Run {
     ) -> Result<(), String> {
         let couldnt = |e: std::io::Error| format!("Crake couldn\u{2019}t run docker: {e}.");
         let pty = crake_os::unix::open_pty().map_err(couldnt)?;
+        let program = docker.get_program().to_owned();
+        docker.args(["exec", "-i", "-t"]);
+        self.stand_in(|| std::process::Command::new(&program), &mut docker);
         docker
-            .args(["exec", "-i", "-t", &self.container.0])
+            .arg(&self.container.0)
             .args(self.command.0.iter().map(|w| &w.0))
             .stdin(Stdio::from(pty.terminal.try_clone().map_err(couldnt)?))
             .stdout(Stdio::from(pty.terminal.try_clone().map_err(couldnt)?))
@@ -262,6 +322,7 @@ impl Run {
             child,
             master,
             screen: Screen::default(),
+            opened: false,
         }
         .relay(&heard, self)
     }
@@ -322,6 +383,8 @@ struct Running {
     child: Child,
     master: std::fs::File,
     screen: Screen,
+    /// A page was passed on in this sign-in: one is, never a second.
+    opened: bool,
 }
 
 impl Running {
@@ -333,7 +396,7 @@ impl Running {
         loop {
             match heard.recv_timeout(QUIET) {
                 Ok(Heard::Said(bytes)) => {
-                    self.screen.add(&bytes);
+                    self.said(&bytes, &run.events);
                     fresh = true;
                 }
                 Ok(Heard::Window(Reply::Answer { text, .. })) => {
@@ -348,7 +411,7 @@ impl Running {
                 Ok(Heard::Ended) | Err(mpsc::RecvTimeoutError::Disconnected) => {
                     return self.ended(run);
                 }
-                Err(mpsc::RecvTimeoutError::Timeout) if fresh => {
+                Err(mpsc::RecvTimeoutError::Timeout) if fresh && self.asks() => {
                     fresh = false;
                     let _ = run
                         .events
@@ -357,6 +420,25 @@ impl Running {
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
         }
+    }
+
+    /// The client's words read; the first page it opens in this sign-in
+    /// goes to the window.
+    // practices-allow types: what the client wrote on its terminal, as bytes
+    fn said(&mut self, bytes: &[u8], events: &async_channel::Sender<Event>) {
+        self.screen.add(bytes);
+        if let Some(page) = self.screen.page()
+            && !std::mem::replace(&mut self.opened, true)
+        {
+            let _ = events.send_blocking(Event::Browser(page.address().to_owned()));
+        }
+    }
+
+    /// Is the client, gone quiet, asking something? With a page open it
+    /// waits for the browser: only a line left unfinished (a typed
+    /// answer's) is a question then.
+    fn asks(&self) -> bool {
+        !self.opened || !self.screen.last_line().trim().is_empty()
     }
 
     /// The command ended: done, the tunnel waits for the VPN; or failed,

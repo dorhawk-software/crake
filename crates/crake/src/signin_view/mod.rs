@@ -446,12 +446,14 @@ impl SignIn {
 
     fn on_event(&mut self, event: Event, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            Event::Reached => {
-                if self.stage == Stage::Reaching {
-                    self.stage = Stage::SigningIn;
-                }
-            }
+            Event::Reached => self.stage = Stage::SigningIn,
             Event::Browser(url) => {
+                // A container's client's page: the relay can't open it
+                // (OpenVPN's is opened where craked's question is heard).
+                // practices-allow types: the protocol's name as craked's API carries it
+                if self.spec.protocol == "link" {
+                    cx.open_url(&url);
+                }
                 self.stage = Stage::Browser {
                     url,
                     browser: crate::sys::browser_name(),

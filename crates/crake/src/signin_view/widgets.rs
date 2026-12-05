@@ -60,9 +60,17 @@ pub(super) fn steps(
     // A container's: the container, as people name it ("acme-vpn").
     let reached = crake_proto::link::machine(&spec.gateway).map_or(spec.gateway.clone(), |m| m.0);
     let gateway = gpui_kit::SharedString::from(crate::theme::breakable(&reached));
+    // A container's client was asked (another-machine-sign-in.html):
+    // Crake never sees its gateway.
+    // practices-allow types: the protocol's name as craked's API carries it
+    let reached_word = if spec.protocol == "link" {
+        "Asked the client in"
+    } else {
+        "Reached"
+    };
     let rows = [
         (
-            named("Reached", gateway.clone()),
+            named(reached_word, gateway.clone()),
             named("Reaching", gateway),
         ),
         (

@@ -16,6 +16,8 @@ pub mod restarts;
 pub mod ssh;
 pub mod ssh_hosts;
 pub mod ssh_look;
+#[cfg(unix)]
+pub mod stand_in;
 pub mod start;
 mod tar;
 pub use ends::LinkEnds;

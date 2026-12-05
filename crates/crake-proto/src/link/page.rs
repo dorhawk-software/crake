@@ -8,9 +8,14 @@
 
 /// The sequence's start: an operating system command numbered for Crake
 /// (7301, as its packet queue), then what it carries.
+// practices-allow types: the sequence as terminals write it
 pub const START: &str = "\u{1b}]7301;page;";
 /// The sequence's end (BEL), as terminals end an operating system command.
 pub const END: char = '\u{7}';
+/// The name Crake's stand-in has in the client's PATH: the program a
+/// Linux client opens a page with.
+// practices-allow types: a program's name, as Linux clients call it
+pub const STAND_IN: &str = "xdg-open";
 /// The longest address carried, in bytes (a single sign-on's addresses
 /// carry a request in them; 8 KiB is what servers commonly take).
 pub const LONGEST: usize = 8192;
@@ -75,6 +80,7 @@ impl Page {
     }
 }
 
+// practices-allow types: the scheme as addresses write it
 const HTTPS: &str = "https://";
 
 /// The host of what follows `https://`: up to the path, query or

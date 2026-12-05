@@ -8,6 +8,8 @@ use super::*;
 /// A client that greets, asks a user and a password (not echoed), says
 /// what it got and ends well; "nope" as the password, it fails.
 const CLIENT: &str = r#"#!/bin/sh
+# Only the sign-in command is played: docker info, cp or inspect fail.
+[ "$1" = exec ] || exit 1
 echo "Nordbank remote access"
 printf 'User: '; read user
 stty -echo; printf 'Password: '; read pass; stty echo; echo
@@ -18,8 +20,12 @@ echo "Connected as $user"
 fn open_client(cx: &mut TestAppContext, dir: &Path) -> Opened {
     let docker = fake_with(dir, CLIENT);
     cx.update(|cx| cx.set_global(crate::link::relay::FakeDocker(docker)));
-    open_spec(
-        cx,
+    open_spec(cx, nordbank_spec())
+}
+
+/// Nordbank, its client in the container nordbank-vpn.
+fn nordbank_spec() -> Spec {
+    {
         Spec {
             tunnel: "acme".into(),
             display: "Nordbank".into(),
@@ -34,8 +40,8 @@ fn open_client(cx: &mut TestAppContext, dir: &Path) -> Opened {
             openconnect: None,
             trusted: None,
             command: Some("nbvpn connect".into()),
-        },
-    )
+        }
+    }
 }
 
 /// What the client said, as the window shows it now.
@@ -137,4 +143,43 @@ fn a_client_that_turns_the_answer_down_says_so_and_don_t_connect_ends_it(cx: &mu
         matches!(&request, Ok(Request::Switch(t, false)) if t == "acme"),
         "Don't connect switches the tunnel off: {request:?}"
     );
+}
+
+/// A client that signs in through a browser: it opens its page (as
+/// Crake's stand-in for xdg-open writes it) and waits for the answer.
+const OPENS_A_PAGE: &str = r#"#!/bin/sh
+[ "$1" = exec ] || exit 1
+echo "Nordbank single sign-on"
+printf '\033]7301;page;https://login.nordbank.example/sso?s=1\007'
+printf '\033]7301;page;https://elsewhere.example/\007'
+echo "Waiting for the browser"
+sleep 30
+"#;
+
+#[gpui_kit::test]
+fn a_client_s_page_opens_in_the_browser_once(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let docker = fake_with(dir.path(), OPENS_A_PAGE);
+    cx.update(|cx| cx.set_global(crate::link::relay::FakeDocker(docker)));
+    let w = open_spec(cx, nordbank_spec());
+    w.until(
+        "the page",
+        cx,
+        // practices-allow types: the address the fake client opened
+        |s| matches!(s, Stage::Browser { url, .. } if url == "https://login.nordbank.example/sso?s=1"),
+    );
+    // The second page isn't opened: one in a sign-in. Nothing asks
+    // either: the client's words while it waits aren't a question (the
+    // relay's quiet is real time).
+    std::thread::sleep(crate::link::relay::QUIET * 3);
+    cx.run_until_parked();
+    w.view.read_with(cx, |s, _| {
+        assert!(
+            matches!(&s.stage, Stage::Browser { url, .. } if url.contains("nordbank")),
+            "{:?}",
+            s.stage
+        );
+    });
+    w.click("cancel", cx);
+    assert!(w.closed.get());
 }
