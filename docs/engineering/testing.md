@@ -377,6 +377,18 @@ The user doesn't want development builds installed on their machine.
   Windows' crates fails `--locked`). Merging the two deps derivations was considered and left
   (2026-10-13): the journey's build turns on GPUI's test-support, so GPUI
   compiles twice either way; only small shared crates would be saved.
+  **The layer on top is kept whole (2026-12-05).** Until then crane
+  archived only the files that changed on top of the base, which takes
+  the base under it to be the very one it was made on. It isn't: the
+  base isn't built byte for byte alike twice, and Cachix keeps the copy
+  pushed first. a528dd2's run built both layers itself (its base 646
+  MiB) while another run's base (643.5 MiB) reached Cachix first; the
+  next two runs took that base and a528dd2's layer, rebuilt crates the
+  layer should have held and failed on "can't find crate for `ipstack`"
+  (runs 47524421851, 47526325470; found by unpacking the layer from Cachix, which has ipstack, and comparing the base's size there with the run's log). Whole
+  (`doCompressAndInstallFullArchive`), the layer is larger in Cachix
+  (estimated ~1.1 GB instead of 430 MiB: not yet measured), and needs no base to be unpacked; the base is
+  still what it's built on, so a Cargo.lock change still builds little.
 - Daily use, nothing installed: `sudo ./target/debug/craked --config dev/<yours>.toml --dev`
   (serves the app on `/run/user/<uid>/crake-dev.sock`), then `./target/debug/crake`.
   The app signs in as the user (`openconnect --authenticate`, questions in

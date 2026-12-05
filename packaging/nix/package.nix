@@ -104,6 +104,13 @@ let
       cargoArtifacts = baseDeps;
       cargoVendorDir = craneLib.vendorCargoDeps { src = dummySrc; };
       env = (args.env or { }) // { CRANE_BUILD_DEPS_ONLY = 1; };
+      # Whole, not only what changed on top of the base: the base isn't
+      # built byte for byte alike twice, and Cachix keeps the copy pushed
+      # first. A layer of changes made on one base and unpacked over
+      # another lost files: run 47524421851 (2026-12-05) took Cachix's
+      # base (643.5 MiB) and a layer made on a528dd2's own (646 MiB), and
+      # craked couldn't find ipstack.
+      doCompressAndInstallFullArchive = true;
       buildPhaseCargoCommand = ''
         cargoWithProfile check ${args.cargoExtraArgs} ${lib.optionalString doCheck "--all-targets"}
         cargoWithProfile build ${args.cargoExtraArgs}
