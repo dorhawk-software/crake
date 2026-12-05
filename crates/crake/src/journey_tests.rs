@@ -179,6 +179,9 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
     // 3b. What's new: after an update, from the panel's notice and About.
     whats_new(cx);
 
+    // 3c. A new version out: its notice's Not now, for that version.
+    a_new_version(cx);
+
     // 4. Tunnel detail: "Add a host" sends one through ACME.
     add_a_host(cx);
 
@@ -349,6 +352,25 @@ fn the_log(cx: &mut TestAppContext) {
     assert!(report.contains("\nProxy\n"), "{report}");
     let others = "\nOther VPN clients running, of those Crake knows\n";
     assert!(report.contains(others), "{report}");
+}
+
+/// A new version out (design/proposals/update-notification.html): the
+/// panel's notice, and its Not now remembers that version
+/// (`update::Act::NotNow`).
+fn a_new_version(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        let model = cx.global::<Shell>().model.clone();
+        model.update(cx, |m, cx| {
+            m.newest = Some("99.1.0".into());
+            cx.notify();
+        });
+    });
+    let p = panel(cx);
+    click(cx, p, "Not now");
+    let key = crate::versions::dismiss_key("99.1.0");
+    until(cx, "Not now remembered", Duration::from_secs(10), |cx| {
+        cx.read(|cx| cx.global::<crate::prefs::Prefs>().dismissed.contains(&key))
+    });
 }
 
 /// What's new (design/proposals/whats-new.html): updated from 0.13.1, the
