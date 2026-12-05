@@ -137,10 +137,10 @@ impl Render for NewTunnel {
         };
         let body: AnyElement = match self.step {
             1 => self.server(&t, cx).into_any_element(),
-            2 if self.is_link() => div()
-                .child(self.machine_sign_in(&t))
-                .children(self.opened_pages(&t, cx))
-                .into_any_element(),
+            2 if self.is_link() => {
+                let pages = self.opened_pages(&t, cx);
+                self.machine_sign_in(pages, &t).into_any_element()
+            }
             2 => self.sign_in(&t, cx).into_any_element(),
             _ => self.routing(&t, cx).into_any_element(),
         };

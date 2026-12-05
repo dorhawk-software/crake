@@ -405,7 +405,9 @@ impl NewTunnel {
     /// virtual machine: the person signs in there (E). Either way the
     /// amber notice says what the company's check covers, and Continue
     /// goes on without a tick.
-    pub(super) fn machine_sign_in(&self, t: &Theme) -> Div {
+    /// `pages`: Edit's list of the hosts its sign-in pages opened on
+    /// (`pages.rs`), under the command.
+    pub(super) fn machine_sign_in(&self, pages: Option<Div>, t: &Theme) -> Div {
         let name = self.chosen_name();
         // Windows: no terminal for a client's command yet (not-now.md).
         if self.machines.vm.on || !cfg!(unix) {
@@ -462,6 +464,7 @@ impl NewTunnel {
                         .about(&name),
                     ),
             )
+            .children(pages)
             .child(check_notice(&name, t))
     }
 
