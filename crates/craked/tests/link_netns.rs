@@ -48,6 +48,11 @@ fn sh(cmd: &str) -> String {
 }
 
 /// The two namespaces, the veth between them and this namespace's way out.
+/// `public` is that way out's router, for IPv4 and IPv6: it answers ARP
+/// and neighbour discovery, then drops what it would route on, silently,
+/// as a network without the company does. Until 2026-12-05 IPv6 had no
+/// router: the kernel's neighbour discovery for an IPv6 host went
+/// unanswered and the app's connection failed "No route to host".
 fn the_machines() {
     sh("ip netns add client; ip netns add company; \
         ip link add vpn0 netns client type veth peer name corp0 netns company; \
@@ -61,17 +66,21 @@ fn the_machines() {
         ip -n company addr add 10.40.1.53/16 dev corp0; \
         ip -n client addr add fd40::ff:7/48 dev vpn0 nodad; \
         ip -n company addr add fd40::14/48 dev corp0 nodad; \
+        ip -n company addr add fd40::16/48 dev corp0 nodad; \
+        ip -n company addr add fd40::17/48 dev corp0 nodad; \
         ip netns add public; \
         ip link add uplink type veth peer name wan0 netns public; \
         ip -n public link set lo up; ip -n public link set wan0 up; \
         ip -n public addr add 192.168.0.1/24 dev wan0; \
+        ip -n public addr add fd00:1a::1/64 dev wan0 nodad; \
         ip netns exec public nft 'add table inet public; \
           add chain inet public quiet { type filter hook prerouting priority raw; policy accept; }; \
+          add rule inet public quiet icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept; \
           add rule inet public quiet meta nfproto ipv6 drop; \
           add rule inet public quiet ip daddr != 192.168.0.1 drop'; \
         ip link set uplink up; ip addr add 192.168.0.242/24 dev uplink; \
         ip route add default via 192.168.0.1 dev uplink; \
-        ip -6 addr add fd00:1a::242/64 dev uplink nodad; ip -6 route add default dev uplink; \
+        ip -6 addr add fd00:1a::242/64 dev uplink nodad; ip -6 route add default via fd00:1a::1 dev uplink; \
         mkdir -p /run/systemd/resolve; \
         printf 'nameserver 10.40.1.53\\nsearch acme.internal\\n' > /run/systemd/resolve/resolv.conf");
 }
@@ -99,9 +108,13 @@ fn server() -> Server {
          u.bind(('10.40.1.17', 8080)); u.listen(8)\n\
          v = socket.socket(socket.AF_INET6); v.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n\
          v.bind(('fd40::14', 8080)); v.listen(8)\n\
+         w = socket.socket(socket.AF_INET6); w.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n\
+         w.bind(('fd40::16', 8080)); w.listen(8)\n\
+         x = socket.socket(socket.AF_INET6); x.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n\
+         x.bind(('fd40::17', 8080)); x.listen(8)\n\
          import select\n\
          while True:\n\
-         \x20   for r in select.select([s, t, u, v], [], [])[0]:\n\
+         \x20   for r in select.select([s, t, u, v, w, x], [], [])[0]:\n\
          \x20       c, _ = r.accept(); c.sendall({ANSWER:?}.encode()); c.close()\n"
     );
     in_namespace("company", &code)
@@ -115,7 +128,8 @@ fn in_namespace(namespace: &str, code: &str) -> Server {
         .unwrap()
 }
 
-/// A name a DNS server knows, and its IPv4 address.
+/// A name a DNS server knows, and an address of it (IPv4: its A record,
+/// IPv6: its AAAA).
 struct Known {
     name: &'static str,
     address: &'static str,
@@ -123,36 +137,47 @@ struct Known {
 
 /// A DNS server at `at` that knows `knows` and answers every other
 /// question with NXDOMAIN.
-fn dns(namespace: &str, at: &str, knows: Option<Known>) -> Server {
-    let Known {
-        name,
-        address: addr,
-    } = knows.unwrap_or(Known {
-        name: "",
-        address: "",
-    });
+fn dns(namespace: &str, at: &str, knows: &[Known]) -> Server {
+    // (name, type) -> the record's data, as Python reads it.
+    let records: Vec<String> = knows
+        .iter()
+        .map(|k| {
+            let (kind, data) = if k.address.contains(':') {
+                (
+                    28,
+                    format!("socket.inet_pton(socket.AF_INET6, {:?})", k.address),
+                )
+            } else {
+                (1, format!("socket.inet_aton({:?})", k.address))
+            };
+            format!("({:?}, {kind}): {data}", k.name)
+        })
+        .collect();
+    let records = records.join(", ");
     let code = format!(
         "import socket\n\
+         known = {{{records}}}\n\
          s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(({at:?}, 53))\n\
          while True:\n\
          \x20   q, a = s.recvfrom(512); i = 12; parts = []\n\
          \x20   while q[i]: parts.append(q[i + 1:i + 1 + q[i]].decode()); i += 1 + q[i]\n\
-         \x20   end = i + 5; known = '.'.join(parts) == {name:?} and q[i + 2] == 1\n\
-         \x20   head = q[:2] + (b'\\x81\\x80\\x00\\x01\\x00\\x01' if known else b'\\x81\\x83\\x00\\x01\\x00\\x00') + b'\\x00\\x00\\x00\\x00'\n\
-         \x20   rr = b'\\xc0\\x0c\\x00\\x01\\x00\\x01\\x00\\x00\\x00\\x3c\\x00\\x04' + socket.inet_aton({addr:?}) if known else b''\n\
+         \x20   end = i + 5; kind = q[i + 2]; data = known.get(('.'.join(parts), kind))\n\
+         \x20   head = q[:2] + (b'\\x81\\x80\\x00\\x01\\x00\\x01' if data else b'\\x81\\x83\\x00\\x01\\x00\\x00') + b'\\x00\\x00\\x00\\x00'\n\
+         \x20   rr = b'\\xc0\\x0c\\x00' + bytes([kind]) + b'\\x00\\x01\\x00\\x00\\x00\\x3c\\x00' + bytes([len(data)]) + data if data else b''\n\
          \x20   s.sendto(head + q[12:end] + rr, a)\n"
     );
     in_namespace(namespace, &code)
 }
 
-/// What an app asking public DNS for `name` hears: the addresses, or none.
-fn look_up(name: &str) -> Vec<std::net::IpAddr> {
+/// What an app asking public DNS for `name`'s records of `kind` (1: A,
+/// 28: AAAA) hears: the addresses, or none.
+fn look_up(name: &str, kind: u8) -> Vec<std::net::IpAddr> {
     let mut question = vec![0x4c, 0x6b, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
     for part in name.split('.') {
         question.push(u8::try_from(part.len()).unwrap());
         question.extend_from_slice(part.as_bytes());
     }
-    question.extend_from_slice(&[0, 0, 1, 0, 1]);
+    question.extend_from_slice(&[0, 0, kind, 0, 1]);
     let app = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
     app.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
     app.send_to(&question, "192.168.0.1:53").unwrap();
@@ -271,12 +296,51 @@ async fn an_ipv6_host_added_is_reached(mgr: &Manager, log: &dyn Fn() -> String) 
     );
 }
 
+/// An IPv6 host not added: no answer directly (`public` drops IPv6), so
+/// it's tried through the link after the wait, learned into the tunnel's
+/// IPv6 set, and the app's own SYN sent again goes through.
+async fn an_ipv6_host_not_added_is_learned(log: &dyn Fn() -> String) {
+    let learned = tokio::task::spawn_blocking(|| ask("fd40::16", Duration::from_secs(12)))
+        .await
+        .unwrap();
+    assert_eq!(
+        learned.as_deref().ok(),
+        Some(ANSWER),
+        "{learned:?}\n{}",
+        log()
+    );
+    let set = sh("nft list set inet crake learned6_acme");
+    assert!(set.contains("fd40::16"), "{set}");
+}
+
+/// A name's IPv6 address only the company's DNS knows: public DNS says
+/// there's no such name, the company's is asked through the link, and the
+/// address is routed before the app's first packet.
+async fn a_name_s_ipv6_address_only_its_dns_knows_is_routed_first(log: &dyn Fn() -> String) {
+    let (found, reached) = tokio::task::spawn_blocking(|| {
+        let found = look_up("db.example.cloud", 28);
+        let routed = sh("nft list set inet crake learned6_acme");
+        assert!(routed.contains("fd40::17"), "not routed first: {routed}");
+        (found, ask("fd40::17", Duration::from_millis(500)))
+    })
+    .await
+    .unwrap();
+    let db: std::net::IpAddr = "fd40::17".parse().unwrap();
+    assert_eq!(found, vec![db], "{}", log());
+    assert_eq!(
+        reached.as_deref().ok(),
+        Some(ANSWER),
+        "{reached:?}\n{}",
+        log()
+    );
+}
+
 /// A name only the company's DNS knows: public DNS says there's no such
 /// name, the company's DNS is asked through the link, and its address is
 /// routed before the app's first packet, so that reaches it at once.
 async fn a_name_only_its_dns_knows_is_routed_first(log: &dyn Fn() -> String) {
     let (found, reached) = tokio::task::spawn_blocking(|| {
-        let found = look_up("db.example.cloud");
+        let found = look_up("db.example.cloud", 1);
         let routed = sh("nft list set inet crake learned_acme");
         assert!(routed.contains("10.40.1.17"), "not routed first: {routed}");
         (found, ask("10.40.1.17", Duration::from_millis(500)))
@@ -301,14 +365,20 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     }
     the_machines();
     let _server = server();
-    let _public_dns = dns("public", "192.168.0.1", None);
+    let _public_dns = dns("public", "192.168.0.1", &[]);
     let _company_dns = dns(
         "company",
         "10.40.1.53",
-        Some(Known {
-            name: "db.example.cloud",
-            address: "10.40.1.17",
-        }),
+        &[
+            Known {
+                name: "db.example.cloud",
+                address: "10.40.1.17",
+            },
+            Known {
+                name: "db.example.cloud",
+                address: "fd40::17",
+            },
+        ],
     );
     let dir = tempfile::tempdir().unwrap();
     let mgr = Manager::new(config(dir.path())).unwrap();
@@ -329,6 +399,8 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     hosts_added_refused_and_learned(&mgr, &log).await;
     a_name_only_its_dns_knows_is_routed_first(&log).await;
     an_ipv6_host_added_is_reached(&mgr, &log).await;
+    an_ipv6_host_not_added_is_learned(&log).await;
+    a_name_s_ipv6_address_only_its_dns_knows_is_routed_first(&log).await;
 
     switched_off(&mgr, link).await;
 }

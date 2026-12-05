@@ -51,9 +51,17 @@ on the other machine, up after the tunnel was switched off, until the
 flow timed out (fixed the same day; link_engine checks that the link
 ends with the engine after every kind of flow).
 IPv6 too, the same day: an IPv6 host added by hand is reached through
-the link (the company and the other machine on fd40::/48).
-Not yet: several gateways; an IPv6 host learned by probing, and a
-name's IPv6 address only the company's DNS knows.
+the link (the company and the other machine on fd40::/48); one not
+added is learned by probing (fd40::16: no answer directly, through the
+link in 2 ms) and the app's own connection goes through; a name's IPv6
+address only the company's DNS knows (db.example.cloud's AAAA) is
+routed before the first packet, as its IPv4 one is. The test's network
+needed an IPv6 router for it: without one the kernel's neighbour
+discovery went unanswered and the app's connection failed "No route to
+host" before the learned host was routed. The AAAA step was seen red
+with the record taken away. Run in a throwaway Linux container on the
+Mac (rust:1-bookworm, the repo copied in, ~5 min the first time).
+Not yet: several gateways.
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
 
