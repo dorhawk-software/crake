@@ -392,7 +392,10 @@ of Crake's own (`crake_proto::link::page`: an operating system command
 numbered 7301; only an https page with a host, at most 8 KiB). The relay
 reads it there and opens it in the person's browser, once per sign-in
 (the trial's rule "its host shown" isn't met yet: the approved tab card
-has no place for it, so showing it is a proposal first). The page's
+has no place for it; design/proposals/sign-in-page-host.html, 2026-12-05,
+draws five ways: in the sentence, in the row it waits on, asked every
+time, asked the first time per host, or opened at once on the tunnel's
+own gateway and asked otherwise; the owner's pick comes next). The page's
 answer comes back to a port the client listens on at 127.0.0.1 in the
 container: `crake-link --listening`, run in the client's network, names
 the new port there and `crake-link --carry <port>` carries each
