@@ -551,6 +551,11 @@ jobs:
 
   nixos:
     runs-on: ubuntu-24.04
+    # Measured 2026-12-05: 11-15 min with the dependency builds in
+    # Cachix; 51 min when Cargo.lock changed (run 47555236907: 18 min
+    # rebuilding them, 23 uploading them, 9 the VM test). Without a
+    # limit GitHub's is 6 h.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - name: Let the test's VMs use KVM
