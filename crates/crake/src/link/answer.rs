@@ -26,7 +26,8 @@ const CHUNK: usize = 16 * 1024;
 
 /// The ports the client's container listens on at 127.0.0.1.
 pub fn listening(docker: &dyn Fn() -> Command, container: &ContainerName) -> Vec<Port> {
-    docker()
+    let mut asked = docker();
+    asked
         .args([
             "exec",
             &container.0,
@@ -34,8 +35,12 @@ pub fn listening(docker: &dyn Fn() -> Command, container: &ContainerName) -> Vec
             "--listening",
         ])
         .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    // Not `output()`: a fake docker a test had just written can be "busy"
+    // a moment (`engines::spawn`; CI run 47546478458 heard no ports).
+    crate::engines::spawn(&mut asked)
+        .and_then(std::process::Child::wait_with_output)
         .ok()
         .filter(|o| o.status.success())
         .map(|o| ports_in(&String::from_utf8_lossy(&o.stdout)))
@@ -190,12 +195,11 @@ fn connect(conn: TcpStream, mut exec: Command) {
     let Ok(mut back) = conn.try_clone() else {
         return;
     };
-    let Ok(mut child) = exec
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-    else {
+    let Ok(mut child) = crate::engines::spawn(
+        exec.stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null()),
+    ) else {
         return;
     };
     let mut stdin = child.stdin.take().expect("piped");

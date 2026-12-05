@@ -706,7 +706,10 @@ a scenario (one per test, `not_here` where a system can't run it).
 - **Half-close isn't carried.** When the app sends its FIN with nothing in flight,
   ipstack 1.0.1 answers with its own FIN at once (`stream/tcp.rs`, "we don't wait"), so
   an app that sends its request, shuts down writing and then reads the answer (`nc -N`,
-  some HTTP/1.0 clients) gets nothing back. Read 2026-12-04, not yet seen in a real app;
+  some HTTP/1.0 clients) gets nothing back. And a FIN that carries the app's last data
+  (ACK|PSH|FIN in one segment) matches none of its ESTABLISHED branches ("unnormal case,
+  we do nothing", `stream/tcp.rs`, read 2026-12-05): dropped, the connection waits on the
+  app's retransmission. Read 2026-12-04, not yet seen in a real app;
   a patch to ipstack (stay in CLOSE_WAIT until the stream is shut down) or a fork if it
   bites.
 - UDP: ipstack keeps per-flow state with a timeout; QUIC through the link is untested.
