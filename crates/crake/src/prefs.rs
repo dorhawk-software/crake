@@ -83,6 +83,8 @@ pub struct TunnelName(pub String);
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PageHost(pub String);
 
+// The page question is Unix only, as the relay is (signin_view::page).
+#[cfg(unix)]
 impl PageHost {
     pub fn of(page: &crake_proto::link::page::Page) -> Self {
         Self(page.host().to_owned())
@@ -93,6 +95,8 @@ impl PageHost {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PageHosts(pub Vec<PageHost>);
 
+// The page question is Unix only, as the relay is (signin_view::page).
+#[cfg(unix)]
 impl PageHosts {
     pub fn has(&self, host: &PageHost) -> bool {
         self.0.contains(host)
