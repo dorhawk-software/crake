@@ -20,7 +20,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   on. You sign in inside the container, with its own client: the tunnel connects once its VPN is up, and
   while that VPN is down what goes through it waits for it, never sent around it. The panel says which:
   “Waiting for you” with where to sign in, or “Its VPN is down”, and the container’s name ends the
-  tunnel’s line. When the container stops, the panel says so and can start it again. Tunnel detail
+  tunnel’s line. When the container stops, the panel and the Log say so, and the panel can start it
+  again. Tunnel detail
   and Settings name the container, and that the company’s check sees it, not this computer; in
   Traffic the tunnel stands in a frame named after it, and Where things go says its hosts wait
   while its VPN is down or the container stopped, rather than “direct for now”. Not yet tried with Docker on a real Mac or Windows.
@@ -34,7 +35,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **Crake can sign a container’s client in for you.** In New tunnel, give the command that connects
   the client in its container (`nbvpn connect`, say). When you switch the tunnel on, Crake runs it there
   and shows what the client says in its sign-in window, one question at a time; your answers are typed
-  into the client, never kept or written anywhere. A password goes in as dots. A client that signs in
+  into the client, never kept or written anywhere. A password goes in as dots. Switch the tunnel off
+  and the client in the container is stopped too, so its VPN doesn’t stay up there. Tried with
+  openconnect in a container: it asks to trust the gateway, then your user and password, here. A client that signs in
   through a browser opens its page in yours (https pages only, one per sign-in), and the page’s answer
   goes back to the client in its container. The first time a page is on a host, Crake shows you the
   host and asks before it opens it; after that, pages there open at once. Edit lists those hosts, each
