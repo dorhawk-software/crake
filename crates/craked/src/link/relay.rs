@@ -179,6 +179,10 @@ async fn carry_udp(session: Arc<Session>, udp: IpStackUdpStream) {
         }
         Err(e) => return tracing::debug!("link: UDP to {to}: {e}"),
     };
+    // The session is needed only to open the flow: kept, it would keep the
+    // link (and the helper on the other machine) up after the engine ends,
+    // until this flow times out (until 2026-12-05).
+    drop(session);
     // practices-allow types: tokio's split hands its two halves over as a pair
     let (mut from_link, mut to_link) = tokio::io::split(link);
     // practices-allow types: tokio's split hands its two halves over as a pair

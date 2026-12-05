@@ -48,7 +48,7 @@ async fn engine() -> App {
             address: [127, 0, 0, 1].into(),
         },
     };
-    tokio::spawn(crake_link::serve(there, hello, up(), HOST_WAIT));
+    let helper = tokio::spawn(crake_link::serve(there, hello, up(), HOST_WAIT));
     let started = Session::start(here).await.unwrap();
     let (send, read) = mpsc::channel(64);
     let (write, recv) = mpsc::unbounded_channel();
@@ -64,6 +64,7 @@ async fn engine() -> App {
         send,
         recv,
         running,
+        helper,
     }
 }
 
@@ -73,6 +74,8 @@ struct App {
     recv: mpsc::UnboundedReceiver<Packet>,
     /// The engine, until its device closes.
     running: tokio::task::JoinHandle<()>,
+    /// The helper's end, until the link ends.
+    helper: tokio::task::JoinHandle<Result<(), crake_link::Error>>,
 }
 
 /// A TCP segment the app got.
@@ -105,14 +108,27 @@ struct Flags {
 }
 
 impl App {
-    /// Closes the device: the engine ends with it.
+    /// Closes the device: the engine ends with it, and the link with the
+    /// engine, whatever flow was still open (until 2026-12-05 a UDP flow
+    /// kept the link, and the helper in the container, until it timed out:
+    /// link_netns, CI run 47508648973, "the helper outlived its link").
     async fn closed(self) {
-        let App { send, running, .. } = self;
+        let App {
+            send,
+            running,
+            helper,
+            ..
+        } = self;
         drop(send);
         tokio::time::timeout(SOON, running)
             .await
             .expect("the engine ended with its device")
             .expect("the engine ended without a panic");
+        tokio::time::timeout(SOON, helper)
+            .await
+            .expect("the link ended with the engine")
+            .expect("the helper ended without a panic")
+            .expect("the helper ended well");
     }
 
     async fn tcp(&self, conn: Conn, flags: Flags, data: &[u8]) {

@@ -46,6 +46,10 @@ the link: public DNS (a namespace of its own) says a name doesn't exist,
 the company's DNS, which the helper read where resolved keeps it, is
 asked through the link and knows it, and its address is in the learned
 set before the app's first packet, which then reaches the server at once.
+That query's UDP flow found a defect: it kept the link, and the helper
+on the other machine, up after the tunnel was switched off, until the
+flow timed out (fixed the same day; link_engine checks that the link
+ends with the engine after every kind of flow).
 Not yet: IPv6 through the link, several gateways.
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
