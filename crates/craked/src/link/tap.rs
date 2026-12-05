@@ -16,7 +16,7 @@ use crake_os::windows::tap::{Event, Tap};
 use tokio::sync::mpsc;
 
 use super::gate::Packet;
-use super::relay::{Device, run};
+use super::relay::{Alive, Device, run};
 
 /// Packets read from the adapter that the engine hasn't taken yet.
 const WAITING: usize = 256;
@@ -47,7 +47,7 @@ pub async fn close(openvpn: &Path, name: &str) {
 }
 
 /// The engine between the adapter and the link, until either ends.
-pub async fn carry(tap: Arc<Tap>, session: Session, mtu_bytes: u16) {
+pub async fn carry(tap: Arc<Tap>, session: Session, mtu_bytes: u16, alive: Alive) {
     let (read, from_device) = mpsc::channel(WAITING);
     let (to_device, write) = mpsc::unbounded_channel();
     // Dropped after the engine (declared before it): the engine's ends
@@ -58,6 +58,7 @@ pub async fn carry(tap: Arc<Tap>, session: Session, mtu_bytes: u16) {
             read: from_device,
             write: to_device,
             mtu_bytes,
+            alive,
         },
         session,
     );

@@ -19,6 +19,16 @@ const HELLO_WAIT: Duration = Duration::from_secs(10);
 /// is longer. The engine ends every connection here, so the VPN's own MTU
 /// inside doesn't bound it.
 const MTU_BYTES: u16 = 1500;
+/// How long a stopped engine's connections get to go (`ended`).
+const GONE_WAIT: Duration = Duration::from_secs(5);
+
+/// Waits until the engine's connections are gone, so none is left for the
+/// runtime's shutdown to drop (`link::Alive`).
+async fn ended(gone: crate::link::Gone) {
+    if tokio::time::timeout(GONE_WAIT, gone.all()).await.is_err() {
+        tracing::warn!("link: a connection outlived its engine by {GONE_WAIT:?}");
+    }
+}
 
 /// How a run ended, and why when it isn't Off.
 type Ended = (TunnelState, Option<String>);
@@ -170,7 +180,8 @@ impl Manager {
             .assign(&dev, own.v4, hosts::V4_BITS, Some(u32::from(MTU_BYTES)))
             .await?;
         self.net.assign6(&dev, own.v6, hosts::V6_BITS).await?;
-        let carried = crate::link::device::carry(tun.fd, session, MTU_BYTES);
+        let crate::link::Watch { alive, gone } = crate::link::Watch::default();
+        let carried = crate::link::device::carry(tun.fd, session, MTU_BYTES, alive);
         let mut engine = tokio::spawn(carried);
         let mut seen = Seen::Never;
         // Once the helper stops saying, its link is ending too.
@@ -181,13 +192,17 @@ impl Manager {
                 .vpn_now(config, Device { dev: &dev, own }, now, seen)
                 .await?;
             tokio::select! {
-                _ = &mut engine => return Ok((
-                    TunnelState::Trouble,
-                    Some("The link to the other machine ended.".into()),
-                )),
+                _ = &mut engine => {
+                    ended(gone).await;
+                    return Ok((
+                        TunnelState::Trouble,
+                        Some("The link to the other machine ended.".into()),
+                    ));
+                }
                 _ = &mut *stop_rx => {
                     engine.abort();
                     let _ = engine.await;
+                    ended(gone).await;
                     return Ok((TunnelState::Off, None));
                 }
                 said = vpn.changed(), if saying => saying = said.is_ok(),

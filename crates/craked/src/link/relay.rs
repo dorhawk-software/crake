@@ -12,6 +12,7 @@ use crake_proto::link::{Open, Opened, Sentence};
 use ipstack::{IpStack, IpStackConfig, IpStackStream, IpStackTcpStream, IpStackUdpStream};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
+use tokio::task::JoinSet;
 
 use super::closing::Closing;
 use super::gate::{Answered, Ends, Gate, Inbound, Packet};
@@ -25,6 +26,49 @@ pub struct Device {
     pub write: mpsc::UnboundedSender<Packet>,
     /// Its MTU: no packet either way is longer.
     pub mtu_bytes: u16,
+    /// Held by the engine and every connection it carries (`alive`).
+    pub alive: Alive,
+}
+
+/// Held by the engine and each connection it carries, so whoever stopped
+/// it can wait until they're all gone (`Gone::all`). An ipstack stream
+/// dropped by a runtime's shutdown waits for ever for its own task
+/// (`IpStackTcpStream::drop`: block_in_place, block_on), which the
+/// shutdown never runs: a connection still carried when craked quit, or
+/// when a test ended, hung it (CI run 47547346530, the e2e link test, all
+/// its threads parked; link_engine's hang of 2026-12-04 was the same drop).
+#[derive(Clone)]
+pub struct Alive {
+    /// Held only to be dropped: nothing is ever sent.
+    _held: mpsc::Sender<std::convert::Infallible>,
+}
+
+/// Whoever runs the engine: told once the engine and its connections are
+/// gone.
+pub struct Gone(mpsc::Receiver<std::convert::Infallible>);
+
+/// A new engine's token and the wait for it.
+pub struct Watch {
+    pub alive: Alive,
+    pub gone: Gone,
+}
+
+impl Default for Watch {
+    fn default() -> Self {
+        let (alive, gone) = mpsc::channel(1);
+        Self {
+            alive: Alive { _held: alive },
+            gone: Gone(gone),
+        }
+    }
+}
+
+impl Gone {
+    /// Waits until every `Alive` is dropped.
+    pub async fn all(mut self) {
+        // Nothing is sent: it returns once every sender is gone.
+        let _ = self.0.recv().await;
+    }
 }
 
 /// The other end's answer about a held SYN.
@@ -43,6 +87,9 @@ struct Engine {
     to_device: mpsc::UnboundedSender<Packet>,
     answer: mpsc::UnboundedSender<Answer>,
     end: mpsc::UnboundedSender<Ends>,
+    /// The connections and flows it carries: aborted when it ends.
+    carrying: JoinSet<()>,
+    alive: Alive,
 }
 
 /// Runs until the device or the link ends.
@@ -55,8 +102,8 @@ pub async fn run(mut device: Device, session: Session) {
         to_device: device.write.clone(),
     };
     let mut stack = IpStack::new(config, pipe);
-    let (answer, mut answers) = mpsc::unbounded_channel();
-    let (end, mut ended) = mpsc::unbounded_channel();
+    let (answer, answers) = mpsc::unbounded_channel();
+    let (end, ended) = mpsc::unbounded_channel();
     let mut engine = Engine {
         session: Arc::new(session),
         gate: Gate::default(),
@@ -65,24 +112,42 @@ pub async fn run(mut device: Device, session: Session) {
         to_device: device.write,
         answer,
         end,
+        carrying: JoinSet::new(),
+        alive: device.alive,
     };
-    loop {
-        tokio::select! {
-            packet = device.read.recv() => {
-                let Some(packet) = packet else { return };
-                engine.inbound(packet);
-            }
-            Some(answer) = answers.recv() => engine.answered(answer),
-            Some(ends) = ended.recv() => engine.gate.ended(ends),
-            accepted = stack.accept() => {
-                let Ok(stream) = accepted else { return };
-                engine.accepted(stream);
-            }
-        }
-    }
+    engine
+        .carry(&mut device.read, &mut stack, answers, ended)
+        .await;
+    // Every connection stops with the engine, its stream dropped while the
+    // runtime still runs.
+    engine.carrying.shutdown().await;
 }
 
 impl Engine {
+    async fn carry(
+        &mut self,
+        read: &mut mpsc::Receiver<Packet>,
+        stack: &mut IpStack,
+        mut answers: mpsc::UnboundedReceiver<Answer>,
+        mut ended: mpsc::UnboundedReceiver<Ends>,
+    ) {
+        let engine = self;
+        loop {
+            tokio::select! {
+                packet = read.recv() => {
+                    let Some(packet) = packet else { return };
+                    engine.inbound(packet);
+                }
+                Some(answer) = answers.recv() => engine.answered(answer),
+                Some(ends) = ended.recv() => engine.gate.ended(ends),
+                accepted = stack.accept() => {
+                    let Ok(stream) = accepted else { return };
+                    engine.accepted(stream);
+                }
+            }
+        }
+    }
+
     /// A packet an app sent.
     fn inbound(&mut self, packet: Packet) {
         match self.gate.inbound(packet) {
@@ -117,9 +182,22 @@ impl Engine {
     /// A connection or a UDP flow the stack accepted.
     fn accepted(&mut self, stream: IpStackStream) {
         match stream {
-            IpStackStream::Tcp(tcp) => carry_tcp(tcp, &mut self.opened, &self.end),
+            IpStackStream::Tcp(tcp) => {
+                let Some(carried) = carry_tcp(tcp, &mut self.opened, &self.end) else {
+                    return;
+                };
+                let alive = self.alive.clone();
+                self.carrying.spawn(async move {
+                    carried.await;
+                    drop(alive);
+                });
+            }
             IpStackStream::Udp(udp) => {
-                drop(tokio::spawn(carry_udp(Arc::clone(&self.session), udp)))
+                let (session, alive) = (Arc::clone(&self.session), self.alive.clone());
+                self.carrying.spawn(async move {
+                    carry_udp(session, udp).await;
+                    drop(alive);
+                });
             }
             // Neither TCP nor UDP: the link carries only those.
             IpStackStream::UnknownTransport(_) | IpStackStream::UnknownNetwork(_) => {}
@@ -139,30 +217,29 @@ fn ask(session: &Arc<Session>, ends: Ends, answer: &mpsc::UnboundedSender<Answer
 }
 
 /// Joins a connection the stack accepted to the stream the gate opened for
-/// it; when it ends, the gate hears so.
+/// it; when it ends, the gate hears so. None for a SYN the gate didn't
+/// release.
 fn carry_tcp(
     tcp: IpStackTcpStream,
     opened: &mut HashMap<Ends, Stream>,
     end: &mpsc::UnboundedSender<Ends>,
-) {
+) -> Option<impl Future<Output = ()> + use<>> {
     let ends = Ends {
         from: tcp.local_addr(),
         to: tcp.peer_addr(),
     };
     // Only a SYN the gate released makes a connection; one it didn't is
     // dropped with the stack's stream.
-    let Some(mut link) = opened.remove(&ends) else {
-        return;
-    };
+    let mut link = opened.remove(&ends)?;
     let end = end.clone();
     let mut tcp = Closing::new(tcp);
-    tokio::spawn(async move {
+    Some(async move {
         if let Err(e) = tokio::io::copy_bidirectional(&mut tcp, &mut link).await {
             tracing::debug!("link: {} ended: {e}", ends.to);
         }
         // The loop gone, the engine is ending; nobody to tell.
         let _ = end.send(ends);
-    });
+    })
 }
 
 /// Carries one UDP flow: each datagram in a frame, both ways, until the

@@ -45,6 +45,11 @@ pub(crate) use platform::Craked;
 
 /// How long a tunnel, and a host through it, get.
 const WAIT: Duration = Duration::from_secs(60);
+/// craked gives a tunnel being removed 15 s to log off
+/// (app_tunnels.rs, LOGOFF_POLLS); it usually takes about one. 5 s ran out
+/// once on Windows (run 47547346530), while an OpenVPN tunnel had just
+/// been turned away.
+const REMOVE_WAIT: Duration = Duration::from_secs(20);
 /// The test tunnels, gone before and after.
 const TUNNELS: [&str; 4] = ["acme", "initech", "nordbank", "globex"];
 
@@ -330,7 +335,7 @@ async fn remove_tunnels(app: &mut App) {
             .any(|t| t.name == old && !t.managed)
         {
             app.send(Command::RemoveTunnel(old.into()));
-            app.until("an old one gone", |m| {
+            app.within(REMOVE_WAIT, "an old one gone", |m| {
                 !m.tunnels.iter().any(|t| t.name == old)
             })
             .await;

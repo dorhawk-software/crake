@@ -9,7 +9,7 @@ use std::time::Duration;
 use crake_link::Session;
 use crake_proto::link::{Hello, Helper, Inside, VERSION, Via, Vpn};
 use craked::link::gate::Packet;
-use craked::link::{Device, run};
+use craked::link::{Device, Gone, Watch, run};
 use etherparse::{PacketBuilder, SlicedPacket, TransportSlice};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, UdpSocket};
@@ -52,11 +52,13 @@ async fn engine() -> App {
     let started = Session::start(here).await.unwrap();
     let (send, read) = mpsc::channel(64);
     let (write, recv) = mpsc::unbounded_channel();
+    let Watch { alive, gone } = Watch::default();
     let running = tokio::spawn(run(
         Device {
             read,
             write,
             mtu_bytes: MTU,
+            alive,
         },
         started.session,
     ));
@@ -65,6 +67,7 @@ async fn engine() -> App {
         recv,
         running,
         helper,
+        gone,
     }
 }
 
@@ -76,6 +79,8 @@ struct App {
     running: tokio::task::JoinHandle<()>,
     /// The helper's end, until the link ends.
     helper: tokio::task::JoinHandle<Result<(), crake_link::Error>>,
+    /// Told once the engine and every connection it carried are gone.
+    gone: Gone,
 }
 
 /// A TCP segment the app got.
@@ -117,6 +122,7 @@ impl App {
             send,
             running,
             helper,
+            gone,
             ..
         } = self;
         drop(send);
@@ -124,6 +130,11 @@ impl App {
             .await
             .expect("the engine ended with its device")
             .expect("the engine ended without a panic");
+        // None left for the runtime's shutdown to drop: ipstack's stream
+        // would wait there for ever (CI run 47547346530).
+        tokio::time::timeout(SOON, gone.all())
+            .await
+            .expect("every connection ended with the engine");
         tokio::time::timeout(SOON, helper)
             .await
             .expect("the link ended with the engine")

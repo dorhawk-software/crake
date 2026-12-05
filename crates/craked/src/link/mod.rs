@@ -25,7 +25,7 @@ pub mod tap;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod tun;
 
-pub use relay::{Device, run};
+pub use relay::{Alive, Device, Gone, Watch, run};
 /// Crake's own device, as each system makes it.
 #[cfg(windows)]
 pub use tap as device;

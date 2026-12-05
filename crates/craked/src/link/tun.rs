@@ -13,7 +13,7 @@ use tokio::io::unix::AsyncFd;
 use tokio::sync::mpsc;
 
 use super::gate::Packet;
-use super::relay::{Device, run};
+use super::relay::{Alive, Device, run};
 
 /// Packets read from the device that the engine hasn't taken yet: past
 /// this, reading waits (the app's TCP slows down, as on a busy link).
@@ -50,7 +50,7 @@ pub fn open(_: &str) -> std::io::Result<Tun> {
 }
 
 /// The engine between the device and the link, until either ends.
-pub async fn carry(tun: AsyncFd<File>, session: Session, mtu_bytes: u16) {
+pub async fn carry(tun: AsyncFd<File>, session: Session, mtu_bytes: u16, alive: Alive) {
     let (read, from_device) = mpsc::channel(WAITING);
     let (to_device, write) = mpsc::unbounded_channel();
     let engine = run(
@@ -58,6 +58,7 @@ pub async fn carry(tun: AsyncFd<File>, session: Session, mtu_bytes: u16) {
             read: from_device,
             write: to_device,
             mtu_bytes,
+            alive,
         },
         session,
     );

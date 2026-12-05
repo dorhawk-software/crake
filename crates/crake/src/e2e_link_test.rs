@@ -228,6 +228,9 @@ async fn a_tunnel_through_a_container_reaches_what_only_it_reaches() {
 
     switched_off(&mut app, helper, events).await;
     assert_eq!(app.state(ACME).as_deref(), Some("off"));
+    // A hang after this is the runtime's end (run 47547346530 hung after
+    // "ACME on again", with no step after it: link::Alive).
+    step("ACME off again; the test's end");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

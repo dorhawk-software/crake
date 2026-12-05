@@ -177,6 +177,7 @@ impl Manager {
         if let Some(tx) = stop {
             let _ = tx.send(Stop::LogOff);
         }
+        let asked = std::time::Instant::now();
         for _ in 0..LOGOFF_POLLS {
             let running = self
                 .tunnels
@@ -198,6 +199,8 @@ impl Manager {
         {
             bail!("{label} didn't switch off. Try again in a moment.");
         }
+        // A slow one says how slow (CI run 47547346530: over 5 s on Windows).
+        tracing::debug!(tunnel = name, "removed: off after {:?}", asked.elapsed());
         self.tunnels.lock().unwrap().remove(name);
         let _ = std::fs::remove_file(crate::openvpn::profile_path(&self.cfg.state_path, name));
         let _ = std::fs::remove_file(crate::ipsec::secret_path(&self.cfg.state_path, name));

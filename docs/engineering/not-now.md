@@ -802,6 +802,28 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   100 runs pass. The e2e tests' hang was on two workers and a Linux
   runner, so it isn't shown to be this; the same drop at their runtime's
   end is the first thing to look for next time.
+  **Found (2026-12-05, run 47547346530, 4e6ee94):** the container test
+  hung after "ACME on again", its last step line; the test process, its
+  two workers and its main thread all sat in `futex_do_wait`, no blocking
+  thread left: the body done, the runtime's shutdown stuck. The engine
+  spawned each connection's task detached, so a connection could outlive
+  the engine (ipstack lingers in its FIN states), and the shutdown then
+  dropped its ipstack stream, whose drop waits for a task the shutdown
+  never runs. The same would hang craked's own exit. Now the engine keeps
+  its connections in a JoinSet and ends them with itself, and each holds
+  a token (`link::Alive`) the manager waits on (5 s at most) after
+  stopping it. Proven by link_engine, which now checks every connection
+  is gone with the engine: red with them left running (two of its three
+  tests, `Elapsed`), green with the fix. The e2e test also names its end
+  ("ACME off again; the test's end"): a hang after that line is
+  somewhere else.
+- **Removing a connected tunnel took over 5 s once on Windows
+  (2026-12-05, run 47547346530).** The scenarios' clean-up waited 5 s for
+  acme to go, right after an OpenVPN tunnel had been turned away for a
+  clash; openconnect had exited at once, and craked logged nothing more.
+  craked allows 15 s for the log-off, so the clean-up now waits 20 s, and
+  craked logs (debug) how long each removal's log-off took. Why it was
+  slow that once: not known; read that line next time.
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
   Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS
