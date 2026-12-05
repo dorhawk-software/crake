@@ -11,6 +11,12 @@ recorded where they belong: the WFP driver and OpenVPN on Windows
 "Start at login" on macOS (Releases), distros without systemd-resolved,
 the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
 
+- **ipstack vendored from its main until 1.0.2 (the user, 2026-12-05).**
+  1.0.1 carries no half-close, which container and VM tunnels need;
+  upstream fixed it in November, unreleased. Once 1.0.2 is on crates.io,
+  drop `vendor/ipstack` and its `[patch]` line
+  (`vendor/ipstack/CRAKE-VENDOR.md`); the lint gate fails while Cargo
+  doesn't use the copy (`scripts/check-ipstack-vendor.sh`).
 - **Zed upstream, GPUI change 3 (Xft.dpi at runtime; 2026-10-14).** The
   branch is ready (github.com/ondrej-simon/zed, `x11-follow-xft-dpi`, one
   commit); the user files the issue and opens the PR in their own words

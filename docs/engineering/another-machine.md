@@ -703,15 +703,15 @@ a scenario (one per test, `not_here` where a system can't run it).
   would be routed back into the link. The helper must report the gateway, or Crake must
   refuse to learn addresses the client itself is talking to. How the helper finds the
   gateway (openconnect/FortiClient routes inside) is **not verified**.
-- **Half-close isn't carried.** When the app sends its FIN with nothing in flight,
-  ipstack 1.0.1 answers with its own FIN at once (`stream/tcp.rs`, "we don't wait"), so
-  an app that sends its request, shuts down writing and then reads the answer (`nc -N`,
-  some HTTP/1.0 clients) gets nothing back. And a FIN that carries the app's last data
-  (ACK|PSH|FIN in one segment) matches none of its ESTABLISHED branches ("unnormal case,
-  we do nothing", `stream/tcp.rs`, read 2026-12-05): dropped, the connection waits on the
-  app's retransmission. Read 2026-12-04, not yet seen in a real app;
-  a patch to ipstack (stay in CLOSE_WAIT until the stream is shut down) or a fork if it
-  bites.
+- **Half-close: carried since 2026-12-05, on ipstack's main.** ipstack 1.0.1
+  answered the app's FIN with its own at once (`stream/tcp.rs`, "we don't wait"), so an
+  app that sends its request, shuts down writing and then reads the answer (`nc -N`,
+  some HTTP/1.0 clients) got nothing back; and a FIN carrying the app's last data
+  (ACK|PSH|FIN in one segment) was dropped whole ("unnormal case, we do nothing").
+  Upstream fixed both in November (#126, #127), unreleased; Crake vendors its main
+  until 1.0.2 (`vendor/ipstack/CRAKE-VENDOR.md`, the user's choice). Proven by
+  link_engine.rs's `the_answer_comes_after_the_app_closed_its_side` and
+  `a_request_that_carries_the_fin_is_answered`, red with 1.0.1.
 - UDP: ipstack keeps per-flow state with a timeout; QUIC through the link is untested.
   ICMP isn't carried (ping fails; the proposal says "only outgoing connections").
 - tap-windows6 TUN mode through tun-rs (not verified); musl static builds of crake-link for

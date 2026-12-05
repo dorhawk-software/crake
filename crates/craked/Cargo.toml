@@ -41,7 +41,9 @@ sha2 = "0.11"
 # A tunnel that is another machine: its packets, and the userspace stack
 # that turns them into connections (link/).
 etherparse = "0.20"
-ipstack = "1"
+# 1.0.2-dev: upstream's main, vendored (vendor/ipstack/CRAKE-VENDOR.md);
+# the 1.0.2 release satisfies it too.
+ipstack = "1.0.2-dev"
 # A user's IPsec certificate from a .p12 file (legacy: 3DES and RC2, as
 # company-issued files often are).
 p12-keystore = { version = "0.4", features = ["pbes1"] }

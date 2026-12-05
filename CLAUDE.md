@@ -268,6 +268,8 @@ prefer code that fails loudly over a silent stub. Done items leave the
 list. Each item's history and detail: **docs/engineering/not-now.md**; in
 one line each:
 
+- ipstack vendored from its main (the half-close container tunnels need)
+  until its 1.0.2 is released: then drop `vendor/ipstack`.
 - Zed upstream, GPUI change 3 (Xft.dpi at runtime): the branch is ready;
   the user files the issue and PR in their own words (Zed's AI policy).
 - openvpn3 leaves a session's process running: detected and shown (built);

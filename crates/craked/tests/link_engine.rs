@@ -189,9 +189,8 @@ impl App {
     }
 }
 
-/// A server that answers "hi" with "hi back" and closes. (Not one that
-/// reads to the end first: ipstack doesn't keep half a connection open,
-/// docs/engineering/another-machine.md, "Risks".)
+/// A server that answers "hi" with "hi back" and closes (one that reads
+/// to the end first: `reads_to_the_end`, below).
 async fn echo_server() -> SocketAddr {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let at = listener.local_addr().unwrap();
@@ -320,6 +319,137 @@ async fn datagrams_go_and_come_back() {
         (to.port(), 50002)
     );
     assert_eq!(udp.payload(), b"ping back");
+    app.closed().await;
+}
+
+/// A server that reads to the end before it answers "hi back", as one
+/// for `nc -N` does, or an HTTP/1.0 server reading a body to its end.
+async fn reads_to_the_end() -> SocketAddr {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let at = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let (mut conn, _) = listener.accept().await.unwrap();
+        let mut got = Vec::new();
+        conn.read_to_end(&mut got).await.unwrap();
+        got.extend_from_slice(b" back");
+        conn.write_all(&got).await.unwrap();
+    });
+    at
+}
+
+/// The app's sequence number and the next one it expects of the other end.
+#[derive(Clone, Copy)]
+struct Seqs {
+    ours: u32,
+    theirs: u32,
+}
+
+impl Seqs {
+    const fn ack(self) -> Flags {
+        Flags {
+            seq: self.ours,
+            ack: Some(self.theirs),
+            syn: false,
+            psh: false,
+            fin: false,
+        }
+    }
+}
+
+impl App {
+    /// SYN, SYN-ACK, ACK.
+    async fn connected(&mut self, conn: Conn) -> Seqs {
+        let syn = Flags {
+            seq: FIRST_SEQ,
+            syn: true,
+            ..Flags::default()
+        };
+        self.tcp(conn, syn, b"").await;
+        let syn_ack = self.next(SOON).await.expect("a SYN-ACK");
+        assert!(syn_ack.syn && syn_ack.ack, "{syn_ack:?}");
+        let seqs = Seqs {
+            ours: FIRST_SEQ + 1,
+            theirs: syn_ack.seq.wrapping_add(1),
+        };
+        self.tcp(conn, seqs.ack(), b"").await;
+        seqs
+    }
+
+    /// What comes until the other end's FIN, each segment acknowledged.
+    async fn answer(&mut self, conn: Conn, mut seqs: Seqs) -> Vec<u8> {
+        let mut answer = Vec::new();
+        loop {
+            let got = self.next(SOON).await.expect("the answer and the end");
+            assert!(!got.rst, "{got:?}");
+            if got.seq == seqs.theirs {
+                answer.extend_from_slice(&got.data);
+                let len = u32::try_from(got.data.len()).unwrap();
+                seqs.theirs = seqs.theirs.wrapping_add(len + u32::from(got.fin));
+            }
+            self.tcp(conn, seqs.ack(), b"").await;
+            if got.fin {
+                return answer;
+            }
+        }
+    }
+}
+
+/// The app sends its request, then closes its side and waits for the
+/// answer (`nc -N`; shutdown(SHUT_WR)): the server, reading to the end,
+/// answers only then. ipstack 1.0.1 answered the app's FIN with its own
+/// at once and took nothing more from the server: the app got nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_answer_comes_after_the_app_closed_its_side() {
+    let mut app = engine().await;
+    let conn = Conn {
+        from_port: 50003,
+        to: reads_to_the_end().await,
+    };
+    let mut seqs = app.connected(conn).await;
+    let data = Flags {
+        psh: true,
+        ..seqs.ack()
+    };
+    app.tcp(conn, data, b"hi").await;
+    seqs.ours += 2;
+    let fin = Flags {
+        fin: true,
+        ..seqs.ack()
+    };
+    app.tcp(conn, fin, b"").await;
+    seqs.ours += 1;
+    let answer = app.answer(conn, seqs).await;
+    assert_eq!(
+        String::from_utf8_lossy(&answer),
+        "hi back",
+        "the server's answer after the app's FIN didn't reach the app"
+    );
+    app.closed().await;
+}
+
+/// The same with the request and the FIN in one segment, as a small
+/// request often goes: ipstack 1.0.1 dropped such a segment whole.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_that_carries_the_fin_is_answered() {
+    let mut app = engine().await;
+    let conn = Conn {
+        from_port: 50004,
+        to: reads_to_the_end().await,
+    };
+    let mut seqs = app.connected(conn).await;
+    let last = Flags {
+        psh: true,
+        fin: true,
+        ..seqs.ack()
+    };
+    app.tcp(conn, last, b"hi").await;
+    seqs.ours += 3;
+    let answer = app.answer(conn, seqs).await;
+    assert_eq!(
+        String::from_utf8_lossy(&answer),
+        "hi back",
+        "a request sent with its FIN wasn't carried, or its answer didn't come back"
+    );
     app.closed().await;
 }
 

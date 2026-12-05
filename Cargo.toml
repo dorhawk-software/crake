@@ -33,6 +33,9 @@ tracing = "0.1"
 [patch.crates-io]
 # X11 placement for the tray panel; see vendor/gpui-pre-linux/CRAKE-PATCH.md.
 gpui-pre-linux = { path = "vendor/gpui-pre-linux" }
+# ipstack's main, with the half-close 1.0.1 lacks, until 1.0.2 is
+# released; see vendor/ipstack/CRAKE-VENDOR.md.
+ipstack = { path = "vendor/ipstack" }
 
 [profile.dev]
 # The UI's own drawing code: unoptimised GPUI views stutter (same as tern).

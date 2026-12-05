@@ -67,6 +67,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **A long name breaks only after a dot.** A host too long for its line could break after a hyphen
   (`nordbank-` above `group`), which read as two names; now it breaks after one of its dots.
 
+### Underneath
+
+- **A tunnel through another machine runs on ipstack’s newest code, ahead of its next release.** With
+  its 1.0.1, an app that finishes sending before it reads the answer (`nc -N`, some older web clients)
+  got nothing back through a container or a virtual machine. ipstack fixed that in November but hasn’t
+  released it; Crake carries that code until ipstack 1.0.2 is out.
+
 ## 0.20.2 (2026-12-04)
 
 ### Better

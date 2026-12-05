@@ -1,0 +1,5 @@
+#!/bin/sh
+# Crake's ipstack is the vendored one from upstream's main until 1.0.2:
+# a [patch] that no longer matches is only a Cargo warning
+# (vendor/ipstack/CRAKE-VENDOR.md).
+exec scripts/check-ipstack-vendor.sh
