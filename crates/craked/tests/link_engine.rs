@@ -32,6 +32,12 @@ const WINDOW: u16 = 64240;
 /// server's close, so the link ends while the answer is still in flight.
 const LATE_ACK: Duration = Duration::from_millis(200);
 
+// Every test is multi-threaded: a connection still carried when the test
+// ends is dropped by the runtime's shutdown, and ipstack's stream then
+// waits for its own task (block_in_place, block_on). A single thread is
+// the one that would run that task: it waited for ever (CI's Mac, run
+// 47440969231, six hours, 2026-12-04; here, every time).
+
 /// The engine over a helper serving loopback; the app's side of the device.
 async fn engine() -> App {
     let (here, there) = tokio::io::duplex(64 * 1024);
@@ -46,7 +52,7 @@ async fn engine() -> App {
     let started = Session::start(here).await.unwrap();
     let (send, read) = mpsc::channel(64);
     let (write, recv) = mpsc::unbounded_channel();
-    tokio::spawn(run(
+    let running = tokio::spawn(run(
         Device {
             read,
             write,
@@ -54,13 +60,19 @@ async fn engine() -> App {
         },
         started.session,
     ));
-    App { send, recv }
+    App {
+        send,
+        recv,
+        running,
+    }
 }
 
 /// An app on this computer, speaking TCP in packets.
 struct App {
     send: mpsc::Sender<Packet>,
     recv: mpsc::UnboundedReceiver<Packet>,
+    /// The engine, until its device closes.
+    running: tokio::task::JoinHandle<()>,
 }
 
 /// A TCP segment the app got.
@@ -93,6 +105,16 @@ struct Flags {
 }
 
 impl App {
+    /// Closes the device: the engine ends with it.
+    async fn closed(self) {
+        let App { send, running, .. } = self;
+        drop(send);
+        tokio::time::timeout(SOON, running)
+            .await
+            .expect("the engine ended with its device")
+            .expect("the engine ended without a panic");
+    }
+
     async fn tcp(&self, conn: Conn, flags: Flags, data: &[u8]) {
         let SocketAddr::V4(to) = conn.to else {
             panic!("IPv4 only here")
@@ -156,7 +178,7 @@ async fn echo_server() -> SocketAddr {
     at
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 async fn a_connection_goes_through_once_the_other_end_has_connected() {
     let mut app = engine().await;
     let conn = Conn {
@@ -212,9 +234,10 @@ async fn a_connection_goes_through_once_the_other_end_has_connected() {
     };
     app.tcp(conn, fin, b"").await;
     assert_eq!(answer, b"hi back");
+    app.closed().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 async fn a_host_that_refuses_is_refused_to_the_app() {
     let mut app = engine().await;
     let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -234,9 +257,10 @@ async fn a_host_that_refuses_is_refused_to_the_app() {
     assert_eq!(reset.ack_number, FIRST_SEQ + 1);
     // Nothing else came: no SYN-ACK from the stack.
     assert!(app.next(Duration::from_millis(300)).await.is_none());
+    app.closed().await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 async fn datagrams_go_and_come_back() {
     let mut app = engine().await;
     let server = UdpSocket::bind("127.0.0.1:0").await.unwrap();
@@ -269,6 +293,7 @@ async fn datagrams_go_and_come_back() {
         (to.port(), 50002)
     );
     assert_eq!(udp.payload(), b"ping back");
+    app.closed().await;
 }
 
 /// The VPN inside, up from the start (nothing to tell about it).

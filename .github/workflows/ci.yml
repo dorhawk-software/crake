@@ -116,6 +116,10 @@ jobs:
   # no Mac here.
   macos:
     runs-on: macos-latest
+    # 15-27 minutes on the 20 finished runs before 2026-12-05 (once 60);
+    # two ran on to GitHub's 6 hours, both in the link engine's test (runs
+    # 47344128547, 47440969231). Under the 75 the gateways job waits.
+    timeout-minutes: 70
     permissions:
       contents: read
       # The gateways job's artifact (its OpenVPN CA, once they're up).

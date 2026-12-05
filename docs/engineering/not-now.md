@@ -781,6 +781,17 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   tests, prints each thread with what it waits in and gdb's backtrace of
   every thread (through sudo on CI, gdb fetched if missing). Not yet
   seen working: it needs a hang to show.
+  **A hang of this kind found (2026-12-05):** craked's
+  `tests/link_engine.rs` hung on CI's Mac in run 47344128547 (the ssh
+  test's run above) and 47440969231, six hours each, and here every time. Its
+  body had ended; the runtime's shutdown dropped a connection the engine
+  still carried, and ipstack's `IpStackTcpStream::drop` waits for the
+  stream's own task (`block_in_place`, `block_on`): on a single-threaded
+  runtime nothing else could run it. Fixed in that test (multi-threaded,
+  as the other link tests were; it waits for the engine to end); 100 of
+  100 runs pass. The e2e tests' hang was on two workers and a Linux
+  runner, so it isn't shown to be this; the same drop at their runtime's
+  end is the first thing to look for next time.
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
   Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS
