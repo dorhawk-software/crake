@@ -4,11 +4,14 @@
 //!
 //! The other machine is a namespace `client` whose stand-in VPN, `vpn0`, is
 //! a veth into a namespace `company`, where a server answers on port 8080 at
-//! 10.40.1.14 and 10.40.1.16 and nothing listens at 10.40.1.15. crake-link
+//! 10.40.1.14, 10.40.1.16 and 10.40.1.17, nothing listens at 10.40.1.15,
+//! and the company's DNS at 10.40.1.53 knows `db.example.cloud`. crake-link
 //! runs in `client` (`ip netns exec`); its stdin and stdout are the link,
-//! as `docker run -i` would give them. This namespace reaches the company
-//! only through the link: its default route goes into a dummy device,
-//! which drops everything.
+//! as `docker run -i` would give them, and it reads the VPN's DNS where a
+//! system with resolved keeps it (the container's own /run). This
+//! namespace reaches the company only through the link: its default route
+//! goes into a namespace `public`, whose DNS at 192.168.0.1 knows no name
+//! and which passes nothing on.
 
 #![cfg(target_os = "linux")]
 
@@ -51,13 +54,20 @@ fn the_machines() {
         ip -n company addr add 10.40.1.14/16 dev corp0; \
         ip -n company addr add 10.40.1.15/16 dev corp0; \
         ip -n company addr add 10.40.1.16/16 dev corp0; \
-        ip link add uplink type dummy; ip link set uplink up; \
-        ip addr add 192.168.0.242/24 dev uplink; \
-        ip route add default via 192.168.0.1 dev uplink");
+        ip -n company addr add 10.40.1.17/16 dev corp0; \
+        ip -n company addr add 10.40.1.53/16 dev corp0; \
+        ip netns add public; \
+        ip link add uplink type veth peer name wan0 netns public; \
+        ip -n public link set lo up; ip -n public link set wan0 up; \
+        ip -n public addr add 192.168.0.1/24 dev wan0; \
+        ip link set uplink up; ip addr add 192.168.0.242/24 dev uplink; \
+        ip route add default via 192.168.0.1 dev uplink; \
+        mkdir -p /run/systemd/resolve; \
+        printf 'nameserver 10.40.1.53\\nsearch acme.internal\\n' > /run/systemd/resolve/resolv.conf");
 }
 
-/// The company's server, stopped (and waited for) when dropped, a failed
-/// assertion included.
+/// A server in a namespace, stopped (and waited for) when dropped, a
+/// failed assertion included.
 struct Server(std::process::Child);
 
 impl Drop for Server {
@@ -75,16 +85,70 @@ fn server() -> Server {
          s.bind(('10.40.1.14', 8080)); s.listen(8)\n\
          t = socket.socket(); t.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n\
          t.bind(('10.40.1.16', 8080)); t.listen(8)\n\
+         u = socket.socket(); u.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n\
+         u.bind(('10.40.1.17', 8080)); u.listen(8)\n\
          import select\n\
          while True:\n\
-         \x20   for r in select.select([s, t], [], [])[0]:\n\
+         \x20   for r in select.select([s, t, u], [], [])[0]:\n\
          \x20       c, _ = r.accept(); c.sendall({ANSWER:?}.encode()); c.close()\n"
     );
+    in_namespace("company", &code)
+}
+
+fn in_namespace(namespace: &str, code: &str) -> Server {
     Command::new("ip")
-        .args(["netns", "exec", "company", "python3", "-c", &code])
+        .args(["netns", "exec", namespace, "python3", "-c", code])
         .spawn()
         .map(Server)
         .unwrap()
+}
+
+/// A name a DNS server knows, and its IPv4 address.
+struct Known {
+    name: &'static str,
+    address: &'static str,
+}
+
+/// A DNS server at `at` that knows `knows` and answers every other
+/// question with NXDOMAIN.
+fn dns(namespace: &str, at: &str, knows: Option<Known>) -> Server {
+    let Known {
+        name,
+        address: addr,
+    } = knows.unwrap_or(Known {
+        name: "",
+        address: "",
+    });
+    let code = format!(
+        "import socket\n\
+         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(({at:?}, 53))\n\
+         while True:\n\
+         \x20   q, a = s.recvfrom(512); i = 12; parts = []\n\
+         \x20   while q[i]: parts.append(q[i + 1:i + 1 + q[i]].decode()); i += 1 + q[i]\n\
+         \x20   end = i + 5; known = '.'.join(parts) == {name:?} and q[i + 2] == 1\n\
+         \x20   head = q[:2] + (b'\\x81\\x80\\x00\\x01\\x00\\x01' if known else b'\\x81\\x83\\x00\\x01\\x00\\x00') + b'\\x00\\x00\\x00\\x00'\n\
+         \x20   rr = b'\\xc0\\x0c\\x00\\x01\\x00\\x01\\x00\\x00\\x00\\x3c\\x00\\x04' + socket.inet_aton({addr:?}) if known else b''\n\
+         \x20   s.sendto(head + q[12:end] + rr, a)\n"
+    );
+    in_namespace(namespace, &code)
+}
+
+/// What an app asking public DNS for `name` hears: the addresses, or none.
+fn look_up(name: &str) -> Vec<std::net::IpAddr> {
+    let mut question = vec![0x4c, 0x6b, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+    for part in name.split('.') {
+        question.push(u8::try_from(part.len()).unwrap());
+        question.extend_from_slice(part.as_bytes());
+    }
+    question.extend_from_slice(&[0, 0, 1, 0, 1]);
+    let app = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+    app.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    app.send_to(&question, "192.168.0.1:53").unwrap();
+    let mut answer = [0u8; 1500];
+    let (n, _) = app.recv_from(&mut answer).expect("public DNS answered");
+    craked::dns::parse_message(&answer[..n])
+        .map(|a| a.addrs)
+        .unwrap_or_default()
 }
 
 fn config(dir: &std::path::Path) -> Config {
@@ -141,40 +205,18 @@ async fn switched_off(mgr: &Manager, mut link: tokio::process::Child) {
     assert!(ended.is_ok(), "the helper outlived its link");
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
-    if std::env::var("CRAKE_NETNS_TEST").as_deref() != Ok("1") {
-        eprintln!("skipped: set CRAKE_NETNS_TEST=1 inside a throwaway network namespace");
-        return;
-    }
-    the_machines();
-    let _server = server();
-    let dir = tempfile::tempdir().unwrap();
-    let mgr = Manager::new(config(dir.path())).unwrap();
-    mgr.init().await.unwrap();
-
-    // Not before the app hands craked the helper.
-    let refused = mgr.connect("acme").unwrap_err().to_string();
-    assert!(refused.contains("from the app"), "{refused}");
-
-    let (link, io) = helper_in_client();
-    mgr.link("acme", io, craked::link::said::Said::nothing())
-        .unwrap();
-    wait_for(&mgr, "acme", TunnelState::Connected).await;
-    let device = sh("ip -br addr show crake-acme");
-    assert!(device.contains("198.18.0.1/32"), "{device}");
-
-    // Added by hand: reached through the other machine at once.
+/// Hosts added by hand reached (or refused, as the company refuses them)
+/// through the other machine at once; one not added learned by probing.
+async fn hosts_added_refused_and_learned(mgr: &Manager, log: &dyn Fn() -> String) {
     mgr.add_host("acme", "10.40.1.14").await.unwrap();
     mgr.add_host("acme", "10.40.1.15").await.unwrap();
-    let log = || std::fs::read_to_string(dir.path().join("log")).unwrap();
     let (pinned, refusing, learned) = tokio::task::spawn_blocking(|| {
         (
             ask("10.40.1.14", Duration::from_secs(5)),
             ask("10.40.1.15", Duration::from_secs(5)),
-            // Not added: no answer directly (the dummy drops it), so it's
-            // tried through the link after the wait (1 s), learned, and the
-            // app's own SYN sent again goes through.
+            // Not added: no answer directly (`public` passes nothing on),
+            // so it's tried through the link after the wait (1 s), learned,
+            // and the app's own SYN sent again goes through.
             ask("10.40.1.16", Duration::from_secs(12)),
         )
     })
@@ -200,6 +242,65 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     );
     let set = sh("nft list set inet crake learned_acme");
     assert!(set.contains("10.40.1.16"), "{set}");
+}
+
+/// A name only the company's DNS knows: public DNS says there's no such
+/// name, the company's DNS is asked through the link, and its address is
+/// routed before the app's first packet, so that reaches it at once.
+async fn a_name_only_its_dns_knows_is_routed_first(log: &dyn Fn() -> String) {
+    let (found, reached) = tokio::task::spawn_blocking(|| {
+        let found = look_up("db.example.cloud");
+        let routed = sh("nft list set inet crake learned_acme");
+        assert!(routed.contains("10.40.1.17"), "not routed first: {routed}");
+        (found, ask("10.40.1.17", Duration::from_millis(500)))
+    })
+    .await
+    .unwrap();
+    let db: std::net::IpAddr = "10.40.1.17".parse().unwrap();
+    assert_eq!(found, vec![db], "{}", log());
+    assert_eq!(
+        reached.as_deref().ok(),
+        Some(ANSWER),
+        "{reached:?}\n{}",
+        log()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
+    if std::env::var("CRAKE_NETNS_TEST").as_deref() != Ok("1") {
+        eprintln!("skipped: set CRAKE_NETNS_TEST=1 inside a throwaway network namespace");
+        return;
+    }
+    the_machines();
+    let _server = server();
+    let _public_dns = dns("public", "192.168.0.1", None);
+    let _company_dns = dns(
+        "company",
+        "10.40.1.53",
+        Some(Known {
+            name: "db.example.cloud",
+            address: "10.40.1.17",
+        }),
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let mgr = Manager::new(config(dir.path())).unwrap();
+    mgr.init().await.unwrap();
+
+    // Not before the app hands craked the helper.
+    let refused = mgr.connect("acme").unwrap_err().to_string();
+    assert!(refused.contains("from the app"), "{refused}");
+
+    let (link, io) = helper_in_client();
+    mgr.link("acme", io, craked::link::said::Said::nothing())
+        .unwrap();
+    wait_for(&mgr, "acme", TunnelState::Connected).await;
+    let device = sh("ip -br addr show crake-acme");
+    assert!(device.contains("198.18.0.1/32"), "{device}");
+
+    let log = || std::fs::read_to_string(dir.path().join("log")).unwrap();
+    hosts_added_refused_and_learned(&mgr, &log).await;
+    a_name_only_its_dns_knows_is_routed_first(&log).await;
 
     switched_off(&mgr, link).await;
 }

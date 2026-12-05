@@ -41,8 +41,12 @@ other machine and the company behind it are namespaces of their own,
 crake-link runs in one over `ip netns exec`; a host added by hand is
 reached, one that refuses is refused to the app, one that doesn't answer
 directly is learned by probing, switching off removes the device and ends
-the helper. Not yet: the DNS rescue through the link, a name only the
-inside DNS knows, IPv6 through the link, several gateways.
+the helper. Since 2026-12-05 the same test proves the DNS rescue through
+the link: public DNS (a namespace of its own) says a name doesn't exist,
+the company's DNS, which the helper read where resolved keeps it, is
+asked through the link and knows it, and its address is in the learned
+set before the app's first packet, which then reaches the server at once.
+Not yet: IPv6 through the link, several gateways.
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
 
