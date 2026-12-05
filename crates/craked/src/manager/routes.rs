@@ -18,7 +18,7 @@ impl Manager {
         info: &TunnelInfo,
     ) -> Result<usize> {
         let _ops = self.ops.lock().await;
-        let index = self.entry(name)?.0;
+        let index = self.entry(name)?.index;
         if self.is_routed(name) {
             // Reconnect: keep what traffic refreshed in the kernel.
             self.sync_learned(name).await;
@@ -29,7 +29,8 @@ impl Manager {
             let t = store.tunnel(name);
             t.gateway = info.gateway.or(t.gateway);
             t.expire(now);
-            let ok = |x: Target| guard(label, x, t.gateway, self.routing.routes_ipv6()).is_ok();
+            let gws = info.gateways().or_saved(t.gateway);
+            let ok = |x: Target| guard(label, x, &gws, self.routing.routes_ipv6()).is_ok();
             let pinned: Vec<Target> = t.pinned.iter().copied().filter(|x| ok(*x)).collect();
             let learned: Vec<(IpAddr, u64)> = t
                 .learned_remaining(now)
@@ -52,8 +53,7 @@ impl Manager {
             let local = crate::probe::Local::load();
             let mut v: Vec<Target> = local.networks();
             v.extend(local.networks6());
-            v.extend(info.gateway.map(Target::host));
-            v.extend(info.gateway6.map(Target::host));
+            v.extend(info.gateways().0.into_iter().map(Target::host));
             v
         });
         self.routing
@@ -176,7 +176,7 @@ impl Manager {
         if self.dns_down.lock().unwrap().remove(name).is_some() {
             self.apply_keep().await;
         }
-        let Ok((index, _, _)) = self.entry(name) else {
+        let Ok(Found { index, .. }) = self.entry(name) else {
             return;
         };
         let device = self

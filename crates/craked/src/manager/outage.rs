@@ -258,7 +258,7 @@ impl Manager {
         if !self.cfg.apply_network {
             return true;
         }
-        let Ok((index, _, _)) = self.entry(tunnel) else {
+        let Ok(Found { index, .. }) = self.entry(tunnel) else {
             return false;
         };
         let mark = crate::routing::ids(index).mark;

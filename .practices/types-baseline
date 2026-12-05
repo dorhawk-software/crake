@@ -2904,8 +2904,6 @@ crates/craked/src/manager/mod.rs	number	pub since: Option<u64>,
 crates/craked/src/manager/mod.rs	number	pub used_ago: Option<u64>,
 crates/craked/src/manager/mod.rs	pair	asked: Mutex<HashMap<(String, IpAddr), Instant>>,
 crates/craked/src/manager/mod.rs	pair	contested: Mutex<HashMap<(String, IpAddr), Instant>>,
-crates/craked/src/manager/mod.rs	pair	fn entry(&self, name: &str) -> Result<(usize, String, Option<Ipv4Addr>)> {
-crates/craked/src/manager/mod.rs	pair	fn prepare(&self, name: &str) -> Result<(String, Option<Ipv4Addr>)> {
 crates/craked/src/manager/mod.rs	pair	pub fn traffic(&self) -> Vec<(u64, u64)> {
 crates/craked/src/manager/mod.rs	pair	pub fn traffic_days(&self) -> Vec<(u64, u64)> {
 crates/craked/src/manager/mod.rs	pair	pub fn tunnel_traffic(&self, name: &str) -> Vec<(u64, u64)> {

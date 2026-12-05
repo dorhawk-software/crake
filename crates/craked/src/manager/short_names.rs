@@ -200,7 +200,7 @@ impl Manager {
     /// forget it; another tunnel's full name for it goes.
     pub async fn use_short_name(&self, tunnel: &str, short: &str, full: &str) -> Result<String> {
         let (short, full) = (dns::normalize(short), dns::normalize(full));
-        let (_, label, _) = self.entry(tunnel)?;
+        let label = self.entry(tunnel)?.label;
         if !dns::short_name(&short)
             || !dns::valid_domain(&full)
             || !full.starts_with(&format!("{short}."))

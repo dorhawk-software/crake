@@ -35,8 +35,12 @@ the kernel removes it when the engine ends), its addresses
 (`link/address.rs`: the first free of 198.18.0.0/15 and of Crake's
 unique local fd5f:9b2c:1d3e::/48, decided 2026-12-04 without the user:
 nobody sees them), MTU 1500, and `tunnel_up` with the Hello's DNS servers,
-domains and the first gateway of each family (more aren't kept direct
-yet). Proven by `tests/link_netns.rs` (Linux only: CI's check job runs it through scripts/netns-test.sh; passed on its first run, 934e704, 2026-12-04, in 2.4 s): the
+domains and every gateway it reports (until 2026-12-05 only the first
+of each family was kept direct: a client with a second gateway, for
+failover or over IPv6, could have had it routed into the link, its own
+packets looping back; `TunnelInfo::more_gateways`, and the hosts' guard,
+the full-tunnel exceptions and the probe's skip list now take
+`TunnelInfo::gateways()`, all of them; `link.rs`'s test). Proven by `tests/link_netns.rs` (Linux only: CI's check job runs it through scripts/netns-test.sh; passed on its first run, 934e704, 2026-12-04, in 2.4 s): the
 other machine and the company behind it are namespaces of their own,
 crake-link runs in one over `ip netns exec`; a host added by hand is
 reached, one that refuses is refused to the app, one that doesn't answer
@@ -61,7 +65,6 @@ discovery went unanswered and the app's connection failed "No route to
 host" before the learned host was routed. The AAAA step was seen red
 with the record taken away. Run in a throwaway Linux container on the
 Mac (rust:1-bookworm, the repo copied in, ~5 min the first time).
-Not yet: several gateways.
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
 

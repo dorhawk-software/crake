@@ -148,14 +148,9 @@ impl Manager {
                 .filter(|e| e.routed)
                 .map(|e| {
                     let i = e.info.as_ref();
-                    let gw = i.and_then(|i| i.gateway).map(IpAddr::V4);
-                    let gw6 = i.and_then(|i| i.gateway6).map(IpAddr::V6);
+                    let gws = i.map(TunnelInfo::gateways).unwrap_or_default();
                     let splits = i.map(|i| i.split_include.clone());
-                    (
-                        e.config.name.clone(),
-                        gw.into_iter().chain(gw6).collect(),
-                        splits.unwrap_or_default(),
-                    )
+                    (e.config.name.clone(), gws.0, splits.unwrap_or_default())
                 })
                 .collect()
         };
@@ -480,14 +475,8 @@ impl Manager {
                 !t.is_some_and(|t| t.direct.contains(&dst))
             })
             .filter(|e| {
-                let gw = e.info.as_ref().and_then(|i| i.gateway);
-                guard(
-                    e.config.display(),
-                    Target::host(dst),
-                    gw,
-                    self.routing.routes_ipv6(),
-                )
-                .is_ok()
+                let gws = e.info.as_ref().map(TunnelInfo::gateways);
+                gws.is_none_or(|g| g.covered_by(Target::host(dst)).is_none())
             })
             .filter(|e| e.config.learning().allows(name.as_deref(), dst))
             .map(|e| {

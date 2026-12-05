@@ -238,7 +238,7 @@ impl Manager {
         if covered(&self.hosts) {
             return Some(true);
         }
-        let (index, _, _) = self.entry(tunnel).ok()?;
+        let index = self.entry(tunnel).ok()?.index;
         let mark = crate::routing::ids(index).mark;
         let through = async {
             for port in WEB_PORTS {
@@ -329,7 +329,11 @@ impl Manager {
     /// Route the addresses of one answer through the tunnel, and say so.
     pub(super) async fn learn_answer(&self, name: &str, answer: &Answer, why: Why) {
         let _ops = self.ops.lock().await;
-        let Ok((label, gw)) = self.prepare(name) else {
+        let Ok(Guarded {
+            label,
+            gateways: gw,
+        }) = self.prepare(name)
+        else {
             return;
         };
         let learning = self.learning(name);
@@ -358,7 +362,7 @@ impl Manager {
             if self.never(Some(&answer.name), *addr) {
                 continue;
             }
-            if let Err(e) = guard(&label, Target::host(*addr), gw, self.routing.routes_ipv6()) {
+            if let Err(e) = guard(&label, Target::host(*addr), &gw, self.routing.routes_ipv6()) {
                 self.record(
                     LogKind::LeftAlone,
                     name,

@@ -612,12 +612,12 @@ crates/craked/src/manager/handover.rs	stop_all	if let Some(path) = self.runtime_
 crates/craked/src/manager/handover.rs	stop_all	let handover = flag.as_deref().is_some_and(|f| recent(f, FLAG_FRESH));
 crates/craked/src/manager/handover.rs	write_private	if let Some(dir) = path.parent().filter(|d| !d.exists()) {
 crates/craked/src/manager/hook.rs	handle_hook	info.prefix.unwrap_or(crate::hosts::V4_BITS),
-crates/craked/src/manager/host_ops.rs	add_host	guard(&label, t, gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/host_ops.rs	add_host	guard(&label, t, &gw, self.routing.routes_ipv6())?;
 crates/craked/src/manager/host_ops.rs	forget	if input.parse::<Target>().is_err()
 crates/craked/src/manager/host_ops.rs	guard	if t.is_ipv6() && !ipv6_ok {
-crates/craked/src/manager/host_ops.rs	move_hosts	guard(&to_label, Target::host(*a), gw, self.routing.routes_ipv6())?;
-crates/craked/src/manager/host_ops.rs	pin	guard(&label, t, gw, self.routing.routes_ipv6())?;
-crates/craked/src/manager/host_ops.rs	redo	guard(&label, Target::host(*a), gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/host_ops.rs	move_hosts	guard(&to_label, Target::host(*a), &gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/host_ops.rs	pin	guard(&label, t, &gw, self.routing.routes_ipv6())?;
+crates/craked/src/manager/host_ops.rs	redo	guard(&label, Target::host(*a), &gw, self.routing.routes_ipv6())?;
 crates/craked/src/manager/ipsec.rs	charon_socket	|| self.cfg.state_path.with_file_name("ipsec"),
 crates/craked/src/manager/ipsec.rs	sign_in_ipsec	let Looked::Ask(cert) = looked else {
 crates/craked/src/manager/ipsec.rs	supervise_ipsec	self.asked(&name);
@@ -626,8 +626,8 @@ crates/craked/src/manager/ipsec_credential.rs	ipsec_credential	retry = retry || 
 crates/craked/src/manager/ipsec_trust.rs	keep_pin	if let Some(dir) = path.parent() {
 crates/craked/src/manager/live.rs	shown	&& !f.dst.is_unspecified()
 crates/craked/src/manager/mod.rs	and_list	match items {
-crates/craked/src/manager/mod.rs	prepare	Ok((label, gw.or(saved)))
-crates/craked/src/manager/naming.rs	learn_answer	if let Err(e) = guard(&label, Target::host(*addr), gw, self.routing.routes_ipv6()) {
+crates/craked/src/manager/lookup.rs	prepare	gateways: gateways.or_saved(saved),
+crates/craked/src/manager/naming.rs	learn_answer	if let Err(e) = guard(&label, Target::host(*addr), &gw, self.routing.routes_ipv6()) {
 crates/craked/src/manager/naming.rs	learn_answer	let addrs: Vec<IpAddr> = sent.iter().filter_map(|a| a.parse().ok()).collect();
 crates/craked/src/manager/naming.rs	other_family	match qtype {
 crates/craked/src/manager/naming.rs	rescue_answer	&& let Some(other) = other_family(failure.qtype)
@@ -657,7 +657,7 @@ crates/craked/src/manager/report.rs	network_ends	.checked_shl(V4_BITS - u32::fro
 crates/craked/src/manager/report.rs	plumbing	let prefix = u8::try_from(prefix).unwrap_or(u8::MAX);
 crates/craked/src/manager/report.rs	routers	let w = w.split('%').next().unwrap_or(w);
 crates/craked/src/manager/routes.rs	apply_routing	if self.is_routed(name) {
-crates/craked/src/manager/routes.rs	apply_routing	let ok = |x: Target| guard(label, x, t.gateway, self.routing.routes_ipv6()).is_ok();
+crates/craked/src/manager/routes.rs	apply_routing	let ok = |x: Target| guard(label, x, &gws, self.routing.routes_ipv6()).is_ok();
 crates/craked/src/manager/routes.rs	remove_routing	.get(name)
 crates/craked/src/manager/routes.rs	sync_learned	let exp = if expires > 0 {
 crates/craked/src/manager/routes.rs	sync_learned	old.get(&addr).copied().unwrap_or(now)

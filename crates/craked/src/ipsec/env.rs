@@ -84,6 +84,7 @@ pub fn info(env: &BTreeMap<String, String>, device: &str) -> Result<TunnelInfo> 
         device: device.to_owned(),
         gateway,
         gateway6,
+        more_gateways: Vec::new(),
         address,
         prefix: address.map(|_| crate::hosts::V4_BITS),
         mtu: Some(super::MTU),

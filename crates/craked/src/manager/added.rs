@@ -58,7 +58,7 @@ impl Manager {
 
     /// The tunnel's label, or why it can't be added to it.
     fn may_add(&self, name: &str, what: &What) -> Result<String> {
-        let (_, label, _) = self.entry(name)?;
+        let label = self.entry(name)?.label;
         self.check_added(name, what)?;
         if self.settings.lock().unwrap().never().covers_added(what) {
             bail!(
@@ -77,7 +77,7 @@ impl Manager {
             .map(|(n, _)| n.clone());
         drop(store);
         // A removed tunnel's hosts are gone with it: `entry` knows the rest.
-        if let Some((_, other, _)) = other.and_then(|n| self.entry(&n).ok()) {
+        if let Some(Found { label: other, .. }) = other.and_then(|n| self.entry(&n).ok()) {
             bail!("{what} already goes through {other}. Forget it there first.");
         }
         Ok(label)
@@ -87,8 +87,11 @@ impl Manager {
     /// is how Crake knows when it was last used.
     async fn add_target(&self, name: &str, target: Target) -> Result<()> {
         let _ops = self.ops.lock().await;
-        let (label, gw) = self.prepare(name)?;
-        guard(&label, target, gw, self.routing.routes_ipv6())?;
+        let Guarded {
+            label,
+            gateways: gw,
+        } = self.prepare(name)?;
+        guard(&label, target, &gw, self.routing.routes_ipv6())?;
         if target.is_host()
             && let Some(owner) = self.owner_of(target.addr(), name)
         {
@@ -281,7 +284,11 @@ impl Manager {
     /// The addresses of a name you added, through its tunnel.
     async fn follow_addrs(&self, name: &str, host: &Name, addrs: &[IpAddr]) {
         let _ops = self.ops.lock().await;
-        let Ok((label, gw)) = self.prepare(name) else {
+        let Ok(Guarded {
+            label,
+            gateways: gw,
+        }) = self.prepare(name)
+        else {
             return;
         };
         let may = self.by_hand(name);
@@ -290,7 +297,7 @@ impl Manager {
             let left = self.is_direct(name, *addr)
                 || !may.allows(Some(host.as_str()), *addr)
                 || self.never(Some(host.as_str()), *addr)
-                || guard(&label, target, gw, self.routing.routes_ipv6()).is_err();
+                || guard(&label, target, &gw, self.routing.routes_ipv6()).is_err();
             if left {
                 continue;
             }
@@ -345,7 +352,7 @@ impl Manager {
 
     async fn drop_added(&self, name: &str, gone: Added) -> Result<String> {
         let _ops = self.ops.lock().await;
-        let (label, _) = self.prepare(name)?;
+        let label = self.prepare(name)?.label;
         let pin = match &gone.what {
             What::Target(target) => Some(*target),
             What::Name(_) | What::Like(_) => None,

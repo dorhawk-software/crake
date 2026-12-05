@@ -336,10 +336,19 @@ fn link_info(
         IpAddr::V6(a) => Some(*a),
         IpAddr::V4(_) => None,
     };
+    let gateway = hello.gateways.iter().find_map(v4);
+    let gateway6 = hello.gateways.iter().find_map(v6);
+    let first = [gateway.map(IpAddr::V4), gateway6.map(IpAddr::V6)];
     TunnelInfo {
         device: device.to_owned(),
-        gateway: hello.gateways.iter().find_map(v4),
-        gateway6: hello.gateways.iter().find_map(v6),
+        gateway,
+        gateway6,
+        more_gateways: hello
+            .gateways
+            .iter()
+            .copied()
+            .filter(|g| !first.contains(&Some(*g)))
+            .collect(),
         address: Some(own.v4),
         prefix: Some(hosts::V4_BITS),
         mtu: Some(u32::from(MTU_BYTES)),
@@ -350,5 +359,52 @@ fn link_info(
         domains: hello.domains.iter().map(|d| d.0.clone()).collect(),
         split_include: Vec::new(),
         split_exclude: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::IpAddr;
+
+    use super::*;
+    use crate::manager::host_ops::guard;
+
+    fn ip(s: &str) -> IpAddr {
+        s.parse().unwrap()
+    }
+
+    /// A client inside that speaks to several gateways (a second for
+    /// failover, one over IPv6): every one of them stays direct.
+    #[test]
+    fn every_gateway_the_helper_reports_stays_direct() {
+        let hello = Inside {
+            addresses: vec![ip("10.40.255.7")],
+            dns: vec![ip("10.40.0.53")],
+            domains: Vec::new(),
+            gateways: vec![
+                ip("192.0.2.10"),
+                ip("2001:db8::10"),
+                ip("198.51.100.10"),
+                ip("2001:db8::11"),
+            ],
+        };
+        let own = crate::link::address::Own {
+            v4: "100.96.0.2".parse().unwrap(),
+            v6: "fd96::2".parse().unwrap(),
+        };
+        let gws = link_info("crake-acme", own, &hello).gateways();
+        assert_eq!(
+            gws.0, hello.gateways,
+            "the helper's gateways, all and in order"
+        );
+        for network in ["198.51.100.0/24", "2001:db8::/64", "192.0.2.10"] {
+            let err = guard("ACME", network.parse().unwrap(), &gws, true).unwrap_err();
+            assert!(
+                err.to_string().contains("would cut the tunnel off"),
+                "{network} covers a gateway and was let through: {err}"
+            );
+        }
+        guard("ACME", "203.0.113.0/24".parse().unwrap(), &gws, true)
+            .expect("a network that covers no gateway is routed");
     }
 }

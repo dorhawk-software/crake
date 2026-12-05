@@ -44,6 +44,7 @@ mod ipsec_credential;
 mod ipsec_trust;
 mod link;
 mod live;
+mod lookup;
 mod naming;
 mod openvpn;
 mod outage;
@@ -64,6 +65,7 @@ pub use self::added::AddedRow;
 use self::clash::own_net;
 use self::entry::Entry;
 use self::host_ops::guard;
+use self::lookup::{Found, Guarded};
 use self::naming::{ask, ask_within};
 
 #[derive(Debug, Clone)]
@@ -640,15 +642,6 @@ impl Manager {
         self.set_state(name, TunnelState::Trouble, true);
     }
 
-    fn entry(&self, name: &str) -> Result<(usize, String, Option<Ipv4Addr>)> {
-        let map = self.tunnels.lock().unwrap();
-        let e = map
-            .get(name)
-            .ok_or_else(|| anyhow!("no tunnel named {name}"))?;
-        let gw = e.info.as_ref().and_then(|i| i.gateway);
-        Ok((e.index, e.config.display().to_owned(), gw))
-    }
-
     /// What may go through the tunnel (its managed policy, if any).
     fn learning(&self, name: &str) -> crate::policy::Learning {
         self.tunnels
@@ -671,18 +664,5 @@ impl Manager {
         if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
             e.routed = routed;
         }
-    }
-
-    /// Label and the gateway to protect (current, or last seen).
-    fn prepare(&self, name: &str) -> Result<(String, Option<Ipv4Addr>)> {
-        let (_, label, gw) = self.entry(name)?;
-        let saved = self
-            .hosts
-            .lock()
-            .unwrap()
-            .tunnels
-            .get(name)
-            .and_then(|t| t.gateway);
-        Ok((label, gw.or(saved)))
     }
 }

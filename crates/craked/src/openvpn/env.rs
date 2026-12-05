@@ -155,6 +155,7 @@ pub fn info(env: &BTreeMap<String, String>) -> Result<TunnelInfo> {
         device,
         gateway,
         gateway6,
+        more_gateways: Vec::new(),
         address,
         prefix,
         mtu: get("tun_mtu").and_then(|m| m.parse().ok()),

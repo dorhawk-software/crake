@@ -43,11 +43,14 @@ impl Manager {
             return Ok(said);
         };
         let _ops = self.ops.lock().await;
-        let (label, gw) = self.prepare(name)?;
+        let Guarded {
+            label,
+            gateways: gw,
+        } = self.prepare(name)?;
         if !t.is_host() {
             bail!("Only single hosts are learned. To send {t} through {label}, pin it.");
         }
-        guard(&label, t, gw, self.routing.routes_ipv6())?;
+        guard(&label, t, &gw, self.routing.routes_ipv6())?;
         self.check_scope(name, &label, t, None)?;
         if let Some(owner) = self.owner_of(t.addr(), name) {
             let owner = self.label(&owner);
@@ -120,7 +123,7 @@ impl Manager {
             return gone;
         }
         let _ops = self.ops.lock().await;
-        let (label, _) = self.prepare(name)?;
+        let label = self.prepare(name)?.label;
         let addrs = hosts_of(inputs, &label)?;
         let shown = {
             let mut store = self.hosts.lock().unwrap();
@@ -167,11 +170,14 @@ impl Manager {
     /// them too). They stay direct for `from` until redone there.
     pub async fn move_hosts(&self, from: &str, to: &str, inputs: &[&str]) -> Result<String> {
         let _ops = self.ops.lock().await;
-        let (from_label, _) = self.prepare(from)?;
-        let (to_label, gw) = self.prepare(to)?;
+        let from_label = self.prepare(from)?.label;
+        let Guarded {
+            label: to_label,
+            gateways: gw,
+        } = self.prepare(to)?;
         let addrs = hosts_of(inputs, &to_label)?;
         for a in &addrs {
-            guard(&to_label, Target::host(*a), gw, self.routing.routes_ipv6())?;
+            guard(&to_label, Target::host(*a), &gw, self.routing.routes_ipv6())?;
             let known = th_name(&self.hosts.lock().unwrap(), from, *a);
             self.check_scope(to, &to_label, Target::host(*a), known.as_deref())?;
         }
@@ -225,10 +231,13 @@ impl Manager {
             return self.add(name, &what).await;
         }
         let _ops = self.ops.lock().await;
-        let (label, gw) = self.prepare(name)?;
+        let Guarded {
+            label,
+            gateways: gw,
+        } = self.prepare(name)?;
         let addrs = hosts_of(inputs, &label)?;
         for a in &addrs {
-            guard(&label, Target::host(*a), gw, self.routing.routes_ipv6())?;
+            guard(&label, Target::host(*a), &gw, self.routing.routes_ipv6())?;
             let known = th_name(&self.hosts.lock().unwrap(), name, *a);
             self.check_scope(name, &label, Target::host(*a), known.as_deref())?;
         }
@@ -264,9 +273,12 @@ impl Manager {
     /// Keep a host or network on the tunnel until unpinned.
     pub async fn pin(&self, name: &str, input: &str) -> Result<String> {
         let _ops = self.ops.lock().await;
-        let (label, gw) = self.prepare(name)?;
+        let Guarded {
+            label,
+            gateways: gw,
+        } = self.prepare(name)?;
         let t: Target = input.parse()?;
-        guard(&label, t, gw, self.routing.routes_ipv6())?;
+        guard(&label, t, &gw, self.routing.routes_ipv6())?;
         self.check_scope(name, &label, t, None)?;
         let was_learned = {
             let mut store = self.hosts.lock().unwrap();
@@ -301,20 +313,21 @@ impl Manager {
     /// that would cover its gateway).
     pub(super) fn pins(&self, name: &str) -> Vec<Target> {
         let label = self.label(name);
+        let now = self.entry(name).map(|f| f.gateways).unwrap_or_default();
         let mut store = self.hosts.lock().unwrap();
         let t = store.tunnel(name);
-        let gw = t.gateway;
+        let gw = now.or_saved(t.gateway);
         t.pinned
             .iter()
             .copied()
-            .filter(|x| guard(&label, *x, gw, self.routing.routes_ipv6()).is_ok())
+            .filter(|x| guard(&label, *x, &gw, self.routing.routes_ipv6()).is_ok())
             .collect()
     }
 
     /// Unpin. A host goes back to being learned (and expires); a network goes direct.
     pub async fn unpin(&self, name: &str, input: &str) -> Result<String> {
         let _ops = self.ops.lock().await;
-        let (label, _) = self.prepare(name)?;
+        let label = self.prepare(name)?.label;
         let t: Target = input.parse()?;
         {
             let mut store = self.hosts.lock().unwrap();
@@ -371,7 +384,7 @@ impl Manager {
 
     async fn forget_target(&self, name: &str, t: Target) -> Result<String> {
         let _ops = self.ops.lock().await;
-        let (label, _) = self.prepare(name)?;
+        let label = self.prepare(name)?.label;
         let (was_pinned, was_learned) = {
             let mut store = self.hosts.lock().unwrap();
             let th = store.tunnel(name);
@@ -424,7 +437,7 @@ impl Manager {
     /// scratch as hosts are used. Pinned hosts stay, and what you added.
     pub async fn forget_learned(&self, name: &str) -> Result<String> {
         let _ops = self.ops.lock().await;
-        let (label, _) = self.prepare(name)?;
+        let label = self.prepare(name)?.label;
         let Taken { learned, direct } = {
             let mut store = self.hosts.lock().unwrap();
             let th = store.tunnel(name);
@@ -538,7 +551,7 @@ pub(super) fn hosts_of(inputs: &[&str], label: &str) -> Result<Vec<IpAddr>> {
 pub(super) fn guard(
     label: &str,
     t: Target,
-    gateway: Option<Ipv4Addr>,
+    gateways: &crate::info::Gateways,
     ipv6_ok: bool,
 ) -> Result<()> {
     // IPv6 routing is built on Linux; on platforms where it isn't yet, say so
@@ -550,7 +563,7 @@ pub(super) fn guard(
         );
     }
     t.check_routable()?;
-    if let Some(gw) = gateway.filter(|gw| t.contains(*gw)) {
+    if let Some(gw) = gateways.covered_by(t) {
         bail!(
             "{t} covers {label}'s gateway ({gw}). Sending it through {label} would cut the tunnel off."
         );

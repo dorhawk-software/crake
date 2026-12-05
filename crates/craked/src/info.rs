@@ -13,6 +13,10 @@ pub struct TunnelInfo {
     pub gateway: Option<Ipv4Addr>,
     /// The gateway's IPv6 address, if it's reached over IPv6.
     pub gateway6: Option<Ipv6Addr>,
+    /// Gateways past the first of each family: a VPN client in a
+    /// container may reach several (a name with several addresses, a
+    /// gateway to fall back on). Each stays direct, as the first does.
+    pub more_gateways: Vec<IpAddr>,
     pub address: Option<Ipv4Addr>,
     pub prefix: Option<u8>,
     pub mtu: Option<u32>,
@@ -31,7 +35,40 @@ pub struct TunnelInfo {
     pub split_exclude: Vec<String>,
 }
 
+/// Every address a tunnel's own packets go to: never routed through it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Gateways(pub Vec<IpAddr>);
+
+impl Gateways {
+    /// The gateway `t` covers, if any.
+    pub fn covered_by(&self, t: crate::hosts::Target) -> Option<IpAddr> {
+        self.0.iter().copied().find(|gw| t.contains(*gw))
+    }
+
+    /// With `saved` (the IPv4 gateway seen last time) when none is known
+    /// now.
+    #[must_use]
+    pub fn or_saved(mut self, saved: Option<Ipv4Addr>) -> Self {
+        if !self.0.iter().any(IpAddr::is_ipv4) {
+            self.0.extend(saved.map(IpAddr::V4));
+        }
+        self
+    }
+}
+
 impl TunnelInfo {
+    /// Its gateways: the first of each family, then the rest.
+    pub fn gateways(&self) -> Gateways {
+        let first = self.gateway.map(IpAddr::V4).into_iter();
+        let first6 = self.gateway6.map(IpAddr::V6).into_iter();
+        Gateways(
+            first
+                .chain(first6)
+                .chain(self.more_gateways.iter().copied())
+                .collect(),
+        )
+    }
+
     pub fn from_env(env: &BTreeMap<String, String>) -> Result<Self> {
         let get = |k: &str| env.get(k).map(String::as_str).filter(|v| !v.is_empty());
 
@@ -103,6 +140,7 @@ impl TunnelInfo {
             device,
             gateway,
             gateway6,
+            more_gateways: Vec::new(),
             address,
             prefix,
             mtu,

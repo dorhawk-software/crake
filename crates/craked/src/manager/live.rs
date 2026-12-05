@@ -72,7 +72,8 @@ impl Manager {
         let tunnels = self.tunnels.lock().unwrap();
         let gateways = tunnels
             .values()
-            .filter_map(|e| e.info.as_ref().and_then(|i| i.gateway).map(IpAddr::V4))
+            .filter_map(|e| e.info.as_ref())
+            .flat_map(|i| i.gateways().0)
             .collect();
         let up: Vec<String> = tunnels
             .iter()

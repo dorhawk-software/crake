@@ -152,6 +152,7 @@ impl Manager {
             device: device.to_owned(),
             gateway: fields.get("gateway").and_then(|g| g.parse().ok()),
             gateway6: fields.get("gateway").and_then(|g| g.parse().ok()),
+            more_gateways: Vec::new(),
             address: own.map(|(a, _)| a),
             prefix: own.map(|(_, p)| p),
             mtu: None,
@@ -323,7 +324,7 @@ impl Manager {
     /// OpenVPN 3 is setting a session up again: its device is gone, and
     /// what went through it waits for the new one.
     async fn reconnecting(&self, name: &str) {
-        let Ok((_, label, _)) = self.entry(name) else {
+        let Ok(Found { label, .. }) = self.entry(name) else {
             return;
         };
         self.remove_routing(name).await;
