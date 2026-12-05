@@ -82,7 +82,12 @@ fn a_container_s_vpn_client_is_a_tunnel(cx: &mut TestAppContext) {
     assert_eq!(
         // practices-allow types: the fields, as craked's API carries them
         fields.get("command").map(String::as_str),
-        typed.then_some("acmevpn connect \"ACME Remote\"")
+        // None is said empty, as craked's API says it (own.rs).
+        Some(if typed {
+            "acmevpn connect \"ACME Remote\""
+        } else {
+            ""
+        })
     );
 }
 
