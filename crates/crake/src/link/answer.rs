@@ -256,10 +256,25 @@ mod tests {
         assert_eq!(listening(&|| Command::new(&docker), &elsewhere), []);
     }
 
-    /// A port free here a moment ago.
+    /// A port free here a moment ago, each test its own. Not one the
+    /// system hands out (Linux from 32768, macOS and Windows from 49152):
+    /// until 2026-12-05 it was, and another test's listener was given the
+    /// same port between this one letting it go and `carry` taking it
+    /// (CI run 47505412482, "Port 44137 is in use on this computer").
     fn free_port() -> Port {
-        let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        Port(l.local_addr().unwrap().port())
+        use std::sync::atomic::{AtomicU16, Ordering};
+        /// Below every system's own range; this process's share of it.
+        const FIRST: u16 = 20_000;
+        const SHARES: u32 = 500;
+        const SHARE: u16 = 20;
+        static NEXT: AtomicU16 = AtomicU16::new(0);
+        let share = u16::try_from(std::process::id() % SHARES).unwrap() * SHARE;
+        // Past one held by something else on this computer.
+        (0..SHARE)
+            .map(|_| FIRST + share + NEXT.fetch_add(1, Ordering::Relaxed) % SHARE)
+            .find(|p| TcpListener::bind((Ipv4Addr::LOCALHOST, *p)).is_ok())
+            .map(Port)
+            .expect("a free port below the system's own range")
     }
 
     #[test]
