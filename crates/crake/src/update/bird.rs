@@ -1,6 +1,7 @@
 //! The bird before a version's notice (design/proposals/update-notification.html):
 //! still, dashed with its dashes going round while it downloads (the
-//! connecting head's motion, `head`), or with trouble's red badge.
+//! connecting head's motion, `head`), or with trouble's red badge,
+//! ringed in the notice's colour.
 
 use std::time::Instant;
 
@@ -38,10 +39,13 @@ pub fn bird(bird: Bird, since: Instant, t: &Theme) -> impl IntoElement + use<> {
     let head = div().relative().flex_none().size(px(SIZE));
     match bird {
         Bird::Still => head.child(layer("crake/bird.svg", t.ink)),
+        // The badge ringed in the notice's own colour, as the proposal
+        // draws it (a 1.6 stroke over a 5.5 circle).
         Bird::Trouble => head
             .child(layer("crake/bird.svg", t.ink))
-            .child(layer("crake/bird-badge-trouble.svg", t.danger))
-            .child(layer("crake/bird-badge-mark.svg", t.on_danger)),
+            .child(layer("crake/notice-ring.svg", t.surface))
+            .child(layer("crake/notice-trouble.svg", t.danger))
+            .child(layer("crake/notice-mark.svg", t.on_danger)),
         Bird::Working => head.child(working(t.ink, since)),
     }
 }

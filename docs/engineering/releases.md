@@ -175,5 +175,9 @@ connecting. The Settings row says GitHub sees a download. Demo:
 Not yet: Windows' app ID (its toasts still say "Windows PowerShell":
 a registered AppUserModelID needs trying in the Windows VM first, since
 Windows drops toasts whose ID it doesn't know), the marked .pkg and
-the installer's wait tried on a real Mac, and a screenshot comparison
-with the proposal's mocks.
+the installer's wait tried on a real Mac. Compared with the proposal's
+mocks by screenshot (2026-12-05, a Mac, light and dark, every step):
+the same but for the trouble badge, which the notice now rings in its
+own colour as the mock does (`notice-ring.svg` and the mock's wider
+mark); `CRAKE_MOTION=off` captures a demo panel that never redraws
+unfocused.
