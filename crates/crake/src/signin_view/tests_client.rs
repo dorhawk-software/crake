@@ -108,9 +108,22 @@ fn a_client_that_turns_the_answer_down_says_so_and_don_t_connect_ends_it(cx: &mu
         };
         reason.clone()
     });
+    // The helpdesk's copy says how it ended; the card, the client's words.
     assert_eq!(
         reason,
         "The command in nordbank-vpn ended. The client said: \u{201c}Login failed.\u{201d}"
+    );
+    let card = w.view.read_with(cx, |s, _| {
+        let Stage::Failed { reason, at } = &s.stage else {
+            unreachable!("waited for the failure")
+        };
+        crate::signin_view::client::failure(&s.spec, reason, *at, s.client_said.as_deref())
+    });
+    let card = card.expect("the client's card, not the gateway's");
+    assert_eq!(card.title, "Couldn\u{2019}t connect Nordbank");
+    assert_eq!(
+        card.said_line.as_deref(),
+        Some("The client said: \u{201c}Login failed.\u{201d}")
     );
 
     // Tried again, then Don't connect: the tunnel's helper goes too.

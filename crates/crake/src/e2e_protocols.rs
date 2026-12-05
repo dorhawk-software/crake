@@ -208,6 +208,8 @@ async fn sign_in(
             Event::Ran => continue,
             Event::Done(session) => return (asked, Ok(session)),
             Event::Failed(why) => return (asked, Err(why)),
+            #[cfg(unix)]
+            Event::ClientEnded { said, .. } => return (asked, Err(said)),
             Event::Prompt(p) if asked.len() >= MOST_ASKED => {
                 return (asked, Err(format!("asked again and again; last {p:?}")));
             }

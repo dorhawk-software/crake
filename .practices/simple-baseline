@@ -86,7 +86,6 @@ crates/crake/src/signin/mod.rs 6
 crates/crake/src/signin/trust.rs 1
 crates/crake/src/signin_view/checks.rs 1
 crates/crake/src/signin_view/explain.rs 1
-crates/crake/src/signin_view/failed.rs 2
 crates/crake/src/signin_view/mod.rs 5
 crates/crake/src/signin_view/question.rs 3
 crates/crake/src/signin_view/widgets.rs 4

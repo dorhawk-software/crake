@@ -69,6 +69,14 @@ pub enum Event {
     /// once its VPN does (`link::relay`, Unix only).
     #[cfg(unix)]
     Ran,
+    /// A container's sign-in command ended badly: where, and the client's
+    /// last words (`link::relay`, Unix only).
+    #[cfg(unix)]
+    ClientEnded {
+        container: crate::link::ContainerName,
+        // practices-allow types: the client's own words, shown as it said them
+        said: String,
+    },
 }
 
 #[derive(Clone, Debug)]

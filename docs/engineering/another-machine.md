@@ -349,16 +349,21 @@ foreground): the window may go once the tunnel is up, and what the
 client says after is read and let go; switched off, or Don't connect,
 it ends (Don't connect switches the tunnel off too). Ended well, the
 window waits for the VPN ("Bringing the tunnel up"); ended otherwise, it
-says "The command in nordbank-vpn ended. The client said: "Login
-failed."". Three departures from the proposal, written down here and in
-not-now.md: the dots come from the question's words (password,
-passcode, passphrase, secret or PIN), not from whether the client
-echoes, since docker puts this end of the terminal raw and the
-container's own terminal does the echoing (the trial of 2026-12-01 read
-`stty` inside the container, which needs a shell there); a failure
-shows in the sign-in window's usual failure card, not yet the "fail"
-board as drawn; the steps say "Reaching acme-vpn" until the client
-first speaks. Windows has no pseudo-terminal for it yet: New tunnel
+shows the proposal's "fail" card for a client Crake doesn't know (built
+2026-12-05, the prototype's source): "Couldn't connect Nordbank", "The
+command in nordbank-vpn ended. Its own words are below.", the steps
+(Asked the client in nordbank-vpn, Connection failed) and "The client
+said: "Login failed."", with Copy for helpdesk (which keeps the whole
+sentence), Try again and Close; never a gateway's words, as Crake never
+saw the gateway (until then the gateway's card said "ACME's gateway
+didn't accept the sign-in" and "openconnect said:"; `client::failure`,
+`Spec::program` names "The client"). Two departures from the proposal,
+written down here and in not-now.md: the dots come from the question's
+words (password, passcode, passphrase, secret or PIN), not from whether
+the client echoes, since docker puts this end of the terminal raw and
+the container's own terminal does the echoing (the trial of 2026-12-01
+read `stty` inside the container, which needs a shell there); the steps
+say "Reaching acme-vpn" until the client first speaks. Windows has no pseudo-terminal for it yet: New tunnel
 shows E's "You sign in inside" there and keeps a command made elsewhere.
 Proven by unit tests (`relay_tests.rs`: the terminal's text, the dots'
 words, a run through a real pseudo-terminal against a fake docker that

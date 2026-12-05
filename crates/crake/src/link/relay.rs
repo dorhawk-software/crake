@@ -360,7 +360,7 @@ impl Running {
     }
 
     /// The command ended: done, the tunnel waits for the VPN; or failed,
-    /// in the client's last words.
+    /// in the client's last words (Err when it said none).
     fn ended(mut self, run: &Run) -> Result<(), String> {
         let status = self.child.wait().map_err(|e| e.to_string())?;
         if status.success() {
@@ -368,15 +368,14 @@ impl Running {
             return Ok(());
         }
         let shown = self.screen.shown();
-        let last = shown.lines().rev().find(|l| !l.trim().is_empty());
-        let container = &run.container.0;
-        Err(match last {
-            Some(words) => format!(
-                "The command in {container} ended. The client said: \u{201c}{}\u{201d}",
-                words.trim()
-            ),
-            None => format!("The command in {container} ended."),
-        })
+        let Some(last) = shown.lines().rev().find(|l| !l.trim().is_empty()) else {
+            return Err(format!("The command in {} ended.", run.container.0));
+        };
+        let _ = run.events.send_blocking(Event::ClientEnded {
+            container: run.container.clone(),
+            said: last.trim().to_owned(),
+        });
+        Ok(())
     }
 }
 

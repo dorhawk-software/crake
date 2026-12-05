@@ -65,6 +65,9 @@ impl Spec {
             "openvpn3" => "OpenVPN 3",
             "openvpn" => "OpenVPN",
             "ipsec" => "strongSwan",
+            // A container's own VPN client: Crake doesn't know which.
+            // practices-allow types: the protocol's name as craked's API carries it
+            "link" => "The client",
             _ => "openconnect",
         }
     }
@@ -669,6 +672,7 @@ mod tests {
             .program()
         };
         assert_eq!(said("ipsec"), "strongSwan");
+        assert_eq!(said("link"), "The client");
         assert_eq!(said("openvpn"), "OpenVPN");
         assert_eq!(said("openvpn3"), "OpenVPN 3");
         assert_eq!(said("anyconnect"), "openconnect");

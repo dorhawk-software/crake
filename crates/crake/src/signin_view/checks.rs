@@ -55,6 +55,7 @@ pub(super) fn host_port(gateway: &str) -> (String, u16) {
 
 /// One check's row: done (a plain check), failed (a red cross), or under
 /// way (dots); a machine fact in mono after the words.
+#[derive(Debug, PartialEq)]
 pub(super) struct CheckRow {
     pub(super) mark: Mark,
     pub(super) words: String,

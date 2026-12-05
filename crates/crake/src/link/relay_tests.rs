@@ -185,10 +185,10 @@ fn the_command_runs_on_a_terminal_and_takes_the_answers_typed() {
 fn a_command_that_fails_says_so_in_the_client_s_last_words() {
     let seen = played("1", &ANSWERS);
     match seen.last() {
-        Some(Event::Failed(why)) => assert_eq!(
-            why,
-            "The command in nordbank-vpn ended. The client said: \u{201c}Go on? y\u{201d}"
-        ),
+        Some(Event::ClientEnded { container, said }) => {
+            assert_eq!(container.0, "nordbank-vpn");
+            assert_eq!(said, "Go on? y");
+        }
         other => panic!("{other:?}"),
     }
 }

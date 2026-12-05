@@ -100,6 +100,9 @@ pub struct SignIn {
     reaching_since: std::time::Instant,
     /// Why the gateway couldn't be reached, as checked (`checks`).
     checks: Option<checks::Checks>,
+    /// A container's client's last words, when its command ended badly.
+    // practices-allow types: the client's own words, shown as it said them
+    client_said: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -426,6 +429,7 @@ impl SignIn {
             copied: None,
             reaching_since: std::time::Instant::now(),
             checks: None,
+            client_said: None,
             requests,
             replies,
             stage: Stage::Reaching,
@@ -514,6 +518,17 @@ impl SignIn {
             // tunnel up (the model's "connected").
             #[cfg(unix)]
             Event::Ran => self.stage = Stage::Connecting,
+            // Failed, in the client's own words (and the helpdesk's copy
+            // with the command's end too).
+            #[cfg(unix)]
+            Event::ClientEnded { container, said } => {
+                let reason = format!(
+                    "The command in {} ended. The client said: \u{201c}{said}\u{201d}",
+                    container.0
+                );
+                self.client_said = Some(said);
+                return self.on_event(Event::Failed(reason), window, cx);
+            }
             Event::Failed(reason) => {
                 if reason == "Cancelled." {
                     return cx.emit(Close);
@@ -590,6 +605,7 @@ impl SignIn {
         self.stage = Stage::Reaching;
         self.reaching_since = std::time::Instant::now();
         self.checks = None;
+        self.client_said = None;
         // OpenVPN, IPsec: craked runs the sign-in; switched on again, it
         // asks.
         if crate::signin::craked_asks(&self.spec.protocol) {

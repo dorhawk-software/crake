@@ -266,9 +266,7 @@ async fn sign_in_once(
             .map_err(|_| Quiet)?
             .expect("sign-in ended");
         let answer = match event {
-            Event::Reached | Event::Attached(..) | Event::Browser(_) => continue,
-            #[cfg(unix)]
-            Event::Ran => continue,
+            Event::Reached => continue,
             Event::Done(session) => return Ok(Ok((session, asked))),
             Event::Failed(why) => panic!("sign-in failed: {why} (asked {asked:?})"),
             Event::Prompt(p) => match p.ask {
@@ -305,6 +303,8 @@ async fn sign_in_once(
                 }
                 other => panic!("unexpected question {other:?} ({})", p.label),
             },
+            // openconnect's sign-in sends none of the others.
+            other => unreachable!("not openconnect's: {other:?}"),
         };
         replies
             .send(Reply::Answer {
