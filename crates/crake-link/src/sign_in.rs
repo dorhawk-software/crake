@@ -12,12 +12,9 @@
 
 use std::net::{Ipv4Addr, SocketAddr};
 
+pub use crake_proto::link::page::Port;
 use crake_proto::link::page::{Page, STAND_IN};
 use tokio::io::{AsyncRead, AsyncWrite};
-
-/// A TCP port.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Port(pub u16);
 
 /// The name the helper answers to as the client's browser.
 pub const AS_BROWSER: &str = STAND_IN;

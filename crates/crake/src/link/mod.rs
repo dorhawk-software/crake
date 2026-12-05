@@ -6,6 +6,8 @@
 //! the pipes' handles, which craked takes over); craked reads and writes
 //! them itself.
 
+#[cfg(unix)]
+pub mod answer;
 pub mod containers;
 mod ends;
 pub mod image;

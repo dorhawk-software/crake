@@ -20,6 +20,10 @@ pub const STAND_IN: &str = "xdg-open";
 /// carry a request in them; 8 KiB is what servers commonly take).
 pub const LONGEST: usize = 8192;
 
+/// A TCP port: where a client listens for its page's answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Port(pub u16);
+
 /// An https page a client asked to open.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Page(String);

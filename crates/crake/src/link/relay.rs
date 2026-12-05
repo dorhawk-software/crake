@@ -23,6 +23,7 @@ use crake_proto::link::command::Command;
 use crake_proto::link::page::{self, Page};
 use gpui_kit::Global;
 
+use super::answer::WayBack;
 use super::place::ContainerName;
 use crate::signin::{Ask, Event, Prompt, Reply};
 
@@ -260,20 +261,28 @@ pub struct Run {
 
 impl Run {
     /// Crake's stand-in for the client's browser, put in its container
-    /// for this sign-in (`stand_in`); without it the client's own
-    /// browser opener runs, as before (the helper not found, or Docker
-    /// refused the copy: said with CRAKE_DEBUG).
+    /// for this sign-in (`stand_in`), and the way back for its page's
+    /// answer (`answer`); without it the client's own browser opener
+    /// runs, as before (the helper not found, or Docker refused the copy:
+    /// said with CRAKE_DEBUG).
     fn stand_in(
         &self,
-        docker: impl Fn() -> std::process::Command,
+        program: &std::ffi::OsStr,
         exec: &mut std::process::Command,
-    ) {
+    ) -> Option<WayBack> {
+        let docker = || std::process::Command::new(program);
         let placed = super::image::helper_with(docker())
             .ok_or_else(|| "no helper for Docker's machine".to_owned())
-            .and_then(|helper| super::stand_in::place(&docker, &self.container, &helper));
+            .and_then(|helper| super::stand_in::place(docker, &self.container, &helper));
         match placed {
-            Ok(placed) => placed.settings(exec),
-            Err(why) => crate::debug(&format!("the sign-in's browser stand-in: {why}")),
+            Ok(placed) => {
+                placed.settings(exec);
+                Some(WayBack::noted(program.to_owned(), self.container.clone()))
+            }
+            Err(why) => {
+                crate::debug(&format!("the sign-in's browser stand-in: {why}"));
+                None
+            }
         }
     }
 
@@ -304,7 +313,7 @@ impl Run {
         let pty = crake_os::unix::open_pty().map_err(couldnt)?;
         let program = docker.get_program().to_owned();
         docker.args(["exec", "-i", "-t"]);
-        self.stand_in(|| std::process::Command::new(&program), &mut docker);
+        let way_back = self.stand_in(&program, &mut docker);
         docker
             .arg(&self.container.0)
             .args(self.command.0.iter().map(|w| &w.0))
@@ -323,6 +332,7 @@ impl Run {
             master,
             screen: Screen::default(),
             opened: false,
+            way_back,
         }
         .relay(&heard, self)
     }
@@ -385,6 +395,8 @@ struct Running {
     screen: Screen,
     /// A page was passed on in this sign-in: one is, never a second.
     opened: bool,
+    /// Where its answer comes back, when Crake's stand-in is in place.
+    way_back: Option<WayBack>,
 }
 
 impl Running {
@@ -423,15 +435,21 @@ impl Running {
     }
 
     /// The client's words read; the first page it opens in this sign-in
-    /// goes to the window.
+    /// goes to the window, its answer's way back made first.
     // practices-allow types: what the client wrote on its terminal, as bytes
     fn said(&mut self, bytes: &[u8], events: &async_channel::Sender<Event>) {
         self.screen.add(bytes);
-        if let Some(page) = self.screen.page()
-            && !std::mem::replace(&mut self.opened, true)
-        {
-            let _ = events.send_blocking(Event::Browser(page.address().to_owned()));
+        let Some(page) = self.screen.page() else {
+            return;
+        };
+        if std::mem::replace(&mut self.opened, true) {
+            return;
         }
+        let made = self.way_back.as_mut().map_or(Ok(()), WayBack::open);
+        let _ = events.send_blocking(match made {
+            Ok(()) => Event::Browser(page.address().to_owned()),
+            Err(why) => Event::Failed(why),
+        });
     }
 
     /// Is the client, gone quiet, asking something? With a page open it

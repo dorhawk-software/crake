@@ -12,9 +12,15 @@ use crake_proto::link::page::STAND_IN;
 
 use super::place::ContainerName;
 
+/// The helper's own name beside the stand-in: what lists the client's
+/// listeners and carries the page's answer to one (`answer`).
+// practices-allow types: a file's name in the container
+pub const HELPER: &str = "crake-link";
 /// Where it goes in the container.
+// practices-allow types: a folder in the container
 pub const DIR: &str = "/tmp/crake-sign-in";
 /// The PATH of a container whose image names none: Docker's own.
+// practices-allow types: Docker's default PATH, as Docker writes it
 const DOCKER_S_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 /// The stand-in in place: the sign-in command's PATH, its folder first.
@@ -59,15 +65,16 @@ pub fn place(
     })
 }
 
-/// The helper, as `xdg-open` in a folder of its own here.
+/// The helper, as itself and as `xdg-open`, in a folder of its own here.
 fn copy_as_browser(helper: &Path, here: &Path) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt;
     let couldnt = |e: std::io::Error| format!("Crake couldn\u{2019}t copy its helper: {e}.");
     std::fs::create_dir_all(here).map_err(couldnt)?;
-    let browser = here.join(STAND_IN);
-    std::fs::copy(helper, &browser).map_err(couldnt)?;
+    let own = here.join(HELPER);
+    std::fs::copy(helper, &own).map_err(couldnt)?;
     // literal: rwxr-xr-x, a program anyone in the container may run
-    std::fs::set_permissions(&browser, std::fs::Permissions::from_mode(0o755)).map_err(couldnt)
+    std::fs::set_permissions(&own, std::fs::Permissions::from_mode(0o755)).map_err(couldnt)?;
+    std::fs::hard_link(&own, here.join(STAND_IN)).map_err(couldnt)
 }
 
 /// A docker command that has to work.
@@ -159,10 +166,12 @@ mod tests {
                 "BROWSER=/tmp/crake-sign-in/xdg-open",
             ]
         );
-        let placed = container.join(STAND_IN);
-        assert_eq!(std::fs::read_to_string(&placed).unwrap(), "the helper");
-        let mode = std::fs::metadata(&placed).unwrap().permissions().mode();
-        assert_eq!(mode & 0o777, 0o755);
+        for name in [STAND_IN, HELPER] {
+            let placed = container.join(name);
+            assert_eq!(std::fs::read_to_string(&placed).unwrap(), "the helper");
+            let mode = std::fs::metadata(&placed).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o755, "{name}");
+        }
     }
 
     #[test]

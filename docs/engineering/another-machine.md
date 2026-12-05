@@ -390,12 +390,14 @@ first in the PATH of the command it runs in the container, and the
 helper writes the page's address to the client's terminal in a sequence
 of Crake's own (`crake_proto::link::page`: an operating system command
 numbered 7301; only an https page with a host, at most 8 KiB). The relay
-reads it there, shows the page's host and opens it in the person's
-browser, once per sign-in. The page's answer comes back to a port the
-client listens on at 127.0.0.1 in the container: the helper's container
-shares the client's network, so `crake-link --listening` names the new
-port there and `crake-link --carry <port>` carries each connection
-Crake takes on that port here, for that sign-in only. In four parts:
+reads it there and opens it in the person's browser, once per sign-in
+(the trial's rule "its host shown" isn't met yet: the approved tab card
+has no place for it, so showing it is a proposal first). The page's
+answer comes back to a port the client listens on at 127.0.0.1 in the
+container: `crake-link --listening`, run in the client's network, names
+the new port there and `crake-link --carry <port>` carries each
+connection Crake takes on that port here, for that sign-in only (until
+2026-12-05 planned through the helper's own container). In four parts:
 (1) the helper's three modes (built 2026-12-05: `crake_link::sign_in`,
 `main.rs`'s `Mode`, unit tests for each: the sequence, the listeners
 read from a container's /proc/net/tcp, a connection carried both ways,
@@ -412,8 +414,16 @@ typed answer does; without a helper, or when Docker refuses the copy,
 the command runs as before, said with CRAKE_DEBUG: the client's own
 opener then fails in its own words, which the window shows); (3) the answer's way back:
 this computer's listener on the same port and each connection through
-the helper's container; (4) a test against real Docker in CI. Not yet:
-parts 3 and 4,
+the client's container (built 2026-12-05, `link::answer`: the helper
+goes in beside the stand-in as /tmp/crake-sign-in/crake-link, which
+shares the client's network as the helper's own container would and
+doesn't depend on that container being up yet; `--listening` runs
+before the command and again when the page opens, and only a port
+opened between the two is carried, through `docker exec -i <container>
+…/crake-link --carry <port>` per connection, until the sign-in ends; a
+port taken here fails the sign-in in words that say which; a client
+whose page needs no answer that way opens no port and nothing is
+carried); (4) a test against real Docker in CI. Not yet: part 4,
 K's known clients (Cisco Secure Client first, its words unknown until a
 real client is tried), a real client.
 
