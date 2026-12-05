@@ -720,6 +720,15 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   utun4 late. Within one craked both run under its operations lock, so
   no second party was found. Since then the Mac's diagnosis prints what
   craked's DNS server knows (`dns_links::described`). Next time: read it.
+- **The Mac's public name once got SERVFAIL from craked's DNS (2026-12-05,
+  run 47511302092, 6398945).** `scenarios::anyconnect::a_public_name_with_another_public_address_goes_through`:
+  dig through 127.53.0.1 for www.dorhawk.software got SERVFAIL in 256 ms,
+  while craked's DNS server knew utun4 and public names (not the REFUSED
+  of 2026-12-04). A public name goes to the system's own servers (the
+  runner's router), and craked answers SERVFAIL when they gave no answer,
+  or passes theirs on; which one wasn't printed. Since then the Mac's
+  name diagnosis asks those servers directly. Next time: read whether
+  they failed too (then it's the runner's network, not Crake).
 - **Two IPsec journeys once never connected after "Trust it" (2026-12-04,
   run 47287132632, 127ef30).** `journey_ipsec::an_ipsec_gateway_with_a_certificate_trusted_in_the_sign_in_window`
   and `an_ipsec_tunnel_with_the_users_own_certificate`, in the same run:

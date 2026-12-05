@@ -128,8 +128,17 @@ impl Drop for Silenced {
 
 /// How the system answers `name` now, and craked's DNS server.
 pub(crate) fn name_diagnosis(name: &str) -> String {
+    // The servers craked asks for public names, asked directly: a SERVFAIL
+    // from craked for a public name is theirs passed on, or craked's own
+    // when they didn't answer (seen once, 2026-12-05, run 47511302092:
+    // www.dorhawk.software, SERVFAIL in 256 ms, which couldn't tell).
+    let asked_directly = craked::sys::system_dns()
+        .iter()
+        .map(|server| format!("dig +time=5 @{server} {name} 2>&1; "))
+        .collect::<String>();
     sh(&format!(
-        "dscacheutil -q host -a name {name}; dig +time=5 @127.53.0.1 {name} 2>&1"
+        "dscacheutil -q host -a name {name}; dig +time=5 @127.53.0.1 {name} 2>&1; \
+         echo \"The system's own DNS servers, asked directly:\"; {asked_directly}"
     ))
 }
 
