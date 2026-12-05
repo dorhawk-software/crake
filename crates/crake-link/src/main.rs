@@ -8,7 +8,6 @@
 //! `xdg-open`, lists the client's listeners (`--listening`) and carries a
 //! connection to one (`--carry <port>`): `crake_link::sign_in`.
 
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::process::ExitCode;
 
 use crake_link::sign_in::{self, Port};
@@ -31,7 +30,7 @@ enum Mode {
 async fn main() -> ExitCode {
     let mut args = std::env::args();
     let program = args.next().unwrap_or_default();
-    let done = match mode(&program, args, default_source) {
+    let done = match mode(&program, args) {
         Ok(Mode::Serve(via)) => serve(via).await,
         Ok(Mode::Open(address)) => std::fs::OpenOptions::new()
             .write(true)
@@ -65,7 +64,6 @@ fn mode(
     // practices-allow types: the name the helper was run by, as the system gives it
     program: &str,
     mut args: impl Iterator<Item = String>,
-    default_source: impl FnOnce() -> Option<IpAddr>,
 ) -> Result<Mode, String> {
     if std::path::Path::new(program).file_name() == Some(sign_in::AS_BROWSER.as_ref()) {
         return args
@@ -83,7 +81,7 @@ fn mode(
             .and_then(|port| port.parse().ok())
             .map(|port| Mode::Carry(Port(port)))
             .ok_or_else(|| "Say which port to carry to.".to_owned()),
-        _ => via(args, default_source).map(Mode::Serve),
+        _ => via(args).map(Mode::Serve),
     }
 }
 
@@ -100,23 +98,8 @@ async fn serve(via: Via) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// The address this machine's default route leaves from: a UDP socket
-/// "connected" to a documentation address (nothing is sent) says which
-/// one the kernel would use.
-fn default_source() -> Option<IpAddr> {
-    // literal: TEST-NET-1's first address (RFC 5737), never anyone's
-    let somewhere = SocketAddr::from((Ipv4Addr::new(192, 0, 2, 1), 9));
-    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
-    socket.connect(somewhere).ok()?;
-    socket.local_addr().ok().map(|a| a.ip())
-}
-
-/// How to keep to the VPN, from the command line; `auto` is
-/// `default_source`'s.
-fn via(
-    mut args: impl Iterator<Item = String>,
-    default_source: impl FnOnce() -> Option<IpAddr>,
-) -> Result<Via, String> {
+/// How to keep to the VPN, from the command line.
+fn via(mut args: impl Iterator<Item = String>) -> Result<Via, String> {
     const USAGE: &str = "Say how to keep to the VPN: --device <its device>, or --source \
                          <its address> or auto.";
     let (Some(how), Some(what), None) = (args.next(), args.next(), args.next()) else {
@@ -126,9 +109,7 @@ fn via(
         // practices-allow types: the command line's own words, read into Via here only
         "--device" => Ok(Via::Device { name: Device(what) }),
         // practices-allow types: the command line's own words, read into Via here only
-        "--source" if what == "auto" => default_source()
-            .map(|address| Via::Source { address })
-            .ok_or_else(|| "This machine has no default route to keep to.".to_owned()),
+        "--source" if what == "auto" => Ok(Via::Auto),
         // practices-allow types: the command line's own words, read into Via here only
         "--source" => what
             .parse()
@@ -151,45 +132,21 @@ mod tests {
             .into_iter()
     }
 
-    fn none() -> Option<IpAddr> {
-        None
-    }
-
     #[test]
-    fn auto_is_where_the_default_route_leaves_from() {
-        let found = || Some("172.20.104.252".parse().unwrap());
-        assert_eq!(
-            via(args(&["--source", "auto"]), found),
-            Ok(Via::Source {
-                address: "172.20.104.252".parse().unwrap()
-            })
-        );
-        assert_eq!(
-            via(args(&["--source", "auto"]), none),
-            Err("This machine has no default route to keep to.".into())
-        );
-    }
-
-    #[test]
-    fn the_default_route_s_address_is_one_of_this_machine_s() {
-        // None where there is no default route (a container with no
-        // network); else an address sockets here can bind to.
-        if let Some(address) = default_source() {
-            assert!(!address.is_unspecified());
-            UdpSocket::bind((address, 0)).unwrap();
-        }
+    fn auto_is_looked_at_while_it_serves() {
+        assert_eq!(via(args(&["--source", "auto"])), Ok(Via::Auto));
     }
 
     #[test]
     fn a_device_or_an_address() {
         assert_eq!(
-            via(args(&["--device", "tun0"]), none),
+            via(args(&["--device", "tun0"])),
             Ok(Via::Device {
                 name: Device("tun0".into())
             })
         );
         assert_eq!(
-            via(args(&["--source", "172.20.104.252"]), none),
+            via(args(&["--source", "172.20.104.252"])),
             Ok(Via::Source {
                 address: "172.20.104.252".parse().unwrap()
             })
@@ -201,13 +158,12 @@ mod tests {
         assert_eq!(
             mode(
                 "/tmp/crake-sign-in/xdg-open",
-                args(&["https://login.nordbank.example/"]),
-                none
+                args(&["https://login.nordbank.example/"])
             ),
             Ok(Mode::Open("https://login.nordbank.example/".into()))
         );
         assert_eq!(
-            mode("xdg-open", args(&[]), none),
+            mode("xdg-open", args(&[])),
             Err("Say which page to open.".into())
         );
     }
@@ -215,20 +171,17 @@ mod tests {
     #[test]
     fn it_lists_listeners_carries_one_or_serves_the_link() {
         let helper = "/crake-link";
+        assert_eq!(mode(helper, args(&["--listening"])), Ok(Mode::Listening));
         assert_eq!(
-            mode(helper, args(&["--listening"]), none),
-            Ok(Mode::Listening)
-        );
-        assert_eq!(
-            mode(helper, args(&["--carry", "29786"]), none),
+            mode(helper, args(&["--carry", "29786"])),
             Ok(Mode::Carry(Port(29786)))
         );
         assert_eq!(
-            mode(helper, args(&["--carry", "a"]), none),
+            mode(helper, args(&["--carry", "a"])),
             Err("Say which port to carry to.".into())
         );
         assert_eq!(
-            mode(helper, args(&["--device", "tun0"]), none),
+            mode(helper, args(&["--device", "tun0"])),
             Ok(Mode::Serve(Via::Device {
                 name: Device("tun0".into())
             }))
@@ -238,7 +191,7 @@ mod tests {
     #[test]
     fn anything_else_is_said_so() {
         assert_eq!(
-            via(args(&["--source", "nowhere"]), none),
+            via(args(&["--source", "nowhere"])),
             Err("nowhere isn't an address.".into())
         );
         for wrong in [
@@ -248,7 +201,7 @@ mod tests {
             &["--device", "a", "b"],
         ] {
             assert_eq!(
-                via(args(wrong), none),
+                via(args(wrong)),
                 Err(
                     "Say how to keep to the VPN: --device <its device>, or --source <its \
                      address> or auto."

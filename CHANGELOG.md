@@ -28,7 +28,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   the hosts of your ssh settings, those on this computer’s networks first, or takes a name or address.
   Crake asks the machine at once, over ssh as you and never with a password, and says what it runs. When
   ssh turns it away, Crake says why and gives the command that helps: `ssh-copy-id` for a key it doesn’t
-  have yet, `ssh` once for a machine it hasn’t met, and so on. The machine runs Linux.
+  have yet, `ssh` once for a machine it hasn’t met, and so on. The machine runs Linux. Switched on
+  before you sign in there, the tunnel waits for you; it then follows the VPN, a new address after the
+  client reconnects included.
 - **Crake can sign a container’s client in for you.** In New tunnel, give the command that connects
   the client in its container (`nbvpn connect`, say). When you switch the tunnel on, Crake runs it there
   and shows what the client says in its sign-in window, one question at a time; your answers are typed

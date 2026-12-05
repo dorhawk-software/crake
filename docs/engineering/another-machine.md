@@ -266,6 +266,24 @@ to the device named or, with none, `--source auto`: the address the
 machine's default route leaves from (the helper asks the kernel with a
 UDP socket "connected" to a documentation address; nothing is sent).
 That's FortiClient in a VM (a /32 on eth0 and a default route by it).
+Since 2026-12-05 `auto` is looked at every second, as a device is: up
+while a VPN holds the way to the internet (the IPv4 route the kernel
+takes there, longest prefix then lowest metric, is anything but a
+default through a router: FortiClient's on-link default ahead of the
+old one, a client's device taking the default or OpenVPN's two
+halves), down otherwise, and each new connection leaves from the
+address of that moment (`serve::keeping`). Until then it was resolved
+once, when the helper started: switched on before the person signed in
+there, it took the VM's own address on its network, called the VPN up
+at once (no "Waiting for you") and kept sending from that address after
+the sign-in; and a VPN back with another address (FortiClient's changes
+each session: 172.20.104.168, then 172.20.105.70, the colleague's VM)
+needed the helper started again. Not handled: a VPN that swaps the
+default for its own through a router, or routes by marks in a table of
+its own (WireGuard): there the person names its device. Proven by
+hello.rs's route shapes (red with the metric ignored: FortiClient's
+default then ties with the machine's own) and serve.rs's test; not yet
+on a real VM.
 craked's side is the container's: the same `OpenLink` and engine.
 Nothing follows a machine's restarts, as `docker events` does for a
 container: a VM restarts its VPN on its own, and ssh ends with the
@@ -485,10 +503,9 @@ reads as Down (its device went with it) until the app hears it start
 and switches the tunnel off and on. Proven by both_ends.rs (each state
 heard, in order, and the watch closing with the link) and macos_link.rs
 as root (waiting, connected, down with its host still routed, back).
-Not yet: `--source auto` is resolved once, when the helper starts (a
-VM whose VPN address changes needs the helper started again); a VPN
-whose DNS or domains change while it is up isn't followed until it
-goes down and up.
+Not yet: a VPN whose DNS, domains or gateways change while it is up
+isn't followed until it goes down and up (`auto`'s address is: each
+connection takes the one of its moment).
 
 Slice 7, the panel's part (built 2026-12-04, as the prototype draws it
 and M, `crake/src/model/machine.rs`). A link tunnel that waits reads

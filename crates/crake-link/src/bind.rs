@@ -24,13 +24,16 @@ pub async fn udp(via: &Via, to: SocketAddr) -> Result<tokio::net::UdpSocket, Err
 fn bound(via: &Via, to: SocketAddr, kind: Type, protocol: Protocol) -> Result<Socket, Error> {
     let socket = Socket::new(Domain::for_address(to), kind, Some(protocol)).map_err(Error::Io)?;
     socket.set_nonblocking(true).map_err(Error::Io)?;
+    let no_address = || Error::NoAddress {
+        family: if to.is_ipv4() { Family::V4 } else { Family::V6 },
+    };
     match via {
         Via::Device { name } => to_device(&socket, &name.0)?,
+        // `serve` gives the VPN's address now; left `auto`, it has none.
+        Via::Auto => return Err(no_address()),
         Via::Source { address } => {
             if address.is_ipv4() != to.is_ipv4() {
-                return Err(Error::NoAddress {
-                    family: if to.is_ipv4() { Family::V4 } else { Family::V6 },
-                });
+                return Err(no_address());
             }
             socket
                 .bind(&SocketAddr::new(*address, 0).into())

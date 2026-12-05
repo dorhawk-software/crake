@@ -97,10 +97,15 @@ impl Dns {
 pub struct Route {
     pub device: Device,
     pub to: IpAddr,
+    /// Its prefix's length: 0 for a default, 32 or 128 for one address.
+    pub prefix_bits: u8,
     /// To one address only.
     pub host: bool,
     /// Through a router.
     pub through_router: bool,
+    /// The kernel prefers the lower of two alike routes.
+    // practices-allow types: the kernel's route metric, only ever compared
+    pub metric: u32,
 }
 
 /// A route through a router (`RTF_GATEWAY`).
@@ -122,12 +127,16 @@ impl Route {
         let device = Device(fields.next()?.to_owned());
         let to = u32::from_str_radix(fields.next()?, 16).ok()?;
         let flags = u32::from_str_radix(fields.nth(1)?, 16).ok()?;
-        let mask = u32::from_str_radix(fields.nth(3)?, 16).ok()?;
+        let metric = fields.nth(2)?.parse().ok()?;
+        let mask = u32::from_str_radix(fields.next()?, 16).ok()?;
         Some(Self {
             device,
             to: IpAddr::V4(Ipv4Addr::from(to.to_ne_bytes())),
+            // A mask's ones, whatever their byte order: at most 32.
+            prefix_bits: mask.count_ones() as u8,
             host: mask == u32::MAX,
             through_router: flags & VIA_ROUTER != 0,
+            metric,
         })
     }
 
@@ -143,12 +152,15 @@ impl Route {
         let to = u128::from_str_radix(fields.next()?, 16).ok()?;
         let prefix = u8::from_str_radix(fields.next()?, 16).ok()?;
         let next_hop = u128::from_str_radix(fields.nth(2)?, 16).ok()?;
-        let device = Device(fields.nth(4)?.to_owned());
+        let metric = u32::from_str_radix(fields.next()?, 16).ok()?;
+        let device = Device(fields.nth(3)?.to_owned());
         Some(Self {
             device,
             to: IpAddr::V6(Ipv6Addr::from(to)),
+            prefix_bits: prefix,
             host: prefix == HOST_PREFIX6,
             through_router: next_hop != 0,
+            metric,
         })
     }
 }
@@ -199,14 +211,18 @@ mod tests {
                 Route {
                     device: Device("eth0".into()),
                     to: "192.0.2.80".parse().unwrap(),
+                    prefix_bits: 32,
                     host: true,
                     through_router: true,
+                    metric: 0,
                 },
                 Route {
                     device: Device("eth0".into()),
                     to: "10.211.55.0".parse().unwrap(),
+                    prefix_bits: 24,
                     host: false,
                     through_router: false,
+                    metric: 100,
                 },
             ]
         );
@@ -226,14 +242,18 @@ mod tests {
                 Route {
                     device: Device("eth0".into()),
                     to: "2001:db8::50".parse().unwrap(),
+                    prefix_bits: 128,
                     host: true,
                     through_router: true,
+                    metric: 1024,
                 },
                 Route {
                     device: Device("tun0".into()),
                     to: "::".parse().unwrap(),
+                    prefix_bits: 0,
                     host: false,
                     through_router: false,
+                    metric: 1024,
                 },
             ]
         );

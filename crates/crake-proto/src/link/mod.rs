@@ -82,6 +82,11 @@ pub enum Via {
     /// Its address, where the client makes no device of its own (a
     /// FortiClient in a virtual machine puts its address on the ethernet).
     Source { address: IpAddr },
+    /// The address the machine's way to the internet leaves from, while
+    /// a VPN holds that way (`--source auto`): looked at again every
+    /// second, as a client signs in later or comes back with another
+    /// address.
+    Auto,
 }
 
 /// The machine a link tunnel's gateway names, as people know it: the
@@ -276,6 +281,10 @@ mod tests {
             json.contains(r#""via":{"source":{"address":"172.20.104.252"}}"#),
             "{json}"
         );
+        assert_eq!(there_and_back(&vm), vm);
+        vm.via = Via::Auto;
+        let json = serde_json::to_string(&vm).unwrap();
+        assert!(json.contains(r#""via":"auto""#), "{json}");
         assert_eq!(there_and_back(&vm), vm);
     }
 
