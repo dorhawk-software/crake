@@ -140,7 +140,9 @@ impl Screen {
                 if let Some(address) = osc.strip_prefix(PAGE)
                     && let Ok(page) = Page::read(address)
                 {
-                    self.page = Some(page);
+                    // Two read at once: the first stays, as one read
+                    // at a time would have it.
+                    self.page.get_or_insert(page);
                 }
             }
             _ => {}
@@ -463,6 +465,8 @@ impl Running {
     /// in the client's last words (Err when it said none).
     fn ended(mut self, run: &Run) -> Result<(), String> {
         let status = self.child.wait().map_err(|e| e.to_string())?;
+        // Crake's copies leave the container before the window hears.
+        drop(self.way_back.take());
         if status.success() {
             let _ = run.events.send_blocking(Event::Ran);
             return Ok(());

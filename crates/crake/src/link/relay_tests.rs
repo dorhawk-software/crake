@@ -46,6 +46,14 @@ fn a_page_the_client_opens_is_taken_from_its_terminal() {
         s.page().map(|p| p.host().to_owned()).as_deref(),
         Some("sso.nordbank.example")
     );
+    // Two pages read at once: the first is the one opened.
+    let mut s = screen(
+        b"\x1b]7301;page;https://login.nordbank.example/\x07\x1b]7301;page;https://elsewhere.example/\x07",
+    );
+    assert_eq!(
+        s.page().map(|p| p.host().to_owned()).as_deref(),
+        Some("login.nordbank.example")
+    );
     // Another program's sequence, or a page Crake doesn't carry: nothing.
     let mut s = screen(b"\x1b]0;https://a.example/\x07\x1b]7301;page;http://a.example/\x07");
     assert_eq!(s.page(), None);

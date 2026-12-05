@@ -60,7 +60,10 @@ pub fn opened(before: &[Port], now: &[Port]) -> Vec<Port> {
 }
 
 /// One sign-in's way back: the client's listeners before it ran, and
-/// what carries the new one's connections once its page opens.
+/// what carries the new one's connections once its page opens. When the
+/// sign-in ends, it's dropped: the listeners here close and Crake's
+/// copies leave the container (the user, 2026-12-05: "So that the
+/// container is clean").
 pub struct WayBack {
     docker: std::ffi::OsString,
     container: ContainerName,
@@ -92,6 +95,17 @@ impl WayBack {
             self.carriers.push(carrier);
         }
         Ok(())
+    }
+}
+
+impl Drop for WayBack {
+    fn drop(&mut self) {
+        let _ = Command::new(&self.docker)
+            .args(["exec", &self.container.0, "rm", "-rf", DIR])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     }
 }
 
@@ -308,6 +322,29 @@ mod tests {
         assert_eq!(answer, "carried: GET /?code=a1");
         // 8080 was the client's before: it isn't Crake's to carry.
         assert_eq!(way_back.carriers.len(), 1);
+    }
+
+    #[test]
+    fn crake_s_copies_leave_the_container_when_the_sign_in_ends() {
+        let dir = tempfile::tempdir().unwrap();
+        let asked = dir.path().join("asked");
+        let docker = dir.path().join("docker");
+        std::fs::write(
+            &docker,
+            format!("#!/bin/sh\necho \"$*\" >> '{}'\n", asked.display()),
+        )
+        .unwrap();
+        std::fs::set_permissions(&docker, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let way_back = WayBack::noted(
+            docker.into_os_string(),
+            ContainerName("nordbank-vpn".into()),
+        );
+        drop(way_back);
+        assert_eq!(
+            std::fs::read_to_string(&asked).unwrap(),
+            "exec nordbank-vpn /tmp/crake-sign-in/crake-link --listening\n\
+             exec nordbank-vpn rm -rf /tmp/crake-sign-in\n"
+        );
     }
 
     #[test]

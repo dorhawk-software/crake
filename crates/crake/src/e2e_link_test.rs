@@ -387,6 +387,24 @@ c.close()
 print("Signed in: " + asked, flush=True)
 "#;
 
+/// The client that signs in through a browser, put in `client` as nbvpn.
+fn put_client(client: &str) {
+    use std::io::Write;
+    step("the client put in its container as nbvpn");
+    let mut put = crate::link::docker()
+        .args(["exec", "-i", client, "sh", "-c"])
+        .arg("cat > /usr/local/bin/nbvpn && chmod 755 /usr/local/bin/nbvpn")
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    put.stdin
+        .take()
+        .unwrap()
+        .write_all(SIGNS_IN_IN_A_BROWSER.as_bytes())
+        .unwrap();
+    assert!(put.wait().unwrap().success());
+}
+
 /// The browser here: the page's answer sent where the page said, and
 /// what came back.
 fn browser_answers(page: &str) -> String {
@@ -412,31 +430,18 @@ fn browser_answers(page: &str) -> String {
 fn a_container_s_client_signs_in_through_the_person_s_browser() {
     use crate::link::relay::Run;
     use crate::signin::Event as Said;
-    use std::io::Write;
     let Ok(client) = std::env::var("CRAKE_LINK_CLIENT") else {
         eprintln!("skipped: scripts/link-e2e-test.sh runs it");
         return;
     };
     assert!(docker(&["start", &client]));
-    step("the client put in its container as nbvpn");
-    let mut put = crate::link::docker()
-        .args(["exec", "-i", &client, "sh", "-c"])
-        .arg("cat > /usr/local/bin/nbvpn && chmod 755 /usr/local/bin/nbvpn")
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
-    put.stdin
-        .take()
-        .unwrap()
-        .write_all(SIGNS_IN_IN_A_BROWSER.as_bytes())
-        .unwrap();
-    assert!(put.wait().unwrap().success());
+    put_client(&client);
     let command = crake_proto::link::command::Command::read("nbvpn connect")
         .unwrap()
         .unwrap();
     let (events, heard) = async_channel::unbounded();
     let _replies = Run {
-        container: crate::link::ContainerName(client),
+        container: crate::link::ContainerName(client.clone()),
         command,
         events,
     }
@@ -465,6 +470,10 @@ fn a_container_s_client_signs_in_through_the_person_s_browser() {
         }
     };
     assert!(matches!(ended, Said::Ran), "{ended:?}");
+    assert!(
+        !docker(&["exec", &client, "test", "-e", "/tmp/crake-sign-in"]),
+        "Crake's copies stayed in the container"
+    );
     let answered = answered.expect("the client opened no page");
     assert!(
         answered.ends_with("Signed in. You can close this tab."),
