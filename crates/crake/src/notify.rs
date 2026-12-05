@@ -15,7 +15,9 @@ use crate::Request;
 // "Options" menu; not tried on a Mac yet, docs/engineering/not-now.md);
 // the panel offers what the buttons would.
 #[cfg(target_os = "macos")]
-pub use plain::{also_answered, asked, left_running, no_tray, routed, short_name, stopped};
+pub use plain::{
+    also_answered, asked, left_running, new_version, no_tray, routed, short_name, stopped,
+};
 
 /// The desktop entry and icon name the packages install
 /// (`software.dorhawk.crake.desktop`, the hicolor theme's
@@ -215,6 +217,48 @@ pub fn short_name(
     });
 }
 
+/// A newer Crake (`update`): what Crake does with it, and Not now, which
+/// stops it for that version (the panel's notice too). Stays until
+/// dismissed. On Windows "Download and install" opens the panel at its
+/// notice (C); on Linux "Open its page" opens the release's page.
+#[cfg(not(target_os = "macos"))]
+pub fn new_version(
+    newest: &crate::update::Version,
+    tell: crate::update::Tell,
+    requests: async_channel::Sender<Request>,
+) {
+    use crate::update::How;
+    let how = How::here();
+    let words = crate::update::told::words(tell, newest, crate::versions::this(), how);
+    let mut n = crakes();
+    n.summary(&words.title)
+        .body(&words.body)
+        .urgency(Urgency::Normal)
+        .timeout(Timeout::Milliseconds(STOPPED_SHOWN));
+    match how {
+        How::Installs => n.action("install", "Download and install"),
+        _ => n.action("page", "Open its page"),
+    };
+    n.action("not-now", "Not now")
+        .action("default", "Open Crake");
+    let version = newest.0.clone();
+    std::thread::spawn(move || {
+        let Ok(handle) = n.show() else { return };
+        handle.wait_for_action(|action| {
+            let request = match action {
+                // practices-allow types: notify-rust's key for the button, as it reports it
+                "install" | "default" => Request::Panel(None),
+                // practices-allow types: notify-rust's key for the button, as it reports it
+                "page" => Request::OpenUrl(crate::versions::download(&version)),
+                // practices-allow types: notify-rust's key for the button, as it reports it
+                "not-now" => Request::Dismiss(crate::versions::dismiss_key(&version)),
+                _ => return,
+            };
+            requests.send_blocking(request).ok();
+        });
+    });
+}
+
 /// A tunnel stopped without being asked to (`LogEntry::is_unexpected_stop`):
 /// say why, and offer to switch it back on (sign-in opens if it needs one).
 #[cfg(not(target_os = "macos"))]
@@ -334,6 +378,26 @@ mod plain {
 
     /// macOS always has its menu bar, so this isn't expected there; plain
     /// like the rest, should it come.
+    /// A newer Crake, in words only (A): its notice in the panel does
+    /// the rest.
+    pub fn new_version(
+        newest: &crate::update::Version,
+        tell: crate::update::Tell,
+        _requests: async_channel::Sender<Request>,
+    ) {
+        let words = crate::update::told::words(
+            tell,
+            newest,
+            crate::versions::this(),
+            crate::update::How::here(),
+        );
+        let mut n = crakes();
+        n.summary(&words.title).body(&words.body);
+        std::thread::spawn(move || {
+            let _ = n.show();
+        });
+    }
+
     pub fn no_tray(remedy: &crate::no_tray::Remedy, _requests: async_channel::Sender<Request>) {
         let mut n = crakes();
         n.summary(crate::no_tray::NOTIFICATION_TITLE)

@@ -40,6 +40,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
   host and asks before it opens it; after that, pages there open at once. Edit lists those hosts, each
   with Forget. Leave the command empty and you sign in inside the container, as before. On Linux and
   macOS for now.
+- **Crake says when a new version is out, with its panel closed too.** Where nothing else updates
+  Crake, a notification says so the day Crake finds it, and once more a week later if it’s still not
+  installed; then only the panel’s notice does. On Linux its button opens the version’s page; on a Mac
+  the notification is words only. Not now stops both for that version, and “Tell me when there’s a new
+  version” in Settings switches them off. Nothing is said while a tunnel connects or signs in: it waits
+  until that’s done.
 
 ### Better
 

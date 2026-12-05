@@ -142,4 +142,18 @@ Built with it: an app ID for Crake's Windows notifications (today they
 say "Windows PowerShell"); the upgrade's "Open Crake" ticked on
 Windows; the Mac download marked as downloaded, so its notarization is
 checked; the bird before "Restart to finish" and What's new; the Settings
-row saying Crake downloads from GitHub. Not built yet.
+row saying Crake downloads from GitHub.
+
+Built so far (2026-12-05), in `crake/src/update/`: when it's said
+(`told::next`: found, a last reminder a week later, then never; kept
+in prefs as `told`; `told::may_tell`: newer, not Not now'd, the
+switch on), held back while a tunnel connects or signs in (`busy`: a
+link tunnel waiting for its person or its machine doesn't count, it
+may wait for days; looked at again a minute later), and the
+notifications' words and buttons per system (`told::words`,
+`notify::new_version`): Windows "Download and install" (opens the
+panel at its notice; the download itself isn't built yet, so the
+notice still offers its page), Linux "Open its page", the Mac words
+only (its click isn't listened for yet). Not yet: the panel's new
+notice and its states, the download and its check, Install now, the
+installer's "Open Crake", Windows' app ID, the Settings row.

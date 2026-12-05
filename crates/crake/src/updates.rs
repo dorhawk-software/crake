@@ -262,7 +262,7 @@ pub(super) fn watch_versions(cx: &mut App) {
                     });
                 }
             }
-            cx.update(|cx| {
+            let held = cx.update(|cx| {
                 let model = cx.global::<Shell>().model.clone();
                 model.update(cx, |m, cx| {
                     if m.newest != newest {
@@ -270,8 +270,16 @@ pub(super) fn watch_versions(cx: &mut App) {
                         cx.notify();
                     }
                 });
+                let found = newest.clone().map(crate::update::Version);
+                crate::update::tell(found.as_ref(), std::time::SystemTime::now(), cx)
             });
-            cx.background_executor().timer(crate::versions::LOOK).await;
+            // Held back while a tunnel connects or signs in: soon again.
+            let look = if held {
+                crate::update::HELD_LOOK
+            } else {
+                crate::versions::LOOK
+            };
+            cx.background_executor().timer(look).await;
         }
     })
     .detach();

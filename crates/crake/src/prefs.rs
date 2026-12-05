@@ -55,6 +55,9 @@ pub struct Prefs {
     /// What it said: the newest version then.
     #[serde(default)]
     pub newest_version: Option<String>,
+    /// What notifications said of the newest version (`update::told`).
+    #[serde(default)]
+    pub told: Option<crate::update::Told>,
     /// The highest version whose What's new was seen (`whats_new`).
     #[serde(default)]
     pub seen_version: Option<String>,
@@ -133,6 +136,7 @@ impl Default for Prefs {
             check_versions: true,
             versions_checked_at: 0,
             newest_version: None,
+            told: None,
             seen_version: None,
             scratch: false,
             existed: false,

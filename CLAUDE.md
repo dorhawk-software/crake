@@ -331,7 +331,7 @@ one line each:
   unknown; waiting for their Diagnostics report.
 - The update notification ("once, then a week later"; Crake downloads
   and opens the installer): decided 2026-12-03, designed 2026-12-04
-  (A, C, G, E); not built.
+  (A, C, G, E); being built (the notifications since 2026-12-05).
 - A VPN client in a container (or VM) as a tunnel, a colleague's idea, on
   the user's roadmap: designed, decided (A, C, E, G, I, K, M, O), being built
   (docs/engineering/another-machine.md, slices 1 to 6 of 7 built, 7's ssh half, New tunnel for a container, the panel's states (Stopped and Start it too), tunnel detail, Settings and Traffic; the VM's row (Q); a container's client signed in from Crake (I, "raw"); the rest, not); Crake says

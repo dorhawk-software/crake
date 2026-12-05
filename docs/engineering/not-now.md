@@ -551,7 +551,8 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
 - **The update notification and "Download and install" (asked for and
   decided 2026-12-03; releases.md, "A notification, and Crake installs
   it").** Its design was chosen on 2026-12-04 (A, C, G, E:
-  design/proposals/update-notification.html); not built yet. Until then
+  design/proposals/update-notification.html); the notifications are
+  built (2026-12-05), the rest isn't (releases.md lists it). Until then
   the panel's notice is the only place a new version is said.
 - **A VPN client in a container (a colleague's idea; the user, 2026-12-01:
   on the roadmap).** Crake on the machine, the vendor's own client in a

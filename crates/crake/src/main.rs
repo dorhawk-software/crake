@@ -86,6 +86,7 @@ mod timeline;
 mod tray;
 
 mod units;
+mod update;
 
 mod versions;
 mod vpn_clients;
