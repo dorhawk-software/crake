@@ -31,7 +31,7 @@ const OUTLINE: f32 = 50.;
 // literal: the head's drawing (assets/icons/tray-head-connecting.svg)
 /// The dashed head in a `size` square at `origin`, its dashes moved
 /// `phase` (0–1) of a dash and gap along the outline.
-pub fn path(origin: Point<Pixels>, size: f32, phase: f32) -> Option<Path<Pixels>> {
+pub fn path(origin: Point<Pixels>, size: f32, round: Round) -> Option<Path<Pixels>> {
     let s = size / VIEW;
     let at = |x: f32, y: f32| {
         point(
@@ -39,7 +39,7 @@ pub fn path(origin: Point<Pixels>, size: f32, phase: f32) -> Option<Path<Pixels>
             origin.y + px((y - VIEW_Y) * s),
         )
     };
-    let mut p = PathBuilder::stroke(px(STROKE * s)).dash_array(&dashes(phase, s));
+    let mut p = PathBuilder::stroke(px(STROKE * s)).dash_array(&HEAD.along(round, Scale(s)));
     p.move_to(at(8.5, 20.5));
     p.line_to(at(8.5, 12.));
     p.arc_to(
@@ -57,21 +57,60 @@ pub fn path(origin: Point<Pixels>, size: f32, phase: f32) -> Option<Path<Pixels>
     p.build().ok()
 }
 
-/// The dashes moved `phase` of a dash and gap along the outline (SVG's
-/// negative dash offset), at scale `s`, written out for the whole outline.
-fn dashes(phase: f32, s: f32) -> Vec<Pixels> {
-    let period = DASH + GAP;
-    // Where in the pattern the outline starts.
-    let at = (period - phase.rem_euclid(1.) * period) % period;
-    let mut v = if at < DASH {
-        vec![DASH - at, GAP]
-    } else {
-        vec![0., period - at]
-    };
-    while v.iter().sum::<f32>() < OUTLINE {
-        v.extend([DASH, GAP]);
+/// A length in a drawing's own units (its viewBox).
+#[derive(Clone, Copy, Debug)]
+pub struct Units(pub f32);
+
+/// How far the dashes have gone round: 1 is a dash and gap.
+#[derive(Clone, Copy, Debug)]
+pub struct Round(pub f32);
+
+/// Pixels per unit of the drawing.
+#[derive(Clone, Copy, Debug)]
+pub struct Scale(pub f32);
+
+/// A dashed outline: its dash, its gap, and a length past the outline's.
+pub struct Dashes {
+    pub dash: Units,
+    pub gap: Units,
+    pub outline: Units,
+}
+
+const HEAD: Dashes = Dashes {
+    dash: Units(DASH),
+    gap: Units(GAP),
+    outline: Units(OUTLINE),
+};
+
+impl Dashes {
+    /// The dashes moved `phase` of a dash and gap along the outline (SVG's
+    /// negative dash offset), at scale `s`, written out for the whole
+    /// outline.
+    pub fn along(&self, round: Round, scale: Scale) -> Vec<Pixels> {
+        let (dash, gap) = (self.dash.0, self.gap.0);
+        let period = dash + gap;
+        // Where in the pattern the outline starts.
+        let at = (period - round.0.rem_euclid(1.) * period) % period;
+        let mut v = if at < dash {
+            vec![dash - at, gap]
+        } else {
+            vec![0., period - at]
+        };
+        while v.iter().sum::<f32>() < self.outline.0 {
+            v.extend([dash, gap]);
+        }
+        v.into_iter().map(|d| px(d * scale.0)).collect()
     }
-    v.into_iter().map(|d| px(d * s)).collect()
+}
+
+/// How far round the dashes are `since` then: one dash and gap per
+/// ROUND; still with reduce motion on.
+pub fn phase(since: std::time::Instant) -> Round {
+    Round(if crate::motion::enabled() {
+        since.elapsed().as_secs_f32() / (ROUND.as_secs_f32() * crate::motion::slowed() as f32)
+    } else {
+        0.
+    })
 }
 
 /// The second something under way is in, as it's counted beside the head:
@@ -90,13 +129,7 @@ pub fn under_way(color: gpui_kit::Rgba, since: std::time::Instant) -> impl IntoE
     gpui_kit::canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {
-            let phase = if crate::motion::enabled() {
-                since.elapsed().as_secs_f32()
-                    / (ROUND.as_secs_f32() * crate::motion::slowed() as f32)
-            } else {
-                0.
-            };
-            if let Some(p) = path(bounds.origin, SIZE, phase) {
+            if let Some(p) = path(bounds.origin, SIZE, phase(since)) {
                 window.paint_path(p, color);
             }
             window.request_animation_frame();
@@ -111,7 +144,10 @@ mod tests {
     use super::*;
 
     fn units(phase: f32) -> Vec<f32> {
-        dashes(phase, 1.).into_iter().map(f32::from).collect()
+        HEAD.along(Round(phase), Scale(1.))
+            .into_iter()
+            .map(f32::from)
+            .collect()
     }
 
     #[test]
@@ -130,6 +166,6 @@ mod tests {
         // A whole round is where it started; the pattern covers the outline.
         assert_eq!(units(1.), units(0.));
         assert!(units(0.7).iter().sum::<f32>() >= OUTLINE);
-        assert!(path(point(px(0.), px(0.)), 16., 0.3).is_some());
+        assert!(path(point(px(0.), px(0.)), 16., Round(0.3)).is_some());
     }
 }

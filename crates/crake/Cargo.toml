@@ -22,6 +22,7 @@ futures-util = { version = "0.3", default-features = false }
 base64 = "0.23"
 # The gateway's certificate, for its expiry (gateway_cert.rs); already in
 # the build through GPUI's HTTP client, with the same features.
+ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 async-channel = "2"
 jiff = "0.2"

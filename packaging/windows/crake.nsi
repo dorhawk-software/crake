@@ -17,6 +17,8 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
+!include "FileFunc.nsh"
+!include "LogicLib.nsh"
 
 Name "Crake"
 OutFile "${OUT}"
@@ -48,6 +50,9 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+; Started by Crake's "Install now" (/OPENCRAKE): "Open Crake" ticked, so the
+; new Crake comes back as the old one was (design/proposals/update-notification.html).
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishShow
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -58,6 +63,15 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 !ifndef ARCH
   !define ARCH amd64
 !endif
+
+Function FinishShow
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/OPENCRAKE" $1
+  ${IfNot} ${Errors}
+    SendMessage $mui.FinishPage.Run ${BM_SETCHECK} ${BST_CHECKED} 0
+  ${EndIf}
+FunctionEnd
 
 Function .onInit
   !if "${ARCH}" == "arm64"

@@ -7,11 +7,18 @@
 //! stops both for that version, and "Tell me when there's a new version"
 //! alone switches them off (E). Never while a tunnel connects or signs in.
 
+pub mod bird;
+pub mod demo;
+pub mod download;
+pub mod flow;
+pub mod install;
+pub mod step;
 pub mod told;
 
 use gpui_kit::App;
 
 use crate::Shell;
+pub use flow::{Act, act};
 pub use told::{Tell, Told, Version};
 
 use std::time::SystemTime;
@@ -44,15 +51,21 @@ impl How {
     }
 }
 
-/// Whether a tunnel connects or signs in now: a notification waits for
-/// it. A tunnel through another machine that waits for its person, or for
-/// its machine, isn't connecting: it may wait for days.
-pub fn busy(model: &crate::model::Model) -> bool {
-    !model.signing_in.is_empty()
-        || model.tunnels.iter().any(|t| {
+/// The tunnel that connects or signs in now, if any: notifications and
+/// the installer wait for it. A tunnel through another machine that waits
+/// for its person, or for its machine, isn't connecting: it may wait for
+/// days.
+pub fn waits(model: &crate::model::Model) -> Option<step::Waits> {
+    model
+        .tunnels
+        .iter()
+        .find(|t| {
+            let signing_in = model.signing_in.contains(&t.name);
             // practices-allow types: craked's word for the state, as client.rs keeps it
-            t.state == "connecting" && crate::model::machine::waits(t).is_none()
+            let connecting = t.state == "connecting" && crate::model::machine::waits(t).is_none();
+            signing_in || connecting
         })
+        .map(|t| step::Waits(t.display.clone()))
 }
 
 /// The daily check's version, said by a notification when it's time
@@ -62,7 +75,7 @@ pub fn tell(newest: Option<&Version>, now: SystemTime, cx: &mut App) -> bool {
     let Some(newest) = newest else {
         return false;
     };
-    let busy = busy(cx.global::<Shell>().model.read(cx));
+    let busy = waits(cx.global::<Shell>().model.read(cx)).is_some();
     let prefs = cx.global::<crate::prefs::Prefs>();
     if !told::may_tell(newest, prefs.check_versions, &prefs.dismissed) {
         return false;

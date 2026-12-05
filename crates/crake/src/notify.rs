@@ -16,7 +16,8 @@ use crate::Request;
 // the panel offers what the buttons would.
 #[cfg(target_os = "macos")]
 pub use plain::{
-    also_answered, asked, left_running, new_version, no_tray, routed, short_name, stopped,
+    also_answered, asked, left_running, new_version, no_tray, ready_to_install, routed, short_name,
+    stopped,
 };
 
 /// The desktop entry and icon name the packages install
@@ -227,7 +228,7 @@ pub fn new_version(
     tell: crate::update::Tell,
     requests: async_channel::Sender<Request>,
 ) {
-    use crate::update::How;
+    use crate::update::{Act, How, Version};
     let how = How::here();
     let words = crate::update::told::words(tell, newest, crate::versions::this(), how);
     let mut n = crakes();
@@ -247,11 +248,44 @@ pub fn new_version(
         handle.wait_for_action(|action| {
             let request = match action {
                 // practices-allow types: notify-rust's key for the button, as it reports it
-                "install" | "default" => Request::Panel(None),
+                "install" => Request::Update(Act::Download(Version(version.clone()))),
+                // practices-allow types: notify-rust's key for the button, as it reports it
+                "default" => Request::Panel(None),
                 // practices-allow types: notify-rust's key for the button, as it reports it
                 "page" => Request::OpenUrl(crate::versions::download(&version)),
                 // practices-allow types: notify-rust's key for the button, as it reports it
                 "not-now" => Request::Dismiss(crate::versions::dismiss_key(&version)),
+                _ => return,
+            };
+            requests.send_blocking(request).ok();
+        });
+    });
+}
+
+/// The new version downloaded and checked (G): Install now, or Not now.
+#[cfg(not(target_os = "macos"))]
+pub fn ready_to_install(newest: &crate::update::Version, requests: async_channel::Sender<Request>) {
+    use crate::update::Act;
+    let words = crate::update::told::ready(newest);
+    let mut n = crakes();
+    n.summary(&words.title)
+        .body(&words.body)
+        .urgency(Urgency::Normal)
+        .timeout(Timeout::Milliseconds(STOPPED_SHOWN))
+        .action("install", "Install now")
+        .action("not-now", "Not now")
+        .action("default", "Open Crake");
+    let version = newest.clone();
+    std::thread::spawn(move || {
+        let Ok(handle) = n.show() else { return };
+        handle.wait_for_action(|action| {
+            let request = match action {
+                // practices-allow types: notify-rust's key for the button, as it reports it
+                "install" => Request::Update(Act::InstallNow),
+                // practices-allow types: notify-rust's key for the button, as it reports it
+                "not-now" => Request::Update(Act::NotNow(version.clone())),
+                // practices-allow types: notify-rust's key for the button, as it reports it
+                "default" => Request::Panel(None),
                 _ => return,
             };
             requests.send_blocking(request).ok();
@@ -378,12 +412,26 @@ mod plain {
 
     /// macOS always has its menu bar, so this isn't expected there; plain
     /// like the rest, should it come.
+    /// A click on a version's notification: the panel opens at its
+    /// notice (A).
+    fn opens_the_panel(n: notify_rust::Notification, requests: async_channel::Sender<Request>) {
+        std::thread::spawn(move || {
+            let Ok(handle) = n.show() else { return };
+            handle.wait_for_action(|action| {
+                // practices-allow types: notify-rust's key for a click on the notification itself
+                if action == "default" {
+                    requests.send_blocking(Request::Panel(None)).ok();
+                }
+            });
+        });
+    }
+
     /// A newer Crake, in words only (A): its notice in the panel does
     /// the rest.
     pub fn new_version(
         newest: &crate::update::Version,
         tell: crate::update::Tell,
-        _requests: async_channel::Sender<Request>,
+        requests: async_channel::Sender<Request>,
     ) {
         let words = crate::update::told::words(
             tell,
@@ -393,9 +441,18 @@ mod plain {
         );
         let mut n = crakes();
         n.summary(&words.title).body(&words.body);
-        std::thread::spawn(move || {
-            let _ = n.show();
-        });
+        opens_the_panel(n, requests);
+    }
+
+    /// Downloaded and checked, in words only (A).
+    pub fn ready_to_install(
+        newest: &crate::update::Version,
+        requests: async_channel::Sender<Request>,
+    ) {
+        let words = crate::update::told::ready(newest);
+        let mut n = crakes();
+        n.summary(&words.title).body(&words.body);
+        opens_the_panel(n, requests);
     }
 
     pub fn no_tray(remedy: &crate::no_tray::Remedy, _requests: async_channel::Sender<Request>) {

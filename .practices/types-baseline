@@ -502,11 +502,7 @@ crates/crake/src/gateway_tests/sso.rs	text	fn fetch(host: &str, path: &str) -> S
 crates/crake/src/head.rs	index	assert!((a[1] - 4.3 * 0.25).abs() < 1e-4, "{a:?}");
 crates/crake/src/head.rs	index	assert_eq!(b[1], 1.9);
 crates/crake/src/head.rs	list	fn units(phase: f32) -> Vec<f32> {
-crates/crake/src/head.rs	number	fn dashes(phase: f32, s: f32) -> Vec<Pixels> {
 crates/crake/src/head.rs	number	fn units(phase: f32) -> Vec<f32> {
-crates/crake/src/head.rs	number	pub fn path(origin: Point<Pixels>, size: f32, phase: f32) -> Option<Path<Pixels>> {
-crates/crake/src/head.rs	swap	fn dashes(phase: f32, s: f32) -> Vec<Pixels> {
-crates/crake/src/head.rs	swap	pub fn path(origin: Point<Pixels>, size: f32, phase: f32) -> Option<Path<Pixels>> {
 crates/crake/src/journey_ipsec.rs	key	.get("nordbank")
 crates/crake/src/journey_ipsec.rs	key	craked.mgr.get("globex").is_some()
 crates/crake/src/journey_ipsec.rs	key	craked.mgr.get("initech").is_some() && model(cx).tunnels.iter().any(|t| t.name == "initech")

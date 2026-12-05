@@ -343,29 +343,6 @@ fn an_updated_service_asks_for_a_restart(cx: &mut TestAppContext) {
     assert!(matches!(w.click("Restart", cx), Request::Restart));
 }
 
-/// A new version is out (asked of dorhawk.software): Download fetches it;
-/// Not now remembers that version; switched off in Settings, it's
-/// not said.
-#[gpui_kit::test]
-fn a_new_version_is_downloaded_until_not_now(cx: &mut TestAppContext) {
-    let w = open(cx, Prefs::default());
-    w.model.update(cx, |m, cx| {
-        m.newest = Some("99.1.0".into());
-        cx.notify();
-    });
-    match w.click("Download", cx) {
-        // This computer's installer, or the page (versions::tests).
-        Request::OpenUrl(url) => assert_eq!(url, crate::versions::download("99.1.0")),
-        other => panic!("{other:?}"),
-    }
-    match w.click("Not now", cx) {
-        Request::Dismiss(key) => assert_eq!(key, "version:99.1.0"),
-        other => panic!("{other:?}"),
-    }
-    cx.update(|cx| cx.global_mut::<Prefs>().check_versions = false);
-    assert!(!w.shows("version", cx), "switched off");
-}
-
 /// Updated from 0.13.1 (design/proposals/whats-new.html, 1): the panel
 /// says so with the number of changes; What's new opens the window, Not
 /// now puts it away; a fresh install says nothing.

@@ -42,10 +42,15 @@ What's new in each Crake release, for the people using it. The newest is at the 
   macOS for now.
 - **Crake says when a new version is out, with its panel closed too.** Where nothing else updates
   Crake, a notification says so the day Crake finds it, and once more a week later if it’s still not
-  installed; then only the panel’s notice does. On Linux its button opens the version’s page; on a Mac
-  the notification is words only. Not now stops both for that version, and “Tell me when there’s a new
-  version” in Settings switches them off. Nothing is said while a tunnel connects or signs in: it waits
-  until that’s done.
+  installed; then only the panel’s notice does. Not now stops both for that version, and “Tell me when
+  there’s a new version” in Settings switches them off. Nothing is said while a tunnel connects or signs
+  in: it waits until that’s done.
+- **Crake downloads and installs a new version on a Mac and on Windows.** “Download and install” in the
+  panel (or in Windows’ notification) fetches this computer’s installer from GitHub, with its progress in
+  the panel, checks that it arrived whole against the release’s list of files, and then waits for
+  “Install now”, which opens the installer; never while a tunnel connects or signs in. A Mac’s
+  notification opens the panel when clicked; on Linux the button opens the version’s page. The
+  installer Crake opens on Windows ticks “Open Crake”, so the new one starts by itself.
 
 ### Better
 

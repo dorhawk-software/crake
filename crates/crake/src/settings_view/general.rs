@@ -7,6 +7,21 @@ use super::*;
 /// dimmed to 0.6, which took the words under the muted ink's contrast).
 const DIMMED: f32 = 0.5;
 
+/// What the new-version row says Crake asks, and of whom: where Crake
+/// downloads a new version itself, GitHub sees that too
+/// (design/proposals/update-notification.html).
+const fn versions_said() -> &'static str {
+    match crate::update::How::here() {
+        crate::update::How::Page => {
+            "Once a day Crake asks dorhawk.software which version is the newest."
+        }
+        crate::update::How::Installs | crate::update::How::Panel => {
+            "Once a day Crake asks dorhawk.software which version is the newest. A new one \
+             downloads from GitHub, which sees this computer\u{2019}s address."
+        }
+    }
+}
+
 impl Settings {
     pub(super) fn general(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let prefs = cx.global::<Prefs>().clone();
@@ -99,7 +114,7 @@ impl Settings {
                 .when(asks, |g| {
                     g.child(row(
                         self.title(Titled::NewVersion, t, cx),
-                        Some("Once a day Crake asks dorhawk.software which version is the newest."),
+                        Some(versions_said()),
                         toggle("versions", prefs.check_versions, t)
                             .keys()
                             .on_click(cx.listener(move |_, _, _, cx| {

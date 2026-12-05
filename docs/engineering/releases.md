@@ -151,9 +151,29 @@ switch on), held back while a tunnel connects or signs in (`busy`: a
 link tunnel waiting for its person or its machine doesn't count, it
 may wait for days; looked at again a minute later), and the
 notifications' words and buttons per system (`told::words`,
-`notify::new_version`): Windows "Download and install" (opens the
-panel at its notice; the download itself isn't built yet, so the
-notice still offers its page), Linux "Open its page", the Mac words
-only (its click isn't listened for yet). Not yet: the panel's new
-notice and its states, the download and its check, Install now, the
-installer's "Open Crake", Windows' app ID, the Settings row.
+`notify::new_version`): Windows "Download and install", Linux "Open
+its page", the Mac words only, a click opening the panel.
+
+Then the rest (the same day): the panel's notice in DESIGN.md's shape
+with the bird before it (`update::step` says each step's words and
+buttons; `panel/version.rs` draws them; the dashed bird goes round
+while it downloads, `update::bird`), Restart and What's new with the
+bird too; the download (`update::flow`, `update::download`): curl into
+Crake's cache (~/Library/Caches/software.dorhawk.Crake/updates, or
+%LOCALAPPDATA%\Crake\updates; emptied at start, before a download
+and on Not now), its size from the server's Content-Length, its
+progress read from the file every 250 ms, Stop downloading, then the
+SHA-256 against the release's SHA256SUMS (ring); "Install now"
+(`update::install`) opens the installer and waits for it: on a Mac
+`open -W` after marking the file as downloaded (the quarantine mark,
+so Gatekeeper checks its notarization), on Windows `Start-Process
+-Wait` with /OPENCRAKE, which ticks the finish page's "Open Crake"
+(crake.nsi, FinishShow). It closes without installing: "ready to
+install" again. G's notification once it's ready, unless a tunnel is
+connecting. The Settings row says GitHub sees a download. Demo:
+`CRAKE_DEMO=1 CRAKE_SHOW=version:<out|downloading|failed|broken|ready|waits|open>`.
+Not yet: Windows' app ID (its toasts still say "Windows PowerShell":
+a registered AppUserModelID needs trying in the Windows VM first, since
+Windows drops toasts whose ID it doesn't know), the marked .pkg and
+the installer's wait tried on a real Mac, and a screenshot comparison
+with the proposal's mocks.

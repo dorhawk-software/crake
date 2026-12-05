@@ -260,6 +260,8 @@ pub enum Request {
     Restart,
     /// Open a page in the browser (a new version's download page).
     OpenUrl(String),
+    /// A new version: download, stop, install, Not now (`update`).
+    Update(update::Act),
     /// Open What's new (from the panel's notice or About), this version seen.
     WhatsNew,
     /// The panel's What's new notice: Not now (this version seen).
@@ -432,6 +434,8 @@ fn main() {
             // An entry an older Crake wrote, as this one writes it.
             if !demo {
                 autostart::refresh();
+            } else {
+                update::demo::show(cx);
             }
 
             debug("ready; the panel opens from the tray icon");

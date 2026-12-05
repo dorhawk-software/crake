@@ -103,6 +103,14 @@ pub fn words(tell: Tell, newest: &Version, have: &str, how: How) -> Words {
     }
 }
 
+/// G's notification: downloaded and checked.
+pub fn ready(newest: &Version) -> Words {
+    Words {
+        title: format!("Crake {} is ready to install", newest.0),
+        body: "It arrived whole. Installing quits Crake for a moment.".to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -161,6 +169,13 @@ mod tests {
         assert_eq!(
             said(Tell::Found, How::Panel).body,
             "You have 0.20.2. Its notice in Crake\u{2019}s panel downloads and installs it."
+        );
+        assert_eq!(
+            ready(&new),
+            Words {
+                title: "Crake 0.21.0 is ready to install".into(),
+                body: "It arrived whole. Installing quits Crake for a moment.".into(),
+            }
         );
         assert_eq!(
             said(Tell::LastReminder, How::Installs).body,

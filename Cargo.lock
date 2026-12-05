@@ -1552,6 +1552,7 @@ dependencies = [
  "psl",
  "raw-window-handle",
  "resvg 0.50.0",
+ "ring",
  "rustls",
  "security-framework",
  "serde",

@@ -232,6 +232,8 @@ pub(super) fn watch_versions(cx: &mut App) {
     if crate::versions::updated_elsewhere(&exe, |p| std::path::Path::new(p).exists()) {
         return;
     }
+    // An installer downloaded before (installed, or never): not kept.
+    crate::update::download::clear();
     cx.spawn(async move |cx| {
         loop {
             let (on, at, known) = cx.update(|cx| {

@@ -1,0 +1,2 @@
+# A file per line, "path reason": it reads a format from outside, so its raw values stay raw there (.practices/bin/check-types).
+crates/crake/src/update/download.rs curl's headers and the release's SHA256SUMS, as text, at the URLs versions.rs builds

@@ -31,7 +31,16 @@ pub const LOOK: std::time::Duration = std::time::Duration::from_secs(60 * 60);
 /// guessing which was theirs); elsewhere the release's page, whose table
 /// says which file is for which system.
 pub fn download(v: &str) -> String {
-    let file = if cfg!(windows) && cfg!(target_arch = "aarch64") {
+    match installer(v) {
+        Some(file) => format!("{FILES}{v}/{file}"),
+        None => format!("{RELEASES}{v}"),
+    }
+}
+
+/// This computer's installer of version `v`, as the release names it
+/// (Windows and macOS; elsewhere a package manager's file).
+pub fn installer(v: &str) -> Option<String> {
+    if cfg!(windows) && cfg!(target_arch = "aarch64") {
         Some(format!("crake-setup-{v}-arm64.exe"))
     } else if cfg!(windows) {
         Some(format!("crake-setup-{v}.exe"))
@@ -39,11 +48,12 @@ pub fn download(v: &str) -> String {
         Some(format!("Crake-{v}.pkg"))
     } else {
         None
-    };
-    match file {
-        Some(file) => format!("{FILES}{v}/{file}"),
-        None => format!("{RELEASES}{v}"),
     }
+}
+
+/// The release's list of its files' SHA-256 sums (release.yml writes it).
+pub fn sums(v: &str) -> String {
+    format!("{FILES}{v}/SHA256SUMS")
 }
 
 /// This Crake's version.

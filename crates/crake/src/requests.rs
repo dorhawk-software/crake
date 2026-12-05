@@ -387,6 +387,7 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
         Request::Quit => cx.quit(),
         Request::Restart => restart(cx),
         Request::OpenUrl(url) => cx.open_url(&url),
+        Request::Update(act) => crate::update::act(act, cx),
         Request::WhatsNew => {
             // From the panel's notice: since the version seen before.
             let prefs = cx.global::<prefs::Prefs>();
