@@ -1,6 +1,7 @@
 //! The parts sign-in's cards share.
 
 use super::*;
+use crake_proto::link::page::Page;
 
 pub(super) fn title(text: String) -> Div {
     div()
@@ -51,7 +52,7 @@ pub(super) fn lower_first(s: &str) -> String {
 pub(super) fn steps(
     at: usize,
     failed: Option<(usize, String)>,
-    signing: Option<String>,
+    signing: Option<Div>,
     spec: &Spec,
     t: &Theme,
 ) -> Div {
@@ -75,7 +76,7 @@ pub(super) fn steps(
         ),
         (
             div().child("Signed in"),
-            div().child(signing.unwrap_or_else(|| "Signing in".into())),
+            signing.unwrap_or_else(|| div().child("Signing in")),
         ),
         (
             div().child("Tunnel up"),
@@ -112,6 +113,31 @@ pub(super) fn steps(
     list
 }
 
+/// "Waiting for you in Firefox", and on a line of its own the page's
+/// host, for an https page (design/proposals/sign-in-page-host.html,
+/// B, chosen with E and D on 2026-12-05).
+pub(super) fn waiting(browser_words: &str, page: Option<&Page>) -> Div {
+    div()
+        .child(format!("Waiting for you in {browser_words}"))
+        .children(page.map(Page::host).map(|host| {
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_x(px(4.))
+                .font_weight(FontWeight::NORMAL)
+                .child("on")
+                .child(
+                    div()
+                        .id("page-host")
+                        .min_w_0()
+                        .font_family(fonts::MONO)
+                        .text_size(px(13.))
+                        .child(gpui_kit::SharedString::from(crate::theme::breakable(host)))
+                        .test_support(),
+                )
+        }))
+}
+
 /// "Reaching vpn.acme.example"; a name too long for the row goes under its
 /// word.
 fn named(word: &'static str, gateway: gpui_kit::SharedString) -> Div {
@@ -143,15 +169,20 @@ pub(super) fn said_row(
     color: gpui_kit::Rgba,
     t: &Theme,
 ) -> Div {
+    // The mark on the row's first line: a row of two lines (a host under
+    // its words) keeps it beside the words, not between the lines.
     div()
         .flex()
-        .items_center()
+        .items_start()
         .gap(px(10.))
         .py(px(9.))
         .when(i > 0, |r| r.border_t_1().border_color(t.line))
         .child(
             div()
-                .size(px(16.))
+                .w(px(16.))
+                .h(px(20.))
+                .flex()
+                .items_center()
                 .flex_none()
                 .children(mark.map(|m| svg().path(m).size(px(16.)).text_color(color))),
         )

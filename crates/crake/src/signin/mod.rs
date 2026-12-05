@@ -23,6 +23,8 @@ use crate::keyring::{self, Kind};
 pub mod certificate;
 mod events;
 mod trust;
+#[cfg(unix)]
+pub use events::PageAsked;
 pub use events::{Ask, Event, Prompt, Reply};
 
 /// What sign-in needs to know about a tunnel.

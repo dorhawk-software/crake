@@ -16,6 +16,10 @@ pub struct Prefs {
     /// gateways no authority vouches for (`signin::trust`).
     #[serde(default)]
     pub trusted: BTreeMap<String, Trusted>,
+    /// Tunnel → the hosts its container's client opened sign-in pages
+    /// on, "Open the page" said once (`signin_view::page`).
+    #[serde(default)]
+    pub pages: BTreeMap<TunnelName, PageHosts>,
     /// Notices the user said "Got it" to, e.g. "anyconnect:acme".
     #[serde(default)]
     pub dismissed: BTreeSet<String>,
@@ -71,6 +75,41 @@ pub struct Trusted {
     pub on: String,
 }
 
+/// A tunnel, by the name craked knows it by.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct TunnelName(pub String);
+
+/// A host a sign-in page was on, as its address wrote it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageHost(pub String);
+
+impl PageHost {
+    pub fn of(page: &crake_proto::link::page::Page) -> Self {
+        Self(page.host().to_owned())
+    }
+}
+
+/// The hosts a tunnel's sign-in pages were opened on, oldest first.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageHosts(pub Vec<PageHost>);
+
+impl PageHosts {
+    pub fn has(&self, host: &PageHost) -> bool {
+        self.0.contains(host)
+    }
+
+    /// The host opened last.
+    pub fn last(&self) -> Option<&PageHost> {
+        self.0.last()
+    }
+
+    pub fn add(&mut self, host: PageHost) {
+        if !self.has(&host) {
+            self.0.push(host);
+        }
+    }
+}
+
 impl gpui_kit::Global for Prefs {}
 
 impl Default for Prefs {
@@ -78,6 +117,7 @@ impl Default for Prefs {
         Self {
             user_agents: Default::default(),
             trusted: Default::default(),
+            pages: Default::default(),
             dismissed: Default::default(),
             hide_hosts: false,
             appearance: system(),

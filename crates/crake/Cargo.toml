@@ -25,6 +25,8 @@ base64 = "0.23"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 async-channel = "2"
 jiff = "0.2"
+# The public suffix list: a sign-in page on another domain (signin_view::page).
+psl = "2"
 resvg = "0.50"
 notify-rust = "4"
 

@@ -452,13 +452,14 @@ fn a_container_s_client_signs_in_through_the_person_s_browser() {
             .recv_blocking()
             .expect("the relay ended without a word")
         {
-            Said::Browser(page) => {
+            Said::Page { page, .. } => {
                 step("the page opened; the browser answers it");
+                let page = page.address();
                 assert!(
                     page.starts_with("https://login.nordbank.example/sso?to=http://127.0.0.1:"),
                     "{page}"
                 );
-                answered = Some(browser_answers(&page));
+                answered = Some(browser_answers(page));
             }
             event @ (Said::Ran | Said::Failed(_) | Said::ClientEnded { .. }) => break event,
             // Before the page, its greeting may read as a question for a

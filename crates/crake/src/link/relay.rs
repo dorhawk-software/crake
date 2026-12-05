@@ -410,7 +410,7 @@ impl Running {
         loop {
             match heard.recv_timeout(QUIET) {
                 Ok(Heard::Said(bytes)) => {
-                    self.said(&bytes, &run.events);
+                    self.said(&bytes, run);
                     fresh = true;
                 }
                 Ok(Heard::Window(Reply::Answer { text, .. })) => {
@@ -439,7 +439,7 @@ impl Running {
     /// The client's words read; the first page it opens in this sign-in
     /// goes to the window, its answer's way back made first.
     // practices-allow types: what the client wrote on its terminal, as bytes
-    fn said(&mut self, bytes: &[u8], events: &async_channel::Sender<Event>) {
+    fn said(&mut self, bytes: &[u8], run: &Run) {
         self.screen.add(bytes);
         let Some(page) = self.screen.page() else {
             return;
@@ -448,8 +448,11 @@ impl Running {
             return;
         }
         let made = self.way_back.as_mut().map_or(Ok(()), WayBack::open);
-        let _ = events.send_blocking(match made {
-            Ok(()) => Event::Browser(page.address().to_owned()),
+        let _ = run.events.send_blocking(match made {
+            Ok(()) => Event::Page {
+                page,
+                container: run.container.clone(),
+            },
             Err(why) => Event::Failed(why),
         });
     }

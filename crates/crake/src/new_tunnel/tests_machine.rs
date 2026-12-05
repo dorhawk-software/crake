@@ -326,3 +326,51 @@ fn a_container_s_command_comes_back_on_edit(cx: &mut TestAppContext) {
     // practices-allow types: the fields, as craked's API carries them
     assert_eq!(fields["command"], "nbvpn connect --quiet");
 }
+
+#[gpui_kit::test]
+fn edit_lists_the_hosts_a_container_s_pages_opened_on_with_forget(cx: &mut TestAppContext) {
+    use crate::prefs::{PageHost, PageHosts, Prefs, TunnelName};
+    cx.executor().allow_parking();
+    let mut prefs = Prefs {
+        scratch: true,
+        ..Default::default()
+    };
+    prefs.pages.insert(
+        TunnelName("nordbank".into()),
+        PageHosts(vec![
+            PageHost("login.nordbank.example".into()),
+            PageHost("sso.nordbank.example".into()),
+        ]),
+    );
+    let mut nordbank = crate::client::Tunnel {
+        name: "nordbank".into(),
+        display: "Nordbank".into(),
+        gateway: "container:nordbank-vpn".into(),
+        protocol: "link".into(),
+        ..Default::default()
+    };
+    nordbank
+        .own
+        .insert("display_name".into(), "Nordbank".into());
+    nordbank.own.insert("protocol".into(), "link".into());
+    nordbank
+        .own
+        .insert("gateway".into(), "container:nordbank-vpn".into());
+    let w = super::tests::open_editing(cx, Some(nordbank));
+    cx.update(|cx| cx.set_global(prefs));
+    w.click("next", cx);
+    assert_eq!(w.read(cx, |t| t.step), 2);
+    assert!(w.shown(("forget-page", 1usize), cx), "both hosts listed");
+    w.click(("forget-page", 0usize), cx);
+    cx.update(|cx| {
+        let pages = &cx.global::<Prefs>().pages;
+        assert_eq!(
+            pages[&TunnelName("nordbank".into())],
+            PageHosts(vec![PageHost("sso.nordbank.example".into())])
+        );
+    });
+    // The last one forgotten: nothing is listed, nothing kept.
+    w.click(("forget-page", 0usize), cx);
+    assert!(!w.shown(("forget-page", 0usize), cx));
+    cx.update(|cx| assert!(cx.global::<Prefs>().pages.is_empty()));
+}

@@ -31,6 +31,8 @@ impl SignIn {
                     cx,
                 );
             }
+            #[cfg(unix)]
+            Ask::OpenPage(asked) => return self.page_question(asked, t, cx),
             Ask::Choice(options) => {
                 body = body
                     .child(title(match asks_for(&prompt.label) {

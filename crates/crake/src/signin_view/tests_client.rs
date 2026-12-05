@@ -156,21 +156,71 @@ echo "Waiting for the browser"
 sleep 30
 "#;
 
-#[gpui_kit::test]
-fn a_client_s_page_opens_in_the_browser_once(cx: &mut TestAppContext) {
-    let dir = tempfile::tempdir().unwrap();
-    let docker = fake_with(dir.path(), OPENS_A_PAGE);
+/// A host a page was on.
+fn host(name: &str) -> crate::prefs::PageHost {
+    crate::prefs::PageHost(name.to_owned())
+}
+
+/// Crake's settings, kept nowhere, with the hosts tunnel acme's pages
+/// were opened on.
+fn opened_before(cx: &mut TestAppContext, hosts: crate::prefs::PageHosts) {
+    let mut prefs = crate::prefs::Prefs {
+        scratch: true,
+        ..Default::default()
+    };
+    prefs
+        .pages
+        .insert(crate::prefs::TunnelName("acme".into()), hosts);
+    cx.update(|cx| cx.set_global(prefs));
+}
+
+/// The window opened on the client that opens a page.
+fn open_page_client(cx: &mut TestAppContext, dir: &Path, hosts: crate::prefs::PageHosts) -> Opened {
+    let docker = fake_with(dir, OPENS_A_PAGE);
     cx.update(|cx| cx.set_global(crate::link::relay::FakeDocker(docker)));
-    let w = open_spec(cx, nordbank_spec());
+    opened_before(cx, hosts);
+    open_spec(cx, nordbank_spec())
+}
+
+/// The question for the fake client's page.
+fn asks_to_open(moved_from: Option<crate::prefs::PageHost>) -> Ask {
+    Ask::OpenPage(crate::signin::PageAsked {
+        page: crake_proto::link::page::Page::read("https://login.nordbank.example/sso?s=1")
+            .unwrap(),
+        container: crate::link::ContainerName("nordbank-vpn".into()),
+        moved_from,
+    })
+}
+
+/// What the window asks now, if it's a page.
+fn asked(view: &Entity<SignIn>, cx: &mut TestAppContext) -> Option<Ask> {
+    view.read_with(cx, |s, _| match &s.stage {
+        Stage::Asking(p) if matches!(p.ask, Ask::OpenPage(_)) => Some(p.ask.clone()),
+        _ => None,
+    })
+}
+
+#[gpui_kit::test]
+fn a_client_s_page_on_a_new_host_is_asked_about_then_opened_once(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let w = open_page_client(cx, dir.path(), crate::prefs::PageHosts::default());
+    w.until("the question", cx, |s| matches!(s, Stage::Asking(_)));
+    assert_eq!(asked(&w.view, cx), Some(asks_to_open(None)));
+    w.click("open-page", cx);
     w.until(
         "the page",
         cx,
         // practices-allow types: the address the fake client opened
         |s| matches!(s, Stage::Browser { url, .. } if url == "https://login.nordbank.example/sso?s=1"),
     );
-    // The second page isn't opened: one in a sign-in. Nothing asks
-    // either: the client's words while it waits aren't a question (the
-    // relay's quiet is real time).
+    cx.update(|cx| {
+        let pages = &cx.global::<crate::prefs::Prefs>().pages;
+        let acme = &pages[&crate::prefs::TunnelName("acme".into())];
+        assert!(acme.has(&host("login.nordbank.example")));
+    });
+    // The second page isn't opened or asked about: one in a sign-in.
+    // Nothing else asks either: the client's words while it waits aren't
+    // a question (the relay's quiet is real time).
     std::thread::sleep(crate::link::relay::QUIET * 3);
     cx.run_until_parked();
     w.view.read_with(cx, |s, _| {
@@ -182,4 +232,35 @@ fn a_client_s_page_opens_in_the_browser_once(cx: &mut TestAppContext) {
     });
     w.click("cancel", cx);
     assert!(w.closed.get());
+}
+
+#[gpui_kit::test]
+fn a_page_on_a_host_opened_before_opens_at_once(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let opened = crate::prefs::PageHosts(vec![host("login.nordbank.example")]);
+    let w = open_page_client(cx, dir.path(), opened);
+    w.until("the page", cx, |s| matches!(s, Stage::Browser { .. }));
+    w.click("cancel", cx);
+}
+
+#[gpui_kit::test]
+fn a_page_on_another_domain_says_where_it_was_before(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    // Opened before on a host of another domain: the question says it moved.
+    let opened = crate::prefs::PageHosts(vec![host("sso.globex.example")]);
+    let w = open_page_client(cx, dir.path(), opened);
+    w.until("the question", cx, |s| matches!(s, Stage::Asking(_)));
+    assert_eq!(
+        asked(&w.view, cx),
+        Some(asks_to_open(Some(host("sso.globex.example"))))
+    );
+    // Don't connect: the window goes, the tunnel is switched off.
+    w.click("no", cx);
+    assert!(w.closed.get());
+    // Another host of a domain opened before is asked about as new.
+    let opened = crate::prefs::PageHosts(vec![host("sso.nordbank.example")]);
+    let w = open_page_client(cx, dir.path(), opened);
+    w.until("the question", cx, |s| matches!(s, Stage::Asking(_)));
+    assert_eq!(asked(&w.view, cx), Some(asks_to_open(None)));
+    w.click("no", cx);
 }

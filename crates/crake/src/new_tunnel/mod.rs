@@ -28,6 +28,7 @@ mod ipsec;
 mod ipsec_proof;
 // Another machine: a container's VPN client (another-machine.html).
 mod machine;
+mod pages;
 mod vm;
 mod vm_said;
 

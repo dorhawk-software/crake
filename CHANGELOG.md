@@ -34,8 +34,15 @@ What's new in each Crake release, for the people using it. The newest is at the 
   and shows what the client says in its sign-in window, one question at a time; your answers are typed
   into the client, never kept or written anywhere. A password goes in as dots. A client that signs in
   through a browser opens its page in yours (https pages only, one per sign-in), and the page’s answer
-  goes back to the client in its container. Leave the command empty and you sign in inside the
-  container, as before. On Linux and macOS for now.
+  goes back to the client in its container. The first time a page is on a host, Crake shows you the
+  host and asks before it opens it; after that, pages there open at once. Edit lists those hosts, each
+  with Forget. Leave the command empty and you sign in inside the container, as before. On Linux and
+  macOS for now.
+
+### Better
+
+- **A browser sign-in names the page’s host.** The sign-in window says where the page it opened is,
+  “on login.nordbank.example”, under “Waiting for you in Firefox”.
 
 ### Fixed
 

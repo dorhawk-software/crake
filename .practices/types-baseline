@@ -1805,7 +1805,6 @@ crates/crake/src/signin_view/widgets.rs	literal	| "verification code" => "a code
 crates/crake/src/signin_view/widgets.rs	number	at: usize,
 crates/crake/src/signin_view/widgets.rs	pair	failed: Option<(usize, String)>,
 crates/crake/src/signin_view/widgets.rs	text	mark: Option<&'static str>,
-crates/crake/src/signin_view/widgets.rs	text	signing: Option<String>,
 crates/crake/src/sys/linux/autostart.rs	literal	assert!(e.starts_with("[Desktop Entry]\n"));
 crates/crake/src/sys/linux/autostart.rs	swap	fn entry(exe: &str, flag: &str) -> String {
 crates/crake/src/sys/linux/autostart.rs	text	fn entry(exe: &str, flag: &str) -> String {

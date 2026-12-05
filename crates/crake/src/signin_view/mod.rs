@@ -23,6 +23,8 @@ mod client;
 mod code;
 mod explain;
 mod failed;
+#[cfg(unix)]
+mod page;
 mod question;
 mod widgets;
 // Against a fake openconnect, a shell script.
@@ -35,6 +37,7 @@ const CONNECTED_SHOWN: Duration = Duration::from_millis(900);
 use self::explain::explain;
 use self::widgets::{
     Look, button, buttons, checkbox, keep_press, lower_first, para, said, said_row, steps, title,
+    waiting,
 };
 use crate::focus::Keys as _;
 
@@ -172,7 +175,10 @@ impl Render for SignIn {
                 .child(steps(
                     1,
                     None,
-                    Some(format!("Waiting for you in {browser}")),
+                    Some(waiting(
+                        &browser,
+                        crake_proto::link::page::Page::read(&url).ok().as_ref(),
+                    )),
                     &self.spec,
                     &t,
                 ))
@@ -448,17 +454,13 @@ impl SignIn {
         match event {
             Event::Reached => self.stage = Stage::SigningIn,
             Event::Browser(url) => {
-                // A container's client's page: the relay can't open it
-                // (OpenVPN's is opened where craked's question is heard).
-                // practices-allow types: the protocol's name as craked's API carries it
-                if self.spec.protocol == "link" {
-                    cx.open_url(&url);
-                }
                 self.stage = Stage::Browser {
                     url,
                     browser: crate::sys::browser_name(),
                 };
             }
+            #[cfg(unix)]
+            Event::Page { page, container } => self.page(page, container, window, cx),
             Event::Prompt(prompt) => {
                 let secret = client::secret(&prompt.ask);
                 self.field.update(cx, |f, cx| {

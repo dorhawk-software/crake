@@ -205,7 +205,7 @@ async fn sign_in(
         let answer = match event {
             Event::Reached | Event::Attached(..) | Event::Browser(_) => continue,
             #[cfg(unix)]
-            Event::Ran => continue,
+            Event::Ran | Event::Page { .. } => continue,
             Event::Done(session) => return (asked, Ok(session)),
             Event::Failed(why) => return (asked, Err(why)),
             #[cfg(unix)]
@@ -249,6 +249,10 @@ async fn sign_in(
                 #[cfg(unix)]
                 Ask::Client { .. } => {
                     return (asked, Err("asked as a container's client".into()));
+                }
+                #[cfg(unix)]
+                Ask::OpenPage(_) => {
+                    return (asked, Err("asked to open a container's page".into()));
                 }
             },
         };

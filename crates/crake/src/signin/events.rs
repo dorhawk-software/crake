@@ -29,6 +29,12 @@ pub enum Ask {
         /// What its terminal shows, the question last.
         words: String,
     },
+    /// A container's client asks to open a page on a host its tunnel
+    /// hasn't opened before (design/proposals/sign-in-page-host.html, D):
+    /// the page, and the host it was on until now when this one is on
+    /// another domain. Unix only, as the relay is.
+    #[cfg(unix)]
+    OpenPage(PageAsked),
     Choice(Vec<String>),
     /// openconnect, or craked for IPsec, can't verify the gateway's
     /// certificate (design/proposals/ipsec-certificates.html, 3).
@@ -41,6 +47,18 @@ pub enum Ask {
         /// it changed since.
         trusted_on: Option<String>,
     },
+}
+
+/// A container's client's page, asked about before it opens.
+#[cfg(unix)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PageAsked {
+    pub page: crake_proto::link::page::Page,
+    /// Where the client runs ("The client in nordbank-vpn…").
+    pub container: crate::link::ContainerName,
+    /// The host its pages were on until now, when this one is on another
+    /// domain.
+    pub moved_from: Option<crate::prefs::PageHost>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,6 +83,14 @@ pub enum Event {
     Attached(String, std::collections::HashMap<String, String>),
     /// OpenVPN: a sign-in page opened in the browser (its address).
     Browser(String),
+    /// A container's client asks to open its sign-in page, its way back
+    /// made (`link::relay`, Unix only): the window opens it, or asks first
+    /// (`signin_view::page`).
+    #[cfg(unix)]
+    Page {
+        page: crake_proto::link::page::Page,
+        container: crate::link::ContainerName,
+    },
     /// A container's sign-in command finished well: the tunnel comes up
     /// once its VPN does (`link::relay`, Unix only).
     #[cfg(unix)]
