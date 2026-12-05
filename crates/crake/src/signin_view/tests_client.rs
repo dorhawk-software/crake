@@ -145,6 +145,30 @@ fn a_client_that_turns_the_answer_down_says_so_and_don_t_connect_ends_it(cx: &mu
     );
 }
 
+/// Switched off while its client asks (the panel's switch, or a sign-in
+/// opened anew, which ends the one before): the window goes with the
+/// command. Until 2026-12-05 the relay ended without a word, and the
+/// window waited on a client that was gone.
+#[gpui_kit::test]
+fn a_sign_in_ended_from_elsewhere_closes_its_window(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let w = open_client(cx, dir.path());
+    w.until("the user asked", cx, |s| matches!(s, Stage::Asking(_)));
+    cx.update(|cx| {
+        cx.default_global::<crate::link::relay::Relays>()
+            .end(&nordbank_spec().tunnel);
+    });
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !w.closed.get() {
+        assert!(
+            std::time::Instant::now() < end,
+            "the window still waits on a client whose sign-in ended"
+        );
+        cx.run_until_parked();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
 /// A client that signs in through a browser: it opens its page (as
 /// Crake's stand-in for xdg-open writes it) and waits for the answer.
 const OPENS_A_PAGE: &str = r#"#!/bin/sh

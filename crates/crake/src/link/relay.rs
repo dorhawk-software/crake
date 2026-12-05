@@ -417,9 +417,13 @@ impl Running {
                     // Enter, as a terminal sends it.
                     let _ = self.master.write_all(format!("{text}\r").as_bytes());
                 }
+                // Don't connect, or ended from elsewhere (switched off, or
+                // a sign-in opened anew): the window goes with it. Until
+                // 2026-12-05 it heard nothing and waited on.
                 Ok(Heard::Window(Reply::Cancel)) => {
                     let _ = self.child.kill();
                     let _ = self.child.wait();
+                    let _ = run.events.send_blocking(Event::Failed("Cancelled.".into()));
                     return Ok(());
                 }
                 Ok(Heard::Ended) | Err(mpsc::RecvTimeoutError::Disconnected) => {
