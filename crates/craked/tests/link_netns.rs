@@ -11,7 +11,10 @@
 //! system with resolved keeps it (the container's own /run). This
 //! namespace reaches the company only through the link: its default route
 //! goes into a namespace `public`, whose DNS at 192.168.0.1 knows no name
-//! and which passes nothing on.
+//! and which drops everything else before routing it: a system that
+//! doesn't forward says "unreachable" to what it can't route, which ends
+//! the app's attempt before probing can take it (until 2026-12-05 a dummy
+//! device dropped it all, and there was no public DNS).
 
 #![cfg(target_os = "linux")]
 
@@ -60,6 +63,9 @@ fn the_machines() {
         ip link add uplink type veth peer name wan0 netns public; \
         ip -n public link set lo up; ip -n public link set wan0 up; \
         ip -n public addr add 192.168.0.1/24 dev wan0; \
+        ip netns exec public nft 'add table ip public; \
+          add chain ip public quiet { type filter hook prerouting priority raw; policy accept; }; \
+          add rule ip public quiet ip daddr != 192.168.0.1 drop'; \
         ip link set uplink up; ip addr add 192.168.0.242/24 dev uplink; \
         ip route add default via 192.168.0.1 dev uplink; \
         mkdir -p /run/systemd/resolve; \
