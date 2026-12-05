@@ -59,6 +59,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **Crake’s notifications on Windows are Crake’s.** They said “Windows PowerShell”, with its icon; now
+  they say Crake, with the bird, and Windows’ notification settings list Crake on its own.
 - **An OpenVPN tunnel switched off just after it connected keeps your sign-in.** Switched on again, it
   asked for your password once more, though you keep your sign-in: the gateway’s token hadn’t been read
   yet when it was switched off.

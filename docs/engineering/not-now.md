@@ -396,10 +396,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     (design/research/crake-vs-references.md, "Platform notes"):
     1. Dash to Panel's bar on the left or right edge: `place.rs` knows
        top and bottom only; untried.
-    2. Windows credits toasts to "Windows PowerShell" with no
-       AppUserModelID (`notify.rs` sets none); the default action shows as
-       an "Open Crake" button. Needs the AUMID, Undo alone, and the
-       Reminder scenario for a stopped tunnel; check in the Windows VM.
+    2. Windows' toasts: the default action shows as an "Open Crake"
+       button; needs Undo alone, and the Reminder scenario for a
+       stopped tunnel; check on a real Windows. (Credited to "Windows
+       PowerShell" until 2026-12-05, when Crake registered its own
+       AppUserModelID, `sys/windows/app_id.rs`.)
     3. Windows starts a new tray icon under the ^ overflow; a first-run
        note for Windows is new work, not drawn.
     4. Windows 11 rounds flyouts at 8 px, not DESIGN.md's 10, if DWM
@@ -552,10 +553,8 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   decided 2026-12-03; releases.md, "A notification, and Crake installs
   it").** Its design was chosen on 2026-12-04 (A, C, G, E:
   design/proposals/update-notification.html); built 2026-12-05 but for
-  Windows' app ID and the tries on real systems (releases.md lists
-  them): Windows' notifications still say "Windows PowerShell", and the
-  Mac's marked package and the installer's wait haven't met a real
-  Mac.
+  the tries on real systems (releases.md lists them): the Mac's marked
+  package and the installer's wait haven't met a real Mac.
 - **A VPN client in a container (a colleague's idea; the user, 2026-12-01:
   on the roadmap).** Crake on the machine, the vendor's own client in a
   container per company (`container-acme`, `container-nordbank`), and Crake

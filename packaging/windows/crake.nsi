@@ -185,4 +185,7 @@ Section "Uninstall"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKLM "${UNINSTALL_KEY}"
+  ; The notifications' ID Crake registered for the person uninstalling
+  ; (sys/windows/app_id.rs).
+  DeleteRegKey HKCU "Software\Classes\AppUserModelId\software.dorhawk.Crake"
 SectionEnd

@@ -172,10 +172,17 @@ so Gatekeeper checks its notarization), on Windows `Start-Process
 install" again. G's notification once it's ready, unless a tunnel is
 connecting. The Settings row says GitHub sees a download. Demo:
 `CRAKE_DEMO=1 CRAKE_SHOW=version:<out|downloading|failed|broken|ready|waits|open>`.
-Not yet: Windows' app ID (its toasts still say "Windows PowerShell":
-a registered AppUserModelID needs trying in the Windows VM first, since
-Windows drops toasts whose ID it doesn't know), the marked .pkg and
-the installer's wait tried on a real Mac. Compared with the proposal's
+Windows' app ID (the same day): `software.dorhawk.Crake`, registered
+for the user under HKCU\Software\Classes\AppUserModelId (its name
+and crake.ico; `sys/windows/app_id.rs`) the first time Crake notifies,
+removed by the uninstaller; one it couldn't register stays PowerShell's
+(an ID with no name would show as itself). Proven on CI's Windows
+runner: the name and icon written where Windows looks for an unpackaged
+app's, and Windows taking notifications under Crake's ID. Found there
+too: Windows keeps a notification under an ID nobody registered (the
+first try assumed it dropped them). Not yet: the name and bird seen on
+a real Windows; the marked .pkg and the installer's wait tried on a
+real Mac. Compared with the proposal's
 mocks by screenshot (2026-12-05, a Mac, light and dark, every step):
 the same but for the trouble badge, which the notice now rings in its
 own colour as the mock does (`notice-ring.svg` and the mock's wider

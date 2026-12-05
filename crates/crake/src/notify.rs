@@ -48,6 +48,11 @@ fn crakes() -> Notification {
     n.appname("Crake").icon(APP_ID);
     #[cfg(target_os = "linux")]
     n.hint(notify_rust::Hint::DesktopEntry(APP_ID.into()));
+    // Windows: Crake's registered ID, so they're Crake's, not PowerShell's.
+    #[cfg(windows)]
+    if let Some(crate::sys::app_id::AppId(id)) = crate::sys::app_id::here() {
+        n.app_id(id);
+    }
     n
 }
 
