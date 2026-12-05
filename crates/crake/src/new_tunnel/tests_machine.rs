@@ -327,6 +327,9 @@ fn a_container_s_command_comes_back_on_edit(cx: &mut TestAppContext) {
     assert_eq!(fields["command"], "nbvpn connect --quiet");
 }
 
+// Unix only: Windows has no client's command yet, so no list either
+// (machine_sign_in; not-now.md).
+#[cfg(unix)]
 #[gpui_kit::test]
 fn edit_lists_the_hosts_a_container_s_pages_opened_on_with_forget(cx: &mut TestAppContext) {
     use crate::prefs::{PageHost, PageHosts, Prefs, TunnelName};
