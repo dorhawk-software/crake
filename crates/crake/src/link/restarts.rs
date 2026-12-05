@@ -89,9 +89,18 @@ pub fn heard(
         machine::hear(&mut m.tunnels, &tunnel, event.into());
         cx.notify();
     });
-    if event == Event::Started {
-        let requests = cx.global::<crate::Shell>().requests.clone();
-        requests.send_blocking(Request::Reconnect(tunnel)).ok();
+    match event {
+        Event::Started => {
+            let requests = cx.global::<crate::Shell>().requests.clone();
+            requests.send_blocking(Request::Reconnect(tunnel)).ok();
+        }
+        // The Log window's "acme-vpn stopped.": craked writes the log.
+        Event::Stopped => {
+            let commands = cx.global::<crate::Shell>().commands.clone();
+            commands
+                .send_blocking(crate::client::Command::MachineStopped(tunnel))
+                .ok();
+        }
     }
 }
 

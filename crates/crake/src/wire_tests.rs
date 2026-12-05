@@ -441,6 +441,20 @@ async fn settled(app: &mut App, what: &str) -> crate::client::Tunnel {
 /// hears its Hello, then makes its device, which a test without root
 /// can't, so it's in trouble saying so; never that the other machine said
 /// nothing, which is what a descriptor lost on the way gives.
+/// Docker said a link's container stopped (the app hears it, craked
+/// can't): a tunnel already in trouble stopped before, so nothing more is
+/// said (link_netns.rs proves the line for one that's up).
+/// Its own trouble may still be logged meanwhile (run 47569568504: two
+/// lines), so only the stop's line is looked for; a refused call fails
+/// `settle`.
+async fn stopped_in_trouble(app: &mut App) {
+    app.send(Command::MachineStopped(GLOBEX.into()));
+    app.settle(Duration::from_millis(300)).await;
+    let said = app.model.log.iter().map(|e| e.message.as_str());
+    let stop = said.filter(|m| m.ends_with("globex-vpn stopped.")).count();
+    assert_eq!(stop, 0, "a tunnel in trouble: its stop isn't said");
+}
+
 async fn linked(app: &mut App) {
     use crake_proto::link::{Device, Hello, Helper, Inside, VERSION, Via, Vpn};
     // practices-allow types: New tunnel's fields as craked's API carries them
@@ -494,6 +508,7 @@ async fn linked(app: &mut App) {
         past.state,
         past.why
     );
+    stopped_in_trouble(app).await;
     app.send(Command::Disconnect(GLOBEX.into()));
     app.send(Command::RemoveTunnel(GLOBEX.into()));
     app.until("Globex gone", |m| globex(&m.tunnels).is_none())

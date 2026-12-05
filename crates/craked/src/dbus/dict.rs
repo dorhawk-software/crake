@@ -1,4 +1,5 @@
-//! A tunnel's snapshot as the dictionary `ListTunnels` and `GetTunnel` give.
+//! A tunnel's snapshot as the dictionary `ListTunnels` and `GetTunnel` give,
+//! and a host you added as `HostDetails` gives it.
 
 use std::collections::HashMap;
 
@@ -133,5 +134,26 @@ pub(super) fn to_dict(s: &Snapshot) -> HashMap<String, OwnedVariant> {
         "split_exclude".into(),
         strings(info.map(|i| i.split_exclude.clone()).unwrap_or_default()),
     );
+    d
+}
+
+/// One thing you added, for `HostDetails`.
+// practices-allow types: D-Bus carries a dictionary of strings
+pub(super) fn added_row(a: &crate::manager::AddedRow) -> HashMap<String, String> {
+    let at =
+        a.at.duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default();
+    let mut d = HashMap::from([
+        ("target".to_owned(), a.what.to_string()),
+        ("kind".to_owned(), "added".to_owned()),
+        ("learned_at".to_owned(), at.as_secs().to_string()),
+        ("how".to_owned(), "you".to_owned()),
+    ]);
+    if let Some(n) = a.addresses {
+        d.insert("addresses".to_owned(), n.to_string());
+    }
+    if let Some(ago) = a.used_ago {
+        d.insert("used_ago".to_owned(), ago.as_secs().to_string());
+    }
     d
 }

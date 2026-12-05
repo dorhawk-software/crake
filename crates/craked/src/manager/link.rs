@@ -223,6 +223,9 @@ impl Manager {
         let (name, display) = (&config.name, config.display());
         match (now, seen) {
             (Vpn::Up(inside), seen @ (Seen::Never | Seen::Down)) => {
+                if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
+                    e.machine_stopped = false;
+                }
                 let info = link_info(device.dev, device.own, &inside);
                 self.tunnel_up(name, display, info, seen == Seen::Never)
                     .await?;
@@ -264,9 +267,16 @@ impl Manager {
         let machine =
             crake_proto::link::machine(&config.gateway).map_or_else(|| display.to_owned(), |m| m.0);
         self.set_state(name, TunnelState::Connecting, false);
-        if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
+        let said = {
+            let mut map = self.tunnels.lock().unwrap();
+            let Some(e) = map.get_mut(name) else { return };
             e.ups += 1;
             e.lost_at.get_or_insert_with(hosts::now);
+            e.machine_stopped
+        };
+        // Its machine stopped, and the log said so: that's why.
+        if said {
+            return;
         }
         self.record_gateway(
             name,
@@ -282,6 +292,41 @@ impl Manager {
 }
 
 impl Manager {
+    /// The app heard the machine of a tunnel that's on stop (Docker's
+    /// `die`; craked doesn't hear Docker): the log says so, as the
+    /// prototype does ("acme-vpn stopped."), once, and its VPN going down
+    /// with it isn't said again. Any other tunnel, or one that's off or
+    /// already in trouble: nothing.
+    pub fn machine_stopped(&self, name: &str) -> Result<()> {
+        let config = {
+            let mut map = self.tunnels.lock().unwrap();
+            let e = map
+                .get_mut(name)
+                .ok_or_else(|| anyhow!("no tunnel named {name}"))?;
+            // Connecting or connected; one in trouble stopped already.
+            let on = matches!(e.state, TunnelState::Connecting | TunnelState::Connected);
+            if e.config.protocol != crate::config::Protocol::Link || !on || e.machine_stopped {
+                return Ok(());
+            }
+            e.machine_stopped = true;
+            e.config.clone()
+        };
+        let display = config.display();
+        let machine =
+            crake_proto::link::machine(&config.gateway).map_or_else(|| display.to_owned(), |m| m.0);
+        self.record_gateway(
+            name,
+            super::record::GatewayEvent {
+                message: format!("{machine} stopped."),
+                reason_text: format!(
+                    "What goes through {display} can\u{2019}t be reached until it runs again. Everything else is as it was."
+                ),
+                outage: Some(crake_proto::line::Outage::Lost),
+            },
+        );
+        Ok(())
+    }
+
     /// A tunnel through another machine, up for the first time: what the
     /// log says (another-machine/prototype.html: "ACME connected. The VPN
     /// in acme-vpn is up. Names under acme.internal are asked there."),

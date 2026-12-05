@@ -553,10 +553,18 @@ every state, not a choice for this one. Proven by
 pressed), `model/machine.rs`'s and `link/restarts.rs`'s unit tests,
 `e2e_link_test.rs` (a real `docker restart` heard as a stop, then a
 start) and screenshots of `CRAKE_DEMO=machine-stopped|machine-starting`
-beside the prototype's, dark. Not yet: a stop said in the Log window (the
-prototype's "acme-vpn stopped.": craked doesn't hear Docker, the app
-writes no log), and a VM's or an ssh machine's stop (no events to follow:
-there the VPN is down, which is what it says).
+beside the prototype's, dark. The stop said in the Log window, as the
+prototype says it ("acme-vpn stopped.", with "What goes through ACME
+can't be reached until it runs again. Everything else is as it was."),
+since 2026-12-05: craked doesn't hear Docker, so the app tells it
+(`MachineStopped`, D-Bus); craked says it once for a tunnel that's
+connecting or connected (a restart's first half is a `die` too), and the
+VPN going down with it isn't said again ("The VPN in acme-vpn is
+down."); back, "ACME is back." as before. Proven by `link_netns.rs`
+(said twice, logged once, the VPN's own line not logged) and a step in
+`wire_tests.rs` (the call over D-Bus; a tunnel in trouble: nothing).
+Not yet: a VM's or an ssh machine's stop (no events to follow: there
+the VPN is down, which is what it says).
 
 Tunnel detail and Settings (built 2026-12-04, as the reviewed mocks
 another-machine/detail and through-a-machine.html say). Tunnel detail's

@@ -414,6 +414,25 @@ async fn a_change_while_up_is_followed(mgr: &Manager, log: &dyn Fn() -> String) 
     );
 }
 
+/// The app hears the client's container stop (Docker's `die`) and says so
+/// (`machine_stopped`, twice here, as a stop and a restart's first half
+/// both end in `die`): the log says "acme-vpn stopped." once, and its VPN
+/// going down with it (the device's address gone, as with the client's
+/// process) isn't said again. Back, it's back.
+async fn a_stopped_machine_is_said_once(mgr: &Manager, log: &dyn Fn() -> String) {
+    mgr.machine_stopped("acme").unwrap();
+    mgr.machine_stopped("acme").unwrap();
+    sh("ip -n client addr flush dev vpn0");
+    wait_for(mgr, "acme", TunnelState::Connecting).await;
+    let said = log();
+    assert_eq!(said.matches("acme-vpn stopped.").count(), 1, "{said}");
+    assert!(!said.contains("The VPN in acme-vpn is down."), "{said}");
+    sh("ip -n client addr add 10.40.255.7/16 dev vpn0; \
+        ip -n client addr add fd40::ff:7/48 dev vpn0 nodad");
+    wait_for(mgr, "acme", TunnelState::Connected).await;
+    assert!(log().contains("ACME is back."), "{}", log());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     if std::env::var("CRAKE_NETNS_TEST").as_deref() != Ok("1") {
@@ -467,6 +486,7 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     an_ipv6_host_not_added_is_learned(&log).await;
     a_name_s_ipv6_address_only_its_dns_knows_is_routed_first(&log).await;
     a_change_while_up_is_followed(&mgr, &log).await;
+    a_stopped_machine_is_said_once(&mgr, &log).await;
 
     switched_off(&mgr, link).await;
 }

@@ -13,7 +13,24 @@ use std::time::{Duration, Instant};
 use zbus::message::Header;
 use zbus::{Connection, Variant, fdo};
 
-use super::{Guard, POLKIT_ACTION, Service};
+use super::{POLKIT_ACTION, Service};
+
+/// Who may use the API, reading included (`guard`).
+#[derive(Clone, Copy)]
+pub(super) enum Guard {
+    /// Whoever can open the socket (the session bus, or a development
+    /// socket only its owner can open).
+    Open,
+    /// Linux's system bus: polkit's `manage-tunnels`.
+    Polkit,
+    /// Windows' loopback port: a process in the console session (the
+    /// counterpart of polkit's active session).
+    #[cfg(windows)]
+    ConsoleSession,
+    /// macOS' app socket: the user at the console (or root).
+    #[cfg(target_os = "macos")]
+    ConsoleUser,
+}
 
 /// A yes holds this long for the same caller (a bus name is never used
 /// twice), so the app's frequent reads don't ask polkit each time; then

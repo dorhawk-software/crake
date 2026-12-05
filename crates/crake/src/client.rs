@@ -53,6 +53,9 @@ pub enum Command {
     Forget(String, String),
     ForgetLearned(String),
     DismissTrouble(String),
+    /// A tunnel through another machine: Docker said its machine stopped
+    /// (craked can't hear Docker; it says so in the log).
+    MachineStopped(String),
     /// OpenVPN: the user's answer to question `id` of a tunnel's sign-in.
     Answer(String, u32, String),
     /// An OpenVPN 3 session's process outlived its session (tunnel or "",
@@ -474,6 +477,7 @@ async fn session(
                     Command::Forget(t, x) => api.call::<_, String>("Forget", &(t, x)).await.map(drop),
                     Command::ForgetLearned(t) => api.call::<_, String>("ForgetLearned", &(t,)).await.map(drop),
                     Command::DismissTrouble(t) => api.call::<_, ()>("DismissTrouble", &(t,)).await,
+                    Command::MachineStopped(t) => api.call::<_, ()>("MachineStopped", &(t,)).await,
                     Command::Answer(t, id, text) => api.call::<_, ()>("Answer", &(t, id, text)).await,
                     Command::LeftRunning(t, profile, pid) => api.call::<_, ()>("LeftRunning", &(t, profile, pid)).await,
                     Command::Hosts(t) => match api.call::<_, Vec<HashMap<String, String>>>("HostDetails", &(t.clone(),)).await {

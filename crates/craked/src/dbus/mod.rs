@@ -20,9 +20,10 @@ mod serve;
 pub use serve::*;
 // Who may use it, reading included.
 mod guard;
+use guard::Guard;
 // A tunnel as a dictionary.
 mod dict;
-use dict::to_dict;
+use dict::{added_row, to_dict};
 
 pub const POLKIT_ACTION: &str = "software.dorhawk.crake.manage-tunnels";
 
@@ -31,23 +32,6 @@ pub struct Service {
     guard: Guard,
     /// Callers the guard let in: they hear the signals.
     allowed: Arc<guard::Allowed>,
-}
-
-/// Who may use the API, reading included (`guard`).
-#[derive(Clone, Copy)]
-enum Guard {
-    /// Whoever can open the socket (the session bus, or a development
-    /// socket only its owner can open).
-    Open,
-    /// Linux's system bus: polkit's `manage-tunnels`.
-    Polkit,
-    /// Windows' loopback port: a process in the console session (the
-    /// counterpart of polkit's active session).
-    #[cfg(windows)]
-    ConsoleSession,
-    /// macOS' app socket: the user at the console (or root).
-    #[cfg(target_os = "macos")]
-    ConsoleUser,
 }
 
 #[interface(name = "software.dorhawk.Crake1")]
@@ -224,6 +208,19 @@ impl Service {
     ) -> fdo::Result<()> {
         self.authorize(&hdr, conn).await?;
         self.mgr.dismiss_trouble(tunnel).map_err(failed)
+    }
+
+    /// A tunnel through another machine: the app heard that machine stop
+    /// (Docker's `die`), which craked can't hear; said in the log.
+    async fn machine_stopped(
+        &self,
+        // practices-allow types: the tunnel's name as craked's API carries it
+        tunnel: &str,
+        #[zbus(header)] hdr: Header<'_>,
+        #[zbus(connection)] conn: &Connection,
+    ) -> fdo::Result<()> {
+        self.authorize(&hdr, conn).await?;
+        self.mgr.machine_stopped(tunnel).map_err(failed)
     }
 
     /// What an OpenVPN tunnel's sign-in asks the user now (empty when
@@ -664,27 +661,6 @@ impl Service {
         name: &str,
         state: &str,
     ) -> zbus::Result<()>;
-}
-
-/// One thing you added, for `HostDetails`.
-// practices-allow types: D-Bus carries a dictionary of strings
-fn added_row(a: &crate::manager::AddedRow) -> HashMap<String, String> {
-    let at =
-        a.at.duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default();
-    let mut d = HashMap::from([
-        ("target".to_owned(), a.what.to_string()),
-        ("kind".to_owned(), "added".to_owned()),
-        ("learned_at".to_owned(), at.as_secs().to_string()),
-        ("how".to_owned(), "you".to_owned()),
-    ]);
-    if let Some(n) = a.addresses {
-        d.insert("addresses".to_owned(), n.to_string());
-    }
-    if let Some(ago) = a.used_ago {
-        d.insert("used_ago".to_owned(), ago.as_secs().to_string());
-    }
-    d
 }
 
 fn failed(e: anyhow::Error) -> fdo::Error {

@@ -33,6 +33,10 @@ pub(super) struct Entry {
     pub(super) ups: u64,
     /// When it lost its gateway (seconds since the epoch), until it's back.
     pub(super) lost_at: Option<u64>,
+    /// A tunnel through another machine: the app heard that machine stop
+    /// (`machine_stopped`), said in the log; its VPN going down with it
+    /// isn't said again. Until its VPN is up again.
+    pub(super) machine_stopped: bool,
     /// Refused because it clashes with a tunnel that's up: it's stopping,
     /// already said why, and goes Off quietly.
     pub(super) refused: bool,
@@ -68,6 +72,7 @@ impl Entry {
             up_since: None,
             ups: 0,
             lost_at: None,
+            machine_stopped: false,
             refused: false,
             handover: false,
             attached: None,
