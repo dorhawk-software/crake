@@ -4,7 +4,7 @@
 //!
 //! The other machine is a namespace `client` whose stand-in VPN, `vpn0`, is
 //! a veth into a namespace `company`, where a server answers on port 8080 at
-//! 10.40.1.14, 10.40.1.16 and 10.40.1.17, nothing listens at 10.40.1.15,
+//! 10.40.1.14, 10.40.1.16, 10.40.1.17 and fd40::14, nothing listens at 10.40.1.15,
 //! and the company's DNS at 10.40.1.53 knows `db.example.cloud`. crake-link
 //! runs in `client` (`ip netns exec`); its stdin and stdout are the link,
 //! as `docker run -i` would give them, and it reads the VPN's DNS where a
@@ -59,15 +59,19 @@ fn the_machines() {
         ip -n company addr add 10.40.1.16/16 dev corp0; \
         ip -n company addr add 10.40.1.17/16 dev corp0; \
         ip -n company addr add 10.40.1.53/16 dev corp0; \
+        ip -n client addr add fd40::ff:7/48 dev vpn0 nodad; \
+        ip -n company addr add fd40::14/48 dev corp0 nodad; \
         ip netns add public; \
         ip link add uplink type veth peer name wan0 netns public; \
         ip -n public link set lo up; ip -n public link set wan0 up; \
         ip -n public addr add 192.168.0.1/24 dev wan0; \
-        ip netns exec public nft 'add table ip public; \
-          add chain ip public quiet { type filter hook prerouting priority raw; policy accept; }; \
-          add rule ip public quiet ip daddr != 192.168.0.1 drop'; \
+        ip netns exec public nft 'add table inet public; \
+          add chain inet public quiet { type filter hook prerouting priority raw; policy accept; }; \
+          add rule inet public quiet meta nfproto ipv6 drop; \
+          add rule inet public quiet ip daddr != 192.168.0.1 drop'; \
         ip link set uplink up; ip addr add 192.168.0.242/24 dev uplink; \
         ip route add default via 192.168.0.1 dev uplink; \
+        ip -6 addr add fd00:1a::242/64 dev uplink nodad; ip -6 route add default dev uplink; \
         mkdir -p /run/systemd/resolve; \
         printf 'nameserver 10.40.1.53\\nsearch acme.internal\\n' > /run/systemd/resolve/resolv.conf");
 }
@@ -93,9 +97,11 @@ fn server() -> Server {
          t.bind(('10.40.1.16', 8080)); t.listen(8)\n\
          u = socket.socket(); u.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n\
          u.bind(('10.40.1.17', 8080)); u.listen(8)\n\
+         v = socket.socket(socket.AF_INET6); v.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n\
+         v.bind(('fd40::14', 8080)); v.listen(8)\n\
          import select\n\
          while True:\n\
-         \x20   for r in select.select([s, t, u], [], [])[0]:\n\
+         \x20   for r in select.select([s, t, u, v], [], [])[0]:\n\
          \x20       c, _ = r.accept(); c.sendall({ANSWER:?}.encode()); c.close()\n"
     );
     in_namespace("company", &code)
@@ -172,7 +178,7 @@ fn config(dir: &std::path::Path) -> Config {
 
 /// What the server says to a connection from here, or why there was none.
 fn ask(host: &str, within: Duration) -> std::io::Result<String> {
-    let at: SocketAddr = format!("{host}:8080").parse().unwrap();
+    let at = SocketAddr::new(host.parse().unwrap(), 8080);
     let mut conn = TcpStream::connect_timeout(&at, within)?;
     conn.set_read_timeout(Some(within))?;
     let mut said = String::new();
@@ -250,6 +256,21 @@ async fn hosts_added_refused_and_learned(mgr: &Manager, log: &dyn Fn() -> String
     assert!(set.contains("10.40.1.16"), "{set}");
 }
 
+/// An IPv6 host added by hand: reached through the other machine, as an
+/// IPv4 one is (the link's device has an address of each).
+async fn an_ipv6_host_added_is_reached(mgr: &Manager, log: &dyn Fn() -> String) {
+    mgr.add_host("acme", "fd40::14").await.unwrap();
+    let reached = tokio::task::spawn_blocking(|| ask("fd40::14", Duration::from_secs(5)))
+        .await
+        .unwrap();
+    assert_eq!(
+        reached.as_deref().ok(),
+        Some(ANSWER),
+        "{reached:?}\n{}",
+        log()
+    );
+}
+
 /// A name only the company's DNS knows: public DNS says there's no such
 /// name, the company's DNS is asked through the link, and its address is
 /// routed before the app's first packet, so that reaches it at once.
@@ -307,6 +328,7 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     let log = || std::fs::read_to_string(dir.path().join("log")).unwrap();
     hosts_added_refused_and_learned(&mgr, &log).await;
     a_name_only_its_dns_knows_is_routed_first(&log).await;
+    an_ipv6_host_added_is_reached(&mgr, &log).await;
 
     switched_off(&mgr, link).await;
 }

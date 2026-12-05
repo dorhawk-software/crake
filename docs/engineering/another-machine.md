@@ -50,7 +50,10 @@ That query's UDP flow found a defect: it kept the link, and the helper
 on the other machine, up after the tunnel was switched off, until the
 flow timed out (fixed the same day; link_engine checks that the link
 ends with the engine after every kind of flow).
-Not yet: IPv6 through the link, several gateways.
+IPv6 too, the same day: an IPv6 host added by hand is reached through
+the link (the company and the other machine on fd40::/48).
+Not yet: several gateways; an IPv6 host learned by probing, and a
+name's IPv6 address only the company's DNS knows.
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
 
