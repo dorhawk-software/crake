@@ -844,6 +844,12 @@ Built so far (the rest of the app still shows the old look):
   host on another domain than the ones opened before says so ("…'s
   sign-in page is on a new host"). A page on the tunnel's own gateway
   opens at once once Crake knows the client's gateway (not yet).
+  Edit's list (design/proposals/edit-sign-in-pages.html, 2026-12-05):
+  step 2, under the command's hint, "Hosts whose sign-in pages open
+  without asking", the hosts between two lines as tunnel detail's rows (14 px mono, a
+  34 px quiet Forget by the first line, 8 px row padding: Edit is a
+  form), then the muted "Forget works at once, saved or not: Crake asks you
+  again before it opens a page there. Nothing else changes." It goes with the last host.
 
 - A certificate comes from a file or a smart card, the file first
   (2026-12-01; "System keyring" had nothing to choose and connected

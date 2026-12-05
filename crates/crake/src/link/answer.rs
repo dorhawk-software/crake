@@ -136,6 +136,17 @@ pub fn carry(
             port.0, container.0
         )
     })?;
+    carry_on(listener, docker, container, port)
+}
+
+/// `carry` on a listener already bound to `port` (a test's own: a port
+/// checked free and let go could be taken before `carry` bound it).
+fn carry_on(
+    listener: TcpListener,
+    docker: impl Fn() -> Command + Send + 'static,
+    container: ContainerName,
+    port: Port,
+) -> Result<Carrier, String> {
     listener
         .set_nonblocking(true)
         .map_err(|e| format!("Crake couldn\u{2019}t listen on port {}: {e}.", port.0))?;
@@ -256,7 +267,8 @@ mod tests {
         assert_eq!(listening(&|| Command::new(&docker), &elsewhere), []);
     }
 
-    /// A port free here a moment ago, each test its own. Not one the
+    /// A port free here a moment ago, each test its own, for a test whose
+    /// port the client names (WayBack::open binds it itself). Not one the
     /// system hands out (Linux from 32768, macOS and Windows from 49152):
     /// until 2026-12-05 it was, and another test's listener was given the
     /// same port between this one letting it go and `carry` taking it
@@ -281,8 +293,13 @@ mod tests {
     fn the_browser_s_connection_reaches_the_client_and_back() {
         let dir = tempfile::tempdir().unwrap();
         let docker = fake_docker(dir.path());
-        let port = free_port();
-        let carrier = carry(
+        // Bound here and handed over: a port found free and let go was
+        // taken by something else before `carry` bound it, twice on
+        // 2026-12-05 (CI run 47505412482, then this Mac, port 29360).
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = Port(listener.local_addr().unwrap().port());
+        let carrier = carry_on(
+            listener,
             move || Command::new(&docker),
             ContainerName("nordbank-vpn".into()),
             port,

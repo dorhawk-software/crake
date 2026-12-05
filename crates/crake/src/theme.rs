@@ -197,16 +197,26 @@ pub fn breakable(text: &str) -> String {
         .collect()
 }
 
+/// A long name's breaks: after a dot that ends a part (`prod-01.` too,
+/// never an address's or a number's), and never after a hyphen (GPUI's
+/// line breaker, ICU's, would break `nordbank-group` after its hyphen,
+/// which reads as two names; until 2026-12-05 it could).
 fn broken_at_dots(word: &str) -> String {
     const BREAK: char = '\u{200B}';
+    const JOIN: char = '\u{2060}';
     let mut out = String::with_capacity(word.len());
     let mut chars = word.chars().peekable();
     let mut prev = ' ';
     while let Some(c) = chars.next() {
         out.push(c);
         let next = chars.peek().copied().unwrap_or(' ');
-        if c == '.' && (prev.is_alphabetic() || prev == '-') && next.is_alphanumeric() {
+        let part_ends =
+            prev.is_alphabetic() || prev == '-' || (prev.is_ascii_digit() && next.is_alphabetic());
+        if c == '.' && part_ends && next.is_alphanumeric() {
             out.push(BREAK);
+        }
+        if c == '-' {
+            out.push(JOIN);
         }
         prev = c;
     }
@@ -219,11 +229,16 @@ mod tests {
     fn long_names_may_break_after_a_dot_only() {
         assert_eq!(
             super::breakable("Sent aks-a.prod.privatelink.azmk8s.io through ACME."),
-            "Sent aks-a.\u{200B}prod.\u{200B}privatelink.\u{200B}azmk8s.\u{200B}io through ACME."
+            "Sent aks-\u{2060}a.\u{200B}prod.\u{200B}privatelink.\u{200B}azmk8s.\u{200B}io through ACME."
         );
         // A name that fits a line moves to the next one whole.
         let fits = "Your internet works, but vpn.acme.example isn't a name it knows.";
         assert_eq!(super::breakable(fits), fits);
+        // A part ending in digits breaks before a name's next part.
+        assert_eq!(
+            super::breakable("prod-01.login.nordbank.example"),
+            "prod-\u{2060}01.\u{200B}login.\u{200B}nordbank.\u{200B}example"
+        );
         // Addresses, sentences' full stops and decimals stay as they are.
         let plain = "DNS did (10.0.161.4). Routed in 3.5 s. Done.";
         assert_eq!(super::breakable(plain), plain);

@@ -49,6 +49,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **An OpenVPN tunnel switched off just after it connected keeps your sign-in.** Switched on again, it
   asked for your password once more, though you keep your sign-in: the gateway’s token hadn’t been read
   yet when it was switched off.
+- **A long name breaks only after a dot.** A host too long for its line could break after a hyphen
+  (`nordbank-` above `group`), which read as two names; now it breaks after one of its dots.
 
 ## 0.20.2 (2026-12-04)
 

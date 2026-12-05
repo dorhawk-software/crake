@@ -1,5 +1,6 @@
 //! Edit, a container's tunnel: the hosts its client's sign-in pages were
-//! opened on, each with Forget (decided E with D,
+//! opened on, each with Forget, drawn as tunnel detail's host lists
+//! (design/proposals/edit-sign-in-pages.html) (decided E with D,
 //! design/proposals/sign-in-page-host.html, 2026-12-05: "listed in Edit,
 //! under the command, each with Forget"). Pages on them open at once;
 //! a forgotten one is asked about again (`signin_view::page`).
@@ -36,16 +37,10 @@ impl NewTunnel {
                         .mb(px(6.))
                         .text_size(px(13.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child("Sign-in pages it opened"),
+                        .child("Hosts whose sign-in pages open without asking"),
                 )
-                .child(
-                    div()
-                        .py(px(2.))
-                        .px(px(14.))
-                        .rounded(px(8.))
-                        .bg(t.surface)
-                        .children(rows),
-                )
+                // Tunnel detail's host lists: lines above and below, its Forget.
+                .child(div().border_t_1().border_b_1().border_color(t.line).children(rows))
                 .child(
                     div()
                         .mt(px(6.))
@@ -53,7 +48,7 @@ impl NewTunnel {
                         .line_height(px(19.))
                         .text_color(t.muted)
                         .child(said(
-                            "Pages on these hosts open at once. Forget one, and Crake asks before it opens it again.",
+                            "Forget works at once, saved or not: Crake asks you again before it opens a page there. Nothing else changes.",
                         )),
                 ),
         )
@@ -71,22 +66,25 @@ fn page_row(i: usize, listed: Listed, t: &Theme, cx: &mut Context<NewTunnel>) ->
     let Listed { tunnel, host } = listed;
     div()
         .flex()
-        .items_center()
+        // A host on several lines keeps Forget by its first.
+        .items_start()
         .gap(px(12.))
-        .py(px(6.))
-        .when(i > 0, |r| r.border_t_1().border_color(t.line))
+        .py(px(8.))
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .font_family(fonts::MONO)
-                .text_size(px(13.))
+                .text_size(px(14.))
+                .line_height(px(20.))
+                .py(px(7.))
                 .child(gpui_kit::SharedString::from(crate::theme::breakable(
                     &host.0,
                 ))),
         )
         .child(
-            quiet(("forget-page", i), "Forget", px(30.), t)
+            quiet(("forget-page", i), "Forget", px(34.), t)
+                .text_size(px(14.))
                 .keys()
                 .on_click(cx.listener(move |_, _, _, cx| {
                     cx.update_global::<Prefs, _>(|prefs, _| forget(&tunnel, &host, prefs));
