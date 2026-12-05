@@ -484,3 +484,6 @@ fn a_container_s_client_signs_in_through_the_person_s_browser() {
         "{answered}"
     );
 }
+
+/// A real VPN client in the container.
+mod vpn;

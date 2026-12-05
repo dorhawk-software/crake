@@ -40,6 +40,13 @@ const ESC: char = '\u{1b}';
 const BELL: char = '\u{7}';
 /// Backspace.
 const BACKSPACE: char = '\u{8}';
+/// Ctrl-C, as a terminal sends it.
+const INTERRUPT: u8 = 0x03;
+/// How long the client gets to end on Ctrl-C (openconnect logs off and
+/// puts its system back) before docker's end here is killed.
+const INTERRUPT_WAIT: Duration = Duration::from_secs(5);
+/// How often the client is looked at meanwhile.
+const LOOK_EVERY: Duration = Duration::from_millis(100);
 
 /// The label of the one field the window shows.
 pub const ANSWER: &str = "Your answer";
@@ -421,8 +428,7 @@ impl Running {
                 // a sign-in opened anew): the window goes with it. Until
                 // 2026-12-05 it heard nothing and waited on.
                 Ok(Heard::Window(Reply::Cancel)) => {
-                    let _ = self.child.kill();
-                    let _ = self.child.wait();
+                    self.interrupt();
                     let _ = run.events.send_blocking(Event::Failed("Cancelled.".into()));
                     return Ok(());
                 }
@@ -438,6 +444,26 @@ impl Running {
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
         }
+    }
+
+    /// Ends the client in its container: Ctrl-C through its terminal,
+    /// which the container's terminal turns into an interrupt. Killing
+    /// docker here alone left it running there (Docker doesn't pass that
+    /// on: until 2026-12-05 a switched-off tunnel's openconnect held the
+    /// VPN on in its container). docker's end is killed only if the
+    /// client hasn't ended within INTERRUPT_WAIT (one that ignores Ctrl-C
+    /// then goes on in its container).
+    fn interrupt(&mut self) {
+        let _ = self.master.write_all(&[INTERRUPT]);
+        let end = std::time::Instant::now() + INTERRUPT_WAIT;
+        while std::time::Instant::now() < end {
+            if matches!(self.child.try_wait(), Ok(Some(_))) {
+                return;
+            }
+            std::thread::sleep(LOOK_EVERY);
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
     }
 
     /// The client's words read; the first page it opens in this sign-in

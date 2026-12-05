@@ -102,7 +102,10 @@ The user doesn't want development builds installed on their machine.
   (the image made from the static helper, the helper started beside the
   client, its ends handed to craked over real D-Bus), reaches a host added
   by hand and one learned by probing, restarts the client and expects the
-  reconnect. It is the one test given Docker's socket: it starts
+  reconnect. Since 2026-12-05 a real VPN too (scripts/link-e2e/: ocserv
+  as the gateway, the stock openconnect in the client's container on a
+  Docker network of their own, signed in through Crake's relay;
+  e2e_link_test/vpn.rs). It is the one test given Docker's socket: it starts
   containers on the Docker it runs against, and removes and remakes
   Crake's helper image there (`crake-link:<version>`), so it runs in CI
   (the check job); it removes everything else it started.

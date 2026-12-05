@@ -223,3 +223,56 @@ fn a_command_that_fails_says_so_in_the_client_s_last_words() {
         other => panic!("{other:?}"),
     }
 }
+
+/// A fake docker whose client holds the VPN until it's interrupted, as
+/// openconnect does: Ctrl-C from its terminal (raw here, as docker puts
+/// it; the container's own terminal turns it into an interrupt) and it
+/// logs off, which `$FAKE_SAID` records, and ends.
+#[cfg(unix)]
+fn holding_docker(dir: &std::path::Path) -> std::process::Command {
+    use std::os::unix::fs::PermissionsExt;
+    let fake = dir.join("docker");
+    std::fs::write(
+        &fake,
+        "#!/bin/sh\n\
+         stty raw -echo\n\
+         echo 'Connected, holding the VPN'\n\
+         c=$(dd bs=1 count=1 2>/dev/null | od -An -tx1 | tr -d ' ')\n\
+         [ \"$c\" = 03 ] && echo 'logged off' > \"$FAKE_SAID\"\n\
+         exit 0\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::process::Command::new(fake)
+}
+
+/// Switched off (or Don't connect): the client in its container is
+/// interrupted, as Ctrl-C in its terminal would; until 2026-12-05 only
+/// docker's end here was killed, which Docker doesn't pass on, so the
+/// client went on holding the VPN in its container.
+#[cfg(unix)]
+#[test]
+fn ended_from_crake_the_client_is_interrupted_in_its_container() {
+    let dir = tempfile::tempdir().unwrap();
+    let said = dir.path().join("said");
+    let mut docker = holding_docker(dir.path());
+    docker.env("FAKE_SAID", &said);
+    let (events, heard) = async_channel::unbounded();
+    let replies = Run {
+        container: ContainerName("nordbank-vpn".into()),
+        command: Command::read("nbvpn connect").unwrap().unwrap(),
+        events,
+    }
+    .start(docker);
+    while let Ok(event) = heard.recv_blocking() {
+        if let Event::Prompt(_) = event {
+            break;
+        }
+    }
+    replies.send_blocking(Reply::Cancel).unwrap();
+    let last = std::iter::from_fn(|| heard.recv_blocking().ok()).last();
+    let cancelled = format!("{:?}", Some(Event::Failed("Cancelled.".into())));
+    assert_eq!(format!("{last:?}"), cancelled);
+    let logged_off = std::fs::read_to_string(&said).unwrap_or_default();
+    assert_eq!(logged_off, "logged off\n", "the client wasn't interrupted");
+}

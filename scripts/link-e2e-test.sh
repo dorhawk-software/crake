@@ -39,15 +39,22 @@ NET=crake-link-corp-$ID
 CLIENT=crake-link-client-$ID
 VM=crake-link-vm-$ID
 VM_IMAGE=crake-link-vm:$ID
+# The real VPN (scripts/link-e2e/): its gateway, and the client's container
+# where the stock openconnect runs, on a network of their own.
+VPN_NET=crake-link-inet-$ID
+VPN_IMAGE=crake-link-vpn:$ID
+GW=crake-link-gw-$ID
+VPN_CLIENT=crake-link-vpnclient-$ID
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/crake-link.XXXXXX")
 # The helper where the app looks beside its own binary (as beside
 # crake.exe), for the machine over ssh.
 BESIDE="$(dirname "$BIN")/crake-link"
 TESTS=crake-link-tests-$ID
 cleanup() {
-  docker rm -f "$TESTS" "$CLIENT" "$VM" "crake-link-web14-$ID" "crake-link-web16-$ID" "crake-link-$CLIENT" >/dev/null 2>&1 || true
-  docker rmi -f "$VM_IMAGE" >/dev/null 2>&1 || true
-  docker network rm "$NET" >/dev/null 2>&1 || true
+  docker rm -f "$TESTS" "$CLIENT" "$VM" "crake-link-web14-$ID" "crake-link-web16-$ID" "crake-link-$CLIENT" \
+    "$GW" "$VPN_CLIENT" "crake-link-$VPN_CLIENT" >/dev/null 2>&1 || true
+  docker rmi -f "$VM_IMAGE" "$VPN_IMAGE" >/dev/null 2>&1 || true
+  docker network rm "$NET" "$VPN_NET" >/dev/null 2>&1 || true
   rm -rf "$WORK" "$BESIDE"
 }
 trap cleanup EXIT
@@ -65,6 +72,12 @@ done
 # Python for the client that signs in through a browser (the sign-in
 # tests); its sh and stty are busybox's, as alpine's.
 docker run -d --name "$CLIENT" --network "$NET" --ip 10.40.255.7 python:3-alpine sleep infinity >/dev/null
+docker build -q -t "$VPN_IMAGE" scripts/link-e2e >/dev/null
+docker network create --internal --subnet 198.51.100.0/24 "$VPN_NET" >/dev/null
+docker run -d --name "$GW" --network "$VPN_NET" --ip 198.51.100.10 --cap-add NET_ADMIN \
+  --device /dev/net/tun "$VPN_IMAGE" sh /gateway.sh >/dev/null
+docker run -d --name "$VPN_CLIENT" --network "$VPN_NET" --ip 198.51.100.7 --cap-add NET_ADMIN \
+  --device /dev/net/tun "$VPN_IMAGE" sleep infinity >/dev/null
 
 mkdir -p "$BESIDE"
 cp "$HELPER" "$BESIDE/linux-$(uname -m)"
@@ -107,6 +120,7 @@ docker run --rm --name "$TESTS" --network none --cap-add NET_ADMIN --device /dev
   -v /:/host:ro -v "$WORK:/host/mnt" --tmpfs /host/run \
   -v /var/run/docker.sock:/host/run/docker.sock -e DOCKER_HOST=unix:///run/docker.sock \
   -e CRAKE_LINK_HELPER="$HELPER" -e CRAKE_LINK_CLIENT="$CLIENT" -e CRAKE_LINK_VM="$VM" \
+  -e CRAKE_LINK_VPN_CLIENT="$VPN_CLIENT" \
   -e PATH="/mnt/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
   -e TMPDIR=/mnt -e LLVM_PROFILE_FILE=/dev/null \
   alpine:3 chroot /host "$BIN" e2e_link_test --test-threads=1 --nocapture "$@" || status=$?

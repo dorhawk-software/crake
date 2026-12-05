@@ -486,9 +486,26 @@ the sign-in ends, however it ends, Don't connect included, Crake's
 copies leave the container (`docker exec <container> rm -rf
 /tmp/crake-sign-in`, before the window hears the end; the user,
 2026-12-05: "If it does not need to be approved by a user then remove
-them. So that the container is clean."). Not yet:
-K's known clients (Cisco Secure Client first, its words unknown until a
-real client is tried), a real client.
+them. So that the container is clean."). Ended from Crake (switched
+off, Don't connect, a sign-in opened anew), the client is sent Ctrl-C
+through its terminal, which the container's terminal turns into an
+interrupt, and given 5 s to end before docker's end here is killed
+(since 2026-12-05: killing `docker exec` alone left the client running
+in its container, as Docker doesn't pass that on, so a switched-off
+tunnel's openconnect held the VPN on there; relay_tests.rs's
+`ended_from_crake_the_client_is_interrupted_in_its_container`, red
+before). A client that ignores Ctrl-C (or puts its terminal raw) still
+goes on in its container: not yet handled. A real client (2026-12-05):
+the stock openconnect in a container, against ocserv as the company's
+gateway on a Docker network of their own (scripts/link-e2e/, built from
+ubuntu:26.04), signed in through the relay as typed in New tunnel
+(`openconnect 198.51.100.10`: its own questions, trust the certificate,
+the user, the password, answered one at a time), the VPN up inside, the
+tunnel connected, a host behind the gateway learned through it, and,
+switched off, the client's VPN gone too (e2e_link_test/vpn.rs, run by
+scripts/link-e2e-test.sh in CI). Not yet: K's known clients (Cisco
+Secure Client first, its words unknown until it is tried), a client
+other than openconnect.
 
 Slice 7, the VPN's state (built 2026-12-04, as the prototype's panel
 states need it; decided then without the user, nothing on screen
