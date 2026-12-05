@@ -4,36 +4,100 @@
 //! leaves from, as a VPN that makes no device of its own leaves it there:
 //! FortiClient in a VM): serves Crake over its standard input and output
 //! until Crake ends the link. Run by Crake (`docker run -i …`, `ssh -T …`),
-//! not by hand.
+//! not by hand. For a client's browser sign-in it also stands in for
+//! `xdg-open`, lists the client's listeners (`--listening`) and carries a
+//! connection to one (`--carry <port>`): `crake_link::sign_in`.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
 use std::process::ExitCode;
 
+use crake_link::sign_in::{self, Port};
 use crake_proto::link::{Device, Via};
+
+/// What this run of the helper does.
+#[derive(Debug, PartialEq, Eq)]
+enum Mode {
+    /// Serve Crake's link, keeping to the VPN this way.
+    Serve(Via),
+    /// Stand in for the client's browser: pass this page on.
+    Open(String),
+    /// Say the ports listening on 127.0.0.1.
+    Listening,
+    /// Carry one connection to 127.0.0.1 at this port.
+    Carry(Port),
+}
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    let via = match via(std::env::args().skip(1), default_source) {
-        Ok(via) => via,
+    let mut args = std::env::args();
+    let program = args.next().unwrap_or_default();
+    let done = match mode(&program, args, default_source) {
+        Ok(Mode::Serve(via)) => serve(via).await,
+        Ok(Mode::Open(address)) => std::fs::OpenOptions::new()
+            .write(true)
+            .open("/dev/tty")
+            .map_err(|e| format!("Crake didn\u{2019}t start this sign-in: no terminal ({e})."))
+            .and_then(|mut terminal| sign_in::open(&address, &mut terminal)),
+        Ok(Mode::Listening) => std::fs::read_to_string("/proc/net/tcp")
+            .map(|text| {
+                for Port(port) in sign_in::listening(&text) {
+                    println!("{port}");
+                }
+            })
+            .map_err(|e| e.to_string()),
+        Ok(Mode::Carry(port)) => {
+            let io = tokio::io::join(tokio::io::stdin(), tokio::io::stdout());
+            sign_in::carry(port, io).await.map_err(|e| e.to_string())
+        }
+        Err(why) => Err(why),
+    };
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
         Err(why) => {
             eprintln!("{why}");
-            return ExitCode::FAILURE;
+            ExitCode::FAILURE
         }
-    };
+    }
+}
+
+/// What to do, from the name it was run by and its arguments.
+fn mode(
+    // practices-allow types: the name the helper was run by, as the system gives it
+    program: &str,
+    mut args: impl Iterator<Item = String>,
+    default_source: impl FnOnce() -> Option<IpAddr>,
+) -> Result<Mode, String> {
+    if std::path::Path::new(program).file_name() == Some(sign_in::AS_BROWSER.as_ref()) {
+        return args
+            .next()
+            .map(Mode::Open)
+            .ok_or_else(|| "Say which page to open.".to_owned());
+    }
+    let mut args = args.peekable();
+    match args.peek().map(String::as_str) {
+        // practices-allow types: the command line's own words, read into Mode here only
+        Some("--listening") => Ok(Mode::Listening),
+        // practices-allow types: the command line's own words, read into Mode here only
+        Some("--carry") => args
+            .nth(1)
+            .and_then(|port| port.parse().ok())
+            .map(|port| Mode::Carry(Port(port)))
+            .ok_or_else(|| "Say which port to carry to.".to_owned()),
+        _ => via(args, default_source).map(Mode::Serve),
+    }
+}
+
+/// Serves Crake's link over standard input and output.
+async fn serve(via: Via) -> Result<(), String> {
     if !cfg!(target_os = "linux") {
-        eprintln!("crake-link runs inside Linux: a container or a virtual machine.");
-        return ExitCode::FAILURE;
+        return Err("crake-link runs inside Linux: a container or a virtual machine.".into());
     }
     let io = tokio::io::join(tokio::io::stdin(), tokio::io::stdout());
     let vpn = crake_link::hello::watching(via.clone());
     let hello = crake_link::hello::hello(via);
-    match crake_link::serve(io, hello, vpn, crake_link::NO_ANSWER_AFTER).await {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("{e}");
-            ExitCode::FAILURE
-        }
-    }
+    crake_link::serve(io, hello, vpn, crake_link::NO_ANSWER_AFTER)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// The address this machine's default route leaves from: a UDP socket
@@ -129,6 +193,45 @@ mod tests {
             Ok(Via::Source {
                 address: "172.20.104.252".parse().unwrap()
             })
+        );
+    }
+
+    #[test]
+    fn named_xdg_open_it_stands_in_for_the_browser() {
+        assert_eq!(
+            mode(
+                "/tmp/crake-sign-in/xdg-open",
+                args(&["https://login.nordbank.example/"]),
+                none
+            ),
+            Ok(Mode::Open("https://login.nordbank.example/".into()))
+        );
+        assert_eq!(
+            mode("xdg-open", args(&[]), none),
+            Err("Say which page to open.".into())
+        );
+    }
+
+    #[test]
+    fn it_lists_listeners_carries_one_or_serves_the_link() {
+        let helper = "/crake-link";
+        assert_eq!(
+            mode(helper, args(&["--listening"]), none),
+            Ok(Mode::Listening)
+        );
+        assert_eq!(
+            mode(helper, args(&["--carry", "29786"]), none),
+            Ok(Mode::Carry(Port(29786)))
+        );
+        assert_eq!(
+            mode(helper, args(&["--carry", "a"]), none),
+            Err("Say which port to carry to.".into())
+        );
+        assert_eq!(
+            mode(helper, args(&["--device", "tun0"]), none),
+            Ok(Mode::Serve(Via::Device {
+                name: Device("tun0".into())
+            }))
         );
     }
 

@@ -15,6 +15,7 @@ pub mod frames;
 pub mod hello;
 mod serve;
 mod session;
+pub mod sign_in;
 mod system;
 
 use crake_proto::link::LinkError;

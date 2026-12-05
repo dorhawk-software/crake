@@ -381,7 +381,30 @@ same way (`CRAKE_DEMO=machine CRAKE_SHOW=signin:acme
 CRAKE_DOCKER=<a stand-in client>`, the window in front, the person
 asked first: macOS doesn't redraw a window behind the front app), at
 the sign-in window's own width (340, design/screens/sign-in.html),
-where the proposal drew it 452 wide. Not yet: the browser relay ("tab"),
+where the proposal drew it 452 wide.
+
+The browser relay (K's "tab", being built from 2026-12-05, the way the
+trial of 2026-12-01 went, not-now.md): a client that signs in through a
+browser runs `xdg-open <page>`; Crake puts its helper, named `xdg-open`,
+first in the PATH of the command it runs in the container, and the
+helper writes the page's address to the client's terminal in a sequence
+of Crake's own (`crake_proto::link::page`: an operating system command
+numbered 7301; only an https page with a host, at most 8 KiB). The relay
+reads it there, shows the page's host and opens it in the person's
+browser, once per sign-in. The page's answer comes back to a port the
+client listens on at 127.0.0.1 in the container: the helper's container
+shares the client's network, so `crake-link --listening` names the new
+port there and `crake-link --carry <port>` carries each connection
+Crake takes on that port here, for that sign-in only. In four parts:
+(1) the helper's three modes (built 2026-12-05: `crake_link::sign_in`,
+`main.rs`'s `Mode`, unit tests for each: the sequence, the listeners
+read from a container's /proc/net/tcp, a connection carried both ways,
+the names it answers to); (2) the relay: the stand-in placed, the
+sequence read, the "tab" card ("Asked the client in acme-vpn", "Waiting
+for you in Firefox", Open the page again); (3) the answer's way back:
+this computer's listener on the same port and each connection through
+the helper's container; (4) a test against real Docker in CI. Not yet:
+parts 2 to 4,
 K's known clients (Cisco Secure Client first, its words unknown until a
 real client is tried), a real client.
 

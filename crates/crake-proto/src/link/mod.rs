@@ -12,6 +12,7 @@
 
 pub mod command;
 pub mod frame;
+pub mod page;
 
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
