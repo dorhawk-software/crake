@@ -207,20 +207,38 @@ impl Manager {
     ) -> Result<Seen> {
         let (name, display) = (&config.name, config.display());
         match (now, seen) {
-            (Vpn::Up(inside), Seen::Never | Seen::Down) => {
+            (Vpn::Up(inside), seen @ (Seen::Never | Seen::Down)) => {
                 let info = link_info(device.dev, device.own, &inside);
                 self.tunnel_up(name, display, info, seen == Seen::Never)
                     .await?;
-                Ok(Seen::Up)
+                Ok(Seen::Up(inside))
             }
-            (Vpn::Down, Seen::Up) => {
+            (Vpn::Up(inside), Seen::Up(was)) if inside != was => {
+                let info = link_info(device.dev, device.own, &inside);
+                self.vpn_changed(name, info).await?;
+                Ok(Seen::Up(inside))
+            }
+            (Vpn::Down, Seen::Up(_)) => {
                 self.vpn_down(config);
                 Ok(Seen::Down)
             }
-            // Nothing new: still waiting, still down, or up with the same
-            // VPN (one whose DNS changed while up isn't followed yet).
+            // Nothing new: still waiting, still down, or up as it was.
             (_, seen) => Ok(seen),
         }
+    }
+
+    /// The VPN in the machine changed while up (its DNS, its domains, its
+    /// gateways; a reconnect too quick to be seen as down): routed and
+    /// asked as it is now. Nothing went down, so the log says nothing.
+    /// Until 2026-12-05 it was followed only once it went down and up.
+    async fn vpn_changed(&self, name: &str, info: TunnelInfo) -> Result<()> {
+        self.routed_up(name, &info).await?;
+        if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
+            e.info = Some(info.clone());
+        }
+        self.asked_up(name, &info).await;
+        let _ = self.changes.send(name.to_owned());
+        Ok(())
     }
 
     /// The VPN in the machine went down: the panel's "Its VPN is down".
@@ -281,11 +299,12 @@ impl Manager {
 }
 
 /// What the tunnel has seen of the VPN since it was switched on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Seen {
     /// Not up yet: waiting for the person to sign in there.
     Never,
-    Up,
+    /// Up, as the helper said it last.
+    Up(Inside),
     /// Up before, down now.
     Down,
 }

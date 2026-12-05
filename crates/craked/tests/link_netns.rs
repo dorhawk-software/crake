@@ -26,7 +26,7 @@ mod script;
 use std::io::Read;
 use std::net::{SocketAddr, TcpStream};
 use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crake_proto::TunnelState;
 use craked::config::{Config, Protocol, TunnelConfig};
@@ -64,6 +64,7 @@ fn the_machines() {
         ip -n company addr add 10.40.1.16/16 dev corp0; \
         ip -n company addr add 10.40.1.17/16 dev corp0; \
         ip -n company addr add 10.40.1.53/16 dev corp0; \
+        ip -n company addr add 10.40.1.54/16 dev corp0; \
         ip -n client addr add fd40::ff:7/48 dev vpn0 nodad; \
         ip -n company addr add fd40::14/48 dev corp0 nodad; \
         ip -n company addr add fd40::16/48 dev corp0 nodad; \
@@ -357,6 +358,62 @@ async fn a_name_only_its_dns_knows_is_routed_first(log: &dyn Fn() -> String) {
     );
 }
 
+/// The VPN changes while up, as a client's reconnect can leave it: its
+/// DNS moves to another server and a second gateway appears (a host
+/// route through a router). Both are followed without the VPN going
+/// down: a name only the new server knows is routed first, and a network
+/// that covers the new gateway isn't sent through the link.
+async fn a_change_while_up_is_followed(mgr: &Manager, log: &dyn Fn() -> String) {
+    // The new gateway's route leaves by the machine's own network (a
+    // dummy here), as a client's route to its server does: one on the
+    // VPN's own device isn't a gateway.
+    sh(
+        "ip -n client link add eth0 type dummy; ip -n client link set eth0 up; \
+        ip -n client addr add 192.0.2.7/24 dev eth0; \
+        ip -n client route add 203.0.113.9/32 via 192.0.2.1 dev eth0; \
+        printf 'nameserver 10.40.1.54\\nsearch acme.internal\\n' > /run/systemd/resolve/resolv.conf",
+    );
+    let moved: std::net::IpAddr = "10.40.1.54".parse().unwrap();
+    let followed = Instant::now() + Duration::from_secs(5);
+    while !mgr
+        .get("acme")
+        .and_then(|t| t.info)
+        .is_some_and(|i| i.servers == [moved])
+    {
+        assert!(
+            Instant::now() < followed,
+            "the new DNS wasn't followed\n{}",
+            log()
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let (found, routed) = tokio::task::spawn_blocking(|| {
+        (
+            look_up("files.example.cloud", 1),
+            sh("nft list set inet crake learned_acme"),
+        )
+    })
+    .await
+    .unwrap();
+    let files: std::net::IpAddr = "10.40.1.15".parse().unwrap();
+    assert_eq!(found, vec![files], "asked of the new DNS\n{}", log());
+    assert!(routed.contains("10.40.1.15"), "not routed first: {routed}");
+    let refused = mgr.pin("acme", "203.0.113.0/24").await.unwrap_err();
+    assert!(
+        refused.to_string().contains("would cut the tunnel off"),
+        "{refused}"
+    );
+    assert_eq!(
+        mgr.get("acme").map(|t| t.state),
+        Some(TunnelState::Connected)
+    );
+    assert!(
+        !log().contains("ACME is back."),
+        "nothing went down\n{}",
+        log()
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     if std::env::var("CRAKE_NETNS_TEST").as_deref() != Ok("1") {
@@ -380,6 +437,14 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
             },
         ],
     );
+    let _moved_dns = dns(
+        "company",
+        "10.40.1.54",
+        &[Known {
+            name: "files.example.cloud",
+            address: "10.40.1.15",
+        }],
+    );
     let dir = tempfile::tempdir().unwrap();
     let mgr = Manager::new(config(dir.path())).unwrap();
     mgr.init().await.unwrap();
@@ -401,6 +466,7 @@ async fn a_tunnel_through_another_machine_reaches_what_only_it_reaches() {
     an_ipv6_host_added_is_reached(&mgr, &log).await;
     an_ipv6_host_not_added_is_learned(&log).await;
     a_name_s_ipv6_address_only_its_dns_knows_is_routed_first(&log).await;
+    a_change_while_up_is_followed(&mgr, &log).await;
 
     switched_off(&mgr, link).await;
 }

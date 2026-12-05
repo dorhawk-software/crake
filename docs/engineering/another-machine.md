@@ -65,6 +65,11 @@ discovery went unanswered and the app's connection failed "No route to
 host" before the learned host was routed. The AAAA step was seen red
 with the record taken away. Run in a throwaway Linux container on the
 Mac (rust:1-bookworm, the repo copied in, ~5 min the first time).
+Seen once, not found (2026-12-05): the AAAA step's connection to
+fd40::17 got no answer within its 500 ms in one run of about thirteen
+(its message wasn't kept: the run's output was filtered); eight runs in
+a row after it passed. If it comes back, keep the log and the reached
+error before anything else.
 
 ## 1. How craked models a tunnel today, and where a new kind plugs in
 
@@ -503,9 +508,16 @@ reads as Down (its device went with it) until the app hears it start
 and switches the tunnel off and on. Proven by both_ends.rs (each state
 heard, in order, and the watch closing with the link) and macos_link.rs
 as root (waiting, connected, down with its host still routed, back).
-Not yet: a VPN whose DNS, domains or gateways change while it is up
-isn't followed until it goes down and up (`auto`'s address is: each
-connection takes the one of its moment).
+A VPN that changes while it stays up (its DNS, its domains, its
+gateways; a client's reconnect too quick to be seen as down) is
+followed at once since 2026-12-05 (`vpn_changed`): its DNS servers
+routed, its routing applied as its gateways now allow, its DNS asked
+for its domains, without a word in the log, as nothing went down
+(until then only once it went down and up). Proven in link_netns.rs:
+the company's DNS moves to another server and a second gateway appears
+while up; a name only the new server knows is routed first, a network
+covering the new gateway is refused, the log has no "is back"; red with
+the change ignored ("the new DNS wasn't followed").
 
 Slice 7, the panel's part (built 2026-12-04, as the prototype draws it
 and M, `crake/src/model/machine.rs`). A link tunnel that waits reads

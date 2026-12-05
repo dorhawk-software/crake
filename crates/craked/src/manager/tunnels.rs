@@ -222,16 +222,7 @@ impl Manager {
                 }
             };
         }
-        if let Err(e) = self.net.loose_rp_filter(&info.device) {
-            tracing::error!("{e:#}");
-        }
-        for dns in &info.dns {
-            self.net.route_dns(&info.device, *dns).await?;
-        }
-        for dns in &info.dns6 {
-            self.net.route_dns6(&info.device, *dns).await?;
-        }
-        let routed = self.apply_routing(name, &display, &info).await?;
+        let routed = self.routed_up(name, &info).await?;
         let mut first = first;
         let mut lost_at = None;
         if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
@@ -250,17 +241,7 @@ impl Manager {
         // the first tunnel was never tried through the next one for
         // PROBED_FOR; the same when a reconnect followed a probe at once).
         self.probed.lock().unwrap().clear();
-        // Again, now that its pushed networks and gateway are known.
-        self.sync_syn_race().await;
-        let domains = self.domains(name);
-        self.register_dns(name, &display, &info, &domains).await;
-        // Remember them, to keep them private while it's off.
-        {
-            let mut store = self.hosts.lock().unwrap();
-            store.tunnel(name).domains = domains.clone();
-            store.save();
-        }
-        self.update_hush().await;
+        let domains = self.asked_up(name, &info).await;
         let summary = describe(&info, &domains);
         self.set_state(name, TunnelState::Connected, false);
         let full = self.learning(name) == crate::policy::Learning::FullTunnel;
@@ -308,6 +289,41 @@ impl Manager {
             },
         );
         Ok(())
+    }
+
+    /// What an up tunnel's DNS servers are routed through it, and what
+    /// it takes is routed as its gateways allow: how many destinations.
+    pub(super) async fn routed_up(&self, name: &str, info: &TunnelInfo) -> Result<usize> {
+        if let Err(e) = self.net.loose_rp_filter(&info.device) {
+            tracing::error!("{e:#}");
+        }
+        for dns in &info.dns {
+            self.net.route_dns(&info.device, *dns).await?;
+        }
+        for dns in &info.dns6 {
+            self.net.route_dns6(&info.device, *dns).await?;
+        }
+        self.apply_routing(name, &self.label(name), info).await
+    }
+
+    /// An up tunnel's DNS and domains, with its `info` stored: the race's
+    /// sets as its networks and gateways now are, its DNS asked for its
+    /// domains (which it returns), and those kept private while it's off.
+    // practices-allow types: the tunnel's domains, as its TunnelInfo keeps them
+    pub(super) async fn asked_up(&self, name: &str, info: &TunnelInfo) -> Vec<String> {
+        // Again, now that its pushed networks and gateway are known.
+        self.sync_syn_race().await;
+        let domains = self.domains(name);
+        self.register_dns(name, &self.label(name), info, &domains)
+            .await;
+        // Remember them, to keep them private while it's off.
+        {
+            let mut store = self.hosts.lock().unwrap();
+            store.tunnel(name).domains = domains.clone();
+            store.save();
+        }
+        self.update_hush().await;
+        domains
     }
 
     /// `kept`: the session is one kept from before (the tunnel was switched
