@@ -423,7 +423,16 @@ opened between the two is carried, through `docker exec -i <container>
 …/crake-link --carry <port>` per connection, until the sign-in ends; a
 port taken here fails the sign-in in words that say which; a client
 whose page needs no answer that way opens no port and nothing is
-carried); (4) a test against real Docker in CI. Not yet: part 4,
+carried); (4) a test against real Docker in CI (built 2026-12-05:
+e2e_link_test's `a_container_s_client_signs_in_through_the_person_s_browser`,
+run by scripts/link-e2e-test.sh, whose client container is
+python:3-alpine since: a client that listens on a random port at
+127.0.0.1, opens its page with xdg-open and waits; the test, as the
+browser, answers at the address the page names, and the client signs in
+and ends well). Left as it is (Claude's call, 2026-12-05, not yet the user's): the helper's two
+copies stay in the container's /tmp/crake-sign-in after the sign-in,
+named for Crake and replaced by the next one; removing them would be one
+more `docker exec` on every ending, Don't connect included. Not yet:
 K's known clients (Cisco Secure Client first, its words unknown until a
 real client is tried), a real client.
 

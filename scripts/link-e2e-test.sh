@@ -62,7 +62,9 @@ while True:
     c, _ = s.accept(); c.sendall(b'hi from inside\n'); c.close()
 " >/dev/null
 done
-docker run -d --name "$CLIENT" --network "$NET" --ip 10.40.255.7 alpine:3 sleep infinity >/dev/null
+# Python for the client that signs in through a browser (the sign-in
+# tests); its sh and stty are busybox's, as alpine's.
+docker run -d --name "$CLIENT" --network "$NET" --ip 10.40.255.7 python:3-alpine sleep infinity >/dev/null
 
 mkdir -p "$BESIDE"
 cp "$HELPER" "$BESIDE/linux-$(uname -m)"

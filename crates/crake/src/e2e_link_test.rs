@@ -366,3 +366,108 @@ fn a_container_s_client_is_signed_in_through_a_terminal() {
         "{last_words:?}"
     );
 }
+
+/// A client that signs in through a browser, as the trial of 2026-12-01
+/// found them: it listens on a port of its own at 127.0.0.1, opens the
+/// sign-in page with xdg-open (the page names where its answer goes),
+/// and waits for that answer.
+const SIGNS_IN_IN_A_BROWSER: &str = r#"#!/usr/bin/env python3
+import socket, subprocess
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+s.listen(1)
+port = s.getsockname()[1]
+print("Nordbank single sign-on", flush=True)
+subprocess.run(["xdg-open", f"https://login.nordbank.example/sso?to=http://127.0.0.1:{port}/"], check=True)
+print("Waiting for the browser", flush=True)
+c, _ = s.accept()
+asked = c.recv(4096).decode().split("\r\n")[0]
+c.sendall(b"HTTP/1.0 200 OK\r\n\r\nSigned in. You can close this tab.")
+c.close()
+print("Signed in: " + asked, flush=True)
+"#;
+
+/// The browser here: the page's answer sent where the page said, and
+/// what came back.
+fn browser_answers(page: &str) -> String {
+    use std::io::{Read, Write};
+    let port: u16 = page
+        .split_once("127.0.0.1:")
+        .and_then(|(_, rest)| rest.split('/').next())
+        .and_then(|port| port.parse().ok())
+        .unwrap_or_else(|| panic!("no answer's port in {page}"));
+    let mut conn = std::net::TcpStream::connect(("127.0.0.1", port)).expect("Crake listens here");
+    conn.write_all(b"GET /?code=a1 HTTP/1.0\r\n\r\n").unwrap();
+    conn.shutdown(std::net::Shutdown::Write).unwrap();
+    let mut answer = String::new();
+    conn.read_to_string(&mut answer).unwrap();
+    answer
+}
+
+/// A container's client that signs in through the person's browser (K's
+/// "tab"), against real Docker: Crake's stand-in placed as its xdg-open,
+/// the page passed to the window, and the page's answer, sent to this
+/// computer's 127.0.0.1, carried to the client's port in its container.
+#[test]
+fn a_container_s_client_signs_in_through_the_person_s_browser() {
+    use crate::link::relay::Run;
+    use crate::signin::Event as Said;
+    use std::io::Write;
+    let Ok(client) = std::env::var("CRAKE_LINK_CLIENT") else {
+        eprintln!("skipped: scripts/link-e2e-test.sh runs it");
+        return;
+    };
+    assert!(docker(&["start", &client]));
+    step("the client put in its container as nbvpn");
+    let mut put = crate::link::docker()
+        .args(["exec", "-i", &client, "sh", "-c"])
+        .arg("cat > /usr/local/bin/nbvpn && chmod 755 /usr/local/bin/nbvpn")
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    put.stdin
+        .take()
+        .unwrap()
+        .write_all(SIGNS_IN_IN_A_BROWSER.as_bytes())
+        .unwrap();
+    assert!(put.wait().unwrap().success());
+    let command = crake_proto::link::command::Command::read("nbvpn connect")
+        .unwrap()
+        .unwrap();
+    let (events, heard) = async_channel::unbounded();
+    let _replies = Run {
+        container: crate::link::ContainerName(client),
+        command,
+        events,
+    }
+    .start(crate::link::docker());
+    let mut answered = None;
+    let ended = loop {
+        match heard
+            .recv_blocking()
+            .expect("the relay ended without a word")
+        {
+            Said::Browser(page) => {
+                step("the page opened; the browser answers it");
+                assert!(
+                    page.starts_with("https://login.nordbank.example/sso?to=http://127.0.0.1:"),
+                    "{page}"
+                );
+                answered = Some(browser_answers(&page));
+            }
+            event @ (Said::Ran | Said::Failed(_) | Said::ClientEnded { .. }) => break event,
+            // Before the page, its greeting may read as a question for a
+            // moment; once the page is open, it waits for the browser.
+            Said::Prompt(asked) if answered.is_some() => {
+                panic!("the client waits for the browser, yet: {asked:?}")
+            }
+            _ => {}
+        }
+    };
+    assert!(matches!(ended, Said::Ran), "{ended:?}");
+    let answered = answered.expect("the client opened no page");
+    assert!(
+        answered.ends_with("Signed in. You can close this tab."),
+        "{answered}"
+    );
+}
