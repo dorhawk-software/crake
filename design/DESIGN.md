@@ -833,6 +833,18 @@ Built so far (the rest of the app still shows the old look):
   wide as its control, and 180 px; New tunnel's words start under the
   chosen one.
 
+- 2026-12-05, a browser sign-in names the page's host (the user picked E
+  with D of design/proposals/sign-in-page-host.html): the row "Waiting
+  for you in Firefox" says "on login.nordbank.example" on a line of its
+  own, in mono, for every browser sign-in. A container's client asks
+  first for a host its tunnel hasn't opened ("The client in nordbank-vpn
+  asks to open a page", the host in a box of its own, in mono and ink,
+  Open the page and Don't connect quiet, Don't connect focused); a host
+  opened once opens at once after that, listed in Edit with Forget. A
+  host on another domain than the ones opened before says so ("…'s
+  sign-in page is on a new host"). A page on the tunnel's own gateway
+  opens at once once Crake knows the client's gateway (not yet).
+
 - A certificate comes from a file or a smart card, the file first
   (2026-12-01; "System keyring" had nothing to choose and connected
   without one, the user's decision). Editing a tunnel whose certificate
