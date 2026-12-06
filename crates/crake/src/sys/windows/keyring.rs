@@ -33,6 +33,16 @@ pub async fn set(tunnel: &str, display: &str, kind: Kind, secret: &[u8]) -> Resu
     Ok(())
 }
 
+/// Every sign-in Crake kept for this user, of every tunnel, forgotten
+/// (`crake --forget-sign-ins`, run by the uninstaller when asked to remove
+/// everything): how many credentials went.
+pub fn forget_all() -> usize {
+    credentials::targets("Crake/*")
+        .iter()
+        .filter(|t| credentials::delete(t))
+        .count()
+}
+
 pub async fn forget(tunnel: &str, kind: Kind) {
     for part in 0.. {
         if !credentials::delete(&target(tunnel, kind, part)) {

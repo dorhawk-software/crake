@@ -93,6 +93,9 @@ mod vpn_clients;
 mod whats_new;
 
 /// CRAKE_DEMO=arrive: a decision this often, for hosts 1 to LAST_HOST.
+/// Forget every sign-in Crake kept, then exit (Windows' uninstaller).
+#[cfg(windows)]
+const FORGET_SIGN_INS: &str = "--forget-sign-ins";
 const ARRIVE_EVERY: Duration = Duration::from_secs(8);
 const LAST_HOST: u8 = 250;
 
@@ -331,6 +334,13 @@ fn demo_appearance() -> String {
 }
 
 fn main() {
+    // `crake --forget-sign-ins`: the uninstaller's "Remove them too".
+    #[cfg(windows)]
+    // practices-allow types: a word of the command line, as the uninstaller writes it
+    if std::env::args().any(|a| a == FORGET_SIGN_INS) {
+        sys::keyring::forget_all();
+        std::process::exit(0);
+    }
     // `crake report`: the file, no window.
     if let Some(code) = report::cli(&std::env::args().skip(1).collect::<Vec<_>>()) {
         std::process::exit(code);

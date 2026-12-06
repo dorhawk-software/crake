@@ -4,8 +4,12 @@
 ; source is, too; the drivers into Windows' driver store), craked as an automatic
 ; service, a Start menu entry, and an entry in Installed apps. Installing
 ; over an older Crake stops its service first. Uninstalling stops and
-; removes the service and the programs; the user's tunnels and log stay
-; in ProgramData\Crake (as apt's remove, not purge).
+; removes the service and the programs, then does as the person chose on
+; its page "What Crake kept" (the user, 2026-12-06: "there should be an
+; uninstall step to remove the tunnels too"): keep their tunnels, sign-ins
+; and log (selected first, as apt's remove; a silent uninstall always
+; keeps; `/S /PURGE` removes), or remove them too (as apt's purge). IT's
+; files stay either way.
 ; Unsigned: signing is decided before a release (CLAUDE.md).
 ;
 ;   makensis -DVERSION=0.1.0 -DARCH=amd64|arm64 -DSRC=<staged files> -DOUT=<setup.exe> crake.nsi
@@ -19,6 +23,7 @@ Unicode true
 !include "x64.nsh"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
+!include "nsDialogs.nsh"
 
 Name "Crake"
 OutFile "${OUT}"
@@ -56,7 +61,13 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
+UninstPage custom un.KeptPage un.KeptPageLeave
 !insertmacro MUI_UNPAGE_INSTFILES
+
+; The person's choice on "What Crake kept": ${BST_CHECKED} to remove it.
+Var KeepRadio
+Var RemoveRadio
+Var RemoveKept
 
 !insertmacro MUI_LANGUAGE "English"
 
@@ -94,6 +105,37 @@ FunctionEnd
 
 Function un.onInit
   SetRegView 64
+  ; `uninstall.exe /S /PURGE`: removing it all without the page (IT's
+  ; scripts, CI's ARM64 test).
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/PURGE" $1
+  ${IfNot} ${Errors}
+    StrCpy $RemoveKept ${BST_CHECKED}
+  ${EndIf}
+FunctionEnd
+
+; Two equal choices, keeping selected: reinstalling finds everything.
+Function un.KeptPage
+  ; /PURGE asked already.
+  ${If} $RemoveKept == ${BST_CHECKED}
+    Abort
+  ${EndIf}
+  !insertmacro MUI_HEADER_TEXT "What Crake kept" "Your tunnels, their sign-ins and the log"
+  nsDialogs::Create 1018
+  Pop $0
+  ${NSD_CreateLabel} 0 0 100% 20u "Your tunnels, their sign-ins and the log are kept on this computer."
+  Pop $0
+  ${NSD_CreateRadioButton} 0 28u 100% 14u "Keep them, for when Crake is installed again"
+  Pop $KeepRadio
+  ${NSD_CreateRadioButton} 0 48u 100% 14u "Remove them too: Crake starts afresh next time"
+  Pop $RemoveRadio
+  ${NSD_Check} $KeepRadio
+  nsDialogs::Show
+FunctionEnd
+
+Function un.KeptPageLeave
+  ${NSD_GetState} $RemoveRadio $RemoveKept
 FunctionEnd
 
 Section "Crake"
@@ -170,6 +212,32 @@ Section "Uninstall"
   nsExec::Exec 'sc.exe stop craked'
   Sleep 3000
   nsExec::Exec 'sc.exe delete craked'
+  ${If} $RemoveKept == ${BST_CHECKED}
+    ; The sign-ins are in Credential Manager, this user's: crake.exe
+    ; forgets them, before it's deleted. (Uninstalling as another account,
+    ; an administrator's over a standard user's, can't reach that user's.)
+    nsExec::Exec '"$INSTDIR\crake.exe" --forget-sign-ins'
+    ; What craked kept (tunnels, profiles, the log, traffic, its own log),
+    ; not IT's: managed.d and craked.toml stay.
+    ReadEnvStr $1 PROGRAMDATA
+    FindFirst $2 $3 "$1\Crake\*"
+    ${DoWhile} $3 != ""
+      ${If} $3 != "."
+      ${AndIf} $3 != ".."
+      ${AndIf} $3 != "managed.d"
+      ${AndIf} $3 != "craked.toml"
+        RMDir /r "$1\Crake\$3"
+        Delete "$1\Crake\$3"
+      ${EndIf}
+      FindNext $2 $3
+    ${Loop}
+    FindClose $2
+    RMDir "$1\Crake"
+    ; The app's own: its preferences, the trusted certificates among them,
+    ; and its private run folder.
+    SetShellVarContext current
+    RMDir /r "$LOCALAPPDATA\Crake"
+  ${EndIf}
   Delete "$SMPROGRAMS\Crake.lnk"
   RMDir /r "$INSTDIR\openconnect"
   ; The drivers stay in Windows' driver store (with no adapter left, they

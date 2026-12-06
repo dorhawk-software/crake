@@ -11,6 +11,17 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### New
+
+- **Uninstalling on Windows asks what to do with what Crake kept.** Keep your tunnels, their
+  sign-ins and the log for when Crake is installed again (as before), or remove them too, so Crake
+  starts afresh. Your IT department’s tunnels stay either way. For scripts: `uninstall.exe /S /PURGE`.
+
+### Fixed
+
+- **Crake on Windows remembers what you told it.** The certificates you trusted, the notices you
+  closed and your choices in Settings were forgotten each time Crake started. They’re kept now.
+
 ## 0.21.4 (2026-12-06)
 
 ### Fixed

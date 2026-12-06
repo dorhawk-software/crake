@@ -1,6 +1,7 @@
 //! What the app remembers for the user, apart from craked: how to introduce
 //! itself to gateways that need it, and the notices the user has dismissed.
-//! In `$XDG_STATE_HOME/crake/app.json` (`~/.local/state/crake/app.json`).
+//! In `$XDG_STATE_HOME/crake/app.json` (`~/.local/state/crake/app.json`);
+//! on Windows `%LOCALAPPDATA%\Crake\app.json` (`Dirs::file`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -154,11 +155,46 @@ fn yes() -> bool {
     true
 }
 
+/// Where a system keeps a user's application state, as its environment
+/// says.
+#[derive(Clone, Debug, Default)]
+struct Dirs {
+    /// Windows: `%LOCALAPPDATA%`.
+    local_app_data: Option<PathBuf>,
+    /// `$XDG_STATE_HOME`.
+    xdg_state: Option<PathBuf>,
+    /// `$HOME`.
+    home: Option<PathBuf>,
+}
+
+impl Dirs {
+    fn from_env() -> Self {
+        let var = |name| std::env::var_os(name).map(PathBuf::from);
+        Self {
+            local_app_data: var("LOCALAPPDATA"),
+            xdg_state: var("XDG_STATE_HOME"),
+            home: var("HOME"),
+        }
+    }
+
+    /// The app's file: `%LOCALAPPDATA%\Crake\app.json` on Windows (which
+    /// sets neither of the others; until 2026-12-06 Windows kept none),
+    /// `$XDG_STATE_HOME/crake/app.json` or `~/.local/state/crake/app.json`
+    /// elsewhere.
+    fn file(&self, windows: bool) -> Option<PathBuf> {
+        if windows {
+            return Some(self.local_app_data.as_ref()?.join("Crake").join("app.json"));
+        }
+        let base = self
+            .xdg_state
+            .clone()
+            .or_else(|| Some(self.home.as_ref()?.join(".local/state")))?;
+        Some(base.join("crake/app.json"))
+    }
+}
+
 fn path() -> Option<PathBuf> {
-    let base = std::env::var_os("XDG_STATE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))?;
-    Some(base.join("crake/app.json"))
+    Dirs::from_env().file(cfg!(windows))
 }
 
 impl Prefs {
@@ -200,6 +236,41 @@ impl Prefs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Windows sets neither XDG_STATE_HOME nor HOME: until 2026-12-06 the
+    /// app's file had no place there, and every start forgot the trusted
+    /// certificates, the "Got it"s and Settings' choices (the user's VM).
+    #[test]
+    fn on_windows_the_file_is_in_local_app_data() {
+        let local = PathBuf::from(r"C:\Users\jana\AppData\Local");
+        let windows = Dirs {
+            local_app_data: Some(local.clone()),
+            ..Dirs::default()
+        };
+        assert_eq!(
+            windows.file(true),
+            Some(local.join("Crake").join("app.json"))
+        );
+        // A HOME from Git Bash doesn't move it.
+        let both = Dirs {
+            home: Some("/c/Users/jana".into()),
+            ..windows
+        };
+        assert_eq!(both.file(true), Some(local.join("Crake").join("app.json")));
+        let unix = Dirs {
+            home: Some("/home/jana".into()),
+            ..Dirs::default()
+        };
+        assert_eq!(
+            unix.file(false),
+            Some(PathBuf::from("/home/jana/.local/state/crake/app.json"))
+        );
+        let xdg = Dirs {
+            xdg_state: Some("/s".into()),
+            ..unix
+        };
+        assert_eq!(xdg.file(false), Some(PathBuf::from("/s/crake/app.json")));
+    }
 
     #[test]
     fn the_notice_shows_until_dismissed() {

@@ -168,6 +168,21 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   wasn't. Ways: a CI job with the gateways a Windows runner can reach,
   or the script made to drive the Mac's UTM VM (its AppleScript runs
   commands in the guest). Until then the proof on Windows is a walk.
+- **The panel cut off once on Windows (2026-12-06, the user's Windows 11
+  ARM VM, 0.21.3).** Right after Crake's first route, with the "Crake's
+  first route" card showing: the content stopped mid-card, no tunnels
+  and no footer, the rest of the window white. Not reproduced in five
+  tries that evening (from the tray, from a notification's Open Crake,
+  a route arriving while open, the app restarted): each drew it whole
+  from the first frame. Read, not proven: the window grew to fit and
+  Windows never drew the new part (the VM draws with a display-only
+  driver, so in software). Next time: hover over the white part before
+  closing it, a screenshot, how it was opened.
+- **The uninstaller can't forget another account's sign-ins.** "Remove
+  them too" runs `crake --forget-sign-ins` as the account uninstalling;
+  an administrator's account over a standard user's reaches its own
+  Credential Manager, not that user's. Left as it is (2026-12-06): the
+  common case is one person, their own administrator.
 - **winget for Windows.** The in-app "Crake X is out" notice is built
   (`versions.rs`); Windows users would rather be updated by winget, like
   Homebrew's cask on a Mac. Then `versions::updated_elsewhere` should

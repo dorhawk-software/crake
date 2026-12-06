@@ -5,7 +5,7 @@ use std::io;
 
 use windows_sys::Win32::Security::Credentials::{
     CRED_MAX_CREDENTIAL_BLOB_SIZE, CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW,
-    CredDeleteW, CredFree, CredReadW, CredWriteW,
+    CredDeleteW, CredEnumerateW, CredFree, CredReadW, CredWriteW,
 };
 
 /// The most bytes one credential holds.
@@ -58,6 +58,39 @@ pub fn write(target: &str, comment: &str, user: &str, blob: &[u8]) -> io::Result
         Err(io::Error::last_os_error())
     } else {
         Ok(())
+    }
+}
+
+/// The names of this user's generic credentials that `filter` matches
+/// (a `*` at its end matches the rest: "Crake/*").
+// practices-allow types: Credential Manager's own names and filter, as Windows holds them
+pub fn targets(filter: &str) -> Vec<String> {
+    let filter = wide(filter);
+    let mut count = 0;
+    let mut creds: *mut *mut CREDENTIALW = std::ptr::null_mut();
+    // SAFETY: `filter` is NUL-terminated; Windows allocates `count`
+    // pointers to credentials, each with a NUL-terminated TargetName;
+    // they're read, then the whole block is freed here.
+    unsafe {
+        if CredEnumerateW(filter.as_ptr(), 0, &raw mut count, &raw mut creds) == 0 {
+            return Vec::new();
+        }
+        let list = std::slice::from_raw_parts(
+            creds,
+            usize::try_from(count).expect("a u32 fits a Windows usize"),
+        );
+        let names = list
+            .iter()
+            .map(|&c| &*c)
+            .filter(|c| c.Type == CRED_TYPE_GENERIC)
+            .map(|c| {
+                let name = c.TargetName;
+                let len = (0..).take_while(|&i| *name.add(i) != 0).count();
+                String::from_utf16_lossy(std::slice::from_raw_parts(name, len))
+            })
+            .collect();
+        CredFree(creds.cast());
+        names
     }
 }
 

@@ -1,7 +1,10 @@
 # Crake for Windows on ARM64, installed as a person would install it (CI's
 # windows-arm64-install job, on a windows-11-arm runner): the programs are
 # ARM64, the service runs and serves the app, openconnect and OpenVPN
-# start, OpenVPN's drivers are installed, and removing it leaves nothing.
+# start, OpenVPN's drivers are installed, and removing it leaves nothing:
+# a silent uninstall keeps what craked kept; installed again, `/S /PURGE`
+# removes that too, IT's files left alone (the uninstaller's "What Crake
+# kept", 2026-12-06).
 # No gateway: the x64 jobs carry those (CLAUDE.md, Windows on ARM64).
 #
 #   scripts/windows-arm64-install-test.ps1 <crake-setup-X-arm64.exe>
@@ -56,9 +59,29 @@ foreach ($inf in 'ovpn-dco.inf', 'oemvista.inf') {
 }
 Write-Host 'OpenVPN''s drivers are installed'
 
-Write-Host 'Removing Crake'
 # The uninstaller copies itself away and returns at once: wait for its work.
-Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
-Wait-Until { -not (Get-Service craked -ErrorAction SilentlyContinue) } 'the craked service is still there'
-Wait-Until { -not (Test-Path (Join-Path $dir 'craked.exe')) } "$dir still holds craked.exe"
+function Remove-Crake([string[]] $arguments) {
+  Write-Host "Removing Crake ($($arguments -join ' '))"
+  Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList $arguments -Wait
+  Wait-Until { -not (Get-Service craked -ErrorAction SilentlyContinue) } 'the craked service is still there'
+  Wait-Until { -not (Test-Path (Join-Path $dir 'craked.exe')) } "$dir still holds craked.exe"
+}
+
+$state = Join-Path $env:ProgramData 'Crake'
+# IT's file, which no uninstall removes.
+$it = Join-Path $state 'managed.d\acme.toml'
+New-Item -ItemType Directory -Force (Split-Path $it) | Out-Null
+Set-Content $it '# IT''s'
+Remove-Crake @('/S')
+if (-not (Test-Path $log)) { throw "a silent uninstall removed what craked kept ($log)" }
+Write-Host 'A silent uninstall keeps what craked kept'
+
+$p = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw "installing again exited $($p.ExitCode)" }
+Wait-Until { (Get-Service craked -ErrorAction SilentlyContinue).Status -eq 'Running' } 'the craked service isn''t running again'
+Remove-Crake @('/S', '/PURGE')
+$left = @(Get-ChildItem -Force $state | ForEach-Object Name)
+if ($left -join ',' -ne 'managed.d') { throw "/PURGE left $($left -join ', ') in $state (only managed.d stays)" }
+if (-not (Test-Path $it)) { throw "/PURGE removed IT's $it" }
+Write-Host '/PURGE removes what craked kept, not IT''s files'
 Write-Host 'Installed, ran and removed on Windows for ARM64'
