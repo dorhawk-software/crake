@@ -107,6 +107,20 @@ so GNOME-only items wait for someone else on Ubuntu.
   that works.
 - [x] The panel under the menu bar, placed at the icon on each display
   (2026-11-27, the user, a few weeks of daily use).
+- [x] A tunnel through a container (another-machine.md): Docker under
+  Colima, openconnect in `acme-vpn` against a test gateway in another
+  container (2026-12-06, the user, Crake 0.21). The first walk stalled on
+  the client's raw words (0.21.1 closed the window once up; then the
+  words since the last answer and Crake's own questions, client-words.html
+  B and client-asks.html A). Then, through Crake's questions: signed in,
+  connected, and a host behind the gateway learned through Test ("It
+  didn't answer directly. Through Test it answered in 1 ms"), Undo
+  offered, drawn under Test in Traffic. Found: the gateway's DNS server
+  (10.50.1.14) was the first host tried, and it answers at once through
+  the /32 Crake routes to a tunnel's DNS servers, so nothing was learned
+  or shown, which read as "it didn't work"; Traffic didn't list that
+  connection either (not looked into). Not tried: a real company's
+  gateway, a client other than openconnect.
 - [x] The Traffic window: connections listed with their ways and rates
   (2026-11-27, the user).
 - [x] Out of the Dock but while a window of Crake's own is open
