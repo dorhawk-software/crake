@@ -57,7 +57,13 @@ so GNOME-only items wait for someone else on Ubuntu.
   excepted (the Antivirus item).
 - [ ] Display scale changes with Crake running (also in Not now).
 - [ ] Windows 11 for ARM (the ARM64 installer; the user's coming Mac,
-  in a VM): installing, the drivers, a tunnel up.
+  in a VM): installing, the drivers, a tunnel up. 2026-12-06, the user,
+  0.21.2 in a Windows 11 ARM VM (UTM) on their Mac: installed, an
+  OpenVPN profile imported, the browser sign-in done; then openvpn
+  stopped at its adapter ("using ovpn-dco driver, tap-windows6
+  expected"): the profile's `data-ciphers-fallback AES-256-CBC` made
+  openvpn turn offload off itself at its start. Fixed (Crake starts it
+  again on tap-windows6 before the sign-in); the tunnel up: not yet.
 - [ ] The Traffic window: connections listed with their ways and rates
   (extended TCP statistics switched on by the service).
 
@@ -137,6 +143,8 @@ so GNOME-only items wait for someone else on Ubuntu.
 
 **Everywhere:**
 - [ ] Importing a real .ovpn file (New tunnel's Import .ovpn…).
+  2026-12-06, the user, Windows 11 ARM: a company's profile imported
+  and its browser sign-in reached; the tunnel not up yet (above).
 - [x] OpenVPN run by Crake itself against a real gateway (2026-10-19,
   the user, on 0.11.0: browser sign-in, the company's internal network
   reached).

@@ -256,8 +256,9 @@ pub struct TunnelHosts {
     /// 2026-10-28 once per version, in `rechecked`, now ignored).
     #[serde(default)]
     pub rechecked_at: Option<u64>,
-    /// OpenVPN: its gateway can't take data channel offload (openvpn said
-    /// "Use --disable-dco"), so it starts without.
+    /// OpenVPN: data channel offload can't be used (the gateway made
+    /// openvpn say "Use --disable-dco", or on Windows the profile made it
+    /// turn offload off itself), so it starts without.
     #[serde(default)]
     pub no_dco: bool,
     /// Short names you chose this tunnel's full name for ("expert" ->

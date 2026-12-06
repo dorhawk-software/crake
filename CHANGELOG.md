@@ -13,6 +13,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **OpenVPN on Windows connects with a profile that rules out data channel offload.** A profile
+  that allows an older cipher makes openvpn turn offload off by itself; Crake had already made its
+  network adapter for offload, so openvpn stopped right after you signed in. Crake now notices at
+  once and starts it again on the other adapter, before you’re asked to sign in.
 - **Traffic’s numbers agree.** A destination showed its rate over the last twenty seconds while its
   way’s box showed the last few, so a while after a burst a site could read 702 KB/s under a box of
   21 KB/s. Every number now shows the last few seconds; the lists keep their calm order.

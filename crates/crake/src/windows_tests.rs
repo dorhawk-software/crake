@@ -485,12 +485,42 @@ async fn a_full_tunnel_without_ipv6() {
 /// the openvpn beside it against ACME's OpenVPN gateway, on an adapter of
 /// its own (ovpn-dco, made with tapctl), with a password sign-in answered
 /// as the app's sign-in window does; a host that doesn't answer directly
-/// gets through it; off, its adapter goes.
+/// gets through it; off, its adapter goes. Then again with a profile that
+/// makes openvpn turn offload off itself, which takes tap-windows6 (the
+/// user's VM, 2026-12-06: until then it stopped at its adapter, "using
+/// ovpn-dco driver, tap-windows6 expected").
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_openvpn_tunnel() {
     if !enabled() {
         return;
     }
+    openvpn_round(Offload::Used).await;
+    openvpn_round(Offload::RuledOutByProfile).await;
+}
+
+/// The two rounds of `an_openvpn_tunnel`.
+#[derive(Clone, Copy)]
+enum Offload {
+    /// openvpn's default: an ovpn-dco adapter.
+    Used,
+    /// A profile openvpn turns offload off for: tap-windows6.
+    RuledOutByProfile,
+}
+
+impl Offload {
+    /// The profile's line for it.
+    fn profile_line(self) -> &'static str {
+        match self {
+            Self::Used => "",
+            Self::RuledOutByProfile => "data-ciphers-fallback AES-256-CBC\n",
+        }
+    }
+}
+
+/// One round of `an_openvpn_tunnel`.
+async fn openvpn_round(offload: Offload) {
+    let extra = offload.profile_line();
+    let tap = matches!(offload, Offload::RuledOutByProfile);
     let ca = tokio::task::spawn_blocking(|| {
         let addr: std::net::SocketAddr = "198.51.100.10:80".parse().unwrap();
         let mut s = std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(5)).unwrap();
@@ -508,7 +538,7 @@ async fn an_openvpn_tunnel() {
     assert!(ca.contains("BEGIN CERTIFICATE"), "the gateway's CA: {ca}");
     let profile = format!(
         "client\ndev tun\nproto udp\nremote 198.51.100.10 1194\nnobind\nauth-user-pass\n\
-         remote-cert-tls server\n<ca>\n{ca}</ca>\n"
+         remote-cert-tls server\n{extra}<ca>\n{ca}</ca>\n"
     );
     let (tx, updates) = async_channel::unbounded();
     let mut app = App::new(client::start(tx), updates);
@@ -561,6 +591,12 @@ async fn an_openvpn_tunnel() {
     assert!(
         addr.contains("10.40.254."),
         "crake-initech's address: {addr}"
+    );
+    let driver = ps("(Get-NetAdapter -Name crake-initech).InterfaceDescription");
+    assert_eq!(
+        driver.contains("TAP-Windows"),
+        tap,
+        "crake-initech's driver: {driver}"
     );
     let (through, tries) =
         tokio::task::spawn_blocking(|| get_within("10.40.1.12", Duration::from_secs(30)))

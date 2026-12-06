@@ -22,6 +22,34 @@ const STOP_WAIT: Duration = Duration::from_secs(10);
 /// What openvpn 2.6 and later say when the gateway can't take data channel
 /// offload (seen with an Azure VPN gateway, 2026-10-18).
 const NO_DCO: &str = "Use --disable-dco";
+/// What openvpn says at its start when the profile rules offload out
+/// ("Note: --data-ciphers-fallback with cipher 'AES-256-CBC' disables data
+/// channel offload.", an Initech profile on Windows, 2026-12-06; "disabling" in some).
+const OFFLOAD_OFF: [&str; 2] = [
+    "disables data channel offload",
+    "disabling data channel offload",
+];
+
+/// Who ruled data channel offload out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Offload {
+    /// The gateway: openvpn couldn't connect with it.
+    Gateway,
+    /// The profile: openvpn turned it off itself, and on Windows then
+    /// wants a tap-windows6 adapter, not the ovpn-dco one made for it.
+    Profile,
+}
+
+/// Whether openvpn's `line` means it must start again without offload.
+/// Off by the profile matters only on Windows (`windows`), where the
+/// adapter is made for one driver; a tun device takes either.
+fn offload_refused(line: &str, windows: bool) -> Option<Offload> {
+    if line.contains(NO_DCO) {
+        return Some(Offload::Gateway);
+    }
+    let itself = OFFLOAD_OFF.iter().any(|s| line.contains(s));
+    (windows && itself).then_some(Offload::Profile)
+}
 
 /// Each question gets its own id, so an answer can't go to another.
 static NEXT_ASK: AtomicU32 = AtomicU32::new(1);
@@ -29,8 +57,8 @@ static NEXT_ASK: AtomicU32 = AtomicU32::new(1);
 /// How one run of openvpn ended.
 enum Run {
     Ended(TunnelState, Option<String>),
-    /// The gateway can't take data channel offload: start again without.
-    WithoutDco,
+    /// Data channel offload can't be used: start again without.
+    WithoutDco(Offload),
 }
 
 /// What openvpn's own output said last, as it ran.
@@ -57,7 +85,7 @@ impl Manager {
         let (state, reason) = loop {
             match self.run_openvpn(&config, no_dco, &mut stop_rx).await {
                 Ok(Run::Ended(state, reason)) => break (state, reason),
-                Ok(Run::WithoutDco) => {
+                Ok(Run::WithoutDco(by)) => {
                     {
                         let mut store = self.hosts.lock().unwrap();
                         store.tunnel(&name).no_dco = true;
@@ -66,12 +94,7 @@ impl Manager {
                     self.log.system(
                         Some(&name),
                         format!("{label} starts without data channel offload."),
-                        Some(
-                            "Its gateway doesn\u{2019}t take it, so openvpn couldn\u{2019}t \
-                             connect with it. Crake started it again without, and does \
-                             from now on."
-                                .into(),
-                        ),
+                        Some(without_dco_why(by).into()),
                     );
                     no_dco = true;
                 }
@@ -196,9 +219,9 @@ impl Manager {
                     stop(&mut child, &mut writer).await;
                     return Ok(Run::Ended(TunnelState::Off, None));
                 }
-                Some(()) = dco_rx.recv(), if !no_dco => {
+                Some(by) = dco_rx.recv(), if !no_dco => {
                     stop(&mut child, &mut writer).await;
-                    return Ok(Run::WithoutDco);
+                    return Ok(Run::WithoutDco(by));
                 }
                 line = lines.next_line() => match line {
                     Ok(Some(line)) => {
@@ -475,13 +498,27 @@ fn exited(fatal: Option<String>, last: &str) -> String {
     format!("openvpn stopped. {said}").trim().to_owned()
 }
 
+/// Why a tunnel starts without data channel offload, for its log line.
+fn without_dco_why(by: Offload) -> &'static str {
+    match by {
+        Offload::Gateway => {
+            "Its gateway doesn\u{2019}t take it, so openvpn couldn\u{2019}t connect with \
+             it. Crake started it again without, and does from now on."
+        }
+        Offload::Profile => {
+            "Its profile rules it out, so openvpn turned it off itself. Crake started it \
+             again without, before you signed in, and does from now on."
+        }
+    }
+}
+
 /// openvpn's output goes to the journal; craked notices how it travels and
 /// a gateway that can't take data channel offload.
 async fn pump<R: tokio::io::AsyncRead + Unpin>(
     tunnel: String,
     r: R,
     heard: Arc<Mutex<Heard>>,
-    no_dco: mpsc::UnboundedSender<()>,
+    no_dco: mpsc::UnboundedSender<Offload>,
     transport: Arc<Mutex<HashMap<String, String>>>,
     pushed: Arc<Mutex<HashMap<String, openvpn::env::Pushed>>>,
 ) {
@@ -491,8 +528,8 @@ async fn pump<R: tokio::io::AsyncRead + Unpin>(
             continue;
         }
         tracing::info!(target: "openvpn", tunnel = %tunnel, "{line}");
-        if line.contains(NO_DCO) {
-            let _ = no_dco.send(());
+        if let Some(by) = offload_refused(&line, cfg!(windows)) {
+            let _ = no_dco.send(by);
         }
         pushed
             .lock()
@@ -548,6 +585,26 @@ async fn token_said_by_now(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Initech's profile on Windows (2026-12-06, the user's VM): openvpn 2.7.8
+    /// turned offload off itself at its start, then refused the ovpn-dco
+    /// adapter Crake had made for it, after the browser sign-in.
+    #[test]
+    fn openvpn_turning_offload_off_itself_takes_tap_on_windows() {
+        let itself = "2026-12-06 16:00:00 Note: --data-ciphers-fallback with cipher \
+                      'AES-256-CBC' disables data channel offload.";
+        assert_eq!(offload_refused(itself, true), Some(Offload::Profile));
+        assert_eq!(
+            offload_refused(itself, false),
+            None,
+            "a tun device takes either"
+        );
+        let gateway = "Server did not request DATA_V2 packet format required for data \
+                       channel offload. Use --disable-dco to connect to this server.";
+        assert_eq!(offload_refused(gateway, false), Some(Offload::Gateway));
+        assert_eq!(offload_refused(gateway, true), Some(Offload::Gateway));
+        assert_eq!(offload_refused("DCO version: 2.8.13", true), None);
+    }
 
     /// Switched off a moment after it connected, before openvpn's token
     /// was read: the sign-in is still kept (CI's Mac, 2026-12-04: IT's
