@@ -301,6 +301,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     would mean keeping the connections that closed between two looks
     (Linux: conntrack's destroy events, with `nf_conntrack_acct`'s bytes;
     macOS and Windows: no such events). Not decided.
+  - *A connection missing from one look* (2026-12-06, read in
+    `Live::rates_since`, not seen happen): one that isn't in the
+    previous look counts all its bytes so far as that second's. Right
+    for a new connection; a long one the list missed once would show a
+    burst it never had. Not fixed without a case of it.
   - *Which app opened a connection* (the proposal's "App" column): a
     connection to its process (Linux: the socket's inode in /proc/*/fd,
     root only); not built.

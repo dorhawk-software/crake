@@ -171,8 +171,8 @@ fn the_tabs_list_connections_and_rules(cx: &mut TestAppContext) {
     assert!(rows.iter().any(|r| r.to.is_direct() && !r.learned));
     assert!(w.shows(name("tick:ACME:git.acme.internal"), cx));
     assert!(!w.shows(name("tick:Direct:teams.example"), cx));
-    // The rate shown is the one they're ordered by: never more than above.
-    assert!(rows.is_sorted_by(|a, b| a.total.speed_bytes >= b.total.speed_bytes));
+    // Ordered by the last twenty seconds or so.
+    assert!(rows.is_sorted_by(|a, b| a.total.standing_bytes >= b.total.standing_bytes));
     w.click("tab-rules", cx);
     assert!(w.view.read_with(cx, |v, _| v.tab == Tab::Rules));
     w.click("tab-now", cx);
@@ -311,5 +311,58 @@ fn the_title_is_level_with_the_systems_buttons(cx: &mut TestAppContext) {
     assert!(
         (middle - line).abs() <= 1.,
         "\"Traffic\" is centred at {middle:.1} px, the buttons at {line:.1}"
+    );
+}
+
+/// A direct connection's bytes so far, as craked lists them.
+fn chat(bytes: u64) -> crake_proto::live::Live {
+    let c = crake_proto::live::Connection {
+        src: "192.0.2.10".parse().unwrap(),
+        sport: 40_000,
+        dst: "198.51.100.30".parse().unwrap(),
+        dport: 443,
+        udp: false,
+        bytes,
+        tunnel: None,
+        name: Some("chat.example".into()),
+    };
+    crake_proto::live::Live {
+        physical: bytes,
+        tunnels: std::collections::BTreeMap::new(),
+        connections: Some(vec![c]),
+    }
+}
+
+/// Every number reads the same few seconds: a destination never shows more
+/// than its way's box. Seen 2026-12-06 by the user: claude.ai at 702 KB/s
+/// under a Direct box of 21 KB/s, a while after a burst, as destinations
+/// showed the twenty-second average they're ordered by and boxes the
+/// last few seconds.
+#[test]
+fn after_a_burst_a_destination_shows_no_more_than_its_way() {
+    let mut live = crate::model::live::LiveTraffic::default();
+    let t0 = Instant::now();
+    live.add(chat(0), t0);
+    // 14 MB in a second, then twelve quiet ones.
+    let burst = 14_000_000;
+    for second in 1..=13 {
+        live.add(chat(burst), t0 + Duration::from_secs(second));
+    }
+    let mut model = crate::model::Model::default();
+    model.live = std::sync::Arc::new(live);
+    let ways = graph::ways(&model);
+    let direct = ways.last().expect("Direct");
+    let shown_bytes: f64 = direct.hosts.iter().map(|d| d.rate).sum();
+    assert!(
+        shown_bytes <= direct.rate + 1.,
+        "Direct {:.0} B/s, its destinations {shown_bytes:.0}",
+        direct.rate
+    );
+    let rows = now::right_now(&model, t0 + Duration::from_secs(13));
+    assert!(
+        rows[0].total.speed_bytes <= direct.rate + 1.,
+        "Right now {:.0} B/s under Direct {:.0}",
+        rows[0].total.speed_bytes,
+        direct.rate
     );
 }

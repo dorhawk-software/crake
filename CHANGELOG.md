@@ -11,6 +11,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **Traffic’s numbers agree.** A destination showed its rate over the last twenty seconds while its
+  way’s box showed the last few, so a while after a burst a site could read 702 KB/s under a box of
+  21 KB/s. Every number now shows the last few seconds; the lists keep their calm order.
+
 ## 0.21.2 (2026-12-06)
 
 ### Better

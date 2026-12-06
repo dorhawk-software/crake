@@ -136,8 +136,8 @@ pub fn ways(model: &Model) -> Vec<Way> {
     });
     for way in &mut ways {
         let rows = way.tunnel.as_ref().and_then(|t| model.host_rows.get(t));
-        let mine = rates.connections.iter().map(|(c, _)| c);
-        let mine = mine.filter(|c| c.tunnel == way.tunnel);
+        let mine = rates.connections.iter();
+        let mine = mine.filter(|(c, _)| c.tunnel == way.tunnel);
         way.hosts = destinations(&model.live, mine, rows);
     }
     ways
@@ -148,23 +148,25 @@ pub fn ways(model: &Model) -> Vec<Way> {
 /// learned it under another; until 0.19.2 such rows had no tick).
 fn destinations<'a>(
     live: &crate::model::live::LiveTraffic,
-    connections: impl Iterator<Item = &'a crake_proto::live::Connection>,
+    connections: impl Iterator<Item = &'a (crake_proto::live::Connection, f64)>,
     rows: Option<&Vec<HostRow>>,
 ) -> Vec<Dest> {
     let learned = rows.map(|r| learned_labels(r)).unwrap_or_default();
     let mut by_dest: HashMap<String, (f64, f64)> = HashMap::new();
     let mut marked = HashSet::new();
-    for c in connections {
+    for (c, shown_bytes) in connections {
         let label = c.name.clone().unwrap_or_else(|| c.dst.to_string());
         if learned.contains(&label) || learned.contains(&c.dst.to_string()) {
             marked.insert(label.clone());
         }
-        // Shown as ordered: by the last twenty seconds or so, so the
-        // numbers agree with the order (critique 2026-10-15).
-        let standing = live.standing(c);
+        // Shown over the last few seconds, as the ways' boxes are, so a
+        // destination never shows more than its way (the user, 2026-12-06:
+        // until then the twenty seconds it's ordered by, 702 KB/s under a
+        // box of 21 after a burst); ordered by those twenty seconds, so
+        // places don't change every second (critique 2026-10-15).
         let d = by_dest.entry(label).or_default();
-        d.0 += standing;
-        d.1 += standing;
+        d.0 += shown_bytes;
+        d.1 += live.standing(c);
     }
     let mut hosts = busiest(by_dest);
     for host in &mut hosts {

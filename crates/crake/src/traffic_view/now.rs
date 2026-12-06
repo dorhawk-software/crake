@@ -73,11 +73,13 @@ impl Destination {
 }
 
 /// Connections counted together: how many, their speed (bytes a second)
-/// and how long the longest has been open.
+/// over the last few seconds, as shown, and over the last twenty or so,
+/// which rows are ordered by, and how long the longest has been open.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Tally {
     pub connections: usize,
     pub speed_bytes: f64,
+    pub standing_bytes: f64,
     pub open: Duration,
 }
 
@@ -87,6 +89,7 @@ impl Tally {
         Self {
             connections: self.connections + other.connections,
             speed_bytes: self.speed_bytes + other.speed_bytes,
+            standing_bytes: self.standing_bytes + other.standing_bytes,
             open: self.open.max(other.open),
         }
     }
@@ -135,17 +138,21 @@ impl Row {
 }
 
 /// The busiest first, by the speed over the last twenty seconds or so, so
-/// rows don't trade places every second and a row never shows more than
-/// the one above it (critique 2026-10-15: 313 KB/s stood above 380).
+/// rows don't trade places every second (critique 2026-10-15); each shows
+/// its speed over the last few seconds, as "Now" and the graph's boxes do
+/// (the user, 2026-12-06). Until then a row showed the twenty seconds it's
+/// ordered by, so it never showed more than the one above it, but a burst
+/// a while ago could show far more than the way's box.
 pub fn right_now(model: &Model, now: Instant) -> Vec<Row> {
     let Some(rates) = model.live.rates.as_ref() else {
         return Vec::new();
     };
     let mut tallies: HashMap<Destination, HashMap<IpAddr, Tally>> = HashMap::new();
-    for (c, _) in &rates.connections {
+    for (c, shown_bytes) in &rates.connections {
         let one = Tally {
             connections: 1,
-            speed_bytes: model.live.standing(c),
+            speed_bytes: *shown_bytes,
+            standing_bytes: model.live.standing(c),
             open: model.live.open_for(c, now),
         };
         let tally = tallies
@@ -176,8 +183,8 @@ pub fn right_now(model: &Model, now: Instant) -> Vec<Row> {
         .collect();
     rows.sort_by(|a, b| {
         b.total
-            .speed_bytes
-            .total_cmp(&a.total.speed_bytes)
+            .standing_bytes
+            .total_cmp(&a.total.standing_bytes)
             .then_with(|| a.to.cmp(&b.to))
     });
     rows
@@ -190,8 +197,8 @@ fn busiest_first(by_address: HashMap<IpAddr, Tally>) -> Vec<At> {
         .collect();
     addresses.sort_by(|a, b| {
         b.tally
-            .speed_bytes
-            .total_cmp(&a.tally.speed_bytes)
+            .standing_bytes
+            .total_cmp(&a.tally.standing_bytes)
             .then(a.address.cmp(&b.address))
     });
     addresses
