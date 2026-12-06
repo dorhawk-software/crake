@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.21.3 (2026-12-06)
+
 ### Fixed
 
 - **OpenVPN on Windows connects with a profile that rules out data channel offload.** A profile
