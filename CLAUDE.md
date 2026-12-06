@@ -296,6 +296,8 @@ one line each:
   call); until then CI warns, the hooks check locally.
 - IPv6-only hosts on a network without IPv6: decided, left as it is.
 - Windows on ARM64: built; not yet a real Windows on ARM.
+- `windows_tests.rs` has no runner (only the old notebook's libvirt
+  VM script sets CRAKE_E2E=1); CI's Windows journey runs instead.
 - Browser sign-in on Windows (openconnect without `--external-browser`).
 - Performance: never measured; measure before claiming numbers.
 - A bigger Nix cache (Cloudflare R2), if Cachix's free 5 GB runs out.

@@ -157,6 +157,17 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   them natively there (WM_DPICHANGED, backing scale), and Crake's monitor
   lists are logical; no one has docked a running Crake to a monitor with
   another scale on either.
+- **`windows_tests.rs` has no runner (found 2026-12-06).** Its tests
+  run only with `CRAKE_E2E=1`, which only `scripts/windows-vm-test.sh`
+  sets, and that script drives libvirt on the Ubuntu notebook the user
+  no longer works on. CI runs `windows_journey` through Cloudflare
+  instead, so `windows_tests` (OpenVPN on its own adapter, the second
+  round whose profile turns offload off, IPv6, the link tunnel) skip
+  themselves there and print "skipped". Found when the fix for openvpn
+  turning offload off itself (0.21.3) was said to be proven by CI and
+  wasn't. Ways: a CI job with the gateways a Windows runner can reach,
+  or the script made to drive the Mac's UTM VM (its AppleScript runs
+  commands in the guest). Until then the proof on Windows is a walk.
 - **winget for Windows.** The in-app "Crake X is out" notice is built
   (`versions.rs`); Windows users would rather be updated by winget, like
   Homebrew's cask on a Mac. Then `versions::updated_elsewhere` should
