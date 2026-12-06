@@ -421,6 +421,12 @@ check, the magic numbers). Read .practices/README.md.
   benchmarked (`check-cost`), and the contracts are asked of Sonnet before
   a commit only, 20 times at most. `vendor/` is named in `.gitattributes`.
   1.24.5 (the same day): `--write-baseline` holds each of several alike guards.
+- Since practices 1.33.0 (2026-12-06) a project with a UI has a DESIGN.md
+  in Google's format (`check-design`, no switch): `design/DESIGN.md`'s
+  front matter holds the tokens (theme.rs's colours, the type, radii and
+  spacing steps, agreed by the user that day), with a Do and a Don't per
+  colour. A change to theme.rs changes the tokens in the same commit:
+  the kit doesn't read GPUI's Rust yet, so nothing else catches the drift.
 - The design and copy gates' settings are Crake's (`.practices/config`):
   check-ui measures `design/screens/`; check-page reads proposal pages
   written from 2026-11-27 on (the 68 older ones are listed in

@@ -1,10 +1,123 @@
+---
+version: alpha
+name: Crake
+description: A quiet VPN client that routes only what needs a tunnel; one teal accent that means "Crake made a decision", on warm neutrals.
+colors:
+  primary: "#0F766E"
+  primary-dark: "#2DD4BF"
+  accent-ink: "#FFFFFF"
+  accent-ink-dark: "#0B1514"
+  accent-soft: "#E2F1EF"
+  accent-soft-dark: "#17332F"
+  panel: "#FFFFFF"
+  panel-dark: "#1E2022"
+  surface: "#F1F1EE"
+  surface-dark: "#2A2D30"
+  line: "#E2E2DE"
+  line-dark: "#33363A"
+  line-strong: "#BDBDB8"
+  line-strong-dark: "#4A4E53"
+  ink: "#1A1C1E"
+  ink-dark: "#ECEDEE"
+  muted: "#5A5F64"
+  muted-dark: "#A9AEB4"
+  bars: "#D8D9D5"
+  bars-dark: "#3E4246"
+  track: "#BDBDB8"
+  track-dark: "#4A4E53"
+  danger: "#B42318"
+  danger-dark: "#F97066"
+  on-danger: "#FFFFFF"
+  on-danger-dark: "#0B1514"
+  warning: "#BF7E12"
+  warning-dark: "#F5B740"
+  warning-soft: "#FCF4E4"
+  warning-soft-dark: "#2C2618"
+  warning-line: "#EFD9AE"
+  warning-line-dark: "#5C4A22"
+  on-warning: "#1A1C1E"
+  on-warning-dark: "#1A1408"
+  nav-hover: "#F9F9F7"
+  nav-hover-dark: "#242729"
+  desk: "#DCDCD8"
+  desk-dark: "#121314"
+typography:
+  window-title:
+    fontFamily: "Atkinson Hyperlegible Next"
+    fontSize: 28px
+    fontWeight: 700
+  step-title:
+    fontFamily: "Atkinson Hyperlegible Next"
+    fontSize: 22px
+    fontWeight: 700
+  name:
+    fontFamily: "Atkinson Hyperlegible Next"
+    fontSize: 17px
+    fontWeight: 700
+  row-emphasis:
+    fontFamily: "Atkinson Hyperlegible Next"
+    fontSize: 15px
+    fontWeight: 600
+  body:
+    fontFamily: "Atkinson Hyperlegible Next"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 20px
+  secondary:
+    fontFamily: "Atkinson Hyperlegible Next"
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 19px
+  machine:
+    fontFamily: "Atkinson Hyperlegible Mono"
+    fontSize: 12px
+    fontWeight: 400
+rounded:
+  window: 12px
+  panel: 10px
+  card: 8px
+  control: 6px
+  button: 6px
+  badge: 4px
+  switch: 9999px
+spacing:
+  space-2: 2px
+  space-4: 4px
+  space-6: 6px
+  space-8: 8px
+  space-10: 10px
+  space-12: 12px
+  space-14: 14px
+  space-16: 16px
+  space-20: 20px
+  space-24: 24px
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.accent-ink}"
+    rounded: "{rounded.button}"
+  notice-warning:
+    backgroundColor: "{colors.warning-soft}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+---
+
 # Crake design
 
 This file is the source of truth for how Crake looks, sounds and behaves. The
 screens in `design/screens/` show it; this explains it. When the two disagree,
 fix the screen.
 
-## What Crake is
+The front matter above holds the design's tokens in Google's DESIGN.md
+format (github.com/google-labs-code/design.md), read by the practices'
+`check-design`; the prose says how to use them, and the tokens win where
+the two disagree. Their values are `crates/crake/src/theme.rs`'s, by its
+names in kebab case (`line_strong` is `line-strong`), with one exception
+the format asks for: the accent is `primary`. A token's `-dark` twin is
+its value in the dark theme. Written 2026-12-06 from the code and the
+sections below (Colors' table, Typography, Shapes), all agreed before.
+
+## Overview
 
 Crake is an **instrument, not an app**. You switch it on and forget it. It
 connects to one or more VPN gateways, routes nothing by default, and only sends
@@ -135,7 +248,7 @@ Don't drift back into these. Each was tried and dropped for a reason.
 6. **Readable on a helpdesk screen share.** Body text 14 px, nothing under
    12 px, AA contrast or better.
 
-## Colour
+## Colors
 
 One accent. Teal means **"Crake made a decision"**: the ticks, "Sent …
 through"; and with it the **on or chosen state** of a control (a switch, the
@@ -221,7 +334,7 @@ Follow the system light/dark setting. Never add a second accent, or another
 status colour without one meaning of its own. Tunnels are
 told apart by name, not colour.
 
-## Type
+## Typography
 
 - **Atkinson Hyperlegible Next** for everything you read (400, 600, 700).
 - **Atkinson Hyperlegible Mono** for machine facts only: hosts, addresses,
@@ -229,7 +342,14 @@ told apart by name, not colour.
 - Sizes: 26–28 window title, 22 step title, 17 panel/window name, 15 emphasised
   row, 14 body, 13 secondary, 12 minimum (mono labels, badges).
 
-## Shape
+## Layout
+
+Compact, not breathy. The spacing steps in the front matter (`space-8` is
+8 px) are the ones the code writes most (`px(8.)`, `px(10.)`, `px(12.)`…); every window's
+title row starts 20 px from the left and its hairline sits at 56 (Shapes).
+The code also writes other values (Known gaps).
+
+## Shapes
 
 - Window 12 px radius, panel 10, groups and cards 8, controls 6, badges 4.
 - **One title row.** Every window's starts 20 px from the left and its
@@ -926,3 +1046,74 @@ force a theme.
 - Notifications use the system's. Default: a quiet notification per routed
   host with an Undo action. Optional "crex crex" sound, off by default.
 - Passwords live in the system keyring (Secret Service), never in Crake's files.
+
+## Components
+
+- **Primary button** (`button-primary`): the one primary action of a
+  screen, filled `primary`, its label `accent-ink`, `rounded.button`.
+- **Notice that needs you** (`notice-warning`): tinted `warning-soft`,
+  its hairline `warning-line`, the bird's head with the `warning` triangle
+  and the `on-warning` "!". Notices' shape: Colors, "Notices".
+- **Switch**: the platform's pill (`rounded.switch`), on in `primary`,
+  off on `track`.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** use `primary` (`primary-dark` at night) for a decision Crake made, the on or chosen state, and the one primary action.
+- **Do** set the label on `primary` in `accent-ink` (`accent-ink-dark` at night).
+- **Do** fill a selected row with `accent-soft` (`accent-soft-dark` at night).
+- **Do** lay windows and the panel on `panel` (`panel-dark` at night).
+- **Do** use `surface` (`surface-dark`) for grouped areas, badges and the sidebar.
+- **Do** draw hairlines and control borders in `line` (`line-dark`).
+- **Do** draw input borders, the chart's baseline and the scrollbar thumb in `line-strong` (`line-strong-dark`).
+- **Do** set text in `ink` (`ink-dark`).
+- **Do** use `muted` (`muted-dark`) for secondary words, at 4.5:1 or more on `panel`.
+- **Do** draw chart volume bars in `bars` (`bars-dark`).
+- **Do** draw an off switch's track in `track` (`track-dark`).
+- **Do** use `danger` (`danger-dark`) for something stopped or failed, and a destructive action only when it's armed.
+- **Do** draw the × on `danger` in `on-danger` (`on-danger-dark`).
+- **Do** use `warning` (`warning-dark`) for the triangle on the bird's head: it needs you, nothing has broken yet.
+- **Do** tint a notice that needs you with `warning-soft` (`warning-soft-dark`).
+- **Do** draw that notice's hairline, and a field's border in it, in `warning-line` (`warning-line-dark`).
+- **Do** draw the "!" on the triangle in `on-warning` (`on-warning-dark`).
+- **Do** use `nav-hover` (`nav-hover-dark`) for a Settings section pointed at.
+- **Do** put mockups on `desk` (`desk-dark`), behind the windows.
+- **Do** set reading text in Atkinson Hyperlegible Next, machine facts (hosts, addresses, times, paths) in its Mono.
+- **Do** round windows with `window`, the panel with `panel`, groups and cards with `card`, controls and buttons with `control` and `button`, badges with `badge`.
+
+### Don't:
+- **Don't** use `primary` or `primary-dark` for information, an acknowledgement, a path in a graph, something under way, or a link.
+- **Don't** use `accent-ink` or `accent-ink-dark` anywhere but on `primary`.
+- **Don't** use `accent-soft` or `accent-soft-dark` as decoration: only a selection.
+- **Don't** put a window on anything but `panel` or `panel-dark`.
+- **Don't** use `surface` or `surface-dark` as a second page colour inside a group.
+- **Don't** draw a heavy border: `line` and `line-dark` are 1 px hairlines.
+- **Don't** use `line-strong` or `line-strong-dark` for a box's outline where `line` would do.
+- **Don't** set text in pure black or white: `ink` and `ink-dark` are the inks.
+- **Don't** set anything that must be read at a glance in `muted` or `muted-dark`.
+- **Don't** draw anything but chart volume in `bars` or `bars-dark`.
+- **Don't** use `track` or `track-dark` for anything but an off switch.
+- **Don't** use `danger` or `danger-dark` as decoration, or for a destructive action at rest.
+- **Don't** use `on-danger` or `on-danger-dark` anywhere but on `danger`.
+- **Don't** use `warning` or `warning-dark` for something that broke (that's `danger`), or as an edge on one side of a box.
+- **Don't** tint anything but a notice that needs you with `warning-soft` or `warning-soft-dark`.
+- **Don't** use `warning-line` or `warning-line-dark` outside that notice.
+- **Don't** use `on-warning` or `on-warning-dark` anywhere but on the `warning` triangle.
+- **Don't** use `nav-hover` or `nav-hover-dark` anywhere but Settings' sidebar.
+- **Don't** draw `desk` or `desk-dark` in the app: it is the mockups' background only.
+- **Don't** add a second accent, or a status colour without one meaning of its own; tunnels are told apart by name, never by colour.
+
+## Known gaps
+
+- The code writes more spacing values than the steps above: 27 in all
+  (counted 2026-12-06: also 1, 3, 5, 7, 9, 11, 13, 17, 18, 21, 22, 28, 30,
+  32, 34, 36, 44). The scale isn't agreed with the owner yet; the steps
+  are the code's most used values.
+- Type sizes the code writes that Typography doesn't name: 11 (four
+  uses, under the 12 px minimum stated there), 16, 18 and 20. The window
+  title is 28 in one window and 26 in another (Typography: 26–28).
+- Radii the code writes that Shapes doesn't name: 5 (once) and 14 (once).
+- The practices' checks don't read GPUI's Rust yet: the drift between
+  these tokens and `theme.rs`, and the scale in the code, are checked by
+  review only (the kit's ROADMAP has it).
