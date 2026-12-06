@@ -290,6 +290,17 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   - *Windows and macOS' connection lists: built 2026-10-15, tested by CI
     only* (a loopback connection's bytes, on the runners); not yet seen
     on a real PC or Mac (the checklist under "Tried by real people").
+  - *Connections shorter than a look* (found 2026-12-06 by the user, on a
+    Mac, `nc` to a test server that says one line and closes): craked
+    lists the open connections only when the window asks, once a second
+    (`manager/live.rs`; macOS reads `pcblist_n`, which the probing also
+    polls only every 250 ms), so a connection of a few milliseconds is
+    never seen. Its bytes count in its way's rate, so a dot reaches the
+    tunnel's box, but no path goes on to the destination and "Right now"
+    never lists it. Most real traffic stays open longer. Showing them
+    would mean keeping the connections that closed between two looks
+    (Linux: conntrack's destroy events, with `nf_conntrack_acct`'s bytes;
+    macOS and Windows: no such events). Not decided.
   - *Which app opened a connection* (the proposal's "App" column): a
     connection to its process (Linux: the socket's inode in /proc/*/fd,
     root only); not built.
