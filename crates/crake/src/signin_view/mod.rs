@@ -112,11 +112,15 @@ pub struct SignIn {
     // practices-allow types: the client's own words, shown as it said them
     client_said: Option<String>,
     /// A container's client: the lines before the last answer are shown
-    /// (`words`), until the next question.
+    /// (`words`), until the next question. Unix only, as the relay is:
+    /// Windows' clippy found these three never read (CI, 2026-12-06).
+    #[cfg(unix)]
     earlier: bool,
     /// Where the client's words are scrolled: to their end at each question.
+    #[cfg(unix)]
     words_scroll: gpui_kit::ScrollHandle,
     /// Whether the box's top faded, as last painted (lines scrolled away).
+    #[cfg(unix)]
     faded: std::rc::Rc<std::cell::Cell<bool>>,
     /// A question Crake asks in its own words, typed yourself instead
     /// (`asks`), until the next question.
@@ -400,8 +404,11 @@ impl SignIn {
             reaching_since: std::time::Instant::now(),
             checks: None,
             client_said: None,
+            #[cfg(unix)]
             earlier: false,
+            #[cfg(unix)]
             words_scroll: gpui_kit::ScrollHandle::new(),
+            #[cfg(unix)]
             faded: std::rc::Rc::default(),
             #[cfg(unix)]
             typed: false,
@@ -439,9 +446,9 @@ impl SignIn {
             Event::Page { page, container } => self.page(page, container, window, cx),
             Event::Prompt(prompt) => {
                 let secret = client::secret(&prompt.ask);
-                self.earlier = false;
                 #[cfg(unix)]
                 {
+                    self.earlier = false;
                     self.typed = false;
                     self.to_the_end(cx);
                 }

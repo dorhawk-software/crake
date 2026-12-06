@@ -332,6 +332,8 @@ fn a_container_s_client_is_signed_in_through_a_terminal() {
     }
     .start(crate::link::docker());
     let mut last_words = String::new();
+    // What it said up to the last answer, the line answered last.
+    let mut said_before = String::new();
     let ended = loop {
         let event = heard
             .recv_blocking()
@@ -342,6 +344,7 @@ fn a_container_s_client_is_signed_in_through_a_terminal() {
                 ..
             }) => {
                 last_words = words.since;
+                said_before = words.before;
                 asked.secret()
             }
             Said::Ran | Said::Failed(_) => break event,
@@ -363,10 +366,13 @@ fn a_container_s_client_is_signed_in_through_a_terminal() {
         matches!(ended, Said::Ran),
         "{ended:?}; it said {last_words:?}"
     );
+    // Since the last answer, then up to it, the password's line empty:
+    // it wasn't echoed back. Until 2026-12-06 one text, all of it, which
+    // the window's box (client-words.html, B) split in two.
+    assert_eq!(last_words, "Hello jana\nGo on? ");
     assert!(
-        // The password's line empty: it wasn't echoed back.
-        last_words.ends_with("User: jana\nPassword: \nHello jana\nGo on? "),
-        "{last_words:?}"
+        said_before.ends_with("User: jana\nPassword: "),
+        "{said_before:?}"
     );
 }
 
