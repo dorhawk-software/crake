@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.21.2 (2026-12-06)
+
 ### Better
 
 - **A container’s client is easier to answer.** When Crake signs in through a client it doesn’t know,
