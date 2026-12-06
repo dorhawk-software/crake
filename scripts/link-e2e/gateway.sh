@@ -3,7 +3,8 @@
 # (AnyConnect) at 198.51.100.10, a self-signed certificate (the client is
 # asked to trust it), alice with the password hunter2, and the company's
 # server (10.50.1.14, port 8080) on the gateway itself, pushed as
-# 10.50.0.0/16: only the VPN reaches it.
+# 10.50.0.0/16: only the VPN reaches it; the company's DNS on the same
+# address answers server.acme.internal (any name under acme.internal).
 set -e
 ip link add corp type dummy; ip link set corp up; ip addr add 10.50.1.14/32 dev corp
 mkdir -p /etc/ocserv
@@ -37,5 +38,23 @@ s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 s.bind(('10.50.1.14',8080)); s.listen(8)
 while True:
     c,_=s.accept(); c.sendall(b'hi from inside\n'); c.close()
+" &
+# The company's DNS, on the same address: any name under acme.internal is
+# the server; anything else, "no such name".
+python3 -c "
+import socket
+s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(('10.50.1.14',53))
+while True:
+    q,peer=s.recvfrom(512)
+    i=12; labels=[]
+    while q[i]: labels.append(q[i+1:i+1+q[i]].decode().lower()); i+=1+q[i]
+    end=i+5; name='.'.join(labels); qtype=q[i+1:i+3]
+    ours=name=='acme.internal' or name.endswith('.acme.internal')
+    head=q[:2]+bytes([0x84|(q[2]&1),0x80 if ours else 0x83])+q[4:6]
+    if ours and qtype==b'\\x00\\x01':
+        answer=b'\\xc0\\x0c\\x00\\x01\\x00\\x01\\x00\\x00\\x00\\x3c\\x00\\x04'+bytes([10,50,1,14])
+        s.sendto(head+b'\\x00\\x01\\x00\\x00\\x00\\x00'+q[12:end]+answer,peer)
+    else:
+        s.sendto(head+b'\\x00\\x00\\x00\\x00\\x00\\x00'+q[12:end],peer)
 " &
 exec ocserv -f -c /etc/ocserv/ocserv.conf
