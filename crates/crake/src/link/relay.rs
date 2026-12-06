@@ -11,8 +11,9 @@
 //!
 //! Whether the client echoes an answer can't be seen from here: docker
 //! puts this end of the terminal raw and the container's terminal echoes.
-//! So the question's words decide the dots (`secret`); a deviation from
-//! the proposal, written down in docs/engineering/another-machine.md.
+//! So the question's words decide the dots (`asked`, which also names
+//! the field); a deviation from the proposal, written down in
+//! docs/engineering/another-machine.md.
 
 use std::io::{Read, Write};
 use std::process::{Child, Stdio};
@@ -265,27 +266,16 @@ const PAGE: &str = "7301;page;";
 /// The most of an operating system command kept: a page's whole sequence.
 const OSC_KEPT: usize = PAGE.len() + page::LONGEST;
 
-/// The words of a question whose answer is a secret: dots, and Show.
-// practices-allow types: words matched in the client's own text
-const SECRET_WORDS: [&str; 5] = ["password", "passcode", "passphrase", "secret", "pin"];
-
-/// Does the client's unfinished line ask for a secret?
-pub fn secret(line: &str) -> bool {
-    line.to_lowercase()
-        .split(|c: char| !c.is_alphanumeric())
-        .any(|word| SECRET_WORDS.contains(&word))
-}
-
 /// What the window is shown when the client goes quiet: its words, and
-/// the one field (dots when its line asks for a secret).
+/// what its last line asks, as Crake recognised it (`asked`).
 pub fn prompt(screen: &Screen) -> Prompt {
-    let asks_secret = secret(&screen.last_line());
+    let asked = super::asked::asked(&screen.last_line());
     Prompt {
+        label: asked.label().to_owned(),
         ask: Ask::Client {
-            secret: asks_secret,
+            asked,
             words: screen.words(),
         },
-        label: ANSWER.to_owned(),
         words: None,
         refused: false,
     }

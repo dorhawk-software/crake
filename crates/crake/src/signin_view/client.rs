@@ -60,7 +60,7 @@ pub(super) fn secret(ask: &Ask) -> bool {
     match ask {
         Ask::Secret | Ask::CertificatePassword { .. } => true,
         #[cfg(unix)]
-        Ask::Client { secret, .. } => *secret,
+        Ask::Client { asked, .. } => asked.secret(),
         _ => false,
     }
 }

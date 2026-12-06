@@ -17,16 +17,17 @@ const TYPED: &str = "openconnect 198.51.100.10";
 /// The company's server behind the gateway.
 const SERVER: &str = "10.50.1.14";
 
-/// What the person answers openconnect's question, as its terminal shows
-/// it (seen with openconnect 9 on Ubuntu 26.04, 2026-12-05).
-fn answer(asks_secret: bool, words: &str) -> Option<&'static str> {
-    let asked = words.trim_end();
-    if asks_secret {
-        Some("hunter2")
-    } else if asked.ends_with("anything else to view:") {
-        Some("yes")
-    } else {
-        asked.ends_with("Username:").then_some("alice")
+/// What the person answers openconnect's question, as Crake recognised
+/// it from its terminal (openconnect 9 on Ubuntu 26.04, 2026-12-05): all
+/// three are recognised, as in the user's walk (client-asks.html).
+fn answer(asked: &crate::link::asked::Asked) -> Option<&'static str> {
+    use crate::link::asked::Asked;
+    match asked {
+        // Trust it this time.
+        Asked::Certificate => Some("yes"),
+        Asked::Username => Some("alice"),
+        Asked::Secret(_) => Some("hunter2"),
+        _ => None,
     }
 }
 
@@ -44,20 +45,20 @@ fn signs_in(
             let Ok(event) = heard.recv_blocking() else {
                 return (Said::Failed("the relay went".into()), last_words);
             };
-            let asks_secret = match event {
+            let asked = match event {
                 Said::Prompt(crate::signin::Prompt {
-                    ask: Ask::Client { secret, words, .. },
+                    ask: Ask::Client { asked, words, .. },
                     ..
                 }) => {
                     last_words = words.since;
-                    secret
+                    asked
                 }
                 Said::Ran | Said::Failed(_) | Said::ClientEnded { .. } => {
                     return (event, last_words);
                 }
                 _ => continue,
             };
-            let Some(text) = answer(asks_secret, &last_words) else {
+            let Some(text) = answer(&asked) else {
                 continue;
             };
             step(&format!("answered {:?}", last_words.lines().last()));

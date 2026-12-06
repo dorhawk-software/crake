@@ -72,15 +72,22 @@ impl SignIn {
             }
             // A container's client Crake doesn't know: its words, as it
             // wrote them (another-machine-sign-in.html, "raw").
+            // A question Crake recognises, under them, in its own words
+            // (client-asks.html, A).
             #[cfg(unix)]
-            Ask::Client { words, .. } => {
-                body = body
-                    .child(title(format!("Sign in to {display}")))
-                    .child(para(
-                        "Crake doesn\u{2019}t know this client. Its own words:".into(),
-                        t.muted,
-                    ))
-                    .child(self.client_words(words, t, window, cx));
+            Ask::Client { asked, words } => {
+                body = body.child(title(format!("Sign in to {display}")));
+                if let Some(said) = self.client_words(words, t, window, cx) {
+                    body = body
+                        .child(para(
+                            "Crake doesn\u{2019}t know this client. Its own words:".into(),
+                            t.muted,
+                        ))
+                        .child(said);
+                }
+                if let Some(own) = self.client_asks(asked, t, cx) {
+                    return body.child(own);
+                }
             }
             Ask::Secret | Ask::Text => {
                 body = body
@@ -174,6 +181,11 @@ impl SignIn {
                 });
             }
         }
+        // Typed yourself: the way back to Crake's answers.
+        #[cfg(unix)]
+        if self.typed {
+            body = body.child(self.with_buttons(t, cx));
+        }
         body.child(
             buttons()
                 .child(
@@ -221,29 +233,11 @@ impl SignIn {
 
     /// The gateway's choices, and the way out.
     fn choices(&self, body: Div, options: &[String], t: &Theme, cx: &mut Context<Self>) -> Div {
-        // One block, each answering at once.
-        let mut list = div().flex().flex_col().gap(px(2.)).mt(px(14.));
+        let mut list = choice_block();
         for (i, option) in options.iter().enumerate() {
             let o = option.clone();
             list = list.child(
-                div()
-                    .id(("choice", i))
-                    .min_h(px(44.))
-                    .py(px(8.))
-                    .px(px(14.))
-                    .flex()
-                    .items_center()
-                    .bg(t.surface)
-                    // GPUI clips square: the block's corners are
-                    // its first and last rows' own.
-                    .when(i == 0, |r| r.rounded_t(px(8.)))
-                    .when(i + 1 == options.len(), |r| r.rounded_b(px(8.)))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .cursor_pointer()
-                    .hover(|s| s.bg(t.line))
-                    .child(option.clone())
-                    .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
-                    .keys()
+                choice_row(i, i + 1 == options.len(), option.clone(), t)
                     .on_click(cx.listener(move |this, _, _, cx| this.reply(o.clone(), cx)))
                     .test_support(),
             );
@@ -345,4 +339,31 @@ impl SignIn {
                     ),
             )
     }
+}
+
+/// A choice's block: its rows, each answering at once.
+pub(super) fn choice_block() -> Div {
+    div().flex().flex_col().gap(px(2.)).mt(px(14.))
+}
+
+/// A row of a choice's block, the `i`th, `last` or not.
+pub(super) fn choice_row(i: usize, last: bool, label: String, t: &Theme) -> Stateful<Div> {
+    div()
+        .id(("choice", i))
+        .min_h(px(44.))
+        .py(px(8.))
+        .px(px(14.))
+        .flex()
+        .items_center()
+        .bg(t.surface)
+        // GPUI clips square: the block's corners are its first and last
+        // rows' own.
+        .when(i == 0, |r| r.rounded_t(px(8.)))
+        .when(last, |r| r.rounded_b(px(8.)))
+        .font_weight(FontWeight::SEMIBOLD)
+        .cursor_pointer()
+        .hover(|s| s.bg(t.line))
+        .child(label)
+        .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
+        .keys()
 }

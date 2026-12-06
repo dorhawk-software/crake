@@ -338,11 +338,11 @@ fn a_container_s_client_is_signed_in_through_a_terminal() {
             .expect("the relay ended without a word");
         let asks_secret = match event {
             Said::Prompt(crate::signin::Prompt {
-                ask: Ask::Client { secret, words, .. },
+                ask: Ask::Client { asked, words, .. },
                 ..
             }) => {
                 last_words = words.since;
-                secret
+                asked.secret()
             }
             Said::Ran | Said::Failed(_) => break event,
             _ => continue,

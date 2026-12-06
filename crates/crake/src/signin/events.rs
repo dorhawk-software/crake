@@ -21,11 +21,11 @@ pub enum Ask {
     Secret,
     Text,
     /// A container's client Crake doesn't know (`link::relay`): its own
-    /// words, and one answer, in dots when it asks for a secret. Unix
-    /// only, as the relay is (Windows: not-now.md).
+    /// words, and what its last line asks, as Crake recognised it
+    /// (`link::asked`). Unix only, as the relay is (Windows: not-now.md).
     #[cfg(unix)]
     Client {
-        secret: bool,
+        asked: crate::link::asked::Asked,
         /// What its terminal showed since the last answer, the question
         /// last, and before it (design/proposals/client-words.html, B).
         words: crate::link::relay::Words,

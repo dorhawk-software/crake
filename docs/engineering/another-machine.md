@@ -404,7 +404,12 @@ saw the gateway (until then the gateway's card said "ACME's gateway
 didn't accept the sign-in" and "openconnect said:"; `client::failure`,
 `Spec::program` names "The client"). Two departures from the proposal,
 written down here and in not-now.md: the dots come from the question's
-words (password, passcode, passphrase, secret or PIN), not from whether
+words (password, passcode, passphrase, secret or PIN; since 2026-12-06
+read by `link::asked`, which also names the field, puts a yes-or-no form
+first and asks the certificate and yes-or-no questions in Crake's words:
+design/proposals/client-asks.html, A, proven by `asked.rs`'s tests,
+`signin_view/tests_asks.rs` and the VPN e2e answering by what was
+recognised), not from whether
 the client echoes, since docker puts this end of the terminal raw and
 the container's own terminal does the echoing (the trial of 2026-12-01
 read `stty` inside the container, which needs a shell there); the steps

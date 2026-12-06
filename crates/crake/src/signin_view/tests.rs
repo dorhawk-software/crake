@@ -13,6 +13,9 @@ use super::*;
 // A container's client, signed in from here (decided I).
 #[path = "tests_client.rs"]
 mod client;
+// A client's question Crake recognises, asked in its own words.
+#[path = "tests_asks.rs"]
+mod asks;
 
 /// A gateway that wants a group, then a password ("hunter2"); what it was
 /// told goes to `answers` next to it.

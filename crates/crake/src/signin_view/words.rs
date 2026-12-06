@@ -17,15 +17,21 @@ const LINE: f32 = 19.;
 const DOWN: f32 = 180.;
 
 impl SignIn {
-    /// The client's words, B's box.
+    /// The client's words, B's box; none when it said nothing but a
+    /// question Crake asks in its own words (client-asks.html, A).
     pub(super) fn client_words(
         &self,
         words: &crate::link::relay::Words,
         t: &Theme,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Div {
+    ) -> Option<Div> {
         let before = words.before.as_str();
+        let Asking { said, question } = words.asking();
+        let question = self.question_in_the_box().then_some(question);
+        if said.is_none() && question.is_none() && before.is_empty() {
+            return None;
+        }
         let mut lines = div()
             .id("client-words")
             .max_h(px(LINE * LINES_SHOWN))
@@ -41,17 +47,13 @@ impl SignIn {
                 .children(before.split('\n').map(|l| line(l, t.muted)))
                 .child(hairline(t.line_strong));
         }
-        // The question is the last line; a client that said only it has
-        // nothing above it.
-        let (said, question) = match words.since.rsplit_once('\n') {
-            Some((said, question)) => (Some(said), question),
-            None => (None, words.since.as_str()),
-        };
         if let Some(said) = said {
             lines = lines.children(said.split('\n').map(|l| line(l, t.ink)));
         }
-        lines = lines.child(line(question, t.ink).font_weight(FontWeight::BOLD));
-        div()
+        if let Some(question) = question {
+            lines = lines.child(line(question, t.ink).font_weight(FontWeight::BOLD));
+        }
+        let shown = div()
             .mt(px(14.))
             .py(px(10.))
             .px(px(14.))
@@ -73,7 +75,8 @@ impl SignIn {
                         cx,
                     ))
                     .child(self.fade(t.surface)),
-            )
+            );
+        Some(shown)
     }
 
     /// The fold's action: its label, and Show or Hide on a press.
@@ -99,7 +102,30 @@ impl SignIn {
     }
 }
 
+/// What a client said since the last answer: the question is its last
+/// line; a client that said only it has nothing above it.
+struct Asking<'a> {
+    // practices-allow types: the client's own words, as its terminal shows them
+    said: Option<&'a str>,
+    // practices-allow types: the client's own words, as its terminal shows them
+    question: &'a str,
+}
+
 impl crate::link::relay::Words {
+    /// What it said since the last answer, apart from the question.
+    fn asking(&self) -> Asking<'_> {
+        match self.since.rsplit_once('\n') {
+            Some((said, question)) => Asking {
+                said: Some(said),
+                question,
+            },
+            None => Asking {
+                said: None,
+                question: &self.since,
+            },
+        }
+    }
+
     /// "Show the 14 lines before your last answer" (`shown`: Hide).
     pub(super) fn fold_label(&self, shown: bool) -> String {
         let verb = if shown { "Hide" } else { "Show" };

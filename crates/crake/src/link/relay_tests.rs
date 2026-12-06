@@ -111,18 +111,7 @@ fn what_was_said_since_the_last_answer_stands_apart() {
 }
 
 #[test]
-fn a_question_for_a_secret_gets_dots() {
-    for asks in ["Password:", "Enter PIN: ", "passcode>", "Your secret?"] {
-        assert!(secret(asks), "{asks}");
-    }
-    for asks in [
-        "User:",
-        "Enter your 6-digit OTP:",
-        "[1] Internal",
-        "Spinning",
-    ] {
-        assert!(!secret(asks), "{asks}");
-    }
+fn a_question_for_a_secret_gets_dots_and_its_name() {
     let p = prompt(&screen(
         b"Nordbank remote access\r\nUser: jana\r\nPassword: ",
     ));
@@ -131,6 +120,9 @@ fn a_question_for_a_secret_gets_dots() {
         words(&p.ask),
         "Nordbank remote access\nUser: jana\nPassword: "
     );
+    assert_eq!(p.label, "Password");
+    let p = prompt(&screen(b"[1] Internal\r\n[2] Guests\r\nPick one: "));
+    assert!(!secret_asked(&p.ask));
     assert_eq!(p.label, ANSWER);
 }
 
@@ -144,7 +136,10 @@ fn words(ask: &Ask) -> &str {
 
 /// Whether a client's question is answered in dots.
 fn secret_asked(ask: &Ask) -> bool {
-    matches!(ask, Ask::Client { secret: true, .. })
+    match ask {
+        Ask::Client { asked, .. } => asked.secret(),
+        other => panic!("not the client's question: {other:?}"),
+    }
 }
 
 /// A fake docker that plays a client: asks a user and a password, reads

@@ -17,6 +17,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   the window shows what the client said since your last answer, its question last in bold, in a box
   that keeps to its end. What came before is one press away. Until now it showed every line the
   client had said, and the question was hard to find among them.
+- **A container’s client asks in Crake’s words.** When it asks for a password, a PIN or a username,
+  the field says so instead of “Your answer”. A yes-or-no question gets Answer yes and Answer no,
+  and openconnect’s question about a gateway’s certificate gets Trust it this time and Show the
+  certificate. Type the answer yourself is always there for a question Crake read wrongly.
 
 ## 0.21.1 (2026-12-06)
 

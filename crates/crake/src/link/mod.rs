@@ -8,6 +8,8 @@
 
 #[cfg(unix)]
 pub mod answer;
+#[cfg(unix)]
+pub mod asked;
 pub mod containers;
 mod ends;
 pub mod image;

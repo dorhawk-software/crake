@@ -18,6 +18,8 @@ use crate::model::Model;
 use crate::signin::{Ask, Event, Prompt, Reply, Spec};
 use crate::theme::{Theme, fonts};
 
+#[cfg(unix)]
+mod asks;
 mod checks;
 mod client;
 mod code;
@@ -116,6 +118,13 @@ pub struct SignIn {
     words_scroll: gpui_kit::ScrollHandle,
     /// Whether the box's top faded, as last painted (lines scrolled away).
     faded: std::rc::Rc<std::cell::Cell<bool>>,
+    /// A question Crake asks in its own words, typed yourself instead
+    /// (`asks`), until the next question.
+    #[cfg(unix)]
+    typed: bool,
+    /// A yes-or-no question's default answer, where the keyboard starts.
+    #[cfg(unix)]
+    default_answer: gpui_kit::FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -394,6 +403,10 @@ impl SignIn {
             earlier: false,
             words_scroll: gpui_kit::ScrollHandle::new(),
             faded: std::rc::Rc::default(),
+            #[cfg(unix)]
+            typed: false,
+            #[cfg(unix)]
+            default_answer: cx.focus_handle(),
             requests,
             replies,
             stage: Stage::Reaching,
@@ -428,7 +441,10 @@ impl SignIn {
                 let secret = client::secret(&prompt.ask);
                 self.earlier = false;
                 #[cfg(unix)]
-                self.to_the_end(cx);
+                {
+                    self.typed = false;
+                    self.to_the_end(cx);
+                }
                 self.field.update(cx, |f, cx| {
                     f.set_value("", window, cx);
                     f.set_masked(secret, window, cx);
@@ -449,7 +465,15 @@ impl SignIn {
                         c.focus(window, cx);
                     });
                 } else {
-                    self.field.update(cx, |f, cx| f.focus(window, cx));
+                    // A question Crake asks in its own words starts on
+                    // its answers (`asks`).
+                    #[cfg(unix)]
+                    let answers = self.focus_asked(&prompt.ask, window, cx);
+                    #[cfg(not(unix))]
+                    let answers = false;
+                    if !answers {
+                        self.field.update(cx, |f, cx| f.focus(window, cx));
+                    }
                 }
                 self.shown = false;
                 self.stage = Stage::Asking(prompt);

@@ -25,7 +25,7 @@ fn open_client(cx: &mut TestAppContext, dir: &Path) -> Opened {
 }
 
 /// Nordbank, its client in the container nordbank-vpn.
-fn nordbank_spec() -> Spec {
+pub(super) fn nordbank_spec() -> Spec {
     {
         Spec {
             tunnel: "acme".into(),
@@ -63,7 +63,7 @@ fn a_container_s_client_is_answered_in_its_own_words(cx: &mut TestAppContext) {
     w.until(
         "the user asked",
         cx,
-        |s| matches!(s, Stage::Asking(p) if matches!(p.ask, Ask::Client { secret: false, .. })),
+        |s| matches!(s, Stage::Asking(p) if !crate::signin_view::client::secret(&p.ask)),
     );
     assert_eq!(words(&w.view, cx), "Nordbank remote access\nUser: ");
     w.type_answer("jana", cx);
@@ -72,7 +72,7 @@ fn a_container_s_client_is_answered_in_its_own_words(cx: &mut TestAppContext) {
     w.until(
         "the password asked",
         cx,
-        |s| matches!(s, Stage::Asking(p) if matches!(p.ask, Ask::Client { secret: true, .. })),
+        |s| matches!(s, Stage::Asking(p) if crate::signin_view::client::secret(&p.ask)),
     );
     // What it said since the answer, the question; before it, folded
     // (design/proposals/client-words.html, B).
@@ -116,7 +116,7 @@ fn a_client_that_turns_the_answer_down_says_so_and_don_t_connect_ends_it(cx: &mu
     w.until(
         "the password asked",
         cx,
-        |s| matches!(s, Stage::Asking(p) if matches!(p.ask, Ask::Client { secret: true, .. })),
+        |s| matches!(s, Stage::Asking(p) if crate::signin_view::client::secret(&p.ask)),
     );
     w.type_answer("nope", cx);
     w.click("continue", cx);
@@ -401,7 +401,7 @@ fn the_box_fades_at_its_top_only_while_lines_are_scrolled_away(cx: &mut TestAppC
     w.until(
         "the password asked",
         cx,
-        |s| matches!(s, Stage::Asking(p) if matches!(p.ask, Ask::Client { secret: true, .. })),
+        |s| matches!(s, Stage::Asking(p) if crate::signin_view::client::secret(&p.ask)),
     );
     faded(&w, cx);
     cx.run_until_parked();

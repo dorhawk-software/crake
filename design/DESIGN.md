@@ -980,6 +980,26 @@ Built so far (the rest of the app still shows the old look):
   scrollbar over it; the fold closes at each new question. The count is
   the client's own lines, blank ones too, of the last 40 Crake keeps.
 
+- 2026-12-06, a client's question in Crake's own words (the user picked
+  A of design/proposals/client-asks.html; B, Crake's own cards with the
+  client's words folded, was turned down: it hid "Login failed." on a
+  retry). Read from the client's last line (`link::asked`), in order:
+  openconnect's certificate question word for word; a yes-or-no form at
+  the line's end (`[y/N]`, `[Y/n]`, `(y/n)`, `(yes/no)`); a secret's word
+  (the field labelled Password, PIN, Passphrase, Code for a passcode or a
+  one-time password, Secret); a username's line alone. That line leaves
+  the box. A yes-or-no question is "ACME asks: “…”" (14 px top, semibold)
+  over the choice block's Answer yes and Answer no, the muted 13 px "Answer
+  no is the client’s no. Don’t connect ends the sign-in." 8 px below; the
+  keyboard starts on the form's capital letter, else on neither. The
+  certificate is "Trust the gateway’s certificate?" and its sentence over
+  Trust it this time and Don't connect, both quiet, the keyboard on Don't
+  connect. Small actions (13 px semibold, 8 px apart, 14 px above the
+  buttons): Show the certificate, Type the answer yourself, which asks it
+  as built, and Answer with the buttons back. Don't connect ends the
+  sign-in at every question, the certificate's too (the board called it
+  the client's no; sending openconnect "no" would end on a failure card).
+
 - A certificate comes from a file or a smart card, the file first
   (2026-12-01; "System keyring" had nothing to choose and connected
   without one, the user's decision). Editing a tunnel whose certificate
