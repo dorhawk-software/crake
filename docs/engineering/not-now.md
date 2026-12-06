@@ -427,6 +427,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   tokens (leftover, staying, a short name's question), so a darker edge
   token (about #A8823A light, #94783A dark) is its own change, through a
   proposal.
+- **Quiet buttons' and choice rows' edges (2026-12-06).** The same gap
+  outside the amber notices: a quiet box's `line` border measures 1.30:1
+  light and 1.35:1 dark against the panel, and a choice row's `surface`
+  fill 1.13:1 and 1.18:1, under WCAG's 3:1 for a control's edge (their
+  words carry them, as the amber ones'). Measured in the review of
+  design/proposals/client-asks.html, which draws them as the window
+  does. A darker edge for every quiet control is its own change, through
+  a proposal, with the amber one.
 - **For SignPath (2026-11-04; their second answer seen 2026-12-02):
   openconnect on tap-windows6, then the application.** Built 2026-12-02
   (platforms.md, "openconnect on tap-windows6") and released in 0.20.1
