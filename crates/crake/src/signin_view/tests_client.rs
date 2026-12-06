@@ -7,6 +7,7 @@ use super::*;
 
 /// A client that greets, asks a user and a password (not echoed), says
 /// what it got and ends well; "nope" as the password, it fails.
+// practices-allow types: a fake client's script, one per test
 const CLIENT: &str = r#"#!/bin/sh
 # Only the sign-in command is played: docker info, cp or inspect fail.
 [ "$1" = exec ] || exit 1
@@ -50,7 +51,7 @@ fn words(view: &Entity<SignIn>, cx: &mut TestAppContext) -> String {
         Stage::Asking(Prompt {
             ask: Ask::Client { words, .. },
             ..
-        }) => words.clone(),
+        }) => words.since.clone(),
         other => panic!("not asking: {other:?}"),
     })
 }
@@ -73,10 +74,22 @@ fn a_container_s_client_is_answered_in_its_own_words(cx: &mut TestAppContext) {
         cx,
         |s| matches!(s, Stage::Asking(p) if matches!(p.ask, Ask::Client { secret: true, .. })),
     );
-    assert_eq!(
-        words(&w.view, cx),
-        "Nordbank remote access\nUser: jana\nPassword: "
-    );
+    // What it said since the answer, the question; before it, folded
+    // (design/proposals/client-words.html, B).
+    assert_eq!(words(&w.view, cx), "Password: ");
+    let folded = w.view.read_with(cx, |s, _| match &s.stage {
+        Stage::Asking(Prompt {
+            ask: Ask::Client { words, .. },
+            ..
+        }) => (words.before.clone(), words.fold_label(s.earlier)),
+        other => panic!("not asking: {other:?}"),
+    });
+    assert_eq!(folded.0, "Nordbank remote access\nUser: jana");
+    assert_eq!(folded.1, "Show the 2 lines before your last answer");
+    w.click("earlier", cx);
+    assert!(w.view.read_with(cx, |s, _| s.earlier), "shown once pressed");
+    w.click("earlier", cx);
+    assert!(!w.view.read_with(cx, |s, _| s.earlier), "hidden again");
     // A password in dots, which Show shows.
     w.click("show", cx);
     w.type_answer("example1", cx);
@@ -231,6 +244,7 @@ fn a_client_that_holds_the_vpn_closes_the_window_once_the_tunnel_is_up(cx: &mut 
 
 /// A client that signs in through a browser: it opens its page (as
 /// Crake's stand-in for xdg-open writes it) and waits for the answer.
+// practices-allow types: a fake client's script, one per test
 const OPENS_A_PAGE: &str = r#"#!/bin/sh
 [ "$1" = exec ] || exit 1
 echo "Nordbank single sign-on"
@@ -347,4 +361,56 @@ fn a_page_on_another_domain_says_where_it_was_before(cx: &mut TestAppContext) {
     w.until("the question", cx, |s| matches!(s, Stage::Asking(_)));
     assert_eq!(asked(&w.view, cx), Some(asks_to_open(None)));
     w.click("no", cx);
+}
+
+/// A client that says more than the box holds before its first question,
+/// then a short second one.
+// practices-allow types: a fake client's script, one per test
+const TALKATIVE: &str = r#"#!/bin/sh
+[ "$1" = exec ] || exit 1
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do echo "line $i"; done
+printf 'User: '; read user
+stty -echo; printf 'Password: '; read pass; stty echo; echo
+sleep 600
+"#;
+
+/// Is the fade over the box's top (lines scrolled away above) painted?
+fn faded(w: &Opened, cx: &mut TestAppContext) -> bool {
+    cx.update_window(w.window, |_, window, cx| window.render_frame(cx))
+        .unwrap();
+    w.view.read_with(cx, |s, _| s.faded.get())
+}
+
+/// The box keeps to its end, and fades at its top only while lines are
+/// scrolled away above (design/proposals/client-words.html, B). Seen
+/// 2026-12-06 beside the proposal: the password's three lines still
+/// faded, as the certificate's long box had been.
+#[gpui_kit::test]
+fn the_box_fades_at_its_top_only_while_lines_are_scrolled_away(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let docker = fake_with(dir.path(), TALKATIVE);
+    cx.update(|cx| cx.set_global(crate::link::relay::FakeDocker(docker)));
+    let w = open_spec(cx, nordbank_spec());
+    w.until("the user asked", cx, |s| matches!(s, Stage::Asking(_)));
+    faded(&w, cx);
+    cx.run_until_parked();
+    assert!(faded(&w, cx), "21 lines in a box of 12: the top fades");
+
+    w.type_answer("jana", cx);
+    w.click("continue", cx);
+    w.until(
+        "the password asked",
+        cx,
+        |s| matches!(s, Stage::Asking(p) if matches!(p.ask, Ask::Client { secret: true, .. })),
+    );
+    faded(&w, cx);
+    cx.run_until_parked();
+    assert!(!faded(&w, cx), "one line, nothing scrolled away");
+
+    // The lines before, shown: the box is full again, kept at its end.
+    w.click("earlier", cx);
+    faded(&w, cx);
+    cx.run_until_parked();
+    assert!(faded(&w, cx), "the earlier lines scroll away above");
+    w.click("cancel", cx);
 }

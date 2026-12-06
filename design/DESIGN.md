@@ -971,6 +971,15 @@ Built so far (the rest of the app still shows the old look):
   form), then the muted "Forget works at once, saved or not: Crake asks you
   again before it opens a page there. Nothing else changes." It goes with the last host.
 
+- 2026-12-06, a client Crake doesn't know, in its own words (the user
+  picked B of design/proposals/client-words.html): the box shows what the
+  client said since your last answer, in ink, its question last in bold;
+  what came before is behind "Show the 14 lines before your last answer"
+  (a small action, Hide once open), muted above a `line-strong` hairline
+  when shown. The box is at most 12 lines of 19 px, kept at its end, the
+  scrollbar over it; the fold closes at each new question. The count is
+  the client's own lines, blank ones too, of the last 40 Crake keeps.
+
 - A certificate comes from a file or a smart card, the file first
   (2026-12-01; "System keyring" had nothing to choose and connected
   without one, the user's decision). Editing a tunnel whose certificate

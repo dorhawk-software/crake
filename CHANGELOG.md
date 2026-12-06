@@ -11,6 +11,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Better
+
+- **A container’s client is easier to answer.** When Crake signs in through a client it doesn’t know,
+  the window shows what the client said since your last answer, its question last in bold, in a box
+  that keeps to its end. What came before is one press away. Until now it showed every line the
+  client had said, and the question was hard to find among them.
+
 ## 0.21.1 (2026-12-06)
 
 ### Fixed

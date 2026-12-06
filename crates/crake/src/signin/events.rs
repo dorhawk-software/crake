@@ -26,8 +26,9 @@ pub enum Ask {
     #[cfg(unix)]
     Client {
         secret: bool,
-        /// What its terminal shows, the question last.
-        words: String,
+        /// What its terminal showed since the last answer, the question
+        /// last, and before it (design/proposals/client-words.html, B).
+        words: crate::link::relay::Words,
     },
     /// A container's client asks to open a page on a host its tunnel
     /// hasn't opened before (design/proposals/sign-in-page-host.html, D):

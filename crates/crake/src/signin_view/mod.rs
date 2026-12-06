@@ -28,6 +28,8 @@ mod page;
 mod question;
 mod up;
 mod widgets;
+#[cfg(unix)]
+mod words;
 // Against a fake openconnect, a shell script.
 #[cfg(all(test, unix))]
 mod tests;
@@ -107,6 +109,13 @@ pub struct SignIn {
     /// A container's client's last words, when its command ended badly.
     // practices-allow types: the client's own words, shown as it said them
     client_said: Option<String>,
+    /// A container's client: the lines before the last answer are shown
+    /// (`words`), until the next question.
+    earlier: bool,
+    /// Where the client's words are scrolled: to their end at each question.
+    words_scroll: gpui_kit::ScrollHandle,
+    /// Whether the box's top faded, as last painted (lines scrolled away).
+    faded: std::rc::Rc<std::cell::Cell<bool>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -382,6 +391,9 @@ impl SignIn {
             reaching_since: std::time::Instant::now(),
             checks: None,
             client_said: None,
+            earlier: false,
+            words_scroll: gpui_kit::ScrollHandle::new(),
+            faded: std::rc::Rc::default(),
             requests,
             replies,
             stage: Stage::Reaching,
@@ -414,6 +426,9 @@ impl SignIn {
             Event::Page { page, container } => self.page(page, container, window, cx),
             Event::Prompt(prompt) => {
                 let secret = client::secret(&prompt.ask);
+                self.earlier = false;
+                #[cfg(unix)]
+                self.to_the_end(cx);
                 self.field.update(cx, |f, cx| {
                     f.set_value("", window, cx);
                     f.set_masked(secret, window, cx);

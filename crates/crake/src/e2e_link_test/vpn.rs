@@ -46,10 +46,10 @@ fn signs_in(
             };
             let asks_secret = match event {
                 Said::Prompt(crate::signin::Prompt {
-                    ask: Ask::Client { secret, words },
+                    ask: Ask::Client { secret, words, .. },
                     ..
                 }) => {
-                    last_words = words;
+                    last_words = words.since;
                     secret
                 }
                 Said::Ran | Said::Failed(_) | Said::ClientEnded { .. } => {

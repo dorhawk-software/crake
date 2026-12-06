@@ -8,7 +8,7 @@ impl SignIn {
         &self,
         prompt: &Prompt,
         t: &Theme,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Div {
         use gpui_kit::Focusable;
@@ -80,7 +80,7 @@ impl SignIn {
                         "Crake doesn\u{2019}t know this client. Its own words:".into(),
                         t.muted,
                     ))
-                    .child(client_words(words, t.surface));
+                    .child(self.client_words(words, t, window, cx));
             }
             Ask::Secret | Ask::Text => {
                 body = body
@@ -345,24 +345,4 @@ impl SignIn {
                     ),
             )
     }
-}
-
-/// What a client wrote, as its terminal showed it: grey, in mono.
-#[cfg(unix)]
-fn client_words(words: &str, surface: gpui_kit::Rgba) -> Div {
-    div()
-        .mt(px(14.))
-        .py(px(10.))
-        .px(px(14.))
-        .rounded(px(8.))
-        .bg(surface)
-        .font_family(fonts::MONO)
-        .text_size(px(13.))
-        .line_height(px(19.))
-        .whitespace_normal()
-        .children(
-            words
-                .lines()
-                .map(|line| div().min_h(px(19.)).child(line.to_owned())),
-        )
 }

@@ -70,6 +70,46 @@ fn only_the_last_lines_are_kept() {
     assert!(shown.starts_with("line 61\n"), "{shown}");
 }
 
+/// What the client said since the last answer, apart from what came
+/// before (design/proposals/client-words.html, B): the answered line, its
+/// echo on it, is before; a first question has nothing before.
+#[test]
+fn what_was_said_since_the_last_answer_stands_apart() {
+    let mut s = screen(b"Nordbank remote access\r\nUser: ");
+    let first = s.words();
+    assert_eq!(first.before, "");
+    assert_eq!(first.since, "Nordbank remote access\nUser: ");
+
+    s.answered();
+    s.add(b"jana\r\nPOST https://vpn.nordbank.example/auth\r\nPassword: ");
+    let second = s.words();
+    assert_eq!(second.before, "Nordbank remote access\nUser: jana");
+    assert_eq!(
+        second.since,
+        "POST https://vpn.nordbank.example/auth\nPassword: "
+    );
+
+    // Answered, and nothing said since but the echo: the line is the question.
+    s.answered();
+    let third = s.words();
+    assert_eq!(third.since, "Password: ");
+
+    // Lines that scroll out of what's kept leave the answer where it was.
+    // practices-allow types: a client's many lines
+    let early: String = (0..30).map(|i| format!("line {i}\r\n")).collect();
+    let mut s = screen(early.as_bytes());
+    s.answered();
+    // practices-allow types: a client's many lines
+    let late: String = (0..19).map(|i| format!("later {i}\r\n")).collect();
+    s.add(format!("jana\r\n{late}Code: ").as_bytes());
+    let w = s.words();
+    assert_eq!(w.before.lines().count(), 20, "{}", w.before);
+    assert!(w.before.ends_with("line 29\njana"), "{}", w.before);
+    // practices-allow types: the client's text, as shown
+    assert!(w.since.starts_with("later 0\n"), "{}", w.since);
+    assert!(w.since.ends_with("later 18\nCode: "), "{}", w.since);
+}
+
 #[test]
 fn a_question_for_a_secret_gets_dots() {
     for asks in ["Password:", "Enter PIN: ", "passcode>", "Your secret?"] {
@@ -97,7 +137,7 @@ fn a_question_for_a_secret_gets_dots() {
 /// A client's question's words.
 fn words(ask: &Ask) -> &str {
     match ask {
-        Ask::Client { words, .. } => words,
+        Ask::Client { words, .. } => &words.since,
         other => panic!("not the client's question: {other:?}"),
     }
 }
@@ -201,14 +241,25 @@ fn the_command_runs_on_a_terminal_and_takes_the_answers_typed() {
         "{first}"
     );
     assert!(secret_asked(&password.ask), "the password in dots");
-    let asked = words(&password.ask);
-    assert!(asked.ends_with("User: jana\nPassword: "), "{asked}");
+    // Since the answer, the question; the answered line, before it.
+    assert_eq!(words(&password.ask), "Password: ");
+    let earlier = before(&password.ask);
+    assert!(earlier.ends_with("\nUser: jana"), "{earlier}");
     // After the password: the terminal shows its line empty.
-    let after = words(&more.ask);
+    assert_eq!(words(&more.ask), "Hello jana, 8 letters\nGo on? ");
+    let earlier = before(&more.ask);
     assert!(
-        after.ends_with("Password: \nHello jana, 8 letters\nGo on? "),
-        "a password not echoed: {after}"
+        earlier.ends_with("\nUser: jana\nPassword: "),
+        "a password not echoed: {earlier}"
     );
+}
+
+/// What the client said before the last answer, as the question carries it.
+fn before(ask: &Ask) -> &str {
+    match ask {
+        Ask::Client { words, .. } => &words.before,
+        other => panic!("not the client's words: {other:?}"),
+    }
 }
 
 #[cfg(unix)]

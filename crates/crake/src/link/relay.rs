@@ -100,6 +100,23 @@ pub struct Screen {
     /// A page Crake's stand-in for the client's browser passed on, until
     /// the relay takes it.
     page: Option<Page>,
+    /// How many of the kept lines came before the last answer, the line
+    /// answered (its echo on it) last.
+    // practices-allow types: a count of the kept lines, as `text` holds them
+    answered: usize,
+}
+
+/// The client's words at a question, apart at the last answer
+/// (design/proposals/client-words.html, B).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Words {
+    /// Up to the last answer, the line answered last; empty at the first
+    /// question.
+    // practices-allow types: the client's own words, as its terminal shows them
+    pub before: String,
+    /// Since then, the question last.
+    // practices-allow types: the client's own words, as its terminal shows them
+    pub since: String,
 }
 
 /// Where a control sequence is, as it's read.
@@ -186,6 +203,25 @@ impl Screen {
             .join("\n")
     }
 
+    /// An answer was typed on the line the client is on: it, and every
+    /// line before it, are "before" from now on.
+    pub fn answered(&mut self) {
+        self.answered = self.text.split('\n').count();
+    }
+
+    /// What it said before the last answer, and since.
+    pub fn words(&self) -> Words {
+        let shown = self.shown();
+        // practices-allow types: the client's lines, as its terminal shows them
+        let lines: Vec<&str> = shown.split('\n').collect();
+        // Nothing new since the answer but its echo: that line asks.
+        let at = self.answered.min(lines.len() - 1);
+        Words {
+            before: lines[..at].join("\n"),
+            since: lines[at..].join("\n"),
+        }
+    }
+
     /// The line the client is on, not yet ended.
     pub fn last_line(&self) -> String {
         let shown = self.shown();
@@ -197,6 +233,8 @@ impl Screen {
 
     fn keep_last_lines(&mut self) {
         if let Some((at, _)) = self.text.rmatch_indices('\n').nth(LINES_KEPT - 1) {
+            let gone = self.text[..=at].matches('\n').count();
+            self.answered = self.answered.saturating_sub(gone);
             self.text.drain(..=at);
         }
     }
@@ -245,7 +283,7 @@ pub fn prompt(screen: &Screen) -> Prompt {
     Prompt {
         ask: Ask::Client {
             secret: asks_secret,
-            words: screen.shown(),
+            words: screen.words(),
         },
         label: ANSWER.to_owned(),
         words: None,
@@ -421,6 +459,7 @@ impl Running {
                     fresh = true;
                 }
                 Ok(Heard::Window(Reply::Answer { text, .. })) => {
+                    self.screen.answered();
                     // Enter, as a terminal sends it.
                     let _ = self.master.write_all(format!("{text}\r").as_bytes());
                 }
