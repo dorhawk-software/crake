@@ -1749,8 +1749,6 @@ crates/crake/src/signin_view/mod.rs	literal	"openvpn3" => {
 crates/crake/src/signin_view/mod.rs	literal	&& self.spec.program() == "openconnect"
 crates/crake/src/signin_view/mod.rs	literal	&& self.spec.program() == "openconnect"
 crates/crake/src/signin_view/mod.rs	literal	&& text == "yes"
-crates/crake/src/signin_view/mod.rs	literal	Some("connected") => {
-crates/crake/src/signin_view/mod.rs	literal	Some("trouble") => {
 crates/crake/src/signin_view/mod.rs	literal	if event.keystroke.key == "escape" || crate::focus::closes_window(event) {
 crates/crake/src/signin_view/mod.rs	literal	if reason == "Cancelled." {
 crates/crake/src/signin_view/mod.rs	number	at: usize,

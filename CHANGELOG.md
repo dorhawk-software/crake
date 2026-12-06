@@ -11,6 +11,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **A container’s sign-in window closes once its VPN is up.** A client that keeps running to hold its
+  VPN, as openconnect does, left the window asking for an answer after the tunnel had connected. Now
+  the window says it’s connected and goes, and the client keeps the VPN up in its container.
+
 ## 0.21.0 (2026-12-06)
 
 ### New

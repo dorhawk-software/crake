@@ -169,6 +169,66 @@ fn a_sign_in_ended_from_elsewhere_closes_its_window(cx: &mut TestAppContext) {
     }
 }
 
+/// A client like openconnect: signed in, it holds the VPN in the
+/// foreground and never ends; its last words aren't a question. Its
+/// interrupt (the relay's Ctrl-C) leaves a mark in `dir`.
+fn holds_the_vpn(dir: &Path) -> String {
+    format!(
+        r#"#!/bin/sh
+[ "$1" = exec ] || exit 1
+trap 'touch {}/interrupted; exit 130' INT
+printf 'Username:'; read user
+stty -echo; printf 'Password:'; read pass; stty echo; echo
+echo "Configured as 10.50.255.50, with SSL connected and DTLS disabled"
+printf 'Failed to open /dev/vhost-net: No such file or directory\n'
+while :; do sleep 1; done
+"#,
+        dir.display()
+    )
+}
+
+/// The tunnel up while its client goes on holding the VPN: the window
+/// says so and goes; the client goes on. Until 2026-12-06 the window went
+/// only once the command ended, which openconnect never does: on the
+/// user's Mac it kept asking "Your answer" over the VPN's own words.
+#[gpui_kit::test]
+fn a_client_that_holds_the_vpn_closes_the_window_once_the_tunnel_is_up(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let docker = fake_with(dir.path(), &holds_the_vpn(dir.path()));
+    cx.update(|cx| cx.set_global(crate::link::relay::FakeDocker(docker)));
+    let w = open_spec(cx, nordbank_spec());
+    w.until("the user asked", cx, |s| matches!(s, Stage::Asking(_)));
+    w.type_answer("alice", cx);
+    w.click("continue", cx);
+    w.until(
+        "the password asked",
+        cx,
+        |s| matches!(s, Stage::Asking(p) if crate::signin_view::client::secret(&p.ask)),
+    );
+    w.type_answer("hunter2", cx);
+    w.click("continue", cx);
+    w.model.update(cx, |m, cx| {
+        // practices-allow types: the tunnel's name as craked's API carries it
+        let acme = m.tunnels.iter_mut().find(|t| t.name == "acme");
+        acme.expect("the demo's ACME").state = crake_proto::TunnelState::Connected.as_str().into();
+        cx.notify();
+    });
+    w.until("up", cx, |s| *s == Stage::Up);
+    // "Connected" is shown a moment, then the window goes.
+    cx.executor().advance_clock(Duration::from_secs(1));
+    cx.run_until_parked();
+    assert!(w.closed.get(), "connected, yet the window stays");
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(
+        !dir.path().join("interrupted").exists(),
+        "the window's going ended the client that holds the VPN"
+    );
+    cx.update(|cx| {
+        cx.default_global::<crate::link::relay::Relays>()
+            .end(&nordbank_spec().tunnel);
+    });
+}
+
 /// A client that signs in through a browser: it opens its page (as
 /// Crake's stand-in for xdg-open writes it) and waits for the answer.
 const OPENS_A_PAGE: &str = r#"#!/bin/sh

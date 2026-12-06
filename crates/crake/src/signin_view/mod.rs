@@ -26,6 +26,7 @@ mod failed;
 #[cfg(unix)]
 mod page;
 mod question;
+mod up;
 mod widgets;
 // Against a fake openconnect, a shell script.
 #[cfg(all(test, unix))]
@@ -366,63 +367,8 @@ impl SignIn {
                     this.answer(cx);
                 }
             }),
-            // The tunnel coming up (or not) after sign-in.
-            cx.observe(&model, |this, model, cx| {
-                // OpenVPN, IPsec: craked signs in and connects; it's up
-                // (or not) whatever the window shows meanwhile.
-                let openvpn = crate::signin::craked_asks(&this.spec.protocol)
-                    && matches!(
-                        this.stage,
-                        Stage::Reaching | Stage::SigningIn | Stage::Browser { .. }
-                    );
-                if this.stage != Stage::Connecting && !openvpn {
-                    return;
-                }
-                let state = model
-                    .read(cx)
-                    .tunnels
-                    .iter()
-                    .find(|t| t.name == this.spec.tunnel)
-                    .map(|t| t.state.clone());
-                match state.as_deref() {
-                    Some("connected") => {
-                        this.stage = Stage::Up;
-                        // Up: craked's state takes over from "signing in"
-                        // now, not when the window goes (OpenVPN's and
-                        // IPsec's sign-in ends here; switched off before
-                        // then, craked's "off" was drawn as connecting).
-                        if !this.handed_over {
-                            this.handed_over = true;
-                            this.signing(false, true, cx);
-                        }
-                        cx.spawn(async move |this, cx| {
-                            cx.background_executor().timer(CONNECTED_SHOWN).await;
-                            let _ = this.update(cx, |_, cx| cx.emit(Close));
-                        })
-                        .detach();
-                    }
-                    Some("trouble") if openvpn => {
-                        let why = model
-                            .read(cx)
-                            .tunnels
-                            .iter()
-                            .find(|t| t.name == this.spec.tunnel)
-                            .map(|t| t.why.clone())
-                            .unwrap_or_default();
-                        let at = this.stage.step();
-                        this.stage = Stage::Failed { reason: why, at };
-                    }
-                    Some("trouble") => {
-                        let display = &this.spec.display;
-                        this.stage = Stage::Failed {
-                            reason: format!("{display} accepted the sign-in, but the tunnel didn\u{2019}t stay up."),
-                            at: 2,
-                        };
-                    }
-                    _ => {}
-                }
-                cx.notify();
-            }),
+            // The tunnel coming up (or not) after sign-in (`up`).
+            cx.observe(&model, |this, model, cx| this.tunnel_changed(&model, cx)),
             cx.observe_window_appearance(window, |_, _, cx| {
                 Theme::current(cx).sync_components(cx);
                 cx.notify();
@@ -451,6 +397,11 @@ impl SignIn {
     }
 
     fn on_event(&mut self, event: Event, window: &mut Window, cx: &mut Context<Self>) {
+        // Up, the window is going: a client that holds its VPN goes on
+        // talking (`up`), and nothing it says asks anything any more.
+        if self.stage == Stage::Up {
+            return;
+        }
         match event {
             Event::Reached => self.stage = Stage::SigningIn,
             Event::Browser(url) => {

@@ -372,8 +372,6 @@ crates/crake/src/signin_view/checks.rs	host_port	let authority = rest.split(['/'
 crates/crake/src/signin_view/explain.rs	explain	if r.contains("couldn't start openconnect") || r.contains("couldn\u{2019}t start openconnect") {
 crates/crake/src/signin_view/explain.rs	explain_openvpn3	row: if at >= 2 {
 crates/crake/src/signin_view/mod.rs	copy_for_helpdesk	let reason = match &self.stage {
-crates/crake/src/signin_view/mod.rs	new	.unwrap_or_default();
-crates/crake/src/signin_view/mod.rs	new	Some("trouble") if openvpn => {
 crates/crake/src/signin_view/mod.rs	on_event	&& self.spec.program() == "openconnect"
 crates/crake/src/signin_view/mod.rs	on_event	if reason == "Cancelled." {
 crates/crake/src/signin_view/mod.rs	on_event	let at = self.stage.step().min(2);
