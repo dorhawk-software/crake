@@ -619,6 +619,13 @@ impl Manager {
 
     fn set_state(&self, name: &str, state: TunnelState, clear_info: bool) {
         if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
+            // Connected, the sign-in is over: what it asked goes, though
+            // openvpn's own CONNECTED may come after the hook's "up" (until
+            // 2026-12-06 it stood for that moment). Asked while up (a
+            // token turned down), it stays.
+            if state == TunnelState::Connected && e.state != TunnelState::Connected {
+                e.asking = None;
+            }
             e.state = state;
             if state != TunnelState::Trouble {
                 e.why = None;
