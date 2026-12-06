@@ -206,6 +206,7 @@ pub fn open_utun(nonblocking: bool) -> io::Result<Utun> {
 
 /// What `fd` has to read within `wait_ms`, into `buf`: the bytes read, or
 /// None when nothing came.
+// practices-allow unused: craked's tests/macos.rs reads utun with it; unsafe code stays in crake-os
 pub fn read_within(fd: &impl AsRawFd, buf: &mut [u8], wait_ms: libc::c_int) -> Option<usize> {
     let mut poll = libc::pollfd {
         fd: fd.as_raw_fd(),

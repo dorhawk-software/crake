@@ -85,10 +85,6 @@ impl<'a> V4<'a> {
         })
     }
 
-    pub fn header_len(self) -> usize {
-        self.header
-    }
-
     pub fn src(self) -> Ipv4Addr {
         addr(&self.bytes[SOURCE])
     }

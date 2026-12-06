@@ -1,0 +1,18 @@
+# Findings on the design boards, per board and rule: "path<TAB>rule<TAB>count".
+# check-ui fails when a count rises, and when it falls until it is lowered here; check-ui --held lists them.
+# Written by check-ui --write-baseline; at zero, delete the file.
+design/screens/helpdesk-copy.html	scale	1
+design/screens/log.html	scale	7
+design/screens/log.html	shape	1
+design/screens/new-tunnel.html	scale	11
+design/screens/new-tunnel.html	shape	1
+design/screens/settings.html	scale	5
+design/screens/settings.html	shape	1
+design/screens/sign-in.html	near	1
+design/screens/sign-in.html	scale	6
+design/screens/tray-menu.html	scale	2
+design/screens/tray-panel.html	concentric	1
+design/screens/tray-panel.html	scale	11
+design/screens/tray-panel.html	shape	4
+design/screens/tunnel-detail.html	scale	10
+design/screens/tunnel-detail.html	shape	1

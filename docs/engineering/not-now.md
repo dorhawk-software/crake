@@ -534,6 +534,41 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   files that read craked's log, D-Bus and the engines' output). All only
   shrink. Nothing was removed
   from the code because of them; each guard needs a look of its own.
+- **What practices 1.33.0 found, held (2026-12-06).** The kit went from
+  1.24.5 to 1.33.0. Fixed at once: two pieces of dead code
+  (`Ipv4::header_len`, deleted; crake-os's `read_within`, used only by
+  craked's macOS test, marked: its unsafe code stays in crake-os). Held in
+  `.practices/ui-baseline` (only falls; `check-ui --held` lists each),
+  63 findings on the 8 agreed screens in `design/screens/`, each with
+  its verdict:
+  - scale, 53: paddings, margins and gaps that aren't a step of
+    DESIGN.md's spacing (1 px hairline insets 13 times, 40, 22, 18, 28,
+    11, 9, 7, 13 and others). Verdict: the steps were drafted from the
+    code on 2026-12-06 and aren't agreed yet; once the owner settles the
+    scale, the screens follow it (a touch-up each, before and after) or
+    the steps grow.
+  - shape, 8: four are the panel's tunnel switches, which the check
+    reads as buttons though they're `role="switch"` (wrong for Crake: a
+    switch is the platform's pill, rounded.switch); four are the
+    windows' round × (log, New tunnel, Settings, tunnel detail), drawn
+    round on purpose. Verdict: right as drawn; marked once the kit reads
+    switches, or the owner says the × is a button like the others.
+  - concentric, 1: the panel (10 px) over its footer row (0 px, 1 px in).
+    Verdict: small, the footer's bottom corners to take 9 px; a touch-up.
+  - near, 1: sign-in's "Passcode" label 2 px right of the text above it.
+    Verdict: a real 2 px misalignment; a touch-up.
+  What the new checks don't see in Crake (they read Swift, Kotlin, CSS
+  and HTML, not GPUI's Rust), so these are checked by review only, and
+  each is a gap for the kit's ROADMAP: check-design's drift (theme.rs's
+  colours against DESIGN.md's tokens; it also reads no CSS inside the
+  boards' HTML, so it compared nothing), check-scale, check-views
+  (contrast, shape, action, palette), check-motion (Crake's fades and the
+  panel's motion), and check-ui's action and palette rules, which skip
+  the screens because a desktop window isn't a marked screen
+  (`data-frame`, or a phone frame). Found on the way: check-ui's scale
+  reader drops a quoted step name (`"8": 8px`) without a word, which
+  check-design accepts; and check-unused's fix for a function only tests
+  use ("move it to the tests") would move unsafe code out of crake-os.
 - **What the captures of sign-in's boxes showed (2026-11-30).** The six
   boxes match the board in both themes. Beside them: a card that asked for
   no username still says "Nordbank didn't accept that username or

@@ -328,7 +328,9 @@ one line each:
 - The symbolic icons' grass on the bird; a scrollbar with nothing to scroll.
 - Sign-in: a card without a username still speaks of one; dark boxes on tint.
 - The practices' baselines: 504 simple-code findings, 968 known guards,
-  3926 types that don't say what they hold.
+  3926 types that don't say what they hold; since 1.33.0 (2026-12-06),
+  63 findings on the design screens (scale, shape, concentric, near),
+  and the checks that don't read GPUI yet (the kit's ROADMAP).
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - The update notification ("once, then a week later"; Crake downloads
