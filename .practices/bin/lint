@@ -8,23 +8,29 @@
 # The checks, in a Rust project (a Cargo.toml): rustfmt; clippy on all
 # targets (Cargo.toml's [workspace.lints] make every lint an error); cargo
 # deny (advisories, licences, sources); cargo machete (unused
-# dependencies); unsafe only where allowed (check-unsafe); in a GPUI app
+# dependencies); in a GPUI app
 # (uses_gpui in lib.sh), no element both rounded and clipped
 # (check-gpui-clip). In a
 # JavaScript/TypeScript project (a package.json): `tsc --noEmit` when
 # there's a tsconfig.json, then each npm script in NPM_CHECKS (default
 # "lint"). In every project: no private names (check-private); file sizes
-# (check-size); no "we" in the copy (check-voice); each language's
+# (check-size); escapes (Rust's unsafe, Swift's force unwraps, Kotlin's
+# !!, as unknown as) only where allowed (check-unsafe); a warning fails in every stack's settings (check-warnings);
+# no "we" in the copy (check-voice); each language's
 # grammar in the copy (check-copy); no "Allow" on a button before a
 # permission prompt (check-permission-words); no selection that
-# cross-fades (check-motion); no joined line that wraps at its dot, no
-# alike buttons stacked loose, no menu built from data (check-views); an Xcode project's targets
+# cross-fades, no screen swapped with a hard cut, no linear curve, nothing
+# entering from scale 0, no transition over 300 ms and no slow press look
+# (check-motion); no joined line that wraps at its dot, no
+# alike buttons stacked loose, no menu built from data (check-views); every
+# spacing and radius a step of the scale, corners concentric (check-scale); a project with a UI
+# has a DESIGN.md in Google's format, holding every colour the code declares (check-design); an Xcode project's targets
 # with the device family and entitlements they need (check-xcode); UI
 # tests that pin the language and run on a small iPhone at a large text
 # size (check-ui-tests); names, paths and keys in English
 # (check-english); functions under their ceilings, with early returns,
 # taking what they read (check-simple); types that say what they hold
-# (check-types); scripts that remove what they write (check-scratch); no guard a contract rules out
+# (check-types); nothing left that nobody calls (check-unused); scripts that remove what they write (check-scratch); no guard a contract rules out
 # (check-contracts); a website whose facts are in the text it serves
 # (check-site); the git hooks
 # installed (not in CI); then every executable file in
@@ -51,7 +57,6 @@ if has_rust; then
     step "clippy" cargo clippy --workspace --all-targets --quiet
     step "cargo deny" cargo deny --log-level error check
     step "cargo machete" cargo machete
-    step "unsafe code" "$PRACTICES_BIN/check-unsafe"
     if uses_gpui; then
         step "GPUI clipping (rounded corners)" "$PRACTICES_BIN/check-gpui-clip"
     fi
@@ -66,16 +71,21 @@ if has_node; then
 fi
 step "private names" "$PRACTICES_BIN/check-private"
 step "file sizes" "$PRACTICES_BIN/check-size"
+step "unsafe code" "$PRACTICES_BIN/check-unsafe"
+step "warnings are errors" "$PRACTICES_BIN/check-warnings"
 step "the product's voice" "$PRACTICES_BIN/check-voice"
 step "the copy's grammar" "$PRACTICES_BIN/check-copy"
 step "permission buttons" "$PRACTICES_BIN/check-permission-words"
-step "selections" "$PRACTICES_BIN/check-motion"
+step "motion" "$PRACTICES_BIN/check-motion"
 step "SwiftUI views" "$PRACTICES_BIN/check-views"
+step "the design source" "$PRACTICES_BIN/check-design"
+step "the spacing scale" "$PRACTICES_BIN/check-scale"
 step "Xcode targets" "$PRACTICES_BIN/check-xcode"
 step "UI tests" "$PRACTICES_BIN/check-ui-tests"
 step "names in English" "$PRACTICES_BIN/check-english"
 step "simple code" "$PRACTICES_BIN/check-simple"
 step "types" "$PRACTICES_BIN/check-types"
+step "dead code" "$PRACTICES_BIN/check-unused"
 step "contracts" "$PRACTICES_BIN/check-contracts" --rules
 step "what checks cost" "$PRACTICES_BIN/check-cost"
 step "disk writes" "$PRACTICES_BIN/check-scratch"

@@ -81,18 +81,29 @@ and consider a hotfix.
 
 ## The changelog is the release notes and What's new
 
-**What.** The release section becomes the GitHub release text. If the app
-has a What's new window, it is the same text, built in with
+**What.** The release section becomes the GitHub release text and every
+store's notes (TestFlight, the App Store, Google Play), per language. If
+the app has a What's new window, it is the same text, built in with
 `include_str!`. A release with only Underneath changes shows no notice in
-the app.
+the app. Each store's limit is checked on the final text, after the
+release folds its lines: Google Play 500 characters per language, Apple
+4,000.
 
 **Why.** One source means one place to write well. Crake's What's new
 ([c8cd76c](https://github.com/dorhawk-software/crake/commit/c8cd76c))
 remembers the last version seen, so a fresh install says nothing and a
-downgrade doesn't repeat old notes.
+downgrade doesn't repeat old notes. Obálka's release script checked the
+changelog, then folded the new lines into the section. The fold pushed
+the Czech notes to 506 characters, and only the workflow refused it,
+after the tag was public
+([815c2b3](https://github.com/dorhawk-software/obalka/commit/815c2b3)).
 
 **Apply.** Parse `## <version> (<date>)`, `### <kind>` and `- **headline**
 body`. A small parser plus a test that reads the real file is enough.
-(A shared crate for this is planned for a later phase.)
+(A shared crate for this is planned for a later phase.) The release
+script checks the limits again after every write. On a failure it
+restores the files and stops before tagging.
 
-**Check.** A unit test reads the built-in changelog whole.
+**Check.** A unit test reads the built-in changelog whole. A section of
+501 characters fails the release script, not the workflow. The kit ships
+no release script yet, so neither is checked by it.

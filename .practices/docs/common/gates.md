@@ -196,12 +196,35 @@ comment giving the count of hits and the reason. A disable comment in code
 says why.
 
 **Why.** Warnings are noise: Obálka had 211 that nobody acted on, hiding
-ten stale disables, until an audit on 2026-09-09.
+ten stale disables, until an audit on 2026-09-09. It now runs errors
+only: three rules are off, each with a count (inline styles 91, `void`
+58, bitwise 41).
 
 **Apply.** See [typescript/lints.md](../typescript/lints.md) and
-[rust/lints.md](../rust/lints.md) for each language's settings.
+[rust/lints.md](../rust/lints.md) for each language's settings. In
+ESLint, a rule that is off says why and how often it would fire, and
+`eslint-comments/require-description` makes every `eslint-disable` carry
+a `--` description:
+```js
+// Off: 91 inline styles; the design system sets them from tokens (spec 028).
+'react-native/no-inline-styles': 'off',
+```
+In Rust, a lint that must stay uses `#[expect(lint, reason = "…")]`,
+never `#[allow]`. In an
+Xcode project, `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES` at the project level
+(`-Wwarning <group>` in `OTHER_SWIFT_FLAGS` keeps one group a warning, with
+its reason beside it); in a Swift package, `.treatAllWarnings(as: .error)`
+on each target; in Kotlin, `allWarningsAsErrors = true`.
 
-**Check.** The config has no `warn` level.
+**Check.** `check-warnings`, in the lint gate, reads each stack's settings
+with no build: Cargo's workspace denies `warnings` and every crate takes
+its lints; every script that runs ESLint passes `--max-warnings 0`, and
+with an ESLint config the gate runs one; every Xcode target builds Swift
+with warnings as errors in every configuration; every `Package.swift`
+does too; a Gradle file sets `allWarningsAsErrors`. A stack left out is a
+line in `.practices/config`, `WARNINGS_OFF="xcode: <reason>"`, and every
+run prints it. That a rule turned off carries its count and reason, and
+that each `eslint-disable` has a description, isn't checked yet.
 
 ## The gate visits every file
 
@@ -397,12 +420,37 @@ error.
 
 **Why.** Obálka's design lint started with a baseline and reached zero the
 same day. Failing on a fall keeps the baseline honest: a fix that isn't
-recorded would let the count climb back.
+recorded would let the count climb back. On 2026-12-04 an iPhone app took
+the kit from 1.24.4 to 1.30.0, and two archived proposal pages failed:
+165 `check-ui` findings and one `check-copy` finding. The only ways out
+were rewriting the record of a built decision, or leaving it unchecked.
+The owner chose a ratchet, and asked: "how will I know which stuff still
+needs fixing if we ratchet?"
 
 **Apply.** The size allowlist (`.practices/size-allowlist`) is the same
-idea for file lengths. Use it for any countable rule.
+idea for file lengths. Use it for any countable rule. The kit's checks
+keep theirs per file: `check-unsafe`, `check-unused` and
+`check-english`. `check-ui`, `check-copy`, `check-scale`, `check-views`,
+`check-motion` and `check-design` keep theirs per board or file and rule,
+in `.practices/ui-baseline`, `.practices/copy-baseline`,
+`.practices/scale-baseline`, `.practices/views-baseline`,
+`.practices/motion-baseline` and `.practices/design-baseline`. Until 1.30.2
+`check-scale` counted per file, and its concentric findings were held
+silently under its scale count; an old baseline is refused until it is
+written again.
+Each is written once with `--write-baseline`, after reading the findings.
+A held finding is still debt: fix it when you touch its file, then lower
+the count.
 
-**Check.** Fix one finding: the gate asks you to lower the baseline.
+**Check.** Fix one finding: the gate asks you to lower the baseline. Add
+one: it fails, and lists every finding of that rule in that file. Every
+`check-ui`, `check-copy`, `check-scale`, `check-views`, `check-motion` and `check-design` run that holds
+findings says how many, in one line ("check-ui: 165 findings held on 2
+boards"; the Python checks add the count per rule). `--held` prints each held
+finding with its fix. A line for a file that was deleted or renamed fails
+`check-scale`, `check-views`, `check-motion` and `check-design` until it is removed, on every run. They run where
+each check runs: claude-hook, pre-commit and lint; tests/run proves each
+case.
 
 ## A size limit is met by splitting, never by trimming
 

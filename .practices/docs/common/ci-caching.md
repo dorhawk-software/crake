@@ -94,6 +94,16 @@ Raise permissions per job only where needed: `actions: write` for pruning caches
 
 **Check.** A hand-written cache key contains the compiler version.
 
+## Toolchains come from the project's own files
+
+**What.** CI reads each toolchain's version from the file the build already uses: Rust from `rust-toolchain.toml`, Go from `go.mod`, the Android NDK from `android/build.gradle`, Node from `package.json`'s `engines` or `.nvmrc`, Java from one documented setting.
+
+**Why.** A version in two places drifts. Obálka's NDK install script reads the version from Gradle; its Go setup uses `go-version-file`. A wrong JDK failed a native module's build with a message that named nothing useful, so the JDK is pinned too (17).
+
+**Apply.** `actions/setup-go` with `go-version-file: native/go.mod`; a script that greps the NDK version from Gradle; `actions/rust-setup` reads `rust-toolchain.toml` ([rust/lints.md](../rust/lints.md#pin-the-toolchain)). Never `@latest` for a tool the build runs.
+
+**Check.** Review: no toolchain version is written in a workflow when a project file already names it. No script checks it yet.
+
 ## Prune the caches a newer one replaced
 
 **What.** After main's run saves its caches, a job deletes older caches of the same kind.
@@ -182,3 +192,17 @@ Raise permissions per job only where needed: `actions: write` for pruning caches
 **Apply.** `uses: Swatinem/rust-cache@<40-char sha> # v2.8.1`. Add `github-actions` to `dependabot.yml`.
 
 **Check.** `grep -E 'uses: [^.].*@v[0-9]' actions .github` finds nothing in this repo.
+
+## A build made as a check publishes nothing
+
+**What.** A build run to check something (a local gate, a rehearsal, a compile check) uploads nothing: no source maps or symbols to the crash reporter, no store or registry upload, no tag.
+
+**Why.** The first run of Obálka's local release check built Android in Release, and the crash reporter's Gradle plugin uploaded that build's source maps with the token in a local properties file (Obálka, 2026-11-12). Nothing broke, but an unreleased build now sits in the crash reporter as if it were a release.
+
+**Apply.**
+1. In every check script, switch the uploads off explicitly. Sentry's iOS and Android build steps: `SENTRY_DISABLE_AUTO_UPLOAD=true`.
+2. Read each build plugin's upload switch in its own code, not its docs ([crash-reports.md](crash-reports.md#check-every-hook-in-the-vendors-code-not-its-docs)).
+3. Run the check once and search its log for "upload".
+4. A release workflow run by hand is a rehearsal and publishes nothing either ([releases.md](releases.md#a-rehearsal-that-publishes-nothing)).
+
+**Check.** Review: the check script's log has no upload lines. No script reads it yet.

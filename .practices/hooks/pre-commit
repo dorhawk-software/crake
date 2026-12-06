@@ -3,15 +3,18 @@
 # pass the UI gate (check-ui), and proposal pages read right on a phone
 # (check-page); the copy has no "we" (check-voice) and keeps
 # its language's grammar (check-copy); no button before a permission prompt
-# says "Allow" (check-permission-words); no selection is animated
-# (check-motion); its views keep the craft rules check-views reads; an Xcode project's targets and UI
-# tests hold (check-xcode, check-ui-tests); its names, paths and keys
+# says "Allow" (check-permission-words); its motion keeps check-motion's
+# rules (selection, place, ease, enter, duration, press); its views keep the craft rules check-views reads; its spacings and
+# radii keep the scale (check-scale); a project with a UI has its DESIGN.md, in Google's format, holding the code's colours (check-design); an Xcode project's targets and UI
+# tests hold (check-xcode, check-ui-tests), and what the system draws was tried (check-surface); its names, paths and keys
 # are English (check-english); its code is simple, its types say what
-# they hold, and it trusts its contracts (check-simple, check-types,
+# they hold, nothing in it is dead, and it trusts its contracts (check-simple, check-types, check-unused,
 # check-contracts); its scripts remove what they write (check-scratch); its website serves its facts as text
 # (check-site); the Claude Code hooks stay wired (check-hooks); when Rust files are
 # committed, the lint gate and the coverage floors; when JavaScript or
-# TypeScript files are, the lint gate and the tests (NPM_TEST). It runs at
+# TypeScript files are, the lint gate and the tests (NPM_TEST); when code in
+# another language the kit reads (Swift, Kotlin, Java, Go, Python, Dart, or
+# JS with no package.json) or its build settings are, the lint gate. It runs at
 # the lowest CPU priority: the person committing is usually working on the
 # same machine.
 set -uo pipefail
@@ -21,6 +24,11 @@ export PRACTICES_HOOK=1 PRACTICES_COMMIT=1
 
 "$bin/check-private" || exit 1
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
+# A project with a UI has a DESIGN.md that declares its design (check-design), on every
+# commit, whatever it holds: the owner, 5 Dec 2026, "absence of design.md is a fail". It also
+# reads DESIGN.md as Google's format, holding every colour the code declares (the whole project:
+# a token is unused only if no file draws it).
+"$bin/check-design" >/dev/null || { "$bin/check-design"; exit 1; }
 
 # The design boards being committed pass the UI gate (as they are in the
 # working tree, where their fonts and images resolve).
@@ -70,25 +78,40 @@ if [ -n "$asked" ] && [ -n "$staged" ]; then
         printf '%s\n' "$perm" | tr '\n' '\0' | xargs -0 "$bin/check-permission-words" || exit 1
     fi
 fi
-# The Swift being committed never animates a selection (a cross-fade), and
-# its views keep the rules check-views reads (joins, stacks, menus).
-# shellcheck source=/dev/null
-moved=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && motion_files)
+# The motion being committed keeps check-motion's rules: in Swift no
+# selection animated (a cross-fade) and no hard cut between screens; in
+# Swift, Kotlin, TypeScript, JavaScript and CSS no linear curve, nothing
+# entering from scale 0, no transition over 300 ms and no slow press look.
+# The Swift views keep the rules check-views reads (joins, stacks, menus).
+moved=$(cd "$(git rev-parse --show-toplevel)" && "$bin/check-motion" --files)
 if [ -n "$moved" ] && [ -n "$staged" ]; then
     motion=$(printf '%s\n' "$staged" | grep -Fx -f <(printf '%s\n' "$moved") || true)
     if [ -n "$motion" ]; then
         printf '%s\n' "$motion" | tr '\n' '\0' | xargs -0 "$bin/check-motion" || exit 1
-        printf '%s\n' "$motion" | tr '\n' '\0' | xargs -0 "$bin/check-views" || exit 1
+        views=$(printf '%s\n' "$motion" | grep '\.swift$' || true)
+        if [ -n "$views" ]; then
+            printf '%s\n' "$views" | tr '\n' '\0' | xargs -0 "$bin/check-views" || exit 1
+        fi
+    fi
+fi
+# The Swift and CSS being committed keep the scale, and round concentric (check-scale).
+scaled=$("$bin/check-scale" --files)
+if [ -n "$scaled" ] && [ -n "$staged" ]; then
+    spaced=$(printf '%s\n' "$staged" | grep -Fx -f <(printf '%s\n' "$scaled") || true)
+    if [ -n "$spaced" ]; then
+        printf '%s\n' "$spaced" | tr '\n' '\0' | xargs -0 "$bin/check-scale" || exit 1
     fi
 fi
 # A change to an Xcode project, its entitlements, its sources or its test
 # runs: the targets' device families and entitlements, and the UI tests.
 # shellcheck source=/dev/null
 xc=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && xcode_files)
-if [ -n "$xc" ] && [ -n "$staged" ] && printf '%s\n' "$staged" | grep -qFx -f <(printf '%s\n' "$xc"); then
+if [ -n "$xc" ] && [ -n "$staged" ] && grep -qFx -f <(printf '%s\n' "$xc") <<<"$staged"; then
     "$bin/check-xcode" || exit 1
     "$bin/check-ui-tests" || exit 1
 fi
+# What the system draws, as committed, was tried where the system draws it (check-surface).
+"$bin/check-surface" --staged >&2 || exit 1
 # The names, paths and keys being committed are English (check-english).
 # shellcheck source=/dev/null
 named=$(cd "$(git rev-parse --show-toplevel)" && . "$bin/lib.sh" && english_files)
@@ -141,6 +164,9 @@ if [ -n "$typed" ] && [ -n "$staged_as_named" ]; then
     if [ -n "$typed" ]; then
         printf '%s\n' "$typed" | tr '\n' '\0' | xargs -0 "$bin/check-types" || exit 1
     fi
+    if grep -qE '\.(kts?|swift|rs|[mc]?[jt]sx?)$' <<<"$typed"; then
+        "$bin/check-unused" || exit 1
+    fi
 fi
 # The agent's gates stay wired: claude-hook runs after edits and before an
 # agent's turn ends. A settings change that drops it can't be committed.
@@ -148,20 +174,34 @@ if [ -f .claude/settings.json ]; then
     "$bin/check-hooks" || exit 1
 fi
 linted=
-if printf '%s\n' "$staged" | grep -qE '(\.rs|Cargo\.(toml|lock))$'; then
+if grep -qE '(\.rs|Cargo\.(toml|lock))$' <<<"$staged"; then
     nice -n 19 "$bin/lint" || exit 1
     linted=1
     nice -n 19 "$bin/check-coverage" || exit 1
+    covered=1
 fi
-if [ -f package.json ] && printf '%s\n' "$staged" | grep -qE '(\.(ts|tsx|js|jsx|mjs|cjs)|package(-lock)?\.json)$'; then
+if [ -f package.json ] && grep -qE '(\.(ts|tsx|js|jsx|mjs|cjs)|package(-lock)?\.json)$' <<<"$staged"; then
     [ -n "$linted" ] || nice -n 19 "$bin/lint" || exit 1
     NPM_TEST='test'
     # shellcheck source=/dev/null
     [ -f .practices/config ] && . .practices/config
     # Quiet when the tests pass, like the gate: Obálka's 3,078 Jest tests
     # printed 268 KB into a commit that went through.
-    if [ -n "$NPM_TEST" ] && ! out=$(nice -n 19 npm run --silent "$NPM_TEST" 2>&1); then
+    # With a floor on JavaScript or TypeScript, check-coverage runs the same
+    # tests measured, so they run once.
+    if [ -f .practices/coverage-floors ] && "$bin/check-coverage" --needs js; then
+        [ -n "${covered:-}" ] || nice -n 19 "$bin/check-coverage" || exit 1
+    elif [ -n "$NPM_TEST" ] && ! out=$(nice -n 19 npm run --silent "$NPM_TEST" 2>&1); then
         printf 'npm run %s failed:\n%s\n' "$NPM_TEST" "$out"
         exit 1
     fi
+    linted=1
+fi
+# Code in any other language the kit reads (JavaScript too, in a site with no
+# package.json), or the settings that build it:
+# the same gate (sizes, warnings, simple and typed code, unused code).
+# Until 2026-12-04 it ran only for Rust and JS/TS, so a Swift, Kotlin,
+# Python or Go project's commits skipped it.
+if [ -z "$linted" ] && grep -qE '(\.(swift|kts?|java|go|py|dart|[mc]?[jt]sx?)|/project\.pbxproj|(^|/)Package\.swift|(^|/)build\.gradle(\.kts)?)$' <<<"$staged"; then
+    nice -n 19 "$bin/lint" || exit 1
 fi

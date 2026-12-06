@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The views gate: SwiftUI views read for seven rules. In the Swift
+# The views gate: SwiftUI views read for seventeen rules. In the Swift
 # files (MOTION_FILES, the same files check-motion reads) it finds:
 # - join (ui/visual-craft.md, "A joined line breaks between its parts"):
 #   a Text joining parts with " · " or " | " that may wrap at the dot;
@@ -15,11 +15,49 @@
 #   that asks the person to load, or the only caller of a load…();
 # - stretch (ui/visual-craft.md, "A row is as tall as what it holds"): a
 #   Label from a Screen Time token whose height nothing fixes.
-# The reading is in view-audit.py; design boards are measured by check-ui
-# (join, stack, menu, stripe).
+# - tap (ui/behaviour.md, "A tap outside a field ends typing"): a text
+#   field a tap outside doesn't leave;
+# - ring (ui/visual-craft.md, "No background leaks at a ring's edge"): a
+#   ground-coloured stroke over a filled shape of the same size;
+# - end (ui/visual-craft.md, "Every scrolling screen ends the same distance
+#   above the tab bar"): a scroll whose end space is written as a number;
+# - detent (ui/behaviour.md, "A sheet sized to its content scrolls when it
+#   is taller than the screen"): a sheet sized with .height(…) that has
+#   nothing in it that scrolls;
+# - hit (ui/visual-craft.md, "A plain-style button takes taps on its whole
+#   frame"): a plain or borderless button framed larger than its label
+#   draws, with no content shape;
+# - contrast (ui/visual-craft.md, "Text meets its contrast, on boards and
+#   in the app's code"): a text's colour on its background, both resolved
+#   from the app's colour constants, under WCAG's 4.5:1 (3:1 large) in
+#   either theme; contrast-audit.py measures, and every run says how many
+#   pairs it measured and left unread.
+# - lone (ui/visual-craft.md, "A line that breaks stays one block"): a row
+#   of chips broken onto two lines, one line's chips at their natural
+#   width while the other's span it (view_lines.py).
+# - action, palette, shape (ui/visual-craft.md, "The action colour marks
+#   actions and selection only", "A palette of neutrals and the declared
+#   accents", "One button shape, and one radius per role"): read against
+#   DESIGN.md, the file check-scale reads (SCALE_FILE, or the first
+#   DESIGN.md; not DESIGN_FILE yet, and a run says so when DESIGN_FILE names
+#   another file), read by check-design's reader, in view_design.py; without
+#   one, the action colour is the system tint, the palette is left out, and
+#   buttons are held to each other's shape.
+# The reading is in view-audit.py and its modules (view_read.py,
+# view_words.py, view_shapes.py, view_lines.py, view_design.py); design boards are
+# measured by check-ui (join, stack, menu, stripe, contrast, lone, action, palette, shape).
 #
 #   .practices/bin/check-views            # every Swift file
 #   .practices/bin/check-views FILE...    # just these
+#   .practices/bin/check-views --write-baseline  # the ratchet, from today's code
+#   .practices/bin/check-views --held     # what the ratchet holds, each finding with its fix
+#
+# An app adopting the kit with findings holds them in a ratchet,
+# VIEWS_BASELINE (.practices/views-baseline, "path<TAB>rule<TAB>count",
+# ratchet.py): a count per file and rule may only fall. Every run that
+# holds findings says how many, per rule. Until 1.30.2 there was none,
+# and an existing app's first commit after adopting the kit was blocked
+# by every finding at once.
 #
 # A deliberate one is marked on the line or the line above, with a reason
 # of three words or more:
@@ -28,6 +66,16 @@
 #   // practices-allow back: the screen closes by itself in two seconds
 #   // practices-allow load: the person picks the file to load
 #   // practices-allow stretch: the label fills its card on purpose
+#   // practices-allow tap: the search field stays while its results are tapped
+#   // practices-allow ring: a visible rim in the accent colour
+#   // practices-allow end: a sheet, not a tab, with its own close button
+#   // practices-allow detent: two words that never grow past one line
+#   // practices-allow hit: a link inside a sentence, its words the target
+#   // practices-allow contrast: a disabled label, which says it is disabled
+#   // practices-allow lone: the add chip stays small, after the list
+#   // practices-allow action: a link inside a sentence, styled as text
+#   // practices-allow palette: the partner's own orange, as in their logo
+#   // practices-allow shape: the system's own stepper keeps its shape
 #
 # Why: one iPhone app on 25 Nov 2026. Today read "tento týden ·" over
 # "celkem 18"; the Focus card had "Close all until 04:00" and "Until a
@@ -40,8 +88,20 @@
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
+# The ratchet (here, not in lib.sh, as check-scale's: the checks that hash lib.sh keep their benchmarks).
+VIEWS_BASELINE=${VIEWS_BASELINE-.practices/views-baseline}
+# The parts with a palette of their own (git pathspecs, :(exclude,glob)Website/**), each with its reason:
+# the palette rule leaves them out, as check-design's drift does.
+PALETTE_EXCLUDE=${PALETTE_EXCLUDE-}
+mode=
+case ${1:-} in
+--write-baseline | --held)
+    mode=${1#--}
+    shift
+    ;;
+esac
 
-if [ $# -gt 0 ]; then
+if [ $# -gt 0 ] && [ "$mode" != write-baseline ]; then
     files=()
     for f in "$@"; do
         case $f in *.swift) files+=("$f") ;; esac
@@ -60,11 +120,31 @@ if ! command -v python3 >/dev/null; then
     echo "check-views: needs python3, which isn't installed; the views are unchecked."
     exit 2
 fi
-# The buttons of the whole project count as ways back, whichever files are checked.
+# The buttons of the whole project count as ways back, and its end of editing for every field, whichever files are checked.
 all=$(mktemp) || exit 2
 motion_files >"$all"
 git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.xcstrings' | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done >"$all.catalogs"
-python3 "$PRACTICES_BIN/view-audit.py" --buttons "$all" --catalogs "$all.catalogs" "${files[@]}"
+# DESIGN.md: the action colour, the palette and the radii (view_design.py).
+design=${SCALE_FILE-}
+if [ -z "$design" ]; then
+    for f in DESIGN.md design/DESIGN.md docs/DESIGN.md; do
+        if [ -f "$f" ]; then
+            design=$f
+            break
+        fi
+    done
+fi
+note=
+if [ -n "${DESIGN_FILE:-}" ] && [ "$DESIGN_FILE" != "$design" ]; then
+    note="DESIGN_FILE ('$DESIGN_FILE') isn't read by check-views yet: it reads SCALE_FILE, or DESIGN.md, design/DESIGN.md, docs/DESIGN.md"
+fi
+# The Swift files PALETTE_EXCLUDE leaves out of the palette: all of them, less those it keeps.
+read -r -a apart <<<"$PALETTE_EXCLUDE"
+git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.swift' | LC_ALL=C sort >"$all.swift"
+git -c core.quotePath=false ls-files --cached --others --exclude-standard -- '*.swift' ${apart[@]+"${apart[@]}"} | LC_ALL=C sort |
+    LC_ALL=C comm -23 "$all.swift" - >"$all.apart"
+python3 "$PRACTICES_BIN/view-audit.py" --buttons "$all" --catalogs "$all.catalogs" --baseline "$VIEWS_BASELINE" --ratchet "$mode" \
+    --design "$design" --design-note "$note" --apart "$all.apart" "${files[@]}"
 st=$?
-rm -f "$all" "$all.catalogs"
+rm -f "$all" "$all.catalogs" "$all.swift" "$all.apart"
 exit $st

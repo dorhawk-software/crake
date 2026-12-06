@@ -2,7 +2,8 @@
 
 What may leave the device, and when. Crash reporting is only sent after
 the user agrees, through one scrubber the project has checked in the
-vendor's own code, and expected refusals aren't reported at all.
+vendor's own code, and expected refusals aren't reported at all. What
+the reports find comes back as tests.
 
 Links point at commits in [Obálka](https://github.com/dorhawk-software/obalka),
 an app whose data (official government mail) must never leave the phone.
@@ -83,12 +84,35 @@ permission not yet answered) is handled as "not now" and not reported.
 Every other failure is.
 
 **Why.** Obálka's crash reports filled with Keychain errors from locked
-phones, hiding real failures
-([451fe8f](https://github.com/dorhawk-software/obalka/commit/451fe8f)).
-See [mobile/devices.md](../mobile/devices.md#expected-refusals-from-the-os-arent-reported).
+phones, and with a notification permission not yet answered, hiding
+real failures
+([451fe8f](https://github.com/dorhawk-software/obalka/commit/451fe8f),
+[87a249f](https://github.com/dorhawk-software/obalka/commit/87a249f)).
 
 **Apply.** Match the exact code; report all others with the operation's
 name.
+- iOS: a locked phone's Keychain, and notifications not authorized yet,
+  are "not available now".
+- A permission not yet answered is a state the app explains, not an
+  error ([ui/consent.md](../ui/consent.md#explain-before-the-permission-prompt-and-ask-once)).
 
 **Check.** A test per refusal, and one showing a different code still
 reported.
+
+## A crash report from the field becomes a test
+
+**What.** An error seen in crash reports from a beta or a release
+becomes a test in the same commit as the fix.
+
+**Why.** A TestFlight build of Obálka reported a Keychain error raised
+while the phone was locked. It became two tests: the locked phone isn't
+reported, and every other Keychain failure still is
+([451fe8f](https://github.com/dorhawk-software/obalka/commit/451fe8f)).
+
+**Apply.** Copy the error's exact type and message into the test's fake.
+Cite the report's date and build in the test's header. A bug a person
+reports, rather than a crash report, follows
+[testing.md](testing.md#real-machine-bugs-become-tests).
+
+**Check.** Each fixed crash-report issue has a test naming it. Review:
+no script links the two.

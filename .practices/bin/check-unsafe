@@ -1,43 +1,45 @@
 #!/usr/bin/env bash
-# Unsafe code lives only in the folders UNSAFE_ALLOWED names (Crake keeps
-# it all in one crate, behind safe functions, so a review of what could
-# break memory safety is a review of that crate). Fails when `unsafe`
-# appears in code, not a comment, anywhere else. Every other crate also
-# says #![forbid(unsafe_code)]; this catches what the compiler doesn't
-# see: code a cfg leaves out on this system, tests and build scripts.
+# What a compiler can't check stays where the project lists it
+# (common/typed-code.md, "An escape stays where it is listed"): a folder
+# UNSAFE_ALLOWED names, or a line marked with why it can't fail.
+# - Rust: `unsafe` (Crake keeps it all in one crate, behind safe functions,
+#   so a review of what could break memory safety is a review of that
+#   crate). Every other crate also says #![forbid(unsafe_code)]; this
+#   catches what the compiler doesn't see: code a cfg leaves out on this
+#   system, tests and build scripts. Only the folders excuse it.
+# - Swift: a force unwrap, try!, as!, unsafe memory; Kotlin: !!;
+#   JavaScript and TypeScript: as unknown as, @ts-ignore, @ts-nocheck,
+#   @ts-expect-error. Test code is left out for these.
+# The reading is in unsafe-audit.py and code_scan.py, beside this script.
 #
-#   .practices/bin/check-unsafe
+#   .practices/bin/check-unsafe                   # the project's code (EXCLUDE left out)
+#   .practices/bin/check-unsafe --write-baseline  # the ratchet, from today's code
+#
+# A deliberate one, on its line or a comment line just above:
+#   // practices-allow unsafe: a literal that always parses
+# The ratchet (UNSAFE_BASELINE, .practices/unsafe-baseline) holds each
+# file's count per kind; a count may only fall.
+#
+# Why: until 1.30 only Rust was read (ROADMAP, "One rule, every stack",
+# 4 Dec 2026); an iPhone app had 24 escapes nothing counted, a Kotlin
+# Multiplatform app 163.
+#
+# Needs python3; without it, it fails, never passes.
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
-read -r -a spec <<<"$EXCLUDE"
-hits=$(git grep --untracked -P -n -I '\bunsafe\b' -- '*.rs' ${spec[@]+"${spec[@]}"})
-case $? in
-    0) ;;
-    1) exit 0 ;;
-    *)
-        echo "check-unsafe: couldn't search (above)."
-        exit 2
-        ;;
-esac
-
-found=$(printf '%s\n' "$hits" | awk -F: -v allowed="$UNSAFE_ALLOWED" '
-    BEGIN { n = split(allowed, dirs, " ") }
-    {
-        for (i = 1; i <= n; i++) {
-            d = dirs[i]; sub(/\/$/, "", d)
-            if (index($1, d "/") == 1) next
-        }
-        line = $0; sub(/^[^:]*:[^:]*:/, "", line); sub(/\/\/.*/, "", line)
-        if (line ~ /(^|[^A-Za-z0-9_])unsafe([^A-Za-z0-9_]|$)/) print
-    }')
-if [ -n "$found" ]; then
-    if [ -n "$UNSAFE_ALLOWED" ]; then
-        printf 'unsafe outside %s (put it behind a safe function there):\n%s\n' "$UNSAFE_ALLOWED" "$found"
-    else
-        printf 'unsafe code (this project allows it nowhere; see UNSAFE_ALLOWED):\n%s\n' "$found"
-    fi
-    exit 1
+write=
+[ "${1:-}" = --write-baseline ] && write=--write-baseline
+if ! command -v python3 >/dev/null; then
+    echo "check-unsafe: needs python3, which isn't installed; the code is unchecked." >&2
+    exit 2
 fi
-exit 0
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+read -r -a spec <<<"$EXCLUDE"
+git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+    '*.rs' '*.swift' '*.kt' '*.kts' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' \
+    ':(exclude,glob).practices/**' ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/*.min.js' ${spec[@]+"${spec[@]}"} |
+    while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done >"$work/files"
+python3 "$PRACTICES_BIN/unsafe-audit.py" --files "$work/files" --allowed "$UNSAFE_ALLOWED" --baseline "$UNSAFE_BASELINE" ${write:+"$write"}

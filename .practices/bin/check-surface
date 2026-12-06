@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# The surface gate (mobile/devices.md, "What the system draws is tried where
+# the system draws it"): the tests of the Dynamic Island, the lock screen or
+# a widget (SURFACE_TESTS) passed on these very sources (SURFACE_FILES).
+#
+#   .practices/bin/check-surface         # reads the stamp: a moment
+#   .practices/bin/check-surface --run   # runs SURFACE_TESTS, and stamps the sources when they pass
+#   .practices/bin/check-surface --staged  # only when the commit changes one of them, a deleted one too
+#   .practices/bin/check-surface --files   # the files
+#
+# The hooks only read the stamp, so no hook waits for a simulator. The stamp
+# is the files' hash, kept in the git directory; a change of any of them asks
+# for the run again. An app with a Live Activity (ActivityConfiguration) that
+# names no SURFACE_TESTS is a finding.
+#
+# Why: an app's held-open island was cut in all eight states, and the first
+# to see it was the owner, on their phone (1 Dec 2026). Its tests ran on an
+# iPhone SE, which has no island.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+SURFACE_FILES=${SURFACE_FILES:-} SURFACE_TESTS=${SURFACE_TESTS:-}
+read -r -a drawn <<<"$SURFACE_FILES"
+# Files only, tracked or new: a symlink to a folder (SwiftPM's .build/debug) is listed by git, and
+# `git hash-object` refuses it ("Unable to hash Core/.build/debug", 4 Dec 2026). A build folder holds
+# no source, and every build would change its files: left out too. Sorted: git lists tracked files
+# before new ones, so a `git add` reordered the list and changed the hash, though no byte changed.
+surface_files() {
+    [ -n "$SURFACE_FILES" ] || return 0
+    git ls-files --cached --others --exclude-standard -- "${drawn[@]}" ':(exclude,glob)**/.build/**' ':(exclude,glob)**/DerivedData/**' |
+        LC_ALL=C sort -u | while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done
+}
+case ${1:-} in
+    --files)
+        surface_files
+        exit 0
+        ;;
+    --staged)
+        [ -z "$SURFACE_FILES" ] || [ -n "$(git diff --cached --name-only -- "${drawn[@]}")" ] || exit 0
+        ;;
+esac
+refuse() {
+    echo "[surface] 1 finding. Rule: What the system draws is tried where the system draws it (.practices/docs/mobile/devices.md)."
+    printf '  - %s\n' "$1"
+    exit 1
+}
+if [ -z "$SURFACE_TESTS" ]; then
+    read -r -a spec <<<"$EXCLUDE"
+    live=$(git grep --untracked -l -E -e '(^|[^A-Za-z0-9_])ActivityConfiguration\(' -- '*.swift' ${spec[@]+"${spec[@]}"} 2>/dev/null | head -n 1)
+    [ -z "$live" ] || refuse "$live draws a Live Activity, and no SURFACE_TESTS in .practices/config tries it. Fix: SURFACE_FILES='<its files>' and SURFACE_TESTS='<the command that opens it on a simulator>'."
+    echo "check-surface: no SURFACE_TESTS in .practices/config, nothing to check."
+    exit 0
+fi
+hash() { surface_files | while IFS= read -r f; do printf '%s %s\n' "$(git hash-object -- "$f")" "$f"; done | git hash-object --stdin; }
+files=$(surface_files)
+[ -n "$files" ] || refuse "SURFACE_FILES='$SURFACE_FILES' names no file, so nothing says when SURFACE_TESTS are due. Fix: name the files of what the system draws, its tests too."
+stamp=$(git rev-parse --absolute-git-dir)/practices-surface-passed
+now=$(hash)
+if [ "${1:-}" = --run ]; then
+    sh -c "$SURFACE_TESTS" || refuse "$SURFACE_TESTS failed. Fix: what it found, then .practices/bin/check-surface --run."
+    [ "$(hash)" = "$now" ] || refuse "the sources changed while $SURFACE_TESTS ran. Fix: run .practices/bin/check-surface --run again."
+    printf '%s\n' "$now" >"$stamp"
+fi
+if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$now" ]; then
+    refuse "SURFACE_TESTS haven't passed on these sources. Fix: run .practices/bin/check-surface --run ($SURFACE_TESTS)."
+fi
+echo "check-surface: $(printf '%s\n' "$files" | wc -l | tr -d ' ') files as the surface's tests passed them."

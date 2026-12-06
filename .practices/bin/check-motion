@@ -1,47 +1,123 @@
 #!/usr/bin/env bash
-# The motion gate: a selection switches at once (ui/visual-craft.md). In
-# the Swift files (MOTION_FILES) it finds a selection state set inside
-# withAnimation, or followed by .animation(_:value:). Animated, the old
+# The motion gate, in the Swift files (MOTION_FILES):
+# - a selection switches at once (ui/visual-craft.md): it finds a selection
+#   state set inside withAnimation, or followed by .animation(_:value:). Animated, the old
 # and the new choice cross-fade, and for a moment both are half lit. A
 # selection state is a name matched whole by MOTION_SELECTION (default:
 # selected..., selection..., highlighted..., ...Selection, ...Selected).
-# The reading is in motion-audit.py.
+# - a change of place moves (ui/behaviour.md): a view that swaps screens
+#   with a switch or an if-let on a place state (page, screen, route, step,
+#   destination, or a name ending in one; MOTION_PLACES adds the app's own)
+#   that nothing animates, neither withAnimation where it's set, in any
+#   file, nor .animation(_:value:), nor a transition on the swapped views.
+#   A cut is a hard cut. Scops, 4 Dec 2026: 7 lines of animation in 127
+#   Swift files, every screen change a cut, and its owner found it boring.
+# And in the Swift and in the Kotlin, TypeScript, JavaScript and CSS files
+# (MOTION_OTHER_FILES), how motion moves (ui/behaviour.md):
+# - ease: motion starts fast and lands soft. A linear curve: SwiftUI's
+#   .linear in withAnimation or .animation, UIKit's .curveLinear, Compose's
+#   LinearEasing, React Native's Easing.linear, a CSS transition or
+#   animation timed linear. A repeated animation (a spinner) is continuous
+#   and left alone; one that doesn't repeat (a ticker) is marked
+#   practices-allow continuous: <what runs>. The owner, 4 Dec 2026, from a
+#   UI video: animations "are not meant to be linear but … start fast and
+#   ease out".
+# - enter: nothing enters from scale 0. A start under 0.9: SwiftUI's
+#   .transition(.scale) or .scale(scale:) and a .scaleEffect switched to 0,
+#   Compose's scaleIn(), Reanimated's ZoomIn, a CSS scale() in a keyframe's
+#   from, in @starting-style, or at rest under a transition. A burst on
+#   purpose is marked practices-allow enter: <the reason>.
+# - duration: interface transitions stay under about 300 ms. A written
+#   duration over 300 ms: SwiftUI's timed curves, UIKit's withDuration,
+#   Compose's tween and keyframes, React Native's timing, a CSS duration.
+#   Repeated motion passes, as for the curve; a long one on purpose is
+#   marked practices-allow duration: <the reason>.
+# - press: a press answers in the same frame. A SwiftUI .animation(_:value:)
+#   on a press state (configuration.isPressed, a name bound to it,
+#   isPressed, pressed), or a Compose animate*AsState reading
+#   collectIsPressedAsState(), with a delay or a curve over 150 ms. A slow
+#   press look on purpose is marked practices-allow press: <the reason>.
+# The reading is in motion-audit.py and motion_timing.py.
 #
-#   .practices/bin/check-motion            # every Swift file
+#   .practices/bin/check-motion            # every file it reads
 #   .practices/bin/check-motion FILE...    # just these
+#   .practices/bin/check-motion --write-baseline  # the ratchet, from today's code
+#   .practices/bin/check-motion --held     # what the ratchet holds, each finding with its fix
+#   .practices/bin/check-motion --files    # the files it reads, for the hooks
+#
+# An app with findings from before a rule holds them in a ratchet,
+# MOTION_BASELINE (.practices/motion-baseline, "path<TAB>rule<TAB>count",
+# ratchet.py): a count per file and rule may only fall, and every run that
+# holds findings says how many, per rule. Until 5 Dec 2026 there was none, and
+# a new rule failed an app's next commit with every finding at once.
 #
 # A highlight that slides from the old choice to the new one on purpose
 # is marked on the line or the line above, with a reason of three words
 # or more:
 #   // practices-allow motion: the capsule slides between tabs
+# The motion rules take their own names (practices-allow ease, enter,
+# duration, press); practices-allow continuous excuses ease and duration
+# only, and repetition never excuses enter or press.
 #
 # Why: on 25 Nov 2026 an iPhone app's two-week chart flickered on every
 # tap on a bar. withAnimation(.snappy) set the selected day, and the old
 # and the new bar faded across each other. Apple's own chart switches at
-# once. Kotlin, Compose and the web aren't read yet (ROADMAP.md).
+# once. Selections and places in Kotlin, Compose and the web aren't read
+# yet (ROADMAP.md).
 #
 # Needs python3; without it, it fails, never passes.
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
+# The ratchet, and the other stacks' files (here, not in lib.sh, as check-scale's are: a change
+# to lib.sh asks every check that calls a model for a new benchmark).
+MOTION_BASELINE=${MOTION_BASELINE-.practices/motion-baseline}
+# The Kotlin, TypeScript, JavaScript and CSS files it reads for how motion moves (the selection and
+# place rules read Swift only), tests, packages and built files left out.
+MOTION_OTHER_FILES=${MOTION_OTHER_FILES-':(glob)**/*.kt :(glob)**/*.ts :(glob)**/*.tsx :(glob)**/*.js :(glob)**/*.jsx :(glob)**/*.css :(glob)**/*.scss :(exclude,glob)**/node_modules/** :(exclude,glob)**/*.min.* :(exclude,glob)**/*.test.* :(exclude,glob)**/*.spec.* :(exclude,glob)**/__tests__/** :(exclude,glob)**/src/test/** :(exclude,glob)**/src/androidTest/** :(exclude,glob)**/dist/** :(exclude,glob)**/build/** :(exclude,glob).practices/**'}
 
-if [ $# -gt 0 ]; then
+# Every file it reads: the Swift (MOTION_FILES), then the other stacks' (MOTION_OTHER_FILES).
+motion_all_files() {
+    local spec
+    motion_files
+    [ -n "$MOTION_OTHER_FILES" ] || return 0
+    read -r -a spec <<<"$MOTION_OTHER_FILES $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- "${spec[@]}"
+}
+if [ "${1:-}" = --files ]; then
+    motion_all_files | awk '!seen[$0]++'
+    exit 0
+fi
+mode=
+case ${1:-} in
+--write-baseline | --held)
+    mode=${1#--}
+    shift
+    ;;
+esac
+
+if [ $# -gt 0 ] && [ "$mode" != write-baseline ]; then
     files=()
     for f in "$@"; do
-        case $f in *.swift) files+=("$f") ;; esac
+        case $f in *.swift | *.kt | *.ts | *.tsx | *.js | *.jsx | *.css | *.scss) files+=("$f") ;; esac
     done
 else
     files=()
     while IFS= read -r f; do
         [ -f "$f" ] && files+=("$f")
-    done < <(motion_files)
+    done < <(motion_all_files | awk '!seen[$0]++')
 fi
 if [ ${#files[@]} = 0 ]; then
-    echo "check-motion: no Swift files (MOTION_FILES in .practices/config), nothing to check."
+    echo "check-motion: no Swift, Kotlin, TypeScript, JavaScript or CSS files (MOTION_FILES, MOTION_OTHER_FILES in .practices/config), nothing to check."
     exit 0
 fi
 if ! command -v python3 >/dev/null; then
     echo "check-motion: needs python3, which isn't installed; the selections are unchecked."
     exit 2
 fi
-python3 "$PRACTICES_BIN/motion-audit.py" --names "$MOTION_SELECTION" "${files[@]}"
+# Where a place's change is animated may be another file: the reader sees them all.
+context=$(mktemp)
+trap 'rm -f "$context"' EXIT
+motion_files >"$context"
+python3 "$PRACTICES_BIN/motion-audit.py" --names "$MOTION_SELECTION" --places "$MOTION_PLACES" --context "$context" \
+    --baseline "$MOTION_BASELINE" --ratchet "$mode" "${files[@]}"

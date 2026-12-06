@@ -5,8 +5,9 @@
 # PostToolUse (Bash, Edit, Write, MultiEdit, NotebookEdit):
 # - after every call: the disk's floor (disk-guard);
 # - after a cargo command that builds (build, test, check, clippy, run,
-#   nextest), or an npm/npx one that tests or checks (test, verify, lint,
-#   jest, tsc, eslint): the lint gate;
+#   nextest), an npm/npx one that tests or checks (test, verify, lint,
+#   jest, tsc, eslint), or a build or test in another stack (xcodebuild,
+#   swift, Gradle, go, pytest): the lint gate;
 # - when a design board (UI_BOARDS) changed since the last call, by any
 #   tool (a shell edit too): the UI gate, check-ui, on what changed; when
 #   a proposal or review page (UI_PAGES) changed: the page gate,
@@ -14,11 +15,16 @@
 #   check-voice; when a board or a copy file (COPY_FILES) changed: the
 #   copy gate, check-copy;
 #   when copy or code changed (PERMISSION_FILES): check-permission-words;
-#   when Swift changed (MOTION_FILES): check-motion and check-views;
+#   when Swift changed (MOTION_FILES): check-motion and check-views; when
+#   Kotlin, TypeScript, JavaScript or CSS changed (MOTION_OTHER_FILES):
+#   check-motion;
+#   on every call, whatever changed: check-design;
+#   when Swift or CSS changed (SCALE_FILES): check-scale;
 #   when an Xcode project, entitlements, Swift or a test script changed:
 #   check-xcode and check-ui-tests;
 #   when any file changed or was added: check-english on its names and path;
-#   when code changed (SIMPLE_EXCLUDE left out): check-simple and check-types;
+#   when code changed (SIMPLE_EXCLUDE left out): check-simple and check-types, and check-unused before the turn ends;
+#   when what the system draws changed (SURFACE_FILES): check-surface, before the turn ends;
 #   when a script changed: check-scratch;
 #   when a page with JSON-LD, a robots.txt or an llms.txt changed: check-site;
 # - after `xcodebuild archive` or `-exportArchive`: check-ios-artefact on
@@ -77,6 +83,29 @@ gitdir=
 if [ -n "$root" ]; then
     gitdir=$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)
 fi
+# Not drawn_files: gate sources lib.sh, whose drawn_files (every file, the ignored ones too, when given
+# no path) took this one's place, so until 1.30.2 the surface gate hashed a whole project and stopped
+# at SwiftPM's .build/debug ("Unable to hash Core/.build/debug", 4 Dec 2026).
+# shellcheck disable=SC2317,SC2329 # called by its name, in gate (SC2317 in shellcheck before 0.10.0, as on CI)
+surface_list() { "$bin/check-surface" --files; }
+# shellcheck disable=SC2317,SC2329 # called by its name, in gate
+scale_files() { "$bin/check-scale" --files; }
+# shellcheck disable=SC2317,SC2329 # called by its name, in gate
+motion_list() { "$bin/check-motion" --files; }
+# Every call, not only on a changed file: a deleted DESIGN.md changes no file the hashes see, and
+# the check takes 0.3 s on an iOS app of 87 files (ui/design-before-build.md, "A project with a UI has a DESIGN.md").
+design_gate() {
+    local out
+    [ -n "$gitdir" ] || return 0
+    if out=$(cd "$root" && "$bin/check-design" 2>&1); then
+        rm -f "$gitdir/practices-design.failing" "$gitdir/practices-design.findings"
+        return 0
+    fi
+    printf 'DESIGN.md\n' >"$gitdir/practices-design.failing"
+    printf '%s\n' "$out" >"$gitdir/practices-design.findings"
+    printf 'check-design failed: a project with a UI writes its DESIGN.md; nothing turns this off.\n%s\n' "$out" >&2
+    return 1
+}
 gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed; the findings on stderr otherwise
     local name=$1 list=$2 check=$3 state files out status
     [ -n "$gitdir" ] || return 0
@@ -85,7 +114,8 @@ gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed;
         cd "$root" || exit 0
         # shellcheck source=lib.sh
         . "$bin/lib.sh" >/dev/null 2>&1 || exit 0
-        all=$("$list")
+        # Files only: `git hash-object` refuses a symlink to a folder, and its hashes no longer line up with the names.
+        all=$("$list" | while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done)
         [ -n "$all" ] || exit 0
         printf '%s\n' "$all" | git hash-object --stdin-paths | paste -d ' ' - <(printf '%s\n' "$all") >"$state.now"
         {
@@ -121,8 +151,10 @@ gates() { # every gate, each one run; 1 when any fails
     gate voice voice_files check-voice || failed=1
     gate copy copy_files check-copy || failed=1
     gate permission permission_files check-permission-words || failed=1
-    gate motion motion_files check-motion || failed=1
+    gate motion motion_list check-motion || failed=1
     gate views motion_files check-views || failed=1
+    design_gate || failed=1
+    gate scale scale_files check-scale || failed=1
     gate xcode xcode_files check-xcode || failed=1
     gate uitests xcode_files check-ui-tests || failed=1
     gate english english_files check-english || failed=1
@@ -152,8 +184,8 @@ here() { # here PATH: the path as the agent's shell saw it
 # whose options say "upload" had already reached App Store Connect.
 upload() { # the build an upload command sends; "?" when it uploads but names none; nothing otherwise
     local plist dest file
-    if printf '%s\n' "$command" | grep -qE '(^|[;&|( ])xcodebuild( |$)' &&
-        printf '%s\n' "$command" | grep -qE '(^|[[:space:]])-exportArchive([[:space:]]|$)'; then
+    if grep -qE '(^|[;&|( ])xcodebuild( |$)' <<<"$command" &&
+        grep -qE '(^|[[:space:]])-exportArchive([[:space:]]|$)' <<<"$command"; then
         plist=$(arg exportOptionsPlist)
         [ -n "$plist" ] && [ -f "$(here "$plist")" ] || return 0
         dest=$(python3 -c 'import plistlib, sys
@@ -164,14 +196,14 @@ print(plistlib.load(open(sys.argv[1], "rb")).get("destination", ""))' "$(here "$
         file=$(here "$file")
         case $file in *.xcarchive) ;; *) [ -e "$file.xcarchive" ] && file=$file.xcarchive ;; esac
         printf '%s\n' "$file"
-    elif printf '%s\n' "$command" | grep -qE '(^|[[:space:]])altool([[:space:]]|$)' &&
-        printf '%s\n' "$command" | grep -qE '(^|[[:space:]])--upload-(app|package)([[:space:]]|$)'; then
+    elif grep -qE '(^|[[:space:]])altool([[:space:]]|$)' <<<"$command" &&
+        grep -qE '(^|[[:space:]])--upload-(app|package)([[:space:]]|$)' <<<"$command"; then
         file=$(arg -upload-package)
         case $file in "" | -*) file=$(arg -file) ;; esac
         [ -n "$file" ] || file=$(arg f)
         if [ -z "$file" ]; then echo '?'; else here "$file"; echo; fi
-    elif printf '%s\n' "$command" | grep -qE '(^|[[:space:]/])iTMSTransporter([[:space:]]|$)' &&
-        printf '%s\n' "$command" | grep -qE '(^|[[:space:]])-m[[:space:]]+upload([[:space:]]|$)'; then
+    elif grep -qE '(^|[[:space:]/])iTMSTransporter([[:space:]]|$)' <<<"$command" &&
+        grep -qE '(^|[[:space:]])-m[[:space:]]+upload([[:space:]]|$)' <<<"$command"; then
         file=$(arg assetFile)
         if [ -z "$file" ]; then echo '?'; else here "$file"; echo; fi
     fi
@@ -199,7 +231,13 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
         g=$?
         gate contracts simple_files check-contracts
         c=$?
-        [ $g = 0 ] && [ $c = 0 ]
+        # Only here: while the agent edits, a function is often written before its caller.
+        gate unused unused_files check-unused
+        u=$?
+        # Only here too: it says whether the surface's tests passed on these sources, and an edit always changes them.
+        gate surface surface_list check-surface
+        s=$?
+        [ $g = 0 ] && [ $c = 0 ] && [ $u = 0 ] && [ $s = 0 ]
     } 2>&1)
     gated=$?
     # The questionnaire gate: the turn's last message may not ask the person in
@@ -227,7 +265,7 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
             where=" in $failing"
         fi
         [ $prose = 0 ] || where="$where (the last message asks in prose where the question dialog was due)"
-        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-xcode, check-ui-tests, check-english, check-simple, check-types, check-contracts, check-scratch and check-site to see them."}\n' "$n" "$where"
+        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-design, check-scale, check-xcode, check-ui-tests, check-english, check-simple, check-types, check-contracts, check-scratch, check-surface and check-site to see them."}\n' "$n" "$where"
         exit 0
     fi
     [ -n "$blocked" ] && printf '%s' "$found" >"$blocked"
@@ -251,8 +289,8 @@ gates || exit 2
 # After the agent archives or exports an iOS app: the archive as App Store
 # Connect will see it (mobile/app-review.md). App Review's automated check
 # stopped an iPhone app on 13 Nov 2026 for what this finds.
-if printf '%s\n' "$command" | grep -qE '(^|[;&|( ])xcodebuild( |$)' &&
-    printf '%s\n' "$command" | grep -qE '(^|[[:space:]])(archive|-exportArchive)([[:space:]]|$)'; then
+if grep -qE '(^|[;&|( ])xcodebuild( |$)' <<<"$command" &&
+    grep -qE '(^|[[:space:]])(archive|-exportArchive)([[:space:]]|$)' <<<"$command"; then
     artefact=
     if [ -n "$(arg exportPath)" ]; then
         artefact=$(find "$(here "$(arg exportPath)")" -maxdepth 1 -name '*.ipa' 2>/dev/null | head -n 1)
@@ -266,8 +304,11 @@ if printf '%s\n' "$command" | grep -qE '(^|[;&|( ])xcodebuild( |$)' &&
     fi
 fi
 
-printf '%s\n' "$command" |
-    grep -qE '(^|[;&|( ]|nice -n [0-9]+ )(cargo( \+[^ ]+)? +(build|b|test|t|check|c|clippy|run|r|nextest)|npm( run)? +(test|t|verify|lint)|npx( --no-install)? +(jest|tsc|eslint))( |$)' ||
+# A build or a test run in any stack: cargo, npm/npx, xcodebuild (an action,
+# not -list), swift, Gradle, go, pytest.
+builds='(cargo( \+[^ ]+)? +(build|b|test|t|check|c|clippy|run|r|nextest)|npm( run)? +(test|t|verify|lint)|npx( --no-install)? +(jest|tsc|eslint)|swift +(build|test)|(\./)?gradlew? +[^ ]*(build|test|check|assemble)[^ ]*|go +(build|test|vet)|pytest|python3? +-m +pytest)'
+grep -qE "(^|[;&|( ]|nice -n [0-9]+ )$builds( |\$)" <<<"$command" ||
+    grep -qE '(^|[;&|( ]|nice -n [0-9]+ )xcodebuild( [^;&|]*)? (build|test|build-for-testing|test-without-building|archive)( |$)' <<<"$command" ||
     exit 0
 if ! out=$(nice -n 19 "$bin/lint" 2>&1); then
     printf 'Lint gate failed: fix these, then build again.\n\n%s\n' "$out" >&2

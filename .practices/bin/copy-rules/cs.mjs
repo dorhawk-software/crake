@@ -24,6 +24,21 @@ const SPOKEN = ["nula", "jedna", "dvě", "tři", "čtyři", "pět", "šest", "se
 // keeps the rule: "ze SÚKL". 1.7.1 asked Obálka for "ze SMS" (2026-11-16).
 const spelledFromVowel = (w) => w.length > 1 && w === w.toUpperCase() && !/[AEIOUYÁÉĚÍÓÚŮÝ]/u.test(w) && /^[SF]/u.test(w);
 
+// A number after "z/ze" (from) or "s/se" (with) is read aloud, and its first spoken word decides: "z pěti",
+// "ze dvou", "se třemi", "z tisíce", "ze sta". Scops said "Krok 1 ze 5", read "ze pěti" (owner, 2026-12-02:
+// "it does not sound native Czech"). true: "ze"/"se"; null: too big to say. A number with a full stop after it is
+// left out: "z 29. 11." is an ordinal, "z dvacátého devátého", and "z 2." is "z druhého".
+const E_UNDER_20 = new Set([2, 3, 4, 6, 7, 12, 13, 14, 16, 17]);
+const E_DIGIT = new Set([2, 3, 4, 6, 7]); // dvou, tří, čtyř, šesti, sedmi (dvaceti, dvou set, dvou tisíc…)
+const withE = (n) => {
+  if (n < 20) return E_UNDER_20.has(n);
+  if (n < 100) return E_DIGIT.has(Math.floor(n / 10));
+  if (n < 200) return true; // sta
+  if (n < 1000) return E_DIGIT.has(Math.floor(n / 100));
+  if (n < 2000) return false; // tisíce
+  return n < 1e6 ? withE(Math.floor(n / 1000)) : null;
+};
+
 export const rules = [
   {
     id: "v-ve-time",
@@ -60,6 +75,18 @@ export const rules = [
     check: (m) => (spelledFromVowel(m[2]) ? "" : `"${m[0]}" is "${as(m[1], m[1].toLowerCase() + "e")} ${m[2]}".`),
   },
   {
+    id: "z-s-number",
+    what: "\"z\" or \"ze\", \"s\" or \"se\" before a number follows how the number is said",
+    fix: "Read the number aloud: \"z\u00a05\" (z pěti), \"ze\u00a02\" (ze dvou), \"s\u00a08\" (s osmi), \"se\u00a03\" (se třemi).",
+    find: new RegExp(`${W}([SsZz][Ee]?)${GAP}(\\d+)(?![\\d.]|[:,]\\d)`, "gu"),
+    check: (m) => {
+      const e = withE(+m[2]);
+      if (e === null) return "";
+      const want = m[1][0].toLowerCase() + (e ? "e" : "");
+      return m[1].toLowerCase() === want ? "" : `"${m[0]}" is "${as(m[1], want)}\u00a0${m[2]}": the number is read aloud, and its first word decides.`;
+    },
+  },
+  {
     id: "k-before-k",
     what: "\"ke\" before a word that starts with k or g",
     fix: "Write \"ke\": \"ke kočárku\", \"ke Gabriele\".",
@@ -88,3 +115,8 @@ export const vagueButtons = ["ok", "okay", "zrušit", "storno", "ano", "ne", "po
 // (common/it-just-works.md, "The app loads it by itself"); with one of the second list it is a retry after a failure.
 export const loadButtons = ["načíst", "stáhnout data", "zobrazit data", "získat data"];
 export const retryWords = ["znovu"];
+
+// A flow's step as a board says it (a regex, the step first), and how a way back's name starts
+// (ui/visual-craft.md, "A way back is a button you can see").
+export const stepWords = ["krok (\\d+) ze? (\\d+)"];
+export const backWords = ["zpět", "předchozí"];

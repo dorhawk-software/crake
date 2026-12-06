@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# The design-source gate (ui/design-before-build.md): a project with a UI
+# has a DESIGN.md, and its front matter declares the design ("A project
+# with a UI has a DESIGN.md"); then DESIGN.md is read as Google's format,
+# and holds every colour the code draws ("DESIGN.md is in Google's format,
+# and holds every colour the code draws"), two rules:
+# - format: front matter with name:, the format's keys only, colours and
+#   dimensions that are what they say, references that resolve, a primary
+#   colour, the sections in the format's order and none twice; and the
+#   kit's two additions, a Do and a Don't line naming each colour token, a Known
+#   gaps section (github.com/google-labs-code/design.md, docs/spec.md,
+#   alpha; its contrast lint and component checks aren't read);
+# - drift: every colour constant the code declares (Swift, resolved as
+#   check-views contrast resolves it; CSS custom properties and SCSS
+#   variables) is a colour token in DESIGN.md, in both themes, and, once
+#   the code declares a colour it can read, every colour token is drawn
+#   somewhere in the code.
+# The reading is in design-audit.py and design_md.py, beside this script.
+#
+#   .practices/bin/check-design                   # the project
+#   .practices/bin/check-design FILE...           # the same: it judges the project, not files
+#   .practices/bin/check-design --write-baseline  # the ratchet, from today's format and drift findings
+#   .practices/bin/check-design --held            # what the ratchet holds, each with its fix
+#
+# A UI is any tracked or new file, without EXCLUDE and DESIGN_EXCLUDE, and
+# never the kit's own in .practices/: a Swift file that imports SwiftUI,
+# UIKit or AppKit (`import`, `public import`, `@preconcurrency import`,
+# `import struct SwiftUI.Color`); a Kotlin file that uses Jetpack Compose; a
+# .jsx, .tsx, .vue or .svelte component; an .html, .htm, .css or .scss file
+# (the design boards among them). Every run says how many UI files it
+# found, or "no UI found (…): DESIGN.md not required", so a wrong guess
+# shows. The file is DESIGN_FILE, or SCALE_FILE, or else the first of
+# DESIGN.md, design/DESIGN.md and docs/DESIGN.md. Its front matter (between
+# --- lines, Google's DESIGN.md format) names the product and holds
+# colors:, typography:, spacing: and rounded:, each with at least one
+# token. In a commit (PRACTICES_COMMIT, set by pre-commit) the file must
+# also be in git: an ignored DESIGN.md would let every commit through.
+#
+# There is no switch that turns it off in a project with a UI, and no
+# baseline holds a missing DESIGN.md or one whose front matter doesn't
+# declare the design: the owner, 5 Dec 2026, "once people upgrade to latest
+# practices, absence of design.md is a fail and the project must define it".
+# The code whose colours drift reads is check-scale's files (SCALE_FILES,
+# SCALE_EXCLUDE), less PALETTE_EXCLUDE's: the parts with a palette of their
+# own (a website), each with its reason, which check-views' palette rule
+# leaves out too. An app adopting the format keeps a ratchet of format and
+# drift findings, DESIGN_BASELINE (.practices/design-baseline,
+# "path<TAB>rule<TAB>count", ratchet.py). A deliberate one is marked on its
+# line or the comment line above, with a reason of three words or more:
+#   // practices-allow drift: the flag's own colours, drawn as content
+#   # practices-allow format: the owner decides this token's Don't next week
+#
+# Why: on 5 Dec 2026 an iOS app darkened its big button's orange for
+# contrast. Its DESIGN.md had never listed that orange: the design source
+# and the code had drifted, and no check could see it.
+#
+# Needs python3; without it, it fails, never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+# The settings (.practices/config may set each; lib.sh has none, so the
+# checks that hash lib.sh keep their benchmarks): the design file, and the
+# paths that aren't the product's UI (generated reports, a vendored
+# widget), as git pathspecs.
+DESIGN_FILE=${DESIGN_FILE:-${SCALE_FILE:-}}
+DESIGN_BASELINE=${DESIGN_BASELINE-.practices/design-baseline}
+PALETTE_EXCLUDE=${PALETTE_EXCLUDE-}
+DESIGN_EXCLUDE=${DESIGN_EXCLUDE-':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/build/** :(exclude,glob)**/vendor/** :(exclude,glob)**/target/** :(exclude,glob)**/coverage/**'}
+
+design_file() {
+    local f
+    if [ -n "$DESIGN_FILE" ]; then
+        printf '%s\n' "$DESIGN_FILE"
+        return
+    fi
+    for f in DESIGN.md design/DESIGN.md docs/DESIGN.md; do
+        if [ -f "$f" ]; then
+            printf '%s\n' "$f"
+            return
+        fi
+    done
+}
+
+# The UI files: tracked or new, without DESIGN_EXCLUDE and EXCLUDE, and never
+# the kit's own files in .practices/, whatever DESIGN_EXCLUDE says.
+ui_files() {
+    local spec
+    read -r -a spec <<<"$DESIGN_EXCLUDE $EXCLUDE :(exclude,glob).practices/**"
+    {
+        git ls-files --cached --others --exclude-standard -z -- '*.swift' ${spec[@]+"${spec[@]}"} |
+            xargs -0 grep -lE '^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*((public|package|internal|fileprivate|private)[[:space:]]+)?import[[:space:]]+((struct|class|enum|protocol|typealias|func|var|let)[[:space:]]+)?(SwiftUI|UIKit|AppKit)([.[:space:]]|$)' 2>/dev/null
+        git ls-files --cached --others --exclude-standard -z -- '*.kt' ${spec[@]+"${spec[@]}"} |
+            xargs -0 grep -l 'androidx\.compose' 2>/dev/null
+        git ls-files --cached --others --exclude-standard -- '*.jsx' '*.tsx' '*.vue' '*.svelte' \
+            '*.html' '*.htm' '*.css' '*.scss' ${spec[@]+"${spec[@]}"}
+    } | awk 'NF && !seen[$0]++'
+}
+
+mode=
+case ${1:-} in
+--write-baseline | --held) mode=${1#--} ;;
+esac
+if ! command -v python3 >/dev/null; then
+    echo "check-design: needs python3, which isn't installed; the design source is unchecked." >&2
+    exit 2
+fi
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+ui_files >"$work/ui"
+if [ ! -s "$work/ui" ]; then
+    echo "check-design: no UI found (SwiftUI, UIKit, AppKit, Compose, components, HTML or CSS): DESIGN.md not required."
+    exit 0
+fi
+design=$(design_file)
+tracked=yes
+if [ -n "${PRACTICES_COMMIT:-}" ] && [ -n "$design" ] && ! git ls-files --cached --error-unmatch -- "$design" >/dev/null 2>&1; then
+    tracked=no
+fi
+"$PRACTICES_BIN/check-scale" --files | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done | LC_ALL=C sort >"$work/code"
+read -r -a apart <<<"$PALETTE_EXCLUDE"
+git -c core.quotePath=false ls-files --cached --others --exclude-standard -- ${apart[@]+"${apart[@]}"} | LC_ALL=C sort >"$work/kept"
+LC_ALL=C comm -12 "$work/code" "$work/kept" >"$work/files"
+n=$(LC_ALL=C comm -23 "$work/code" "$work/kept" | wc -l | tr -d ' ')
+[ "$n" = 0 ] || echo "check-design: drift leaves out $n file$([ "$n" = 1 ] || echo s) by PALETTE_EXCLUDE (a palette of its own)."
+python3 "$PRACTICES_BIN/design-audit.py" --ui "$work/ui" --design "$design" --tracked "$tracked" \
+    --files "$work/files" --baseline "$DESIGN_BASELINE" --ratchet "$mode"

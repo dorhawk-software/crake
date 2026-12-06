@@ -31,21 +31,32 @@ cd "$ROOT" || exit 2
 # Git pathspecs (space separated) left out of every check: vendored code
 # isn't the project's to fix.
 EXCLUDE=':!vendor'
-# Lines of code per Rust source file, and per integration test file
-# (under a tests/ folder). An inline #[cfg(test)] module isn't counted.
+# Lines of code per source file, and per test file, in every language
+# size_files reads (check-size says which files are tests). A Rust file's
+# inline #[cfg(test)] module isn't counted.
 SIZE_CODE=700
 SIZE_TESTS=1000
-# Folders where `unsafe` may appear (space separated); empty: nowhere.
+# Folders where code may step past its compiler's checks (check-unsafe:
+# Rust's unsafe, Swift's force unwraps and unsafe memory, Kotlin's !!, a
+# @ts- comment), space separated; empty: nowhere. And the ratchet of the
+# escapes there were when the check came in (check-unsafe --write-baseline).
 UNSAFE_ALLOWED=''
+UNSAFE_BASELINE='.practices/unsafe-baseline'
 # The git-ignored list of names that must never be committed (clients,
 # their hosts and addresses), one PCRE pattern per line. "none" says the
 # project has no such names: the check then passes on purpose.
 PRIVATE_TERMS=dev/private-terms
-# The disk the build folder is on keeps at least this many GB free.
+# Each disk the builds write to keeps at least this many GB free (or a third
+# of the disk, where that is less: disk-guard).
 DISK_FLOOR_GB=300
 # Files (a regex on paths relative to the root) left out of the coverage
 # share: test harness code that only runs outside `cargo test`.
 COVERAGE_EXCLUDE=''
+# check-coverage for JavaScript and TypeScript: a command that writes
+# coverage-summary.json into $COVERAGE_DIR, when the test script runs neither
+# Jest nor Vitest. For Swift: the .xcresult of the project's last test run.
+COVERAGE_JS=''
+COVERAGE_XCRESULT=''
 # Files (a regex on paths from the root) the size limit skips: generated
 # code nobody edits by hand.
 SIZE_EXCLUDE=''
@@ -129,6 +140,9 @@ UITEST_STATES_BASELINE='.practices/unaudited-states'
 # to selected..., selection..., highlighted..., ...Selection, ...Selected).
 MOTION_FILES=':(glob)**/*.swift :(exclude,glob)**/*Tests/** :(exclude,glob)**/*Tests.swift'
 MOTION_SELECTION=''
+# check-motion: more names of the states a view swaps screens on (a regex),
+# beside page, screen, route, step, destination and names ending in one.
+MOTION_PLACES=''
 # The website gate (check-site, common/product-site.md): the paths left out
 # (git pathspecs, excludes: the kit's own folders, test fixtures and design).
 SITE_EXCLUDE=':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/tests/** :(exclude,glob)**/fixtures/** :(exclude,glob)design/**'
@@ -171,6 +185,15 @@ TYPES_OFF=''
 # are the shell, JavaScript and Python files git tracks; a reason that turns
 # it off.
 SCRATCH_OFF=''
+# The dead-code gate (check-unused, common/simple-code.md): the ratchet of
+# names nobody calls yet, and a reason, three words or more, to turn it off.
+UNUSED_BASELINE='.practices/unused-baseline'
+UNUSED_OFF=''
+# check-warnings: stacks left out of "warnings fail", each with its reason:
+# "xcode: React Native's template target warns in its own code; ..."
+# (rust, js, xcode, swiftpm, kotlin).
+WARNINGS_OFF=''
+
 # The contracts gate (check-contracts, common/simple-code.md): the model it
 # asks (empty: the claude CLI's own default), its time per call in seconds, how
 # many files it asks about at once, how many lines a call judges, the
@@ -334,6 +357,22 @@ english_files() {
     git -c core.quotePath=false ls-files --cached --others --exclude-standard -- . ${spec[@]+"${spec[@]}"}
 }
 
+# The code files check-size reads: every language the kit reads, tracked or
+# new, without EXCLUDE, minified files, and code a .gitattributes names
+# linguist-vendored or linguist-generated (SIZE_EXCLUDE is check-size's own).
+# Until 1.30 only Rust, and JavaScript and TypeScript beside a package.json:
+# an iPhone app's or a plain site's files had no limit.
+size_files() {
+    local spec
+    read -r -a spec <<<"$EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+        '*.rs' '*.swift' '*.kt' '*.kts' '*.java' '*.go' '*.py' '*.dart' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.ts' '*.tsx' '*.mts' '*.cts' \
+        ':(exclude,glob).practices/**' ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/*.min.js' ${spec[@]+"${spec[@]}"} |
+        git -c core.quotePath=false check-attr --stdin linguist-vendored linguist-generated |
+        awk -F': linguist-' '{ split($2, v, ": "); if (!($1 in own)) order[++n] = $1; own[$1] += (v[2] == "set" || v[2] == "true") }
+            END { for (i = 1; i <= n; i++) if (!own[order[i]]) print order[i] }'
+}
+
 # The code files check-simple and check-contracts read: tracked or new, in
 # a language code_scan.py reads, without SIMPLE_EXCLUDE and EXCLUDE.
 simple_files() {
@@ -356,6 +395,9 @@ types_files() {
             END { for (i = 1; i <= n; i++) if (!own[order[i]]) print order[i] }'
 }
 
+# The code check-unused reads: types_files' Kotlin, Swift, Rust, JS and TS.
+unused_files() { types_files | grep -E '\.(kts?|swift|rs|[mc]?[jt]sx?)$' || true; }
+
 # The scripts check-scratch reads: the shell, JavaScript and Python files git
 # knows, by their ending or their first line, without the kit's own.
 scratch_files() {
@@ -365,7 +407,7 @@ scratch_files() {
         case $f in
         *.sh | *.bash | *.zsh | *.mjs | *.cjs | *.js | *.ts | *.mts | *.py) printf '%s\n' "$f" ;;
         */*.* | *.*) ;;
-        *) [ -f "$f" ] && LC_ALL=C head -c 2 "$f" 2>/dev/null | grep -q '^#!' && printf '%s\n' "$f" ;;
+        *) [ -f "$f" ] && grep -q '^#!' <<<"$(LC_ALL=C head -c 2 "$f" 2>/dev/null)" && printf '%s\n' "$f" ;;
         esac
     done
 }

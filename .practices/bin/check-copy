@@ -12,6 +12,8 @@
 #
 #   .practices/bin/check-copy            # every copy file (COPY_FILES)
 #   .practices/bin/check-copy FILE...    # just these (every board read for its facts)
+#   .practices/bin/check-copy --write-baseline  # the ratchet, from every copy file as it is today
+#   .practices/bin/check-copy --held     # what the ratchet holds, each finding with its fix
 #
 # A deliberate exception (a quoted name, a brand) is marked, with its
 # reason of three words or more: data-allow="copy: a brand's own name" on
@@ -22,6 +24,12 @@
 # aloud, "v deset dvacet", so it is "V 10:20". The owner caught it on a
 # screenshot; check-ui measures geometry, and copy had only a reviewer.
 #
+# Copy that newer rules fail, such as a quote in an archived proposal
+# page, keeps a ratchet: COPY_BASELINE (.practices/copy-baseline,
+# "path<TAB>rule<TAB>count" per line), as check-ui's UI_BASELINE: held
+# while a count doesn't rise, lowered as it falls; every run that holds
+# any says how many, and --held lists them (ratchet.mjs).
+#
 # Needs Node 18+ (and python3 for files that aren't boards); without
 # them it fails, never passes. Settings in .practices/config: COPY_FILES,
 # COPY_LANG, COPY_RULES (see lib.sh).
@@ -29,9 +37,18 @@
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
+# The ratchet (here, not in lib.sh, as check-scale's: the checks that hash lib.sh keep their benchmarks).
+COPY_BASELINE=${COPY_BASELINE-.practices/copy-baseline}
+ratchet=
+case ${1:-} in
+--write-baseline | --held)
+    ratchet=${1#--}
+    shift
+    ;;
+esac
 files=()
 context=()
-if [ $# -gt 0 ]; then
+if [ $# -gt 0 ] && [ "$ratchet" != write-baseline ]; then
     files=("$@")
     while IFS= read -r f; do
         [ -f "$f" ] && context+=(--context "$f")
@@ -62,4 +79,5 @@ for f in "${files[@]}"; do
     esac
 done
 node "$PRACTICES_BIN/copy-audit.mjs" --lang "$COPY_LANG" --rules "$COPY_RULES" \
+    --ratchet "$ratchet" --baseline "$COPY_BASELINE" \
     ${context[@]+"${context[@]}"} "${files[@]}"

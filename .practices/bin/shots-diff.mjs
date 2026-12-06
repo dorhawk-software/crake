@@ -18,7 +18,7 @@ while (args[0] === "--skip-top" || args[0] === "--only-top") {
 if (args.length !== 2) die("usage: check-shots [--skip-top PX] [--only-top PX] FRESH LIVE (two PNGs, or two folders of them)");
 const RULE = onlyTop
   ? "A placeholder is drawn on the page's own edges (.practices/docs/ui/feedback.md)"
-  : "A live switch draws what a fresh start draws (.practices/docs/mobile/devices.md)";
+  : "A live switch draws what a fresh start draws (.practices/docs/ui/behaviour.md)";
 const FIX = onlyTop
   ? "Fix: the placeholder takes the page's edges: the same safe areas ignored, the same background and glow reaching under the status bar. Crop both shots at each region to see the edge."
   : "Fix: Find what the live switch leaves stale (a measured box, a cached style, a face) and redraw it; crop both shots at each region to see it.";

@@ -3,6 +3,517 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## 1.33.0 (2026-12-05)
+
+### New
+
+- **Motion starts fast and lands soft** (`ui/behaviour.md`). `check-motion`
+  (ease) finds a linear curve on interface motion: SwiftUI's `.linear` in
+  `withAnimation` or `.animation`, UIKit's `.curveLinear`, Compose's
+  `LinearEasing`, React Native's `Easing.linear`, and a CSS transition or
+  animation timed `linear`. It now reads Kotlin, TypeScript, JavaScript and
+  CSS too (`MOTION_OTHER_FILES`; tests, `node_modules` and built files
+  left out). Ease out or spring instead. A repeated animation (a spinner)
+  passes, its spec written in the loop or in a name the file passes to it; continuous motion that doesn't repeat is marked
+  `practices-allow continuous: <what runs>`. After this update, a linear
+  curve fails `ease` until it eases or is marked;
+  `check-motion --write-baseline` holds today's.
+- **Nothing enters from scale 0** (`ui/behaviour.md`). `check-motion`
+  (enter) finds a view that enters from under 0.9 of its size: SwiftUI's
+  `.transition(.scale)` (which starts at 0) or `.scale(scale: 0.8)`, a
+  `.scaleEffect(shown ? 1 : 0)`, Compose's `scaleIn()` (0 too), Reanimated's
+  `ZoomIn`, a CSS `scale()` in a keyframe's `from` or in
+  `@starting-style`, and a CSS rule that rests at a uniform `scale(0)`
+  under a transition (keyframes that loop and a `scaleX(0)` underline
+  pass). Start at about 0.97 with a fade. After this update,
+  such an entry fails `enter` until it changes or is marked
+  `practices-allow enter: <reason>`; `check-motion --write-baseline` holds
+  today's.
+- **Interface transitions stay under about 300 ms** (`ui/behaviour.md`).
+  `check-motion` (duration) finds a written duration over 300 ms:
+  SwiftUI's `.easeOut(duration: 0.5)` and its other timed curves, UIKit's
+  `withDuration:`, Compose's `tween(500)` and `keyframes`, React Native's
+  `Animated.timing` and `withTiming`, and a CSS transition's or
+  animation's duration (not its delay). Springs and repeated motion pass.
+  After this update, such a transition fails `duration` until it is
+  shortened or marked `practices-allow duration: <reason>` (continuous
+  motion: `practices-allow continuous`); `check-motion --write-baseline`
+  holds today's.
+- **A press answers in the same frame** (`ui/behaviour.md`). `check-motion`
+  (press) finds a pressed look that waits or eases in slowly: in a SwiftUI
+  button style, an `.animation(_:value: configuration.isPressed)` with a
+  `.delay` or a curve over 150 ms (an `.easeInOut` with no duration is
+  0.35 s); in Compose, an `animate*AsState` from `collectIsPressedAsState()`
+  with a tween over 150 ms or a `delayMillis`. After this update, such a
+  press fails `press` until it answers at once or is marked
+  `practices-allow press: <reason>`; `check-motion --write-baseline` holds
+  today's.
+
+### Changed
+
+- **`check-motion` holds an app's findings from before a rule** (`common/gates.md`,
+  "A ratchet for a rule you can't meet yet"). `check-motion --write-baseline`
+  writes today's findings per file and rule to `.practices/motion-baseline`
+  (`MOTION_BASELINE`). A count may only fall: one more fails and lists them
+  all, one fewer asks you to lower it. Every run says how many findings it
+  holds, and `--held` lists each with its fix. The ratchet itself fails
+  nothing that passed before; the new motion rules above do, until held.
+- **lint's step for `check-motion` is called "motion"**, not "selections":
+  it runs every motion rule, so its findings read "motion failed:".
+
+## 1.32.0 (2026-12-05)
+
+### New
+
+- **DESIGN.md is in Google's format, and holds every colour the code
+  draws** (`ui/design-before-build.md`). `check-design` reads `DESIGN.md`
+  as Google's DESIGN.md format writes it (front matter, its keys, colours,
+  dimensions, references, a `primary` colour, the sections in order), and
+  asks for a Do and a Don't line naming each colour token and a
+  `## Known gaps` section. Every colour constant in the Swift and CSS
+  must be a token's colour, in both themes, and every token must be
+  drawn. A part with a palette of its own, such as a website, is named in
+  `PALETTE_EXCLUDE` with its reason, and left out. Start from
+  `.practices/docs/templates/DESIGN.md.example`. After this update, every
+  `DESIGN.md` that 1.31.1 accepted also fails `format` until it names a
+  `primary` ("has no primary") and gives each colour token a Do and a
+  Don't line (one finding per colour token, a `## Do's and Don'ts`
+  section or not), and fails `drift` until it holds every colour the code
+  declares; `check-design --write-baseline` holds today's, and the count
+  only falls as lines are written.
+- **The action colour marks actions and selection only**
+  (`ui/visual-craft.md`). `check-views` and `check-ui` (action) find
+  text in the action colour (`DESIGN.md`'s `primary`, or the app's tint)
+  outside a button, a link or a selection, the action colour filling a
+  screen, and two primary buttons side by side. On boards they read the
+  product's screens only (`data-frame`, or a `.phone` or `.device`
+  frame), not a proposal's page around them. After this update, such
+  a view or a board fails `action` until it changes or is marked
+  `practices-allow action: <reason>`; `check-views --write-baseline` and
+  `check-ui --write-baseline` hold today's. `check-views` and `check-ui`
+  don't read `DESIGN_FILE` yet: they read `SCALE_FILE`, or `DESIGN.md`,
+  `design/DESIGN.md`, `docs/DESIGN.md`, and say so when `DESIGN_FILE`
+  names another file.
+- **A palette of neutrals and the declared accents**
+  (`ui/visual-craft.md`). With `DESIGN.md` colours, `check-views` and
+  `check-ui` (palette) find a colour with a hue that no token holds, and
+  pure white or black text or page that `DESIGN.md` holds no token for.
+  Content brings its own colours: a picture drawn in SwiftUI (a mascot,
+  a flag, a `Canvas`), code inside `#if DEBUG`, images, an app's icon or
+  a logo, `data-content`, and the parts `PALETTE_EXCLUDE` names. On
+  boards, only the screens are read. Fix with a token, or record the
+  colour in `DESIGN.md` first. After this update, such a view or board
+  fails `palette`; `check-views --write-baseline` and
+  `check-ui --write-baseline` hold today's.
+- **One button shape, and one radius per role** (`ui/visual-craft.md`).
+  `check-views` and `check-ui` (shape) hold every button to `DESIGN.md`'s
+  `rounded.button` (a pill at `9999px`), or, with none, to the project's
+  most common shape; sheets, cards and fields to their `rounded:` token.
+  After this update, a button or a role off its shape fails `shape`;
+  `check-views --write-baseline` and `check-ui --write-baseline` hold
+  today's.
+
+### Changed
+
+- **"Tone, not outlines" carries its counter-view** (`ui/visual-craft.md`).
+  46 of 134 brand design systems separate surfaces with hairlines, 12 by
+  tone alone; the rule stays, and says why and when a line-drawn identity
+  records its exception.
+
+## 1.31.1 (2026-12-05)
+
+### Fixed
+
+- **A project with a UI and no DESIGN.md passed every gate**
+  (`ui/design-before-build.md`, "A project with a UI has a DESIGN.md").
+  `check-design` finds a project's UI (SwiftUI, UIKit, AppKit, Compose,
+  components, HTML, CSS, boards) and fails when there is no `DESIGN.md`,
+  or its front matter lacks `name:`, `colors:`, `typography:`,
+  `spacing:` or `rounded:`. After this update, such a project fails lint,
+  the agent's gates and every commit until it writes one, from its real
+  code and with its owner (the format:
+  `.practices/docs/templates/DESIGN.md.example`), and commits it: an
+  ignored DESIGN.md doesn't count. Nothing turns it off and no baseline
+  holds it; a project with no UI is told "DESIGN.md not required".
+
+## 1.31.0 (2026-12-05)
+
+### New
+
+- **A sheet sized to its content scrolls when it is taller than the
+  screen** (`ui/behaviour.md`). `check-views` (detent) finds a SwiftUI
+  sheet sized with `.presentationDetents([.height(…)])` that has nothing
+  in it that scrolls. Put the content in `ScrollView { … }` with
+  `.scrollBounceBehavior(.basedOnSize)`. After this update, such a sheet
+  fails until it scrolls or is marked `practices-allow detent: <reason>`;
+  `check-views --write-baseline` holds today's.
+- **A plain-style button takes taps on its whole frame**
+  (`ui/visual-craft.md`). `check-views` (hit) finds a SwiftUI button in
+  `.buttonStyle(.plain)` or `.borderless` framed larger than its words,
+  with no `.contentShape`: only the words took taps. Add
+  `.contentShape(Rectangle())` after the frame, in the label. After this
+  update, such a button fails until it has one or is marked
+  `practices-allow hit: <reason>`; `check-views --write-baseline` holds
+  today's.
+- **Text meets its contrast, on boards and in the app's code**
+  (`ui/visual-craft.md`). `check-views` (contrast) resolves an app's
+  colour constants (`Color(hex:)`, `Color(light:dark:)`,
+  `Color(red:green:blue:)`, a `UIColor` closure per theme) and measures
+  each text's colour on its background, in both themes, against WCAG's
+  4.5:1 (3:1 for large text). A ButtonStyle is measured with its
+  defaults and each way the app makes it. Every run says how many pairs
+  it measured and how many it couldn't read. After this update, text
+  under its ratio fails until its colour changes or it is marked
+  `practices-allow contrast: <reason>`; `check-views --write-baseline`
+  holds today's.
+- **A line that breaks stays one block** (`ui/visual-craft.md`). A row
+  of chips or buttons that breaks onto a second line keeps both lines'
+  edges: the items share each line, or the lone one takes its whole
+  line. `check-views` (lone) finds a SwiftUI `VStack` of an `HStack` of
+  chips beside one chip left at its natural width; `check-ui` (lone)
+  finds, on a board, a line of chips under two thirds of the width
+  beside one that spans it. Stretch the chip:
+  `.frame(maxWidth: .infinity)` before its background. After this
+  update, such a layout fails until it is stretched or marked
+  `practices-allow lone: <reason>` (`data-allow="lone: <reason>"` on a
+  board); `check-views --write-baseline` holds today's.
+
+## 1.30.2 (2026-12-05)
+
+### New
+
+- **A UI test run starts from a removed app** (`mobile/devices.md`). A
+  test's first launch after a simulator boot can land on an instance iOS
+  started itself, without the test's arguments, when an earlier run left
+  a Live Activity or a background refresh behind. Boot the simulator,
+  `xcrun simctl uninstall` the app, then run the tests.
+
+- **A ratchet for `check-views`** (`common/gates.md`, "A ratchet for a
+  rule you can't meet yet"). An app adopting the kit no longer has every
+  view finding block its first commit. `check-views --write-baseline`
+  holds today's findings per file and rule in `.practices/views-baseline`;
+  a count may only fall, every run says what it holds, and `--held` lists
+  it. A line for a file that was deleted or renamed asks to be removed,
+  in `check-scale`'s baseline too.
+
+### Changed
+
+- **The Dynamic Island is measured against the shape iOS clips it to**
+  (`mobile/devices.md`). iOS clips an expanded island's content 12 pt
+  inside the island, with concentric corners (36 pt on an iPhone 18 Pro,
+  iOS 27.2). An island whose elements all ended above 163 pt still lost
+  a lock's shackle and two characters at its corners. `check-ui-tests` now
+  wants a test that checks each element's corners against that shape
+  (`insetBy(dx: 12, dy: 12)` and a corner radius), and `check-ui` checks a
+  board's `data-island="expanded"` the same way. A 30 pt horizontal
+  margin fixes the default 18: `.contentMargins(.horizontal, 30, for: .expanded)`.
+- **`check-scale`'s ratchet counts per file and rule**, as `check-ui`'s
+  does. It counted per file, so a file's concentric findings were held
+  silently under its scale count, and a new one could hide behind a
+  fixed one. Every run that holds findings says how many, per rule, and
+  `check-scale --held` lists them with their fix. After this update, an
+  old baseline is refused: run `check-scale --write-baseline` once.
+
+### Fixed
+
+- **`check-unused` no longer flags what iOS calls in App Intents.** A
+  type that conforms to `AppIntent`, `AppShortcutsProvider`, `AppEntity`,
+  `SetFocusFilterIntent` or their kin, and its `appShortcuts`,
+  `displayRepresentation`, `typeDisplayRepresentation`, `perform` or
+  `makeConfiguration` inside its body, were "unused": nothing in the app
+  calls them.
+- **The surface gate no longer reads the whole project.** Before the
+  agent's turn ended, the Claude Code hook hashed every file, ignored
+  ones too, instead of `SURFACE_FILES`. It stopped at a Swift package's
+  `.build/debug` ("Unable to hash Core/.build/debug"), and a changed
+  surface could pass unseen. It now reads `SURFACE_FILES`, files only:
+  a build folder or a link to a folder is left out.
+- **Staging a surface file no longer asks for the surface's tests again.**
+  `check-surface` hashed its files in git's order, tracked before new, so
+  a `git add` changed the stamp though no byte had changed. It sorts them
+  now.
+- **`check-ui-tests`' fix for unread languages no longer builds into the
+  repository.** It told you to write the test result to `build/cs.xcresult`,
+  with a made-up `TEST_RUNNER_ACME_LANGUAGE`. It now names the variable
+  your tests read the language from, your first shipped language, and a
+  folder outside the repository (`.practices/bin/scratch`).
+
+## 1.30.1 (2026-12-04)
+
+### New
+
+- **A ratchet for boards and copy** (`common/gates.md`, "A ratchet for a
+  rule you can't meet yet"). A board or copy file that newer rules fail,
+  such as an archived proposal page, no longer has to be rewritten or
+  left out of the checks. `check-ui --write-baseline` and
+  `check-copy --write-baseline` hold today's findings per file and rule,
+  in `.practices/ui-baseline` and `.practices/copy-baseline`. A count may
+  only fall: one more fails and lists them all, one fewer asks you to
+  lower it. Every run says how many findings it holds, and `--held`
+  lists each one with its fix, so the debt stays in sight.
+
+## 1.30.0 (2026-12-04)
+
+### New
+
+- **A change of place moves** (`ui/behaviour.md`, "A change of place
+  moves, in the direction of travel"). `check-motion` now also finds a
+  SwiftUI view that swaps screens with a `switch` or an `if let` on a
+  page, screen, route, step or destination state that nothing animates:
+  a hard cut. Animate the change where it's set, with a transition in
+  the direction of travel, or use `NavigationStack` and sheets. The
+  app's own names for such states go in `MOTION_PLACES`.
+- **Every stack's escapes stay where they're listed** (`common/typed-code.md`,
+  "An escape stays where it is listed"). `check-unsafe` read only Rust's
+  `unsafe`; it now also finds Swift's force unwraps, `try!`, `as!` and
+  unsafe memory (`Unsafe…Pointer`, `nonisolated(unsafe)`,
+  `@unchecked Sendable`), Kotlin's `!!`, and `as unknown as`,
+  `@ts-ignore`, `@ts-nocheck` and `@ts-expect-error`, outside test code.
+  Each is allowed in a folder `UNSAFE_ALLOWED` names, or on a line marked
+  `practices-allow unsafe: <why it can't fail>`. After this update, a
+  project with escapes runs `check-unsafe --write-baseline` once: the
+  ratchet holds each file's count, and a count may only fall.
+- **Dead code in Rust and TypeScript too.** `check-unused` now reads a
+  Rust crate's `pub` items and every TypeScript or JavaScript export,
+  beside Kotlin and Swift, all together: a Rust function only Swift
+  calls counts as used. An inline `#[cfg(test)]` module counts as tests,
+  and a route export a framework calls by its name (`GET`,
+  `generateMetadata`) is left out. A project with dead code records it
+  once with `--write-baseline` and deletes it as it goes.
+
+- **Warnings fail in every stack.** `check-warnings`, in the lint gate,
+  reads each stack's own settings: the Cargo workspace denies warnings
+  and every crate takes its lints, every script that runs ESLint passes
+  `--max-warnings 0`, every Xcode target and Swift package builds with
+  warnings as errors, and Kotlin sets `allWarningsAsErrors`. A stack can
+  be left out only with its reason (`WARNINGS_OFF`), and every run says so.
+
+- **The disk floor guards every build**, not only Rust's. `disk-guard`
+  now watches the disks that Xcode's DerivedData, Gradle and
+  `node_modules` fill, wherever they are (a DerivedData link to another
+  disk is followed), and names their biggest folders when a disk runs
+  low. A disk smaller than three times the floor gets a third of itself
+  as its floor, so a small laptop isn't stopped after every command.
+
+- **CI for any language**, not only Rust. `practices-ci.yml` runs the
+  kit's gate on one Linux runner for a TypeScript app, a website or an
+  iPhone app: the pushed commits' messages, the lint gate and the
+  coverage floors held against the base, so `git commit --no-verify`
+  no longer skips them. With a `package.json`, Node and `npm ci` come
+  first.
+
+- **Coverage floors for JavaScript, TypeScript and Swift**, not only
+  Rust. `.practices/coverage-floors` takes any folder; `check-coverage`
+  measures it with the tool its files call for: the project's Jest or
+  Vitest run (or `COVERAGE_JS`), or the `.xcresult` of a Swift test run
+  (`--xcresult`). With a floor on JavaScript or TypeScript, pre-commit
+  runs the tests measured instead of a plain `npm test`, so they run once.
+
+- **Every language's files have a size limit**, not only Rust's and
+  JavaScript's beside a `package.json`. `check-size` now reads Swift,
+  Kotlin, Java, Go, Python and Dart, and a site's plain JavaScript, with
+  each language's test files at the test limit; minified files and code
+  `.gitattributes` marks vendored or generated are left out. After this
+  update, a file over 700 lines fails: split it, or list it in
+  `.practices/size-allowlist` with its count, which only falls.
+
+- **The boards keep the scale too** (`ui/design-before-build.md`, "Every
+  spacing and radius is a step of the one scale"). `check-ui` (scale)
+  measures every margin, padding, gap and corner radius a board computes,
+  at every width, against the steps in `DESIGN.md`'s front matter. It
+  catches what source can't show: an em, a percentage, a browser or
+  framework default. After this update, a project with a scale in
+  `DESIGN.md` gets findings on boards that use other values; fix them,
+  mark them `data-allow="scale: <the reason>"`, or set `SCALE_OFF`.
+- **One object is drawn one way on every board** (`ui/visual-craft.md`,
+  "One object, one drawing"). Mark each appearance of an object with
+  `data-object="<its name>"`; `check-ui` (object) compares them all, on
+  one board and across boards: the same line weight in screen pixels,
+  the same proportions, and corners scaled with its size. The drawing
+  most appearances share is the object's; mark one meant to differ
+  `data-allow="object: <the reason>"`.
+- **Rounded corners are concentric on the boards too** (`ui/visual-craft.md`,
+  "A rounded shape inside another is concentric"). `check-ui`
+  (concentric) measures every rounded box at every width: its radius is
+  the inner shape's plus the space between them, around text at most the
+  padding, and the padding is the same on both axes where the curve
+  reaches the content. After this update, boards with a big corner over
+  a small padding, or chips padded 4 by 6, get findings; fix them or mark
+  them `data-allow="concentric: <the reason>"`.
+- **Edges that almost line up, line up** (`ui/visual-craft.md`, a new
+  rule). `check-ui` (near) finds text and pictures that start 1 to 4 px
+  from where the rest of their column starts, on neighbouring rows of
+  one container: an icon with its border drawn outside it pushes its
+  row's name 2 px right. Line them up, or mark one meant to stand apart
+  `data-allow="near: <the reason>"`.
+
+### Changed
+
+- **Thirty-four rules hold on every platform, so every stack gets them.** Rules
+  first learned on a phone, in Rust or in TypeScript now live in
+  `common/` and `ui/`, written for any platform, with each platform's how
+  beside them. A website, a desktop app or a Rust project now loads them
+  too. After this update `.practices/rules.md` changes in every project:
+  the lines move to new sections, and where two rules said the same they
+  became one (seven merged into others). Most projects' lists still grow,
+  as they now load the moved rules: a Rust project's from 248 to 270 lines. Where each went:
+  - `ui/behaviour.md`, new: no layout jumps; text takes its container's
+    width; a control fades as one piece; the largest text size and
+    reduced motion; every screen fits the smallest window at the largest
+    text size; an accessibility audit runs on every screen; every screen
+    state is audited before it's built; every shipped language is
+    audited for cut-off text; a live switch draws what a fresh start
+    draws; a tap outside a field ends typing; a cold-start tap is
+    queued; the first screen never waits on the network.
+  - `ui/consent.md`: explain before the permission prompt, and ask once.
+  - `common/testing.md`: the service's test environment; a feature is
+    done once it is walked in the real app; UI tests pin the app's
+    language; no real network in tests; a timeout is not a fix for
+    slowness; platform code behind an interface, with a test double
+    (Rust's `sys/` modules and TypeScript's interfaces, one rule).
+  - `common/crash-reports.md`: a crash report from the field becomes a
+    test. Mobile's copy of expected refusals is folded into the common
+    rule.
+  - `common/ci-caching.md`: toolchains come from the project's own files;
+    a build made as a check publishes nothing.
+  - `common/releases.md`: build numbers come from the CI run; the
+    artefact is checked before the store or registry sees it.
+  - `common/changelog.md`: store notes come from the changelog, with
+    each store's limit checked after folding, in "The changelog is the
+    release notes and What's new".
+  - `common/simple-code.md`: errors are written for people (Rust's
+    sentences and TypeScript's typed codes, one rule); magic numbers
+    have names; files stay under the size limit (Rust's and
+    TypeScript's size limits, one rule).
+  - `common/gates.md`: TypeScript's counted reason for a disabled lint
+    rule is part of "A rule is an error, or it's off with a reason".
+
+  The checks' messages name the new places: `check-ui-tests`,
+  `check-views` (tap), `check-cutoff` and `check-shots` now point at
+  `ui/behaviour.md` and `common/testing.md`.
+
+### Fixed
+
+- **The gate runs in every project, not only Rust and JavaScript ones.**
+  The pre-commit hook now runs the lint gate when Swift, Kotlin, Java, Go,
+  Python or Dart code, or a site's JavaScript without a package.json, is
+  committed, and the Claude Code hook after `xcodebuild`, `swift build` or
+  `swift test`, Gradle, `go test` and pytest. Before, those projects ran
+  file sizes and warnings as errors only by hand (unused code already ran
+  on Swift and Kotlin commits); the new `practices-ci.yml` runs them in CI. After this
+  update their commits run the gate (about 10 to 13 seconds on an iPhone
+  app), and may find what CI hasn't run yet.
+- **The hooks no longer fail at random under pipefail's race, which
+  shellcheck 0.12.0 now flags**:
+  `claude-hook`, the pre-commit hook, `lib.sh`, `check-size` and
+  `check-ui-tests` read a value into `grep -q` with a here-string, not a
+  pipe. Under `pipefail`, `grep -q` leaving at its first match could break
+  the pipe and fail a check that should pass; shellcheck 0.12.0 flags it.
+- **`check-warnings` points a Rust project at the right template**:
+  `.practices/docs/rust/templates/Cargo-lints.toml`. Its fix named a
+  `.practices/templates/` folder no project has.
+- **The guides and skills say what the kit does today.** They still said
+  other languages had no checks, coverage floors were Rust's only, there
+  was no CI for TypeScript or websites, and disk-guard watched only cargo's
+  builds. The settings template now lists every setting, with
+  `COVERAGE_JS`, `COVERAGE_XCRESULT`, `WARNINGS_OFF`, `SIZE_EXCLUDE`,
+  `NPM_CHECKS`, `NPM_TEST` and `CHECK_FILES` added.
+
+## 1.29.0 (2026-12-02)
+
+### New
+
+- **Every spacing and radius is a step of the one scale**
+  (`ui/design-before-build.md`, the rule "A value the scale doesn't have
+  is a question for the owner", reworded). `check-scale` reads Swift and
+  CSS against the `spacing:` and `rounded:` steps in `DESIGN.md`'s front
+  matter. After this update, a project whose Swift or CSS writes a
+  spacing or a radius as a number fails until it declares its scale; run
+  `check-scale --write-baseline` to hold today's values in a ratchet that
+  only falls.
+- **A rounded shape inside another is concentric** (`ui/visual-craft.md`):
+  outer radius = inner radius + padding, and a card's padding the same on
+  all sides. `check-scale` (concentric) follows a SwiftUI view's paddings
+  to its rounded background.
+- **No background leaks at a ring's edge** (`ui/visual-craft.md`): a ring
+  that cuts an object out of its ground is drawn under it, never stroked
+  over it. `check-views` (ring) finds the stroke.
+- **Every scrolling screen ends the same distance above the tab bar**
+  (`ui/visual-craft.md`): one shared margin, never a number per screen.
+  `check-views` (end) finds a scroll whose end space is written as a
+  number.
+- **A column of numbers is one column** (`ui/visual-craft.md`): one
+  trailing edge and one digit size, and every number's unit named.
+  Checked by review at the screenshot gate.
+
+## 1.28.0 (2026-12-02)
+
+### New
+
+- **Every shipped language is audited for cut-off text**
+  (`mobile/app-review.md`). `check-cutoff RESULT LANGUAGE` reads the
+  pictures of a UI test run with macOS's text recognition, and fails on a
+  line cut short with "…" that the app's own strings don't end in. After
+  this update, an app whose String Catalogs ship more than one language
+  fails `check-ui-tests` until an audited test reads its language from
+  the environment and a script runs `check-cutoff` after each language's
+  run.
+
+### Fixed
+
+- The kit's own CI passes again: since 1.26.0 its older shellcheck named
+  an excused finding in `claude-hook` SC2317 instead of SC2329.
+
+## 1.27.0 (2026-12-02)
+
+### New
+
+- **A flow's steps keep their places** (`ui/visual-craft.md`). `check-ui`
+  (flow) compares the boards of one flow: the picture, "Step 2 of 5" and
+  the heading start at the same place on each.
+- **"z" or "ze", "s" or "se" before a number** (Czech, `check-copy`
+  z-s-number): the number is read aloud, so "z 5" and "ze 45".
+
+### Fixed
+
+- `check-asked` no longer reads the "?" of a link's address as a question.
+
+## 1.26.0 (2026-12-02)
+
+### New
+
+- **Every step has a way back** (`ui/visual-craft.md`, "A way back is a
+  button you can see"). `check-ui` (step) finds a board that says "Step 2
+  of 5" and has no button or link named as a way back.
+- **A tap outside a field ends typing** (`mobile/lifecycle.md`).
+  `check-views` (tap) finds a SwiftUI text field that a tap beside it
+  doesn't leave.
+- **What the system draws is tried where the system draws it**
+  (`mobile/devices.md`). `check-ui` (island) measures a board of the
+  held-open Dynamic Island, `check-ui-tests` asks for the test that holds
+  it open, and `check-surface` for that test to have passed on these very
+  sources. After this update an app with a Live Activity sets
+  `SURFACE_FILES` and `SURFACE_TESTS`, and runs `check-surface --run`.
+
+## 1.25.1 (2026-12-01)
+
+### Fixed
+
+- **A check that reads a data file passes after its benchmark.** `bench`
+  counted the file as the check's code and `check-cost` didn't, so the row
+  was out of date from the start.
+
+## 1.25.0 (2026-12-01)
+
+### New
+
+- **What nobody calls is deleted** (`common/simple-code.md`).
+  `check-unused` finds each function, property and type that Kotlin and
+  Swift declare and no main code names, reading the two together: no IDE
+  sees Swift's calls to a Kotlin core. A name only the tests use is found
+  too. After this update a project with Kotlin or Swift runs
+  `check-unused --write-baseline` once, or fixes what it lists.
+
 ## 1.24.5 (2026-12-01)
 
 ### Fixed

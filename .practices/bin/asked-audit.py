@@ -63,8 +63,11 @@ def turn(path):
 
 
 def prose(text):
-    """The message without what it only quotes: code, block quotes, quoted speech."""
+    """The message without what it only quotes: code, block quotes, quoted speech, and a link's address, whose "?"
+    starts its query (a source's link ended an answer and read as a question, 2026-12-02)."""
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = re.sub(r"\[([^\]\n]*)\]\([^)\s]*\)", r"\1", text)
+    text = re.sub(r"<?\b(?:https?|ftp)://[^\s>)]*>?", " ", text)
     text = re.sub(r"`[^`\n]*`", " ", text)
     text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith(">"))
     text = re.sub(r"\"[^\"\n]*\"|“[^”\n]*”", " ", text)

@@ -7,7 +7,16 @@ costs days: the fix, a new build, and the queue again.
 
 The app is private, so its commits aren't linked; the dates are. The
 release rules are in [releases.md](releases.md), the permission
-explanation in [lifecycle.md](lifecycle.md).
+explanation in [ui/consent.md](../ui/consent.md#explain-before-the-permission-prompt-and-ask-once).
+
+Four rejections taught rules that hold on every platform, so they live
+in [ui/behaviour.md](../ui/behaviour.md) with the iOS how beside them:
+[every screen fits the smallest window at the largest text size](../ui/behaviour.md#every-screen-fits-the-smallest-window-at-the-largest-text-size),
+[an accessibility audit runs on every screen](../ui/behaviour.md#an-accessibility-audit-runs-on-every-screen-the-first-run-ones-too),
+[every screen state is audited before it's built](../ui/behaviour.md#every-screen-state-is-audited-before-its-built)
+and [every shipped language is audited for cut-off text](../ui/behaviour.md#every-shipped-language-is-audited-for-cut-off-text).
+[UI tests pin the app's language](../common/testing.md#ui-tests-pin-the-apps-language)
+is in common/testing.md.
 
 ## Every rejection becomes a practice and a check before the resubmission
 
@@ -119,7 +128,7 @@ became one Continue.
 
 **Apply.**
 1. The screen says, in one line, why the app needs the permission
-   ([lifecycle.md](lifecycle.md#explain-before-the-permission-prompt-and-ask-once)).
+   ([ui/consent.md](../ui/consent.md#explain-before-the-permission-prompt-and-ask-once)).
 2. Its one button says Continue, in each language: "Pokračovat",
    "Continuar", "Tiếp tục".
 3. When the person says no and a feature can't work without the
@@ -142,66 +151,6 @@ in a guide that names a setting is marked `practices-allow permission:
 Whether a button with other words leads to a prompt, and the Settings
 link after a refusal, are review.
 
-## Every screen fits a small iPhone at a large text size
-
-**What.** Every screen works in a 375 × 667 pt window, at the default
-text size and at xxLarge, in light and in dark. Its main action is on
-screen without scrolling: pinned at the bottom, never below the fold.
-
-**Why.** On 18 Nov 2026 App Review refused the app under Guideline 4:
-parts of it were "crowded, laid out, or displayed in a way that made it
-difficult to use" on an iPad Air 11-inch (M3). Apple added: "users
-expect apps they download to function on all the devices where they are
-available". An iPhone-only app on an
-iPad runs in an iPhone SE-sized window, 375 × 667 pt. The reviewer had a
-larger text size and dark mode. The onboarding was one VStack that
-didn't scroll, taller than the window, so SwiftUI cut off both ends. The
-step counter and Continue were off screen; app names read "Instag…". The
-reviewer couldn't go on. The iPad simulator on iPadOS 26 opens iPhone
-apps in a tall, resizable window, which hid it. An iPhone SE (3rd
-generation) simulator showed it at once, even at the default text size.
-
-**Apply.**
-1. Every page scrolls. The main action and the choice sit in a bar
-   pinned at the bottom (`safeAreaInset(edge: .bottom)`).
-2. Decoration goes first when a page doesn't fit (`ViewThatFits(in:
-   .vertical)`). Dense rows stack from xxLarge up.
-3. A UI test on an iPhone SE simulator asserts the main button exists,
-   `isHittable`, and lies inside the window, at xxLarge too.
-4. Never trust the iPad simulator for compatibility mode; use an iPhone
-   SE.
-
-**Check.** `check-ui-tests` fails when no test run names an iPhone SE
-simulator, or none sets a large text size (`xcrun simctl ui <device>
-content_size extra-extra-large`, or the launch argument
-`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL`). It
-runs in lint, claude-hook and pre-commit. That each screen is reached
-and its button asserted, in dark too, is the tests' job and review's.
-
-## Xcode's accessibility audit runs on every screen, the first-run ones too
-
-**What.** A UI test runs `performAccessibilityAudit()` on every screen,
-including onboarding and other screens only a new user sees.
-
-**Why.** The audit ran on the app's tabs, not on its onboarding. Once it
-did, it found fixed-size type and grey text on a gradient there: the
-screens the reviewer saw first.
-
-**Apply.** Launch the app fresh for the first-run screens, walk each
-step, and audit each one. Fix what it finds; an exception is a closure
-that names the issue and says why.
-
-Keep a picture of every screen the audit visits: in the helper that
-audits, `add(XCTAttachment(screenshot: app.screenshot()))` with
-`lifetime = .keepAlways`. The audit doesn't measure spacing, so look at
-those pictures from the iPhone SE run at xxLarge before calling a screen
-done.
-
-**Check.** `check-ui-tests` fails when no UI test calls
-`performAccessibilityAudit`, and on a file that audits without
-`XCTAttachment(screenshot:`. Which screens are visited is the next
-rule's check. Whether the pictures were looked at is review.
-
 ## An audit exception names its element
 
 **What.** An exception in the audit's closure names the element it
@@ -217,55 +166,15 @@ by eye at accessibility text sizes". Nobody looked, so the check was off.
 == "appName" { return true }`, with a comment saying why it's false.
 For a finding you can't place yet, fix the screen instead.
 
+One exception names no element. A run in another language than the
+source may excuse every finding: `if language != "en" { return true }`.
+That run is for the pictures, read for cut-off text. The source
+language's run keeps every check
+([Every shipped language is audited for cut-off text](../ui/behaviour.md#every-shipped-language-is-audited-for-cut-off-text)).
+
 **Check.** `check-ui-tests` fails on a line in an audited file that
 returns true on the audit type alone: `auditType == .x { return true }`
 or `case .x: return true`. It runs in lint, claude-hook and pre-commit.
-An exception that names an element too broadly is review.
-
-## Every screen state is audited before it's built
-
-**What.** Each state the app can be launched in for a test or a demo (a
-launch argument read in the app's code) is launched by a UI test that
-runs the audit. The test comes first; then the state is built.
-
-**Why.** On 25 Nov 2026 a new board was built under a demo switch
-(`-AcmeUntracked`) that no audited test passed. Its cramped row and a
-unit off its number reached a phone; the owner found them, not a check.
-The owner: "ideally, you cannot start working on something until it is
-tracked by practices".
-
-**Apply.**
-1. Before building a screen or a state of one, add its launch argument
-   to an audited test. claude-hook fails as soon as the app's code reads
-   a switch that no audited test passes.
-2. A switch that draws no screen of the app (a marketing render, an icon
-   export) says so: `// practices-allow audit: <reason>` on its line or
-   the one above.
-3. States from before this rule go in `.practices/unaudited-states`, one
-   per line (`-AcmeTour  # why`), a ratchet: the gate fails once a listed
-   state is audited or gone, until its line is deleted.
-
-**Check.** `check-ui-tests` reads the app's Swift for `UITEST_STATES`
-(by default `arguments.contains("-Name")`) and fails on a switch that no
-file with `performAccessibilityAudit` passes, unless it's allowed or
-listed in `UITEST_STATES_BASELINE`. It runs in lint, claude-hook and
-pre-commit. States chosen another way (a value after a switch, an
-environment variable) need the app's own pattern in `UITEST_STATES`.
-
-## UI tests pin the app's language
-
-**What.** Every UI test launches the app in a named language and locale:
-`-AppleLanguages (en) -AppleLocale en_US`, or the app's own switch.
-
-**Why.** On 18 Nov 2026, while the iPad fix was checked, UI tests that
-found buttons by their words failed on a simulator set to Czech. They
-passed on an English one: nothing pinned the app's language.
-
-**Apply.** Put the arguments in the one helper that launches the app.
-A test of another language passes that language.
-
-**Check.** `check-ui-tests` fails on a Swift file that launches
-`XCUIApplication()` without a match of `UITEST_LANGUAGE` (by default
-`-AppleLanguages|-AppleLocale`; add the app's own switch). It runs in
-lint, claude-hook and pre-commit. Espresso, Detox and Maestro tests
-aren't read yet.
+The language line names no audit type, so it passes. An exception that
+names an element too broadly is review, and so is a language line that
+excuses the source language too.

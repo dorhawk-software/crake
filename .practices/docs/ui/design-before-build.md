@@ -94,6 +94,41 @@ the same commit where it lives in the repo.
 
 **Check.** In review of a UI commit: is the design updated?
 
+## A project with a UI has a DESIGN.md
+
+**What.** A project with a UI keeps a `DESIGN.md` (or `design/` or
+`docs/DESIGN.md`) whose front matter declares its design in Google's
+DESIGN.md format: `name:`, and `colors:`, `typography:`, `spacing:` and
+`rounded:` maps holding the tokens the code uses. Without one, nothing
+can be committed. It can't be turned off in a project with a UI.
+
+**Why.** On 5 Dec 2026 an iOS app darkened its big button's orange for
+contrast. Its `DESIGN.md` had never listed that orange: the design source
+and the code had drifted, and no check could see it. The owner, 5 Dec
+2026: "once people upgrade to latest practices, absence of design.md is a
+fail and the project must define it".
+
+**Apply.**
+1. Write it from the product as it is: every colour, type style, spacing
+   and radius the code uses, by the name the code gives it, with the
+   owner. The format is in `.practices/docs/templates/DESIGN.md.example`;
+   never copy its values.
+2. Below the front matter, the prose: what each token is for, a Do and a
+   Don't, and the known gaps.
+3. A change to a colour, a type style, a spacing or a radius changes
+   `DESIGN.md` in the same commit.
+
+**Check.** `check-design` finds the project's UI (Swift that imports
+SwiftUI, UIKit or AppKit; Kotlin with Jetpack Compose; `.jsx`, `.tsx`,
+`.vue`, `.svelte`, HTML and CSS; the design boards) and fails when there
+is no `DESIGN.md`, or its front matter lacks one of those keys or leaves
+it empty; in a commit, also when git doesn't hold the file. Every run
+says how many UI files it found, or "no UI found (…): DESIGN.md not
+required". It runs in lint, on every claude-hook call and Stop, and on
+every commit. No switch turns it off and no baseline holds it;
+`DESIGN_EXCLUDE` leaves out paths that aren't the product's UI. Whether
+the tokens match the code: the next practice's `format` and `drift`.
+
 ## A touch-up gets its own before and after
 
 **What.** A change to a design that is already agreed gets its own small
@@ -303,28 +338,136 @@ off, worst 236 levels. Of 59 switched screens, 9 matched their launched
 shots exactly, 44 within 1 level and 6 within 2. The match's findings
 were the same either way: none. `check-shots` compares a live switch
 with a fresh start the same way, without the tolerance
-([mobile/devices.md](../mobile/devices.md#a-live-switch-draws-what-a-fresh-start-draws)).
+([behaviour.md](behaviour.md#a-live-switch-draws-what-a-fresh-start-draws)).
 
-## A value the scale doesn't have is a question for the owner
+## Every spacing and radius is a step of the one scale
 
-**What.** An agreed board may use a spacing, size or radius the project's
-scale lacks. Then ask the owner: add the step to the scale, or move the
-board to the nearest step. Never put the value where the lint doesn't
-look.
+**What.** Every spacing, padding and radius comes from the project's
+scale. The scale is declared in one place: the front matter of
+`DESIGN.md`, its `spacing:` and `rounded:` maps. The code's tokens carry
+the same steps by name. A value the scale lacks is a question for the
+owner: add the step, or move to the nearest one. Never put the value
+where the check doesn't look.
 
-**Why.** Obálka's empty-inbox board spaced its envelope 56 and 34 from
-its neighbours; the scale has neither. The first build put both in a
-theme file, which the spacing lint skips. Another agreed board drew the
-same layout at 48 and 32: one layout, four numbers. Hidden values are
-how a scale stops being one.
+**Why.** On 2 Dec 2026 a designer the owner knows reviewed Shrike's App
+Store screenshots. Its `DESIGN.md` agreed radii of 4, 6 and 18 pt and
+five spacings. The Swift drew about 30 radii and 35 paddings. His point:
+a design system rests on a few scales that complement each other.
+Without them, nobody, an agent included, can judge one padding against
+another. The rule existed, said "the lint", and nothing read Swift.
+Earlier, Obálka's empty-inbox board spaced its envelope 56 and 34; the
+first build hid both in a theme file the spacing lint skipped. Hidden
+values are how a scale stops being one.
 
-**Apply.** List each off-scale value with its board and its nearest
-steps, and ask once. Record the answer where it lives: a new step in the
-theme and the design system, or the board moved on the canvas. The same
-layout on several boards gets one set of values.
+**Apply.**
+1. Declare the steps once, in `DESIGN.md`'s front matter:
+   `spacing: { row-inner: "10pt", board-inset: "14pt" }` (one per line).
+2. Give each step a name in code (`Spacing.boardInset`,
+   `var(--space-board-inset)`), and use the name.
+3. A board or a build needs a value the scale lacks: list it with its
+   nearest steps, and ask the owner once.
+4. Record the answer where it lives: a new step in `DESIGN.md` and the
+   tokens, or the board moved to the step.
+5. An object's own geometry (an icon drawn at 24 pt) isn't spacing: mark
+   it with its reason.
 
-**Check.** Every number in a lint-exempt folder is a named step, or an
-object's own geometry with its board named beside it.
+**Check.** `check-scale` reads Swift and CSS (`SCALE_FILES`) against the
+scale in `DESIGN.md` (`SCALE_FILE`). It flags a number written as a
+padding, a stack's spacing, an `EdgeInsets`, a corner radius or a
+project modifier's `radius:`. In CSS: padding, margin, gap and
+border-radius in px. A name passes; a name declared with a number
+(`static let cardPadding: CGFloat = 18`, `--space-card: 18px`) is read
+at its declaration. Zero and a pill's radius (999 or more) pass. It runs
+in lint, claude-hook after edits and at Stop, and pre-commit. A project
+with many findings holds them in a ratchet
+(`check-scale --write-baseline`, `.practices/scale-baseline`), a count
+per file and rule that only falls. Every run says how many it holds per
+rule, and `check-scale --held` lists them. Marked `practices-allow scale: <the reason>`. `check-ui` (scale)
+measures the boards: every margin, padding, gap and radius the browser
+computed, at every width. It catches what the source doesn't show: an
+em or a percentage, an inherited value, a framework's or the browser's
+default. Zero, an auto margin and a pill pass. A board with a phone
+frame (`data-frame`) is measured inside the frame only. Marked
+`data-allow="scale: <the reason>"`; `SCALE_OFF` leaves both checks
+out. Kotlin, Compose, GPUI and JS style objects aren't read yet
+(ROADMAP.md).
+
+## DESIGN.md is in Google's format, and holds every colour the code draws
+
+**What.** The design system lives in one `DESIGN.md`, written in
+[Google's DESIGN.md format](https://github.com/google-labs-code/design.md):
+the tokens in its front matter (`colors:`, `typography:`, `rounded:`,
+`spacing:`), the prose in `## ` sections in the format's order. The kit
+adds two parts: a Do line and a Don't line naming each colour token, and a
+`## Known gaps` section. Every colour the code declares is a token there,
+in both themes, and every token is drawn somewhere.
+
+**Why.** On 5 Dec 2026 an iOS app darkened its main button's upper half
+for contrast. Its `DESIGN.md` had never listed the button's orange at
+all. The design source and the code had drifted apart, and no check
+noticed: the scale was checked, the colours weren't. The format is
+Google's because agents and design tools read it, and its tokens win
+where the prose disagrees. The Do's and Don'ts per colour come from the
+owner's count of 134 published brand DESIGN.md analyses (4 Dec 2026):
+a colour without them is a value nobody knows how to use. On an iOS
+app on 5 Dec 2026, asking them of every token found 31 lines missing,
+18 of them for type, spacing and radii; the owner kept the colours'.
+
+**Apply.**
+1. Take the format from the template,
+   `.practices/docs/templates/DESIGN.md.example`, and the values from the
+   code (see "A project with a UI has a DESIGN.md"). Name the action
+   colour `primary`; give a dark theme's value its own token
+   (`primary-dark`).
+2. Name the radii by role: `button`, `control`, `card`, `sheet`; a pill
+   is `9999px`. Native apps may write `pt` or `dp` where Google writes
+   `px`.
+3. Every colour token gets a `**Do**` and a `**Don't**` line naming it
+   in backticks: `` `primary` ``. A type size, a spacing or a radius may
+   have them too; only a colour must (the owner, 5 Dec 2026: a colour is
+   misused in ways a spacing isn't).
+4. A new colour in code is a new token first, with its two lines. A
+   colour nothing draws any more leaves the file.
+5. Say what isn't settled under `## Known gaps`, or write "None.".
+
+**Check.** `check-design` (rules `format` and `drift`), once `DESIGN.md`
+is there and declares the design, reads it (`DESIGN_FILE`, `SCALE_FILE`)
+and the Swift and CSS `check-scale` reads, less the parts with a palette
+of their own that `PALETTE_EXCLUDE` names (a website; each with its
+reason, and every run counts them). Of Google's
+format it checks: the front matter and `name:`, the format's keys only
+(a typo is named), colours that parse, `rounded:` and `spacing:` values
+that are dimensions, `{group.token}` references that resolve, a
+`primary` colour, the sections in order and none twice, and a value
+starting with an unquoted `#` (YAML reads it as a comment). It doesn't
+check typography and motion values, components' properties, external
+`@` references, or contrast between a component's colours (`check-views`
+and `check-ui` measure contrast where it's drawn). Drift: each Swift
+colour constant, resolved as `check-views` contrast resolves it
+(`Color(hex:)`, `Color(light:dark:)`, RGB literals, a `UIColor` closure
+per theme), and each CSS custom property or SCSS variable holding a
+colour, must be a token's colour, in both themes; a translucent colour
+(a shadow's `rgba(0, 0, 0, .2)`) and a value of several colours (a
+gradient) aren't palette colours, and `light-dark()` is two themes. A
+token no constant, literal, `.white` or `.black` draws is a finding
+too, once the code's colours are all read: while any is an asset's,
+whether each token is drawn isn't checked, and the run says so. The
+front matter is read as the YAML the format writes: nested maps, block
+scalars (`description: |`), flow maps and lists
+(`colors: {primary: "#2B4C7E"}`), `{group.token}` references, a BOM or
+CRLF lines; one it can't follow exits 2, never a pass. With no
+`## Do's and Don'ts` section yet, each colour token is its own finding,
+so a ratchet only falls as the lines are written. `check-views` and
+`check-ui` read the same file through the same reader (`design_md.py`),
+but not `DESIGN_FILE` yet: they say so when it names another file. An asset-catalog
+colour, a system colour and a colour with `.opacity` aren't read; every
+run counts them. It runs in lint, on every claude-hook call and Stop,
+and on every commit. An app adopting it holds today's format and drift
+findings in a ratchet (`check-design --write-baseline`,
+`.practices/design-baseline`); a missing `DESIGN.md`, or one whose front
+matter doesn't declare the design, is never held. Marked
+`practices-allow format:` or `drift:` with a reason, in a comment on the
+line or the one above. Nothing turns it off.
 
 ## Review a proposal in its place, with fresh eyes
 

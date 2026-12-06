@@ -24,8 +24,8 @@ Put the rules a project adopts in its CLAUDE.md (or its agent instructions file)
 
 **Apply.**
 - `.practices/bin/disk-guard` runs from `.practices/bin/claude-hook`.
-- Set the floor in `.practices/config`, for example `DISK_FLOOR_GB=300`.
-- It checks the disk of cargo's build directory, not the project's.
+- Set the floor in `.practices/config`, for example `DISK_FLOOR_GB=300`. On a disk smaller than three times the floor, the floor is a third of the disk.
+- It checks every disk the builds write to, not the project's: cargo's build directory, Xcode's DerivedData (wherever Xcode puts it, a link to another disk followed), Gradle's home and build folders, `node_modules` and `.next`. Under the floor it names the biggest of them on that disk.
 
 **Check.** The hook is in `.claude/settings.json` or the practices plugin. `df -h` before anything that builds a lot.
 

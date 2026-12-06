@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# The scale gate: every spacing, padding and radius is a step of the
+# project's one scale (ui/design-before-build.md, "Every spacing and radius
+# is a step of the one scale"), and a rounded shape around a padding is
+# concentric (ui/visual-craft.md, "A rounded shape inside another is
+# concentric"). The reading is in scale-audit.py, beside this script.
+#
+#   .practices/bin/check-scale                   # every file (scale_files)
+#   .practices/bin/check-scale FILE...           # just these
+#   .practices/bin/check-scale --write-baseline  # the ratchet, from today's code
+#   .practices/bin/check-scale --held            # what the ratchet holds, each finding with its fix
+#   .practices/bin/check-scale --files           # the files it reads, for the hooks
+#
+# The scale is the front matter of DESIGN.md (SCALE_FILE; empty: DESIGN.md,
+# design/DESIGN.md or docs/DESIGN.md), its spacing: and rounded: maps of
+# name: "14pt". It reads Swift (.padding(14), spacing: 8, cornerRadius: 12,
+# a project modifier's radius:, a name declared with a number such as
+# `static let cardPadding: CGFloat = 18`) and CSS (padding, margin, gap,
+# border-radius in px, custom properties named for a spacing or a radius).
+# A name passes where it is used; its declaration is read. In Swift it also
+# follows a view's chain: the paddings before a rounded background, clip
+# or radius: modifier, and the rounded shape before them, if any.
+# A deliberate exception is marked on its line or alone on the one above,
+# with a reason of three words or more:
+#   // practices-allow scale: the icon's own geometry, drawn at 24 pt
+#   // practices-allow concentric: a chip, its line height pads it vertically
+# A project with values off its scale keeps a ratchet, SCALE_BASELINE
+# (.practices/scale-baseline, "path<TAB>rule<TAB>count" per line, ratchet.py):
+# a count per file and rule (scale, concentric) may only fall, and is
+# lowered as it does. Every run that holds findings says how many, per
+# rule; --held lists them. Until 1.30.2 it counted per file, and a file's
+# concentric findings were held silently as "scale"; such a baseline is
+# refused until it is written again. SCALE_OFF='<reason>' turns it off.
+#
+# Why: a designer reviewed an iPhone app's screenshots (2 Dec 2026). Its
+# DESIGN.md agreed radii of 4, 6 and 18 and five spacings; the code drew
+# about 30 radii and 35 paddings, and a card's 28 pt corner over 14 pt of
+# padding made its padding read uneven.
+#
+# Needs python3; without it, it fails, never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+# The settings (.practices/config may set each; lib.sh has none, so the
+# checks that hash lib.sh keep their benchmarks): the file whose front
+# matter declares the scale, the files read (git pathspecs), those left out
+# (a part with a scale of its own, such as a website, each with its reason),
+# the ratchet, and a reason that turns it off.
+SCALE_FILE=${SCALE_FILE-}
+SCALE_FILES=${SCALE_FILES-':(glob)**/*.swift :(glob)**/*.css :(glob)**/*.scss'}
+SCALE_EXCLUDE=${SCALE_EXCLUDE-':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/*Tests/** :(exclude,glob)**/*Tests.swift :(exclude,glob)**/build/** :(exclude,glob)**/*.min.css :(exclude,glob)**/vendor/**'}
+SCALE_BASELINE=${SCALE_BASELINE-.practices/scale-baseline}
+SCALE_OFF=${SCALE_OFF-}
+
+# The files it reads: tracked or new, matching SCALE_FILES, without
+# SCALE_EXCLUDE and EXCLUDE.
+scale_files() {
+    local spec
+    [ -n "$SCALE_FILES" ] || return 0
+    read -r -a spec <<<"$SCALE_FILES $SCALE_EXCLUDE $EXCLUDE"
+    git -c core.quotePath=false ls-files --cached --others --exclude-standard -- "${spec[@]}"
+}
+if [ "${1:-}" = --files ]; then
+    scale_files
+    exit 0
+fi
+
+if [ -n "$SCALE_OFF" ]; then
+    if [ "$(printf '%s\n' "$SCALE_OFF" | wc -w | tr -d ' ')" -lt 3 ]; then
+        echo "check-scale: SCALE_OFF='$SCALE_OFF' turns it off without its reason: say why in three words or more, or remove it."
+        exit 1
+    fi
+    echo "check-scale: off ($SCALE_OFF)."
+    exit 0
+fi
+write=
+case ${1:-} in
+--write-baseline | --held)
+    write=$1
+    shift
+    ;;
+esac
+if ! command -v python3 >/dev/null; then
+    echo "check-scale: needs python3, which isn't installed; the spacings are unchecked." >&2
+    exit 2
+fi
+scale=$SCALE_FILE
+if [ -z "$scale" ]; then
+    for f in DESIGN.md design/DESIGN.md docs/DESIGN.md; do
+        if [ -f "$f" ]; then
+            scale=$f
+            break
+        fi
+    done
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+scale_files >"$work/all"
+if [ $# -gt 0 ] && [ -z "$write" ]; then
+    printf '%s\n' "$@" | sed 's|^\./||' | grep -Fx -f "$work/all" >"$work/files" || true
+else
+    cp "$work/all" "$work/files"
+fi
+while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done <"$work/files" >"$work/here"
+if [ ! -s "$work/here" ]; then
+    echo "check-scale: no Swift or CSS files (SCALE_FILES in .practices/config), nothing to check."
+    exit 0
+fi
+python3 "$PRACTICES_BIN/scale-audit.py" --files "$work/here" --all "$work/all" --scale "$scale" \
+    --baseline "$SCALE_BASELINE" ${write:+"$write"}
+status=$?
+# An exclude leaves nothing out unsaid (common/gates.md).
+left_out scale_files SCALE_EXCLUDE
+exit $status

@@ -110,6 +110,48 @@ and `waits[2]`. A class for them existed, and nobody had to use it.
 **Check.** `check-types` (pair, list, index, parse). Text built for
 people, and a position 0, are left alone.
 
+## An escape stays where it is listed
+
+**What.** Every way code steps past what its compiler checks is allowed
+only where the project lists it: a folder named in `UNSAFE_ALLOWED`, or
+one line marked with why it can't fail. The escapes:
+- Rust: `unsafe`, in one crate behind safe functions
+  ([rust/conventions.md](../rust/conventions.md#unsafe-code-in-one-crate));
+  a marker doesn't excuse it.
+- Swift: a force unwrap (`x!`, an implicitly unwrapped `Foo!`), `try!`,
+  `as!`, and unsafe memory (`Unsafe…Pointer`, `withUnsafe…`,
+  `unsafeBitCast`, `unowned(unsafe)`, `nonisolated(unsafe)`,
+  `@unchecked Sendable`).
+- Kotlin: `!!`.
+- TypeScript and JavaScript: `as unknown as`, `@ts-ignore`, `@ts-nocheck`,
+  `@ts-expect-error`. (`any` is an untyped value: "A structure is a type,
+  never a map".)
+
+**Why.** Crake kept all its `unsafe` in one crate, so a review of what
+could break memory safety was a review of that crate, and
+`check-unsafe` held it there. The other stacks had the same escapes with
+nothing counting them: on 4 Dec 2026 an iPhone app held 24 (force
+unwraps, `nonisolated(unsafe)` statics, `@unchecked Sendable`), a
+Kotlin Multiplatform app 163, and a React Native app 33 `as unknown as`
+casts. Each is a crash or a type error the compiler was told not to see.
+
+**Apply.**
+1. Unwrap with `guard let`, `if let` or `??`; `try?` or `do`/`catch`;
+   `as?` with a guard; Kotlin's `?.let`, `?:` or `requireNotNull(x) { "why" }`;
+   a type guard or a parser in place of `as unknown as`; fix the type
+   error a `@ts-` comment hides.
+2. Unsafe memory goes behind a safe function in one folder, named in
+   `UNSAFE_ALLOWED`.
+3. A value that can't fail (a literal URL, a key the code just set) is
+   marked on its line, or on a comment line just above:
+   `// practices-allow unsafe: a literal that always parses`.
+4. A project that already has escapes: `check-unsafe --write-baseline`
+   holds each file's count per kind, and a count may only fall.
+
+**Check.** `check-unsafe` in `lint`: every escape outside the listed
+folders, unmarked, past the ratchet's count. Test code is left out but
+for Rust's `unsafe`: a crash in a test is a failing test.
+
 ## The boundary is one file, named
 
 **What.** An outside format (a stored log, an API, a file) is read and

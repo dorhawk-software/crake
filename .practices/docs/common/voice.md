@@ -175,5 +175,9 @@ files (`VOICE_FILES`), or `COPY_FILES` when set, and runs each
 language's rules on its own copy. A language without rules, and copy
 without a language, are findings. It runs where `check-voice` runs:
 claude-hook after each edit and before the turn ends, pre-commit, lint
-(so CI). Which wordings are wrong but not mechanical stays with the
+(so CI). Copy that newer rules fail, such as a quote in an archived
+proposal page, can be held by a ratchet: `check-copy --write-baseline`
+writes `.practices/copy-baseline`, a count per file and rule that may only
+fall. Every run says how many it holds, and `check-copy --held` lists
+them. Which wordings are wrong but not mechanical stays with the
 reviewer.

@@ -2,7 +2,12 @@
 
 What a mobile app's CI builds, on which runner, with which pinned
 toolchain, and what still runs locally. The general CI rules are in
-[common/ci-caching.md](../common/ci-caching.md).
+[common/ci-caching.md](../common/ci-caching.md), with two that began
+here and hold for any stack:
+[toolchains come from the project's own files](../common/ci-caching.md#toolchains-come-from-the-projects-own-files)
+(Go, the Android NDK, Node, Java) and
+[a build made as a check publishes nothing](../common/ci-caching.md#a-build-made-as-a-check-publishes-nothing)
+(Sentry's iOS and Android uploads).
 
 Links point at commits in [Obálka](https://github.com/dorhawk-software/obalka).
 
@@ -68,25 +73,6 @@ difference.
 
 **Check.** `grep -rn DEVELOPER_DIR .github` finds one definition.
 
-## Toolchains come from the project's own files
-
-**What.** CI reads each toolchain's version from the file the build already
-uses: Go from `go.mod`, the Android NDK from `android/build.gradle`, Node
-from `package.json`'s `engines` or `.nvmrc`, Java from one documented
-setting.
-
-**Why.** A version in two places drifts. Obálka's NDK install script reads
-the version from Gradle; its Go setup uses `go-version-file`. A wrong JDK
-failed a native module's build with a message that named nothing useful,
-so the JDK is pinned too (17).
-
-**Apply.** `actions/setup-go` with `go-version-file: native/go.mod`; a
-script that greps the NDK version from Gradle. Never `@latest` for a tool
-the build runs.
-
-**Check.** No toolchain version is written in a workflow when a project
-file already names it.
-
 ## The local gate builds every platform before a tag
 
 **What.** The release script builds iOS and Android on the developer's
@@ -106,25 +92,3 @@ by the artefact check for every architecture the app ships. Stop on
 failure; nothing is tagged. Keep the build folders outside the repository.
 
 **Check.** A release run's output shows both builds before the tag line.
-
-## A build made as a check publishes nothing
-
-**What.** A build run to check something (a local gate, a rehearsal, a
-compile check) uploads nothing: no source maps or symbols to the crash
-reporter, no store upload, no tag.
-
-**Why.** The first run of Obálka's local release check built Android in
-Release, and the crash reporter's Gradle plugin uploaded that build's
-source maps with the token in a local properties file
-(Obálka, 2026-11-12). Nothing broke, but an unreleased build now sits in
-the crash reporter as if it were a release.
-
-**Apply.**
-1. In every check script, switch the uploads off explicitly
-   (`SENTRY_DISABLE_AUTO_UPLOAD=true` for Sentry's iOS and Android
-   build steps).
-2. Read each build plugin's upload switch in its own code, not its docs
-   ([crash-reports.md](../common/crash-reports.md)).
-3. Run the check once and search its log for "upload".
-
-**Check.** The check script's log has no upload lines.

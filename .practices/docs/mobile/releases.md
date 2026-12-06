@@ -1,10 +1,15 @@
 # Mobile: releases and the stores
 
 How an iOS and Android app goes from a tag to TestFlight and Google Play:
-versions from the tag, build numbers from the CI run, signing that leaves
-nothing behind, the artefact checked before a store sees it, and store
-promotion left to a person. The language-free release rules are in
-[common/releases.md](../common/releases.md).
+versions from the tag, uploads that are never cancelled, signing that
+leaves nothing behind, and store promotion left to a person. The
+language-free release rules are in
+[common/releases.md](../common/releases.md), the stores' hows beside
+them:
+[build numbers come from the CI run](../common/releases.md#build-numbers-come-from-the-ci-run)
+and [the artefact is checked before the store or registry sees it](../common/releases.md#check-the-artefact-before-the-store-or-registry-sees-it).
+Store notes come from the changelog, their limits checked after
+folding ([common/changelog.md](../common/changelog.md#the-changelog-is-the-release-notes-and-whats-new)).
 
 Links point at commits in [Obálka](https://github.com/dorhawk-software/obalka),
 a React Native app on TestFlight and Google Play.
@@ -29,22 +34,6 @@ In `build.gradle`, read those properties with a fallback for local builds.
 
 **Check.** `git diff vX..vY -- ios/*.xcodeproj android/app/build.gradle`
 shows no version change between releases.
-
-## Build numbers come from the CI run
-
-**What.** iOS build = the workflow's run number. Android versionCode = run
-number × 100 + attempt. Both only go up.
-
-**Why.** Both stores refuse a build number that doesn't rise, and a
-half-finished run (one store uploaded, the other failed) must not reuse a
-number already spent.
-
-**Apply.** Take them in the first job and pass them to both builds.
-Caveat: the run number counts per workflow file. Renaming or recreating
-`release.yml` restarts it, and the stores then refuse every build. Write
-that next to the workflow's name.
-
-**Check.** The stores' build list rises by one per release.
 
 ## Another build of the same version: `+N`
 
@@ -118,40 +107,6 @@ regular certificate in a job keychain works, and nothing outlives the job.
 
 **Check.** The cleanup step runs on a failed build too (look at a red
 run's log).
-
-## Check the artefact before the store sees it
-
-**What.** Before upload, a step checks the built `.ipa` or `.aab` for what
-must be inside it and what must not: optional native parts present,
-bitcode absent, every architecture there.
-
-**Why.** An Obálka Android release once shipped without its native
-transfer library: the feature hid itself, as designed, so nothing failed.
-Apple also refuses bitcode, which one native toolchain embeds by default.
-
-**Apply.** A script that looks for the native module's symbols in each
-architecture and runs `otool -l | grep __LLVM` on iOS. Fail the job on
-any miss.
-
-**Check.** Build once without the optional part: the check fails.
-
-## Store notes come from the changelog, limits checked after folding
-
-**What.** Release notes for GitHub, TestFlight, the App Store and Google
-Play are made from the version's changelog section, per language. Each
-store's limit is checked on the final text: Google Play 500 characters per
-language, Apple 4,000.
-
-**Why.** Obálka's release script checked the changelog, then folded the
-new lines into the section. The fold pushed the Czech notes to 506
-characters, and only the workflow refused it, after the tag was public
-([815c2b3](https://github.com/dorhawk-software/obalka/commit/815c2b3)).
-
-**Apply.** Check again after every write. On failure, restore the files
-and stop before tagging.
-
-**Check.** A section of 501 characters fails the release script, not the
-workflow.
 
 ## Every release goes to TestFlight testers; promotion is by hand
 

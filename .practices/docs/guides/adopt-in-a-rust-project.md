@@ -182,7 +182,7 @@ Commit: `Dependencies: licences, advisories, nothing unused`.
 From now on a listed file may not grow. When it shrinks, the check asks you
 to lower its number. When it is under the limit, the check asks you to
 remove it. Split by topic into a folder module, one file per part
-([rust/conventions.md](../rust/conventions.md)).
+([common/simple-code.md](../common/simple-code.md#files-stay-under-the-size-limit)).
 
 Commit: `File sizes: today's big files may only shrink`.
 

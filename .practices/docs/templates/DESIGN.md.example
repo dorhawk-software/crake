@@ -1,0 +1,110 @@
+---
+version: alpha
+name: ACME Notes
+description: A calm tool for short written notes; one warm accent on quiet neutrals.
+colors:
+  primary: "#2B4C7E"
+  primary-dark: "#8FB3E8"
+  on-primary: "#FFFFFF"
+  surface: "#F7F5F0"
+  surface-dark: "#16181B"
+  on-surface: "#1F2328"
+  on-surface-dark: "#E8E6E1"
+  muted: "#5C6470"
+  error: "#B3261E"
+typography:
+  title:
+    fontFamily: "Source Serif 4"
+    fontSize: 28px
+    fontWeight: 600
+  body:
+    fontFamily: "Inter"
+    fontSize: 17px
+    fontWeight: 400
+    lineHeight: 1.4
+rounded:
+  button: 9999px
+  control: 8px
+  card: 16px
+  sheet: 24px
+spacing:
+  tight: 4px
+  row: 8px
+  card: 16px
+  page: 24px
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.button}"
+    padding: 12px
+---
+
+# Design System: ACME Notes
+
+The tokens above are the values; the prose says how to use them. Google's
+DESIGN.md format (github.com/google-labs-code/design.md): the tokens in the
+front matter win where the prose disagrees. `check-design` reads this file:
+every colour the code declares is a token here, and every token here is drawn.
+
+An example of the format, not a design: write the project's own from its
+real code and with its owner, every colour, type style, spacing and radius
+the code uses, by the name the code gives it. Never copy these values.
+
+## Overview
+
+Notes written in a minute and read for years: quiet paper, one ink, one
+accent that only ever means "do this".
+
+## Colors
+
+- `primary` is the action colour: buttons, links, the selected item. Never
+  body text, never a large fill, one primary action a screen.
+- `on-primary` is white on purpose: the label on a primary button, and only
+  there. Text elsewhere is `on-surface`, never pure black.
+- `surface` is the page; content (photos, avatars) brings any other colour.
+
+## Typography
+
+`title` for a screen's one heading, `body` for everything read.
+
+## Layout
+
+The spacing steps above, and nothing between them.
+
+## Shapes
+
+Buttons are pills (`rounded.button`), never rectangles. Controls, cards and
+sheets each keep their one radius.
+
+## Components
+
+- **Primary button**: `button-primary`, one a screen.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** fill the one main button with `primary`; use `primary-dark` for it in the dark theme.
+- **Do** set the main button's label in `on-primary`.
+- **Do** lay every screen on `surface` (`surface-dark` at night).
+- **Do** set reading text in `on-surface` (`on-surface-dark` at night).
+- **Do** use `muted` for secondary words, at 4.5:1 or more.
+- **Do** use `error` only beside a word that says what failed.
+- **Do** give a screen's heading `title`, and everything read `body`.
+- **Do** round buttons as pills (`button`), fields with `control`, cards with `card`, sheets with `sheet`.
+- **Do** space with `tight`, `row`, `card` and `page`.
+
+### Don't:
+- **Don't** set body text in `primary`, or fill a header or a card with it; nor `primary-dark`.
+- **Don't** use `on-primary` white anywhere but on `primary`.
+- **Don't** use pure white for the page: `surface` and `surface-dark` are the pages.
+- **Don't** use pure black for text: `on-surface` and `on-surface-dark` are the inks.
+- **Don't** set anything that must be read at a glance in `muted`.
+- **Don't** use `error` as decoration.
+- **Don't** set a second heading size beside `title`, or a third weight beside `body`'s.
+- **Don't** mix a rectangular button with the pills (`button`), or give a card any radius but `card`; `control` and `sheet` likewise.
+- **Don't** space with a number between `tight`, `row`, `card` and `page`.
+
+## Known gaps
+
+- The dark theme's `muted` isn't decided yet: it uses the light one.

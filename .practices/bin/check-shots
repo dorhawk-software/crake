@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A live switch draws what a fresh start draws (mobile/devices.md): the
+# A live switch draws what a fresh start draws (ui/behaviour.md): the
 # same screen, shot after a switch inside the running app (theme,
 # language, text size) and after a fresh start in that setting, is the
 # same pixel for pixel. Lists every region that differs, and fails on any.

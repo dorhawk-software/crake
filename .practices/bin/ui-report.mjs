@@ -1,8 +1,12 @@
-// check-ui's report: its findings grouped by rule, one line per fault with every render it showed in (ui-audit.mjs calls it last).
+// check-ui's report: its findings grouped by rule, one line per fault with every render it showed in (ui-audit.mjs calls it
+// last), less what the ratchet holds (ratchet.mjs: UI_BASELINE, written by check-ui --write-baseline, listed by --held).
 import { RULE } from "./ui-board.mjs";
+import { screenless } from "./ui-design.mjs";
+import { heldLine, printNotes, ratchet, readBaseline, writeBaseline } from "./ratchet.mjs";
 
 // runs: each render's findings; rendersOf: how often each board was rendered; without: the boards drawn without a file
-// the design tool supplies. Returns how many faults there were.
+// the design tool supplies; opts.ratchet: "write-baseline" writes opts.baseline, "held" lists only what it holds.
+// Returns how many faults fail the run.
 export function report({ runs, rendersOf, without, files, opts }) {
   const grouped = new Map();
   let measured = 0, skipped = 0;
@@ -18,7 +22,18 @@ export function report({ runs, rendersOf, without, files, opts }) {
     }
   }
   const order = Object.keys(RULE);
-  const list = [...grouped.values()].sort((a, b) => order.indexOf(a.rule) - order.indexOf(b.rule) || a.file.localeCompare(b.file) || a.y - b.y);
+  const byPlace = (a, b) => order.indexOf(a.rule) - order.indexOf(b.rule) || a.file.localeCompare(b.file) || a.y - b.y;
+  const all = [...grouped.values()].sort(byPlace);
+  // A board whose page didn't load measured nothing else: that is never held.
+  const missing = all.filter((g) => g.rule === "missing"), holdable = all.filter((g) => g.rule !== "missing");
+  if (opts.ratchet === "write-baseline") {
+    writeBaseline(opts.baseline, holdable, { tool: "check-ui", what: "Findings on the design boards", noun: "board" });
+    return 0;
+  }
+  const { shown, held, notes } = ratchet(holdable, readBaseline(opts.baseline), files, opts.baseline);
+  const heldOnly = opts.ratchet === "held";
+  const list = heldOnly ? held : [...missing, ...shown].sort(byPlace);
+  if (!heldOnly) printNotes(notes);
   let last = "";
   for (const g of list) {
     if (g.rule !== last) {
@@ -33,11 +48,15 @@ export function report({ runs, rendersOf, without, files, opts }) {
     const copies = g.copies ? ` (and ${g.copies} more like it)` : "";
     console.log(`  - ${g.file}, ${g.y} px down: ${g.text}${copies}${g.where ? " " + g.where : ""}${seen}`);
   }
-  const n = grouped.size;
+  const n = list.length;
   const full = opts.themes.split(/\s+/).filter(Boolean).length * opts.widths.split(/\s+/).filter(Boolean).length * files.length;
   const fewer = runs.length < full ? `; fixed-width boards at their own width, boards with no dark rules in one theme` : "";
   console.log(`\ncheck-ui: ${files.length} board${files.length > 1 ? "s" : ""}, ${runs.length} render${runs.length > 1 ? "s" : ""} (${opts.themes} × ${opts.widths} px${fewer}): ${n ? n + " finding" + (n > 1 ? "s" : "") : "no findings"}.`);
   console.log(`check-ui: contrast measured on ${measured} text runs${skipped ? `; ${skipped} could not be measured` : ""}.`);
+  if (!opts.design) console.log(`Left out: the design system (no DESIGN.md colours or radii${opts["design-note"] || ""}): the action colour, the palette and the shapes weren't measured.`);
+  else if (screenless.size) console.log(`Left out of the action colour and the palette: ${screenless.size} board${screenless.size > 1 ? "s" : ""} marking no screen (data-frame, or a .phone or .device frame): a proposal's page around its screens isn't the product.`);
+  if (!opts.scale) console.log(`Left out: the scale (no DESIGN.md, or SCALE_OFF): margins, paddings, gaps and radii weren't measured against one.`);
   if (without.size) console.log(`Left out: ${opts.supplied} on ${without.size} board${without.size > 1 ? "s" : ""} (UI_SUPPLIED: the design tool's own).`);
-  return n;
+  heldLine(held, { tool: "check-ui", noun: "board", baseline: opts.baseline, listed: heldOnly });
+  return heldOnly ? 0 : n + notes.length;
 }

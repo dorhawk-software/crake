@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# CI's gate for a project in any language but Rust (rust-ci.yml installs
+# the Rust tools and runs its own): what the hooks ran on the developer's
+# machine, again where a skipped hook can't skip it.
+#
+#   .practices/bin/ci
+#
+# 1. The pushed commits' messages (check-commit-msg: no session IDs or
+#    links, no private names, a changed check says how it was proven).
+#    The rules that read a staged diff (a board's Before-after) stay in the
+#    commit-msg hook: CI has nothing staged.
+# 2. The lint gate (.practices/bin/lint).
+# 3. With .practices/coverage-floors, the tests measured against them,
+#    with a lowered floor refused against the base (check-coverage).
+#
+# Set by practices-ci.yml from the event:
+#   PRACTICES_EVENT        push or pull_request
+#   PRACTICES_BEFORE       a push's previous tip (all zeros on a new branch)
+#   PRACTICES_PR_BASE      a pull request's base branch
+#   PRACTICES_DEFAULT      the repository's default branch
+# The checkout needs the history (fetch-depth: 0).
+#
+# Why: until 1.30 only rust-ci.yml existed (ROADMAP, "One rule, every
+# stack", 4 Dec 2026), so a TypeScript site's or an iPhone app's gate ran
+# only in hooks that `git commit --no-verify` skips.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if has_rust; then
+    echo "ci: this project has a Cargo.toml. Fix: call rust-ci.yml, which installs the Rust tools this gate needs, instead of practices-ci.yml."
+    exit 2
+fi
+
+zero=0000000000000000000000000000000000000000
+event=${PRACTICES_EVENT:-}
+before=${PRACTICES_BEFORE:-}
+# The commits this run brings, and the base their coverage floors are held to.
+if [ "$event" = pull_request ] && [ -n "${PRACTICES_PR_BASE:-}" ]; then
+    base=origin/$PRACTICES_PR_BASE
+    range="$base..HEAD"
+elif [ "$event" = push ] && [ -n "$before" ] && [ "$before" != $zero ]; then
+    base=$before
+    range="$before..HEAD"
+elif [ -n "${PRACTICES_DEFAULT:-}" ] && git rev-parse -q --verify "origin/$PRACTICES_DEFAULT" >/dev/null; then
+    base=origin/$PRACTICES_DEFAULT # a new branch: what it adds to the default branch
+    range="$base..HEAD"
+else
+    base=
+    range=HEAD~1..HEAD
+fi
+if [ -n "$base" ] && ! git rev-parse -q --verify "$base^{commit}" >/dev/null; then
+    echo "ci: the base $base isn't in this checkout. Fix: check out with fetch-depth: 0."
+    exit 2
+fi
+
+fail=0
+msg=$(mktemp)
+trap 'rm -f "$msg"' EXIT
+for c in $(git rev-list --no-merges "$range"); do
+    git log -1 --format=%B "$c" >"$msg"
+    out=$("$PRACTICES_BIN/check-commit-msg" "$msg" 2>&1) || { printf 'Commit %s (%s):\n%s\n\n' "${c:0:10}" "$(git log -1 --format=%s "$c")" "$out"; fail=1; }
+done
+
+"$PRACTICES_BIN/lint" || fail=1
+
+if [ -f .practices/coverage-floors ]; then
+    PRACTICES_BASE_REF=$base "$PRACTICES_BIN/check-coverage" || fail=1
+fi
+exit $fail

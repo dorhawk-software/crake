@@ -122,7 +122,10 @@ is the source of everything Rust here; its commit links are in each doc.
   - [x] The kit's gate in a project with a package.json: tsc, the npm
     scripts in `NPM_CHECKS`, the tests on commit, file sizes (1.3.0).
   - [ ] A "start a TypeScript project" guide, like the Rust one.
-  - [ ] Actions `ts-setup`, `ts-lint` and a reusable `ts-ci.yml`.
+  - [x] A reusable CI workflow for TypeScript: `practices-ci.yml`, for any
+    stack but Rust (4 Dec 2026).
+  - [ ] Actions `ts-setup` and `ts-lint`, if a project needs them apart
+    from `practices-ci.yml`.
   - [ ] The changelog check (two languages, store limits, checked after
     folding) as a shared tool, filling phase 2's changelog check.
   - [ ] A reusable mobile release workflow: verify, iOS and Android
@@ -172,6 +175,12 @@ is the source of everything Rust here; its commit links are in each doc.
   - [x] A resize never shows a squashed frame: squash, words drawn
     scaled out of their shape, now or by a `@keyframes` rule
     (Unreleased). A transition to a scaled state isn't read yet.
+  - [x] One object, one drawing: object, every appearance of a
+    `data-object` drawn with the same line weight in screen pixels, the
+    same proportions and its corners scaled with it, across boards
+    (Unreleased).
+  - [ ] object, the rest: drawings from the same symbol (`<use href>`)
+    read as one object without a `data-object`.
   - [ ] Motion with reduced motion, the rest: finite animations and
     transitions that still play, SVG `<animate>` loops, generic spinners.
   - [ ] `check-copy` reads a board as written: text a script writes at
@@ -206,6 +215,140 @@ is the source of everything Rust here; its commit links are in each doc.
     with an ongoing notification), taken from the platforms' own kits.
 - **Starts when:** Rust has settled (phase 1 proven in Crake and tern).
 
+## Next: 1.30.2 (found adopting 1.30.1 in an iOS app, 4 Dec 2026)
+
+Fixes before another project adopts 1.30.1:
+
+- [x] The Dynamic Island rule measures the wrong edge. iOS clips an expanded
+  island's content to a shape 12 pt inside the island, corners concentric
+  (36 pt on an iPhone 18 Pro, iOS 27.2), measured from the pixels where a
+  shipped island lost a lock's shackle, the last digit of "4/4" and a
+  caption's first letter. `maxY <= 163` passed all three. The rule
+  (mobile/devices.md), the board check and the test template measure every
+  element's corners against that shape.
+- [x] A ratchet for check-views (`.practices/views-baseline`, ratchet.py):
+  without one, adopting the kit in an existing app blocks every commit ("A
+  ratchet for a rule you can't meet yet").
+- [ ] The same for check-warnings, check-ui-tests and check-surface. Their
+  findings aren't counts per file: check-warnings has WARNINGS_OFF per
+  stack, check-ui-tests UITEST_STATES_BASELINE for its states, and
+  check-surface's one finding is a run of the tests. Each needs its own
+  deferral line (a setting with a reason, and a date) rather than a count.
+- [x] check-scale's baseline counts per file only, so concentric findings
+  were held silently as "scale". Count per rule, and print the held line on
+  every run, as check-ui does. Done with ratchet.py, shared by the Python
+  checks; an old baseline is refused until it is written again.
+- [x] check-surface hashes a build folder ("Unable to hash Core/.build/debug").
+  The hook's surface gate read lib.sh's `drawn_files` (every file, the
+  ignored ones too) instead of `SURFACE_FILES`; it hashes files only now,
+  sorted, so a `git add` no longer changes the stamp.
+- [x] check-cutoff's fix message names `build/` and a placeholder variable.
+  The message is check-ui-tests'; it names the project's own variable and
+  language, and the scratch place.
+- [x] check-unused flags members iOS calls (App Intents, Focus filters).
+  Their names count as called in a Swift file that declares a conformer;
+  the same name in a file without one is still read.
+- [x] A UI test's first launch after a simulator boot can land on an instance
+  iOS started itself, without the test's arguments, when an earlier run left
+  a Live Activity or a background refresh behind. Boot, remove the app, then
+  test (mobile/devices.md, "A UI test run starts from a removed app").
+- [ ] check-ui-tests: the script that runs `xcodebuild test` on a simulator
+  boots it and runs `simctl uninstall` first ("A UI test run starts from a
+  removed app"; review until then).
+
+Found by the review before 1.30.2's release, fixed:
+
+- [x] ratchet.py held a baseline line for a deleted or renamed file
+  silently forever; it fails now, on every run (check-scale, check-views).
+- [x] check-unused read an App Intents requirement's name as called on
+  any type in the conformer's file; now only inside the conformer's body.
+- [x] The adopt and gate skills name check-scale's and check-views'
+  ratchets; templates/config's VIEWS_BASELINE sits under its own comment.
+
+## Next: what an app's largest text size and audit found (4–5 Dec 2026)
+
+Three bugs fixed in an iPhone app, and a proposal the owner turned down
+(5 Dec 2026), each now a rule with a check:
+
+- [x] A sheet sized to its content scrolls when it is taller than the
+  screen: `check-views` detent (Unreleased).
+- [ ] check-views detent follows a view made in another file into the
+  sheet (`Sheet(…).presentationDetents([.height(h)])`), and reads Kotlin
+  and Compose (`ModalBottomSheet` without `verticalScroll`).
+- [x] A plain-style button takes taps on its whole frame: `check-views`
+  hit (Unreleased).
+- [ ] check-views hit sees a `.buttonStyle(.plain)` set on a container
+  around its buttons, and a label of several views; then Compose (a
+  `clickable` on a child smaller than its row).
+- [x] Text meets its contrast in the app's code: `check-views` contrast,
+  on colour constants and the background in a text's own chain
+  (Unreleased).
+- [ ] check-views contrast reads asset-catalog colours (`Color("Name")`,
+  the `.colorset`'s JSON per theme), composites a colour with `.opacity`
+  over the ground under it, and follows a ButtonStyle's text into the
+  caller's `Text` and a ground a parent view draws.
+- [ ] check-views contrast measures at the smallest Dynamic Type size an
+  app allows, and reads Kotlin and Compose (`Color(0xFF…)` constants,
+  `Text(color =)` on a `background(…)`).
+- [x] A line that breaks stays one block: `check-views` lone and
+  `check-ui` lone (Unreleased).
+- [ ] check-views lone follows a row's items into the type or function
+  that draws them in another file (does each stretch inside its
+  background?), reads a lone `Button` in a bordered style and a stack
+  built with `if` or `ForEach`; then Compose (a `FlowRow` whose items
+  have no `Modifier.weight`).
+- [ ] check-views lone sees a stretch passed in through a parameter: a
+  chip drawn as `perch(fillingWidth: true)`, whose function applies
+  `.frame(maxWidth: fillingWidth ? .infinity : nil)` inside the
+  background, is read at its natural width. An iOS app had to mark that
+  line on 5 Dec 2026.
+- [ ] check-ui lone reads a CSS grid's rows (`grid-auto-flow`, a last
+  row with one item in a column of three).
+
+## Next: the design-system rules (the owner's choice, 4 Dec 2026)
+
+From the do's and don'ts of 134 published DESIGN.md analyses
+([github.com/voltagent/awesome-design-md](https://github.com/voltagent/awesome-design-md),
+counted per distinct brand). The files stay out of the kit: their own
+licence, and they describe marketing sites, not app screens. Each rule gets
+a check on boards and in SwiftUI.
+
+- [x] The action colour marks actions and selection only: never body text,
+  never a large fill; one primary action per screen (105 and 52 brands).
+  `check-views` and `check-ui` (action), Unreleased.
+- [ ] check-views action reads a card in the action colour sized by its
+  content, and two primaries drawn by two views of one screen; check-ui
+  counts primaries on a board with no phone frame; then Compose.
+- [x] A palette budget: neutrals plus the declared accents, content brings
+  the colour; no pure black or white for text or page unless the identity
+  records why (57 and 32 brands). `check-views` and `check-ui` (palette),
+  Unreleased.
+- [ ] check-views palette follows text set in a constant, and check-ui
+  reads icons' colours and CSS gradients; then Compose.
+- [x] One button shape, recorded once in the identity (pill or rectangle; 52
+  and 36 brands, both say never mix), and one radius per role (88, 32).
+  `check-views` and `check-ui` (shape), Unreleased.
+- [ ] check-views shape reads cards and fields by role (a project modifier
+  named for the role, such as `.card()`), and buttons whose label holds
+  several views; then Compose.
+- [ ] check-scale, check-views and check-ui find DESIGN.md as check-design
+  does, `DESIGN_FILE` first (1.31.1's setting); today they read
+  `SCALE_FILE` or DESIGN.md, design/DESIGN.md, docs/DESIGN.md. Tried on
+  5 Dec 2026: 47 tests/run cases failed, because every test project
+  stages the template as `DESIGN_FILE`, and its colours and pill button
+  then judge every fixture; the harness needs a neutral design file
+  first.
+- [x] The DESIGN.md template follows Google's format (tokens, a Do and a
+  Don't per token, known gaps): `templates/DESIGN.md.example`, checked by
+  the kit's own `check-design` (no npm package: python3, as the other
+  checks), and every colour of the code a token there (Unreleased).
+- [ ] check-design reads asset-catalog colours (`.colorset`, per theme),
+  Kotlin and Compose colours, and the format's typography and motion
+  values and components' properties.
+- [x] Kept as it is: "Tone, not outlines". 46 brands separate surfaces with
+  hairlines and 12 by tone alone; the owner kept the rule (4 Dec 2026). The
+  counter-view is beside it in ui/visual-craft.md.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by
@@ -238,9 +381,10 @@ rows are this list's source; the most valuable first.
 
 - **Holes in what already runs** (each found by reading the script, not
   its doc):
-  - [ ] `lint` runs clippy without `-D warnings`, and nothing checks that
+  - [x] `lint` runs clippy without `-D warnings`, and nothing checks that
     `[workspace.lints]` and each crate's `[lints] workspace = true` exist:
     a project that never pasted Cargo-lints.toml passes with warnings.
+    `check-warnings` checks both (Unreleased).
   - [ ] Coverage floors: a crate missing from `coverage-floors` is never
     measured, and deleting a crate's line gets past "never lowered".
   - [ ] `lint` skips a `lint.d` file that isn't executable, silently.
@@ -250,8 +394,8 @@ rows are this list's source; the most valuable first.
     unreadable ("No such file"), not checked. check-english reads paths
     unquoted (`core.quotePath=false`); the others should too (found
     2026-11-28).
-  - [ ] `disk-guard` does nothing without a Cargo.toml: Xcode and Gradle
-    builds have no disk floor.
+  - [x] `disk-guard` does nothing without a Cargo.toml: Xcode and Gradle
+    builds have no disk floor (done 4 Dec 2026, "One rule, every stack").
   - [ ] `rust-ci.yml` never re-checks pushed commit messages
     (`--no-verify` gets through); pull request bodies aren't checked.
   - [ ] `actions/rust-lint` puts the private-terms secret in the
@@ -321,6 +465,10 @@ rows are this list's source; the most valuable first.
   - [x] What a check costs: `bench` and `check-cost` (Unreleased).
   - [x] A ceiling while a check runs: `check-contracts` says how many calls
     a run would make, and asks nothing over it (Unreleased).
+  - [x] Dead code in Kotlin and Swift, read together: `check-unused`
+    (Unreleased).
+  - [ ] check-unused reads Java, enum entries and two declarations of one
+    name apart.
   - [ ] check-types reads Go and Python, and a TypeScript project's
     compiler options (`strict`).
   - [x] A product's website: `check-site` reads the prices and system
@@ -335,6 +483,13 @@ rows are this list's source; the most valuable first.
   - [ ] check-simple counts findings per file: a new finding beside a
     fixed one keeps the count, and slips past the ratchet. Key them by
     function (check-contracts keys them by line since 1.22.0).
+  - [x] A ratchet for check-ui and check-copy, per board or file and
+    rule, its held findings counted on every run and listed by `--held`
+    (Unreleased).
+  - [ ] check-ui's and check-copy's ratchets count findings per file and
+    rule: a new finding beside a fixed one keeps the count. Key them by
+    the finding (element and value, or line) once those keys survive an
+    edit.
   - [ ] check-simple reads an early return only at the body's end: a
     loop whose body is one big `if`, and `if … else continue`, pass.
   - [ ] The kit's own scripts meet check-simple (`english-audit.py`'s
@@ -374,6 +529,17 @@ rows are this list's source; the most valuable first.
     (the row a wrapped line touched, 25 Nov 2026).
   - [ ] check-permission-words follows a view to the file that asks for
     the permission, so a bare "Allow" there is found too.
+  - [x] Every shipped language audited for cut-off text: `check-cutoff`
+    reads each language's pictures with macOS's text recognition, and
+    `check-ui-tests` asks for the language from the environment and a
+    script that runs it (Unreleased; three Czech texts cut short on a
+    phone, 2 Dec 2026).
+  - [ ] check-ui-tests checks that the script runs `check-cutoff` for every
+    language the String Catalogs ship, not only for one.
+  - [ ] Text clipped without an ellipsis (cut by its frame, a line hidden
+    below its box) found on the pictures too.
+  - [ ] check-cutoff reads `.strings` files, and Android's and the web's
+    pictures.
 - **Mobile, from a phone in an elevator** (25 Nov 2026: a home screen
   stuck on its placeholder, its glow cut off, and a chart that flickered
   on each tap):
@@ -396,6 +562,13 @@ rows are this list's source; the most valuable first.
   - [ ] check-views menu reads Kotlin and Compose (`DropdownMenu` over a
     range or a list) and a long `Menu` of literal choices.
   - [ ] check-views load reads Kotlin, Compose and the web.
+  - [x] A way back on every step (`check-ui` step), a tap that ends typing
+    (`check-views` tap), the held-open island (`check-ui` island,
+    `check-ui-tests`, `check-surface`) (Unreleased).
+  - [ ] check-ui flow compares more than the header (a footer, a progress
+    bar), and flows with no step line or data-flow.
+  - [ ] check-ui-tests counts a surface's states against its tests.
+  - [ ] check-views tap reads UIKit, Kotlin, Compose and React Native.
   - [ ] check-views back reads a sheet's drag down, VoiceOver's escape,
         Kotlin, Compose and the web.
   - [ ] check-views follows a string to its Text: a `tr("a · b")` or
@@ -408,10 +581,185 @@ rows are this list's source; the most valuable first.
   - [ ] The offline UI test checked from the app's side: the launch
     argument is read in the app's code and routes every request to a
     stub that fails at once (URLProtocol), not only the app's own client.
+- **Design scales, from a designer's review** (2 Dec 2026: 30 radii where
+  3 were agreed, a corner twice its padding, a ring that leaked, tabs
+  ending 8 to 30 pt above the bar):
+  - [x] `check-scale`: spacings and radii in Swift and CSS against
+    `DESIGN.md`'s scale, and concentric corners in SwiftUI; `check-views`
+    ring and end (Unreleased).
+  - [x] check-ui loads `DESIGN.md`'s scale and flags every computed
+    margin, padding, gap and radius off it on the boards (Unreleased).
+  - [x] check-ui concentric: a rounded box against the shape or content
+    under each corner on the boards, and its padding even under the
+    curve (Unreleased).
+  - [x] check-ui near: starts 1 to 4 px apart on neighbouring rows of
+    one container (Unreleased).
+  - [ ] near, the rest: tops in a row (icons 2 px off one line), and
+    the app's own screens at the screenshot gate.
+  - [ ] check-scale reads Kotlin and Compose (`.padding(12.dp)`,
+    `RoundedCornerShape(8.dp)`), GPUI (`px(12.)`) and JS style objects.
+  - [ ] A column of numbers measured on the boards (`check-ui`): one
+    trailing edge and one digit size per column.
+  - [ ] The tab bar's end gap measured: a screenshot gate that scrolls
+    each tab to its end and compares the last content's distance to the
+    bar across tabs.
+  - [ ] check-views ring reads CSS: a border or box-shadow in the page's
+    colour around an element with a gradient or image background.
 - **TypeScript:**
   - [ ] A shared ESLint flat config (`curly: all`, `no-console`, comments
-    that disable a rule say why, `--max-warnings 0`) and a reusable Node
-    CI workflow that runs `.practices/bin/lint`.
+    that disable a rule say why, `--max-warnings 0`). The reusable CI
+    workflow that runs `.practices/bin/lint` is `practices-ci.yml`
+    (4 Dec 2026).
+- **One rule, every stack** (an audit, 4 Dec 2026). The owner builds
+  Swift iPhone apps, Rust desktop apps (GPUI), HTML/CSS/JS sites and
+  React Native apps, and asked that "the practices should put whatever is
+  possible at a generalized level and only technology/platform specific
+  stuff, which cannot be transfered - there, at the "lower" level". The
+  pattern to follow is check-simple's and check-types': one rule, one
+  check, and a reader per language beside it (code_scan.py). check-ui is
+  already general (any HTML board), and so are check-voice, check-copy,
+  check-english, check-permission-words, check-bands and check-shots
+  (any PNGs). Ranked by what it brings to those four stacks:
+  - [x] check-size reads every code language (Swift, Kotlin, Java, Go,
+    Python, Dart too), and a site's JavaScript without a package.json
+    (Unreleased).
+  - [x] Coverage floors for every stack: `check-coverage` reads Jest or
+    Vitest's json-summary and Swift's `xccov` beside cargo-llvm-cov
+    (Unreleased).
+  - [ ] Coverage, the rest: Kotlin (Kover), and a kit CI step that runs
+    an iPhone app's tests with coverage and passes the .xcresult.
+  - [x] One reusable CI workflow for any language but Rust:
+    `practices-ci.yml` runs `.practices/bin/ci` (the pushed commits'
+    messages, the lint gate, the coverage floors) on one Linux runner
+    (Unreleased).
+  - [x] The git hooks run the lint gate in every project (done 4 Dec
+    2026: pre-commit on any code the kit reads, claude-hook after
+    xcodebuild, swift, Gradle, go and pytest too). Until then
+    pre-commit ran it only when Rust files (with a Cargo.toml) or JS/TS
+    files (with a package.json) were committed, and claude-hook only after
+    cargo or npm commands, so in a Swift, Kotlin, Python or plain website
+    project check-size, check-warnings and the rest ran only in CI or by
+    hand. Found by a docs review on 4 Dec 2026. The gate takes 10–13 s on
+    an iPhone app's clone, now paid by each commit of its code.
+  - [ ] CI, the rest: rust-ci.yml re-checks pushed commit messages too
+    (it needs a kit with `.practices/bin/ci`, so it waits a release:
+    the `@v1` workflow moves before a project's weekly kit update lands);
+    an npm cache saved by main only, once a project's `npm ci` time is
+    measured.
+  - [x] disk-guard guards every build folder it knows (Xcode's
+    DerivedData, Gradle, `node_modules`, `.next`), not only Cargo's
+    (Unreleased).
+  - [ ] A selection switches at once, on the boards: `check-ui` flips
+    `aria-selected`/`aria-current` and fails on a transition between the
+    two states (the web and every board); readers for React Native
+    (`Animated`, Reanimated) and Compose after it.
+  - [x] "A rule is an error" verified for every stack: `check-warnings`
+    reads Cargo's `[workspace.lints]`, ESLint's `--max-warnings 0`,
+    Xcode's and Swift packages' warnings as errors, and Kotlin's
+    `allWarningsAsErrors` (Unreleased).
+  - [x] check-unused reads TypeScript and Rust: an export nobody imports,
+    a `pub` item no crate of the workspace names (Unreleased).
+  - [ ] check-unused knows App Intents: an iPhone app's AppShortcutsProvider
+    and SetFocusFilterIntent members (appShortcuts, displayRepresentation,
+    makeConfiguration…) are called by the system, and read as dead today
+    (11 findings on an app's clone, 4 Dec 2026).
+  - [x] Escapes counted in one place, for every language:
+    `check-unsafe`'s rule (Rust's `unsafe`) beside TypeScript's `any`,
+    `@ts-ignore` and `as unknown as`, and Swift's force unwraps and
+    `unsafe…` pointers, each allowed only where the project lists it
+    (done 4 Dec 2026: common/typed-code.md, "An escape stays where it is
+    listed"; Kotlin's `!!` too; `any` stays check-types').
+  - [ ] UI tests: check-ui-tests' five asks (language pinned, an
+    accessibility audit, the smallest window, the largest text, offline)
+    read from Playwright and Detox too, and from GPUI's headless window
+    tests; Espresso and Maestro are listed above.
+  - [ ] check-cutoff takes any screenshots (it already reads a PNG
+    folder) and its own strings from i18n JSON, Fluent (`.ftl`) and
+    `strings.xml`, not only `.xcstrings`.
+  - [ ] check-views' rules that boards can't show (tap, load, stretch,
+    end, detent, hit) read from React Native's JSX and the web's code;
+    the visual ones (join, stack, menu, stripe, back, contrast, lone) are
+    already on the boards.
+  - [x] Rules filed under one platform that hold on every platform move
+    to `common/` or `ui/`, with the platform's how beside them (this
+    changes `.practices/rules.md` in every project: a minor version, and
+    the changelog says where each went): from `mobile/lifecycle.md`, no
+    layout jumps, text takes its container's width, a control fades as
+    one piece, a tap outside a field ends typing, explain before a
+    permission prompt, a cold-start tap is queued, the first screen never
+    waits on the network, the largest text size and reduced motion; from
+    `mobile/devices.md`, the service's test environment, a feature is
+    walked in the real app, a live switch draws what a fresh start
+    draws, a crash report becomes a test, and expected refusals (already
+    in `common/crash-reports.md` too); from `mobile/app-review.md`, UI
+    tests pin the language, every shipped language audited for cut-off
+    text, the smallest window at the largest text, an accessibility
+    audit of every screen and state; from `mobile/ci.md` and
+    `mobile/releases.md`, toolchains from the project's files, a check
+    build publishes nothing, build numbers from the CI run, the
+    artefact checked before the store or registry sees it, release notes
+    from the changelog; from `rust/` and `typescript/`, size limits,
+    errors written for people, magic numbers named, platform code behind
+    a small interface with a test double, every disabled lint counted, no
+    real network in tests, a timeout is not a fix. What stays per
+    platform: entitlements, the App Store's devices and TestFlight, the
+    privacy cover and modals on backgrounding, Android's string faces,
+    GPUI's clipping, Cargo's workspace, the C runtime on Windows (done 4
+    Dec 2026: 34 rules moved, seven merged into another, a new
+    `ui/behaviour.md`; CHANGELOG.md lists where each went).
+- **Motion and craft, from seven UI videos** (4 Dec 2026; the owner
+  chose all four groups, and found a new app with no screen transitions
+  "boring"):
+  - [x] A ratchet for check-motion (`.practices/motion-baseline`,
+    ratchet.py), so a new motion rule holds an app's findings from
+    before it instead of failing its next commit (Unreleased).
+  - [x] A change of place moves, in the direction of travel
+    (`ui/behaviour.md`): `check-motion` (place) finds a Swift view that
+    swaps screens on a page, step or route state nothing animates
+    (Unreleased).
+  - [ ] check-motion place reads Compose (`when (screen)` with no
+    `AnimatedContent`), React Native and the web.
+  - [x] Motion starts fast and lands soft (the owner, 4 Dec 2026, from a
+    video: animations "are not meant to be linear but … start fast and
+    ease out"): `check-motion` (ease) finds `.linear` in `withAnimation`
+    or `.animation`, Compose's `LinearEasing`, React Native's
+    `Easing.linear` and a CSS transition timed `linear`, in Swift and
+    the new `MOTION_OTHER_FILES`; a repeated animation is continuous and
+    passes, any other is marked `continuous` (Unreleased).
+  - [x] Nothing enters from scale 0 (about 0.97 and a fade):
+    `check-motion` (enter) finds SwiftUI's `.transition(.scale)`, Compose's
+    `scaleIn()`, Reanimated's `ZoomIn` and a CSS `scale(0)` an element
+    enters from (Unreleased).
+  - [x] Interface transitions under about 300 ms unless marked:
+    `check-motion` (duration) finds a written duration over 300 ms
+    (a fixed limit) in SwiftUI, UIKit, Compose, React Native and CSS;
+    springs and SwiftUI's unwritten 0.35 s aren't read (Unreleased).
+  - [x] A press answers in the same frame: `check-motion` (press) finds a
+    SwiftUI press state or a Compose `collectIsPressedAsState()` animated
+    with a delay or over 150 ms (Unreleased).
+  - [ ] check-motion press reads CSS `:active` (the transition on its
+    element) and React Native's Pressable.
+  - [ ] check-ui geometry: more space above a heading than below; a
+    button's side padding at least its top; a destructive button kept
+    away from the main one; an overflowing horizontal scroller fades at
+    its edge.
+  - [ ] check-ui tells of generated design: too many font families or
+    monospace faces, full stops in titles, all-caps subtitles, each
+    deliberate one marked with its reason.
+  - [ ] Candidates, after the motion rules (the owner, 5 Dec 2026: the
+    tips from the same videos that no group held go on the roadmap;
+    each becomes a rule only with an incident or a check that can
+    fail):
+    - from "20 practical design tips": greys tinted slightly toward the
+      palette's hue; brand colours toned down in dark mode; a field's
+      label above it, never only a placeholder; text of mixed sizes on
+      one baseline; a call to action in every empty state;
+    - from "10 niche design hacks": a menu or popover grows from the
+      control that opened it; a few faint layered shadows rather than
+      one big one; borders as a see-through tint of what's under them,
+      never an opaque grey over colour; an icon centred by eye (a play
+      triangle nudged toward its point); a headline balanced so it
+      doesn't end on one word.
 - **UI:** the next checks for `check-ui`, in phase 7 above.
   - [x] A commit that changes an existing board names its before/after
     page (`check-commit-msg`, 1.6.2).

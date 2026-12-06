@@ -6,11 +6,11 @@ Links point at commits in [Crake](https://github.com/dorhawk-software/crake).
 
 ## A floor per crate, per OS
 
-**What.** `.practices/coverage-floors` lists a floor in percent of lines for each crate, one for Linux and one for macOS:
+**What.** `.practices/coverage-floors` lists a floor in percent of lines for each crate's folder, one for Linux and one for macOS:
 ```text
-# crate      linux  macos
-app          73     67
-core         63     44
+# folder          linux  macos
+crates/app        73     67
+crates/core       63     44
 ```
 
 **Why.**

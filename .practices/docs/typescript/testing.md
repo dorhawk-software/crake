@@ -4,7 +4,11 @@ How a React Native app's tests stay fast and never touch the phone, the
 network or real accounts: native modules faked as small in-memory stores,
 fakes that refuse calls nobody set up, and a config that only sees the
 project's own tests. The language-free rules are in
-[common/testing.md](../common/testing.md).
+[common/testing.md](../common/testing.md), with Jest's how beside two
+that began here:
+[no real network in tests](../common/testing.md#no-real-network-in-tests)
+(a throwing `fetch` in `jest.setup.js`) and
+[a timeout is not a fix for slowness](../common/testing.md#a-timeout-is-not-a-fix-for-slowness).
 
 Links point at commits in [Obálka](https://github.com/dorhawk-software/obalka).
 Its suite: 3,078 tests in 282 suites, 13 s (measured 2026-11-12).
@@ -45,25 +49,6 @@ handler throws with the method's name.
 
 **Check.** Delete one configured handler in a test: it fails, naming it.
 
-## No real network in tests
-
-**What.** `jest.setup.js` replaces `fetch` (and any HTTP client's adapter)
-with one that throws, naming the URL. Tests that need a response use a
-fake.
-
-**Why.** Obálka's isolation rested on dependency injection alone. Node's
-real `fetch` was still reachable, so one forgotten fake could call a real
-server.
-
-**Apply.**
-```js
-global.fetch = (url) => {
-  throw new Error(`no network in tests: ${url}`);
-};
-```
-
-**Check.** A test that calls `fetch` unfaked fails with the URL.
-
 ## Jest sees only the project's tests
 
 **What.** `testPathIgnorePatterns` and `modulePathIgnorePatterns` leave out
@@ -96,22 +81,6 @@ files.
 
 **Check.** Each script under `scripts/` has a test file.
 
-## A timeout is not a fix for slowness
-
-**What.** Keep Jest's default timeout. A test that needs more names its
-reason in the test. A suite that leaks handles ("a worker process has
-failed to exit gracefully") is a bug to find.
-
-**Why.** Obálka raised the global timeout to 30 s when the suite went red
-while a build competed for the processor. That hid the slow test (a key
-derivation bound to the event loop) instead of naming it.
-
-**Apply.** Use cheap parameters for slow functions in tests. Run
-`--detectOpenHandles` when the warning appears, and fix the leak.
-
-**Check.** No global `testTimeout` above the default; no open-handle
-warning.
-
 ## Coverage: measure, then set floors
 
 **What.** Measure coverage before setting any floor. Then floors per area
@@ -120,7 +89,13 @@ that only rise, as in Rust ([rust/coverage.md](../rust/coverage.md)).
 **Why.** Obálka had 3,078 tests and no coverage measurement at all, so
 nobody knew which code no test ran.
 
-**Apply.** `jest --coverage` once, read the share per folder, set each
-folder's floor a little under it in `coverageThreshold`.
+**Apply.** `jest --coverage` (or `vitest run --coverage`) once, read the
+share per folder, and set each folder's floor a little under it in
+`.practices/coverage-floors` (`src/app 81 81`: a folder, its Linux floor,
+its macOS floor; `-` leaves one system out, and `practices-ci.yml` measures
+on Linux).
 
-**Check.** CI runs with coverage and fails under a floor.
+**Check.** `check-coverage` runs the project's test script with
+json-summary coverage and fails under a floor; pre-commit runs it in
+place of the plain test run when a floor names JavaScript or TypeScript
+(the tests run once). A lowered floor fails against the base branch.

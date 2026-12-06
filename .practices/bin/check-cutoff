@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Every shipped language is audited for cut-off text (ui/behaviour.md):
+# no screen a UI test photographed shows a line cut short with "…".
+#
+#   .practices/bin/check-cutoff [--allow FILE] RESULT LANGUAGE [CATALOG...]
+#
+# RESULT is a test run's .xcresult (its kept pictures are exported to the
+# scratch place, and removed when the run passes), or a folder of PNGs
+# named by their screen. LANGUAGE is the one the run was in ("cs",
+# "es-MX"). CATALOG: the String Catalogs (.xcstrings) that hold the app's
+# own words; by default every one in the project.
+#
+# --allow FILE: texts iOS cuts itself, which the app can't change (a
+# notification's app name), one per line as "Screen | text… | why", the
+# reason three words or more.
+#
+# Each picture is read with macOS's text recognition (ocr-lines.swift), in
+# that language, without correction. A line that ends in "…" or "..." is a
+# finding, unless one of the app's own strings in that language ends so
+# too (cutoff-audit.py). Run it after each language's UI tests, on the
+# phone and text size people use: a larger iPhone at the default size.
+#
+# Why: on 2 Dec 2026 three texts were cut short in Czech on the owner's
+# iPhone ("DRŽET NA…", "UKONČIT D…", a bar's title); the audit ran in
+# English only, where they fit. Xcode's own audit can't tell: its "text
+# clipped" means "may be clipped at larger sizes", and in Czech it flagged
+# 121 whole texts and missed the real cuts. This check, on the first Czech
+# run, found exactly the three.
+#
+# Needs macOS (Vision, swift) and python3; without them it fails, never
+# passes.
+
+usage() {
+    echo "usage: check-cutoff [--allow FILE] RESULT LANGUAGE [CATALOG...]  (RESULT: an .xcresult, or a folder of PNGs named by screen)" >&2
+    exit 2
+}
+# The paths as the caller gave them, before lib.sh moves to the project's root.
+whole() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s/%s\n' "$PWD" "$1" ;; esac; }
+allow=()
+if [ "${1:-}" = --allow ]; then
+    [ -f "${2:-}" ] || { echo "check-cutoff: --allow takes a file, and ${2:-none} isn't one." >&2; exit 2; }
+    allow=(--allow "$(whole "$2")")
+    shift 2
+fi
+[ $# -ge 2 ] || usage
+given=$(whole "$1") language=$2
+shift 2
+catalogs=()
+for c in "$@"; do catalogs+=("$(whole "$c")"); done
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if ! command -v python3 >/dev/null; then
+    echo "check-cutoff: needs python3, which isn't installed; the pictures are unread." >&2
+    exit 2
+fi
+if [ "$(uname)" != Darwin ] || ! command -v swift >/dev/null; then
+    echo "check-cutoff: reads the pictures with macOS's text recognition (Vision, through swift), which isn't here; the pictures are unread. Fix: run it on a Mac with Xcode, after the UI tests." >&2
+    exit 2
+fi
+if [ ${#catalogs[@]} -eq 0 ]; then
+    read -r -a spec <<<"$EXCLUDE"
+    while IFS= read -r f; do
+        [ -n "$f" ] && catalogs+=("$ROOT/$f")
+    done < <(git ls-files --cached --others --exclude-standard -- '*.xcstrings' ${spec[@]+"${spec[@]}"})
+fi
+if [ ${#catalogs[@]} -eq 0 ]; then
+    echo "check-cutoff: no String Catalog (.xcstrings) in the project, so no string is known to end in \"…\". Fix: name the catalogs after the language." >&2
+    exit 2
+fi
+
+out=
+folder=$given
+case $given in
+*.xcresult | *.xcresult/)
+    out=$("$PRACTICES_BIN/scratch" cutoff) || exit 2
+    if ! xcrun xcresulttool export attachments --path "$given" --output-path "$out/shots" >"$out/export.log" 2>&1; then
+        echo "check-cutoff: the pictures in $given can't be exported:" >&2
+        cat "$out/export.log" >&2
+        exit 2
+    fi
+    folder=$out/shots
+    ;;
+esac
+if [ ! -d "$folder" ]; then
+    echo "check-cutoff: $given is neither an .xcresult nor a folder of pictures." >&2
+    exit 2
+fi
+python3 "$PRACTICES_BIN/cutoff-audit.py" ${allow[@]+"${allow[@]}"} "$folder" "$language" "${catalogs[@]}"
+status=$?
+if [ -n "$out" ]; then
+    if [ $status = 0 ]; then
+        "$PRACTICES_BIN/scratch" --done "$out"
+    else
+        echo "The pictures: $out/shots"
+    fi
+fi
+exit $status

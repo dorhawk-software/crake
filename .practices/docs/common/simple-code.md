@@ -6,10 +6,10 @@ one job and takes only what it needs. Both apply to main code and to
 tests alike. The owner, 2026-11-28: "KISS still does not mean a
 spaghetti code, that is where SOLID comes into play."
 
-Two checks hold it: `check-simple` measures each function, and
-`check-contracts` reads each file against the contracts of what it
-calls. Both run in pre-commit and in claude-hook, so an agent can't skip
-them.
+Four checks hold it: `check-simple` measures each function,
+`check-size` each file, `check-contracts` reads each file against the
+contracts of what it calls, and `check-unused` finds what nobody calls.
+They run in pre-commit and in claude-hook, so an agent can't skip them.
 
 ## Trust the contract
 
@@ -173,6 +173,10 @@ were over 10.
    them ([gates.md](gates.md), "A ratchet for a rule you can't meet yet").
 5. A deliberate exception is `practices-allow simple: <the reason>` on the
    function's line or one of the three above, with three words or more.
+6. Rust: clippy's `too_many_lines` also runs in lint, at 200 lines in
+   `clippy.toml`. A function waiting to be split carries
+   `#[expect(clippy::too_many_lines, reason = "split pending")]`, which
+   fails once it is short enough, so the list cleans itself.
 
 **Check.** `check-simple` measures each function. It reads Python through
 `ast`, and the brace languages with comments and strings blanked. The
@@ -180,6 +184,150 @@ ceilings are settings (`SIMPLE_CCN`, `SIMPLE_NESTING`, `SIMPLE_LINES`,
 `SIMPLE_PARAMS`). It runs in lint, in claude-hook after each edit and
 before the turn ends, and in pre-commit on the staged code. Generated
 code is left out with `SIMPLE_EXCLUDE`.
+
+## Files stay under the size limit
+
+**What.** A source file holds at most 700 lines of code, and a test file
+at most 1000. Past a limit, the file is split by topic: a folder module
+with one file per part. Each module starts with a line saying what it is.
+
+**Why.** A file a person can't hold in their head hides bugs. The first
+split in Crake moved about 6,500 lines across 35 files
+([6f74697](https://github.com/dorhawk-software/crake/commit/6f74697)).
+Obálka, a React Native app, had 16 files over 700 lines, the largest a
+2,200-line screen and a 2,400-line string table. The checker once had a
+hole: any `#[cfg(test)]` counted as the start of Rust's tests, so a
+`mod tests;` near the top let one file reach 736 lines unseen
+([6de1e6a](https://github.com/dorhawk-software/crake/commit/6de1e6a)).
+
+**Apply.**
+1. Split by topic, never by trimming what users read
+   ([gates.md](gates.md#a-size-limit-is-met-by-splitting-never-by-trimming)).
+2. A project already over lists today's offenders in
+   `.practices/size-allowlist` (`path max-lines`). An entry may only
+   shrink; list each file in the not-now list as work to split.
+3. Generated code is left out with `SIZE_EXCLUDE`, or marked
+   `linguist-generated` in `.gitattributes`.
+4. Rust: a folder module with one file per part, its tests in a sibling
+   `tests.rs`, and a `//!` line at the top of each module. An inline
+   `#[cfg(test)] mod tests { … }` isn't counted; an integration test
+   under `tests/` takes the test limit.
+5. TypeScript and JavaScript: a test file is under `__tests__/` or named
+   `*.test.*` or `*.spec.*`.
+
+**Check.** `.practices/bin/check-size` reads every code language the kit
+knows (Rust, Swift, Kotlin, Java, Go, Python, Dart, JavaScript and
+TypeScript), with the limits in `SIZE_CODE` and `SIZE_TESTS`. It fails a
+file past its limit, a listed file that grew, and one that shrank
+without its entry lowered. It runs in lint (claude-hook after a build or
+test run, pre-commit, CI). The `//!` line is review.
+
+## Magic numbers have names
+
+**What.** A number in the code (not its tests) has a name: a constant, a
+static or an enum's value. Otherwise it carries `// literal: <reason>`
+on its line or the line above. 0, 1 and 2 are free.
+
+**Why.** Asked for 2026-10-12. Clippy has no such lint. Crake named 633
+numbers across two crates
+([8676f1b](https://github.com/dorhawk-software/crake/commit/8676f1b),
+[005c7fc](https://github.com/dorhawk-software/crake/commit/005c7fc),
+[aa510d2](https://github.com/dorhawk-software/crake/commit/aa510d2)).
+
+**Apply.**
+1. Shared units (`SECS_PER_MINUTE`) go in one units file.
+2. Rust: Crake's `lint-literals` tool becomes a published crate in a
+   later phase. Until then, adopt it crate by crate through
+   `.practices/lint.d/`.
+
+**Check.** The kit ships no literal linter; in Rust, the project's own
+step in `.practices/lint.d/`. Other languages: review.
+
+## Errors are written for people
+
+**What.** An error a person may see reads as a finished sentence in the
+product's voice. Code below the UI returns a typed error: a code,
+whether it's recoverable, and a stable key. The UI turns it into words,
+through its translations. Every flow that can fail offers a retry or a
+way back. An error that crosses a process keeps its wording; nothing is
+put in front of it.
+
+**Why.** zbus 6 put its error name in front of the text Crake's users
+saw ([76efb39](https://github.com/dorhawk-software/crake/commit/76efb39)).
+Obálka maps the server's error codes to its own keys; an unknown code
+falls back to the server's own text. Its constitution requires an error
+and a retry path in every flow, after a flow failed at its last step
+with nothing to do but start over.
+
+**Apply.**
+1. Never build user-facing text below the UI. Never show a raw error
+   message.
+2. Rust: library crates return error enums whose `Display` is the
+   sentence; the daemon or CLI adds context with `anyhow`:
+   `bail!("The profile names no server, so there's nothing to connect to.")`.
+   In a translated app the UI takes `Result<T, Refusal>` with a `said()`
+   or a translation key.
+3. TypeScript: services return a union of outcomes, and the UI looks up
+   the key:
+   ```ts
+   type LoginError =
+     | { code: 'invalidCredentials'; recoverable: true; messageKey: 'login.invalid' }
+     | { code: 'serviceDown'; recoverable: true; messageKey: 'login.down' };
+   ```
+
+**Check.** Review: would a person understand this message without the
+code? Does every error screen have a retry or a way back? No script
+reads it.
+
+## What nobody calls is deleted
+
+**What.** A function, property or type that no main code uses is deleted,
+with its tests. What only its tests call is dead too. Git keeps it.
+
+**Why.** The owner, 2026-12-01, on Scops: "i noticed some dead code, which
+is not being called, at least according to intellij". Both names asked
+about were in use: Swift called them, and IntelliJ doesn't see Swift's
+calls to a Kotlin Multiplatform core. So its grey names were ignored, and
+three really dead ones lay among them. One had lost its caller that
+morning, in a commit every gate passed. Rust has the compiler and cargo
+machete for this ([rust/lints.md](../rust/lints.md)); Kotlin called from
+Swift had nothing.
+
+**Apply.**
+1. A change that removes the last call removes the declaration, in the
+   same commit.
+2. An IDE's grey name in a shared core is checked against the other
+   language's code before anything is said about it.
+3. What a framework, the system or another project calls, and no file
+   here says so, is marked on its line or one of the three above, with
+   three words or more:
+   `// practices-allow unused: the reference's port, called by the golden tests`.
+4. Generated code is marked `linguist-generated` in `.gitattributes`.
+5. A project with dead code records it once (`check-unused
+   --write-baseline`) and deletes it as it goes.
+6. A library, whose callers are elsewhere, sets `UNUSED_OFF` with that
+   reason.
+
+**Check.** `check-unused` reads every Kotlin, Swift, Rust, TypeScript and
+JavaScript file together, with the manifests, plists, build files and
+pages that may name a declaration. In Rust it reads `pub` items (the
+compiler finds the private ones), and an inline `#[cfg(test)]` module is
+tests; in TypeScript and JavaScript it reads exports (tsc and ESLint find
+the rest). It leaves out what something else calls: overrides,
+operators, annotated Kotlin, `@main` and `@objc`, Swift's own protocols
+and delegates, App Intents' conformers in a Swift file (an `AppIntent`,
+`AppShortcutsProvider`, `AppEntity`, `SetFocusFilterIntent` and the
+like) and the requirements iOS calls on them, inside the conformer's
+own body (`appShortcuts`, `displayRepresentation`,
+`typeDisplayRepresentation`, `perform`, `makeConfiguration`; an
+extension that doesn't restate the conformance isn't read as one), a Rust item with an attribute such as `#[no_mangle]` or
+`#[uniffi::export]`, a route export a web framework calls by its name
+(`generateMetadata`, `GET`, `loader`), default exports, `.d.ts` and
+`*.config.*` files. It runs
+in lint, in claude-hook before the turn ends (not after each edit: a
+function is often written before its caller) and in pre-commit. It reads
+names, so two declarations of one name hide each other; the reviewer
+still looks at what a change stops calling.
 
 ## Simple, not spaghetti
 

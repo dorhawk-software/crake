@@ -12,8 +12,9 @@ built for Linux, Windows and macOS in about a month (564 commits). Every
 written for anyone starting or running a project, and for the people who
 wrote it, the next time they start one.
 
-> Status: phase 1 (Rust). TypeScript/React Native and websites are next;
-> see [ROADMAP.md](ROADMAP.md).
+> Status: the common practices and their checks hold for every stack (Rust,
+> Swift, Kotlin, TypeScript and React Native, websites); Rust has the most
+> setup, and the rest is in [ROADMAP.md](ROADMAP.md).
 
 ## Start here
 
@@ -28,8 +29,8 @@ wrote it, the next time they start one.
 | See what's planned and what's missing | [ROADMAP.md](ROADMAP.md) |
 
 Any project gets the git hooks that keep private names and session links
-out of its commits; a Rust workspace also gets the lint gate and coverage
-floors. The short version for a Rust workspace:
+out of its commits, and the lint gate on the code it commits; a Rust,
+JavaScript, TypeScript or Swift project also gets coverage floors. The short version for a Rust workspace:
 
 ```sh
 git clone https://github.com/dorhawk-software/practices
@@ -51,22 +52,22 @@ as a pull request the project's own workflow opens.
 | [It just works](common/it-just-works.md) | Install it and it works: the product decides from signals, says why, and can undo; settings are preferences, never workarounds. |
 | [Commits](common/commits.md) | The subject is the outcome; the body says why, with numbers and proof; never a session ID. |
 | [Changelog](common/changelog.md) | Written by hand for users, in five kinds, in the same commit as the change. |
-| [Releases](common/releases.md) | Only a green main is released, by one command; a rehearsal publishes nothing. |
+| [Releases](common/releases.md) | Only a green main is released, by one command; a rehearsal publishes nothing; build numbers from the CI run; the artefact checked before a store or registry sees it. |
 | [The product's voice](common/voice.md) | The product speaks as itself or names who acts, never "we" (a companion's inclusive "we" is marked); each language's grammar checked by its own rules (`check-voice`, `check-copy`). |
 | [Code in English](common/english-code.md) | Every name a developer reads is English (identifiers, files, events, screens, boards, stories, keys, tests), even when the product speaks one other language; the copy stays in its language (`check-english`). |
-| [Simple code](common/simple-code.md) | KISS first, SOLID so it never turns to spaghetti, in main code and tests: trust the contract (no guard against what the callee, its doc or its OpenAPI specification rules out), take what you use, return early, functions under their ceilings |
+| [Simple code](common/simple-code.md) | KISS first, SOLID so it never turns to spaghetti, in main code and tests: trust the contract (no guard against what the callee, its doc or its OpenAPI specification rules out), take what you use, return early, functions under their ceilings, files under 700 lines, numbers with names, errors written for people |
 | [Typed code](common/typed-code.md) | A type says what it holds: no map for a structure, no string for a closed set, no bare number for a time or an ID, no pair or packed string for a record; the outside format is turned into types in one named file (`check-types`). |
 | [What a check writes](common/scratch.md) | Big output goes to one scratch place, the machine's external disk when it has one; a run removes what it wrote; a headless Chrome downloads nothing (`check-scratch`). |
 | [A product's website](common/product-site.md) | The site states its facts (price, system, who it's for) in the text it serves, the same everywhere, and shuts out no answer crawler (`check-site`). |
 | [Someone else's project](common/outside-projects.md) | The identity is the maintainer's; faults first, then two drawn options; account, email and fork agreed before the push; their rules win, and the kit stays out of their repository. |
 | [Not now](common/not-now.md) | Whatever is deferred is written down in the same commit; stubs fail loudly. |
-| [Testing](common/testing.md) | Nothing touches your machine; a journey suite is the regression suite; red before green; no retries, except a renderer that gave no answer, asked once more. |
-| [CI and caching](common/ci-caching.md) | GitHub's 10 GB cache and private repos' minutes are budgets, spent on purpose. |
+| [Testing](common/testing.md) | Nothing touches your machine; a journey suite is the regression suite; red before green; no retries, except a renderer that gave no answer, asked once more; no real network; platform code behind an interface; UI tests in a pinned language; done means walked in the real app. |
+| [CI and caching](common/ci-caching.md) | GitHub's 10 GB cache and private repos' minutes are budgets, spent on purpose; toolchains from the project's own files; a check build publishes nothing. |
 | [CLAUDE.md and docs](common/claude-md.md) | Rules and pointers in CLAUDE.md, detail in docs/engineering, every rule dated. |
 | [Privacy in public repos](common/privacy-public-repos.md) | Made-up names, documentation addresses, and a denylist the hooks refuse. |
 | [Working rules for coding agents](common/agent-working-rules.md) | Low CPU priority, a disk floor, rebuild before "restart", keep going on a plan; one simulator at a time until the machine is measured; no edits to a script while it runs. |
 | [Gates that can fail](common/gates.md) | A canary proves each check works; findings say how to fix them; a subset iterates and only the full run gates; caches keyed by content; each phase timed; a size limit is met by splitting; audit and list licences from what ships. |
-| [Crash reports and logs](common/crash-reports.md) | Consent before the SDK starts; every hook checked in the vendor's code; an allow-list scrubber; expected refusals unreported. |
+| [Crash reports and logs](common/crash-reports.md) | Consent before the SDK starts; every hook checked in the vendor's code; an allow-list scrubber; expected refusals unreported; a crash from the field becomes a test. |
 
 ### UI design ([ui/](ui))
 
@@ -80,34 +81,35 @@ as a pull request the project's own workflow opens.
 | [An identity pass](ui/identity-pass.md) | Research the identity first (audience and their emotional state, job, inspiration, market, facts); then three agreed iterations: the identity, a few parts, the whole app re-audited from an inventory proven complete. |
 | [Visual craft](ui/visual-craft.md) | Tone, not outlines; depth from the product's own concept; one reading only; 8 px between targets; labels on one line; both safe areas in the frame; a sheet's page inert; compact; facts ranked; an 11 px floor; no frame of a resize shows squashed words. |
 | [Dates, times and numbers](ui/pickers.md) | Picked, never typed, with what's derived recomputed; calendars jump to a year and show neighbouring days; suggestions never fence. |
-| [Consent without pressure](ui/consent.md) | Never pre-selected; two equal answers, no guilt; what is sent, said next to them; one tap to change your mind. |
+| [Consent without pressure](ui/consent.md) | Never pre-selected; two equal answers, no guilt; what is sent, said next to them; one tap to change your mind; a permission explained first, asked once. |
+| [How an app behaves](ui/behaviour.md) | On every platform: no layout jumps; the largest text size, reduced motion and the smallest window; an accessibility audit of every screen and state, in every language; a live switch draws what a fresh start draws; the first screen never waits on the network. |
 
 ### Rust ([rust/](rust))
 
 | Practice | In one line | Enforced by |
 | --- | --- | --- |
-| [Lints are errors](rust/lints.md) | Every rustc and clippy lint denied; deny, machete, size and unsafe checks; a pinned toolchain. | `.practices/bin/lint` |
+| [Lints are errors](rust/lints.md) | Every rustc and clippy lint denied; deny, machete and unsafe checks; a pinned toolchain. | `.practices/bin/lint` |
 | [Coverage floors](rust/coverage.md) | A floor per crate and OS that only rises; under it, the lines no test ran. | `.practices/bin/check-coverage` |
-| [Code conventions](rust/conventions.md) | One workspace; unsafe in one crate; OS code behind small modules; errors as sentences. | review, `check-unsafe`, `check-size` |
+| [Code conventions](rust/conventions.md) | One workspace; unsafe in one crate; logs to stderr; config that refuses unknown keys; the C runtime linked in on Windows. | review, `check-unsafe` |
 | [GPUI desktop apps](rust/gpui.md) | Headless window tests, a journey kit, demo switches, frame timing, macOS window buttons, rounded corners GPUI doesn't clip, a patched GPUI kept current. | tests, CI, `check-gpui-clip` |
 
 ### TypeScript ([typescript/](typescript))
 
 | Practice | In one line | Enforced by |
 | --- | --- | --- |
-| [Lints are errors](typescript/lints.md) | tsc and ESLint, errors only, every file visited; no names that clash by case; 700-line files. | `.practices/bin/lint` |
-| [Testing with Jest](typescript/testing.md) | Native modules as in-memory fakes; fakes refuse unset calls; no real network; coverage measured. | tests |
-| [Code conventions](typescript/conventions.md) | Braces always; strict types; errors as typed codes; no direct console; patches with a reason, pinned. | ESLint, review |
+| [Lints are errors](typescript/lints.md) | tsc and ESLint, errors only, every file visited; no names that clash by case. | `.practices/bin/lint` |
+| [Testing with Jest](typescript/testing.md) | Native modules as in-memory fakes; fakes refuse unset calls; Jest sees only the project's tests; coverage measured. | tests |
+| [Code conventions](typescript/conventions.md) | Braces always; strict types; no direct console; heavy modules loaded late; patches with a reason, pinned. | ESLint, review |
 
 ### Mobile apps ([mobile/](mobile))
 
 | Practice | In one line |
 | --- | --- |
-| [Releases and the stores](mobile/releases.md) | Version from the tag, build number from the run; a throwaway signing keychain; the artefact checked; promotion by hand. |
-| [CI for iOS and Android](mobile/ci.md) | Every platform built before every release; Xcode and toolchains pinned from the project's own files. |
-| [Devices and walks](mobile/devices.md) | Never test on a device with real data; done means walked on each platform; field crashes become tests. |
-| [App Review](mobile/app-review.md) | Each rejection becomes a rule and a check before resubmitting; every binary carries the entitlements its frameworks need; one device family; "Continue", never "Allow", before a permission prompt; every screen fits an iPhone SE at large text; UI tests audited and in a pinned language. |
-| [Lifecycle and screens](mobile/lifecycle.md) | Modals close on background; single-flight actions; explain before a permission; no layout jumps; text takes its container's width; every string names its face; a control fades as one piece. |
+| [Releases and the stores](mobile/releases.md) | Version from the tag; `+N` builds; uploads never cancelled; a throwaway signing keychain; promotion by hand. |
+| [CI for iOS and Android](mobile/ci.md) | Every platform built before every release; an unsigned device-SDK compile check; the runner image and Xcode pinned. |
+| [Devices and walks](mobile/devices.md) | Never test on a device with real data; what the system draws is tried where it draws it; config native tools rewrite held by tests. |
+| [App Review](mobile/app-review.md) | Each rejection becomes a rule and a check before resubmitting; every binary carries the entitlements its frameworks need; one device family; "Continue", never "Allow", before a permission prompt; an audit exception names its element. |
+| [Lifecycle and screens](mobile/lifecycle.md) | Modals close on background; the privacy cover where the OS calls it; single-flight actions; every string names its face, checked on Android. |
 
 Coming: `web/` (from the dorhawk.software website). The roadmap lists it.
 
@@ -123,7 +125,7 @@ guides/            how to use all of it, step by step
 examples/          a project that uses everything (CI runs the kit on it)
 scripts/, hooks/   the kit: synced into a project's .practices/
 bin/install        puts the kit into a project, or updates it
-templates/         files install copies into any project (update workflow, settings), and starters (a word list)
+templates/         files install copies into any project (update workflow, settings), and starters (a word list, a DESIGN.md)
 actions/           composite GitHub Actions (rust-setup, rust-lint, ...)
 .github/workflows/ reusable workflows (rust-ci, practices-update, ...)
 plugin/            the Claude Code plugin (skills)
@@ -141,10 +143,10 @@ CLAUDE.md          how agents work on this repository
 
 `bin/install` puts the scripts in the project's `.practices/bin/`. The
 same files then run in four places:
-- Claude Code's hook, after every cargo build and every edit to a design
-  board, where findings go back to the agent to fix;
-- Claude Code's Stop hook, so an agent can't end its turn while a board
-  it changed fails;
+- Claude Code's hook, after a build or a test run in any stack and after
+  edits, where findings go back to the agent to fix;
+- Claude Code's Stop hook, so an agent can't end its turn while a gate
+  fails;
 - the git hooks, before every commit;
 - CI.
 
@@ -161,7 +163,7 @@ own extra checks in `.practices/lint.d/`.
 | `check-private` | no client names, hosts or addresses in files or messages (fails closed) |
 | `check-voice` | no "we" in the copy people see (`VOICE_FILES`), English and Czech; reads strings, not comments or keys |
 | `voice-audit.py` | check-voice's reading half (python3, no packages); with `--strings`, every string for check-copy |
-| `check-copy` | each language's grammar in the copy (boards and `VOICE_FILES`): "V 10:20", "ve středu", "al", "an hour"; copy that names no language, or a language with no rules file, fails; a fact (`data-fact`) reads the same on every board |
+| `check-copy` | each language's grammar in the copy (boards and `VOICE_FILES`): "V 10:20", "ve středu", "al", "an hour"; copy that names no language, or a language with no rules file, fails; a fact (`data-fact`) reads the same on every board; a ratchet per file and rule, `.practices/copy-baseline` (`--write-baseline`), whose held findings every run counts and `--held` lists |
 | `copy-audit.mjs` | check-copy's reading half (Node, no packages) |
 | `copy-rules` | the rules per language, `<lang>.mjs` (cs, en, es): checks of the grammar between words, and the words no button may say alone; a project adds its own in `.practices/copy-rules/` |
 | `check-english` | names in English: no letter outside ASCII in an identifier or a path, and no word from the project's list (`.practices/foreign-words`) in an identifier, a path or a key-shaped string; a string equal to a translation's value is copy; `practices-allow english: reason`; a ratchet, `.practices/english-baseline` |
@@ -171,6 +173,9 @@ own extra checks in `.practices/lint.d/`.
 | `code_scan.py` | the functions in source code and what check-simple measures (Python through ast, the brace languages with comments and strings blanked); shared by the three audits |
 | `check-types` | strings, numbers, maps, lists and pairs where a type of the program's own belongs; Kotlin, Java, Swift, JavaScript, TypeScript, Rust |
 | `types-audit.py` | check-types' reading half (python3, no packages) |
+| `check-unused` | what Kotlin and Swift declare, a Rust `pub` item and a TypeScript or JavaScript export, that no main code names, all read together (Swift calls a Kotlin or Rust core, and no IDE sees it) |
+| `unused-audit.py` | check-unused's reading half (python3, no packages) |
+| `unsafe-audit.py` | check-unsafe's reading half (python3, no packages) |
 | `check-scratch` | scripts that leave temp folders, put big output on the internal disk, or start a Chrome that downloads |
 | `scratch-audit.py` | check-scratch's reading half (python3, no packages) |
 | `bench` | what a check costs: its time, and each model call, turn and token; writes the costs file |
@@ -188,44 +193,72 @@ own extra checks in `.practices/lint.d/`.
 | `check-xcode` | each Xcode target that ships: built for the declared device family, and the entitlement for every gated framework its sources import (Family Controls, HealthKit, HomeKit); reads `project.pbxproj`, no Xcode needed |
 | `check-ios-artefact` | a built `.ipa`, `.app` or `.xcarchive`: each bundle's `UIDeviceFamily`, and each binary's linked frameworks (`otool -L`) against its signed entitlements (macOS) |
 | `xcode-audit.py` | check-xcode's and check-ios-artefact's reading half (python3, no packages) |
-| `check-ui-tests` | XCUITests that pin the app's language, run Xcode's accessibility audit (exceptions name their element, each screen keeps its picture) on every screen state the app can be launched in, launch the app offline once, run on an iPhone SE simulator at a large text size, and have their pictures measured by check-bands |
-| `check-motion` | no selection animated in Swift (`withAnimation` setting it, `.animation(_:value:)` following it), so the old and the new choice never cross-fade; a deliberate slide is marked `practices-allow motion: reason` |
+| `warnings-audit.py` | check-warnings' reading half (python3, no packages; it reads Xcode projects through xcode-audit.py) |
+| `check-ui-tests` | XCUITests that pin the app's language, run Xcode's accessibility audit (exceptions name their element, each screen keeps its picture) on every screen state the app can be launched in, launch the app offline once, run on an iPhone SE simulator at a large text size, and have their pictures measured by check-bands; an app in more than one language runs them in each (the language from the environment) and reads their pictures with check-cutoff; an app with a Dynamic Island holds it open in a test and measures it |
+| `check-surface` | the tests of what the system draws (the island, the lock screen, a widget: `SURFACE_TESTS`) passed on these very sources (`SURFACE_FILES`, files only, build folders left out); the hooks read a stamp, `--run` runs the tests and stamps |
+| `check-motion` | in Swift: no selection animated (`withAnimation` setting it, `.animation(_:value:)` following it), so the old and the new choice never cross-fade, and no screen swapped on a page, step or route state with nothing animating it (a hard cut), each deliberate one marked `practices-allow motion: reason`. In Swift, Kotlin, TypeScript, JavaScript and CSS (`MOTION_OTHER_FILES`): no linear curve on interface motion (`ease`), nothing entering from scale 0 (`enter`), no transition over 300 ms (`duration`), and no pressed look that waits or takes over 150 ms (`press`, SwiftUI and Compose), each deliberate one marked with its rule's name (`practices-allow ease: reason`, `enter`, `duration`, `press`). Repeated motion (a spinner) passes `ease` and `duration`, and `practices-allow continuous: reason` marks continuous motion that doesn't repeat for both; neither excuses `enter` or `press`. A ratchet per file and rule, `.practices/motion-baseline` (`--write-baseline`), whose held findings every run counts and `--held` lists |
 | `motion-audit.py` | check-motion's reading half (python3, no packages) |
+| `motion_timing.py` | check-motion's reading of how motion moves, enters, how long it takes and how a press answers, in Swift, Kotlin, TypeScript, JavaScript and CSS |
 | `check-asked` | the questionnaire gate: a turn whose last message asks the person in prose, with no question-dialog call, is sent back to ask there; run by claude-hook when the agent's turn ends, on the session's transcript |
 | `asked-audit.py` | check-asked's reading half (python3, no packages) |
-| `check-views` | SwiftUI views: no joined line (`Text("this week · 18 in all")`) that may wrap at its separator, no two alike buttons stacked loose, no `Menu` or menu-style `Picker` built from a `ForEach`, no stripe down one side of a box, no edge swipe as the only way back, no button that asks the person to load, no Screen Time app name whose height nothing fixes; a deliberate one is marked `practices-allow join|stack|menu|stripe|back|load|stretch: reason` |
-| `view-audit.py` | check-views' reading half (python3, no packages) |
+| `check-views` | SwiftUI views: no joined line (`Text("this week · 18 in all")`) that may wrap at its separator, no two alike buttons stacked loose, no `Menu` or menu-style `Picker` built from a `ForEach`, no stripe down one side of a box, no edge swipe as the only way back, no button that asks the person to load, no Screen Time app name whose height nothing fixes, no text field a tap outside doesn't leave, no ground-coloured ring stroked over a fill, no scroll that ends with its own number above the tab bar, no sheet sized to its content with nothing in it that scrolls, no plain button framed larger than what takes its taps, no text under WCAG's contrast on its background in either theme, from the app's colour constants (every run counts the pairs measured and left unread), no chip left at its natural width beside a line of chips that spans the row it broke from, no text in the action colour outside a control nor the action colour filling a screen nor two primary buttons side by side, no colour with a hue that `DESIGN.md` doesn't hold nor pure white or black text it holds no token for (pictures drawn in code, `#if DEBUG` code and `PALETTE_EXCLUDE`'s files left out), no button or sheet off `DESIGN.md`'s one shape; a deliberate one is marked `practices-allow join|stack|menu|stripe|back|load|stretch|tap|ring|end|detent|hit|contrast|lone|action|palette|shape: reason`; a ratchet per file and rule, `.practices/views-baseline` (`--write-baseline`, `--held`) |
+| `view-audit.py` | check-views' reading half (python3, no packages): the run, the rules' fixes and the ratchet; the rules are read in `view_words.py`, `view_shapes.py`, `view_lines.py`, `view_design.py` and `contrast-audit.py`, and `view_read.py` is their shared reading |
+| `view_read.py` | check-views' shared reading of SwiftUI: a view's modifier chain, where it starts, what holds it, a Button's label and calls, the practices-allow marks |
+| `view_words.py` | check-views' rules on words and buttons: join, stack, menu, back, load, tap |
+| `view_shapes.py` | check-views' rules on shapes and sizes: stripe, stretch, ring, end, detent, hit |
+| `view_design.py` | check-views' design-system rules, against `DESIGN.md` (`design_md.py`): the action colour (action), the palette (palette), one button shape and one radius per role (shape) |
+| `view_lines.py` | check-views' lone rule: a row of chips broken onto two lines, one line's chips at their natural width beside the other's |
+| `contrast-audit.py` | check-views' contrast: the app's colour constants resolved in both themes, each text paired with its background, WCAG 2.x ratios (python3, no packages; loaded by view-audit.py) |
+| `check-design` | a project with a UI (Swift importing SwiftUI, UIKit or AppKit, Compose, components, HTML, CSS, boards) has a `DESIGN.md` whose front matter holds `name:`, `colors:`, `typography:`, `spacing:` and `rounded:`; on every commit, with no switch and no baseline; every run says how many UI files it found, or "no UI found (…): DESIGN.md not required"; in a commit, the file must be in git (`DESIGN_FILE`, `DESIGN_EXCLUDE`); then `DESIGN.md` in Google's DESIGN.md format (front matter, the format's keys, colours, dimensions, references, a `primary`, the sections in order) with a Do and a Don't line per colour token and a Known gaps section, and every colour the Swift and CSS declare a token there (less `PALETTE_EXCLUDE`'s parts), every token drawn; those two in a ratchet per file and rule, `.practices/design-baseline` (`--write-baseline`, `--held`); marked `practices-allow format|drift: reason` |
+| `design-audit.py` | check-design's reading half (python3, no packages) |
+| `check-scale` | every spacing, padding and radius in Swift and CSS a step of the scale in `DESIGN.md`'s front matter, and SwiftUI corners concentric around their padding; a ratchet per file and rule, `.practices/scale-baseline` (`--write-baseline`), whose held findings every run counts per rule and `--held` lists; a deliberate one is marked `practices-allow scale|concentric: reason` |
+| `scale-audit.py` | check-scale's reading half (python3, no packages) |
+| `design_md.py` | a `DESIGN.md` read as Google's format writes it: its tokens by dot path, the action colour, the radius per role, the sections (block scalars, flow maps, references, a BOM); check-design and check-views use it, and check-ui through `design_md.py --boards`, its JSON |
+| `ratchet.py` | the Python checks' ratchet, as `ratchet.mjs` is check-ui's: a count per file and rule that may only fall; what it holds is counted per rule on every run and listed by `--held` (check-scale, check-views) |
+| `check-cutoff` | the pictures an app's UI tests keep, once per shipped language: no line cut short with "…" that the app's own strings don't end in (macOS's text recognition reads them); `cutoff-audit.py` judges, `ocr-lines.swift` reads |
+| `cutoff-audit.py` | check-cutoff's judging half (Python, standard library), and the String Catalogs' languages for check-ui-tests |
+| `ocr-lines.swift` | check-cutoff's reading half: each picture's lines through Vision, corrections off |
 | `check-bands` | the pictures an app's UI tests keep: no empty band between two pieces of content taller than 48 pt (a stretched row, a padded sheet), screens meant to be emptier listed with a reason; `bands-audit.mjs` measures |
 | `bands-audit.mjs` | check-bands' measuring half (Node, no packages) |
 | `check-shots` | a screen shot after a live switch (theme, language, text size) against the same screen after a fresh start: every region that differs, with `--skip-top` for the status bar; with `--only-top PX`, a placeholder against its loaded page over the top band; `shots-diff.mjs` measures |
 | `shots-diff.mjs` | check-shots' measuring half (Node, no packages) |
-| `check-size` | 700 lines per Rust, TS or JS file, 1000 per test file, a shrinking allowlist |
-| `check-unsafe` | `unsafe` only where the project allows it |
+| `check-warnings` | a warning fails, read from each stack's settings: Cargo's workspace lints, ESLint's `--max-warnings 0`, Xcode and Swift packages' warnings as errors, Kotlin's `allWarningsAsErrors` |
+| `check-size` | 700 lines per source file in every code language, 1000 per test file, a shrinking allowlist |
+| `check-unsafe` | what the compiler can't check (Rust's `unsafe`, Swift's force unwraps and unsafe memory, Kotlin's `!!`, `as unknown as` and `@ts-` comments) only where the project lists it, with a ratchet |
 | `check-gpui-clip` | in a GPUI app, no element that both rounds its corners and clips its children (GPUI clips square); `// practices-allow clip: <reason>` for a clip kept on purpose |
 | `gpui-clip-audit.py` | check-gpui-clip's reading half (python3, no packages): Rust read as builder chains, comments and strings skipped |
-| `check-coverage` | tests, measured, against per-crate per-OS floors; never lowered |
+| `ci` | CI's gate outside Rust (practices-ci.yml): the pushed commits' messages, the lint gate, the coverage floors against the base |
+| `check-coverage` | tests, measured, against per-folder per-OS floors (Rust, JS/TS through Jest or Vitest, Swift through an .xcresult); never lowered |
 | `check-commit-msg` | no session IDs or session links in commit messages; a commit that changes a design board names its before/after page; a commit that changes a check says how it was proven (`check-proven`) |
 | `check-proven` | a commit that adds or changes one of the project's checks (`CHECK_FILES`) has a `Proven:` line: the check broken once, its case seen failing |
-| `check-ui` | design boards (`design/**/*.html`), rendered in headless Chrome at each width, light and dark: nothing past its surface or cut off, buttons that follow their column and name their outcome, 8 px between targets, 11 px text, rings drawn with outline, shadows away from the light, 16 px from a ring to text's ink, centring, states that don't move content, icons on buttons, like controls alike, labels on one line, both safe areas of a phone frame, a page behind an open sheet marked inert, contrast against the pixels behind the text, and each mark (`data-mark`) at its smallest size: no stroke under 1 px, no leftover piece of a cut, the brand element 10 px or taller; a busy control (`aria-busy="true"`) disabled, without a pointer cursor, its words ending in "…" and something in it moving; nothing still looping with reduced motion; no words scaled out of their shape, now or by a `@keyframes` rule |
+| `check-ui` | design boards (`design/**/*.html`), rendered in headless Chrome at each width, light and dark: nothing past its surface or cut off, buttons that follow their column and name their outcome, 8 px between targets, 11 px text, rings drawn with outline, shadows away from the light, 16 px from a ring to text's ink, centring, states that don't move content, icons on buttons, like controls alike, labels on one line, a row of chips that breaks keeping both lines' edges, both safe areas of a phone frame, a page behind an open sheet marked inert, contrast against the pixels behind the text, and each mark (`data-mark`) at its smallest size: no stroke under 1 px, no leftover piece of a cut, the brand element 10 px or taller; a busy control (`aria-busy="true"`) disabled, without a pointer cursor, its words ending in "…" and something in it moving; nothing still looping with reduced motion; no words scaled out of their shape, now or by a `@keyframes` rule; the screens of one flow ("Step 2 of 5", or `data-flow`) with their picture, step line and heading at the same place; against `DESIGN.md`, the action colour kept for actions and the palette's colours only, inside the product's screens (`data-frame`, or a `.phone` or `.device`), one button shape and a radius per role; a ratchet per board and rule, `.practices/ui-baseline` (`--write-baseline`), whose held findings every run counts and `--held` lists |
 | `check-page` | proposal and review pages (`design/proposals/`, `design/changes/`), read at 375 and 390 px as the owner reads them on a phone: nothing scrolls sideways, no one-letter word ends a line where its language ties it (an option's letter too), no image past the screen or drawn wider than its pixels at 2x, the doctype, the charset and the language there, and every screen mock (`data-mock`) carrying the record of its critique, unchanged since |
 | `page-audit.mjs` | check-page's measuring half (Node, no packages; drives Chrome with ui-chrome.mjs) |
 | `ui-audit.mjs` | check-ui's measuring half (Node, no packages; drives Chrome over a pipe) |
 | `ui-chrome.mjs` | check-ui's Chrome: started headless, spoken to over a pipe, its first page opened or retried, each board loaded under the media features asked for |
 | `ui-serve.mjs` | check-ui's and check-page's server for `UI_ROOT`: on this machine only, and nothing outside that folder |
 | `ui-report.mjs` | check-ui's report: its findings grouped by rule, one line per fault with every render it showed in |
+| `ratchet.mjs` | check-ui's and check-copy's ratchet: a count per file and rule that may only fall; what it holds is counted on every run and listed by `--held` |
 | `ui-board.mjs` | check-ui's tables: each rule's doc and fix, a board's own width, whether it has dark rules |
 | `ui-pixels.mjs` | check-ui's pixels: Chrome's screenshots decoded, contrast measured on gradients and drawings |
 | `ui-mark.mjs` | check-ui's mark check: each `svg[data-mark]` drawn alone and large, measured from its pixels at the smallest size the board shows |
 | `ui-type.mjs` | check-ui's type checks: each text drawn in the face it asks for, never a fallback (Chrome's own report of the fonts it used), and times and counts in tabular figures |
 | `ui-controls.mjs` | check-ui's control checks, at every width: two alike buttons one under the other with nothing between, a menu of more than 12 choices, and a box with a stripe down one side |
+| `ui-concentric.mjs` | check-ui's concentric check, at every width: a rounded box's radius is the inner shape's plus the inset (around content, at most the inset), with the same padding on both axes under the corner |
+| `ui-near.mjs` | check-ui's near-edge check, at every width: starts of text and pictures 1 to 4 px apart on neighbouring rows of one container |
+| `ui-design.mjs` | check-ui's design-system checks, at every width, against `DESIGN.md`: text or a large fill in the action colour and a second primary button on a screen (action), a colour with a hue no token holds and pure white or black text or page (palette), buttons in one shape and each role in its radius (shape) |
+| `ui-lone.mjs` | check-ui's broken-row check, at every width: a group of chips or buttons on two lines or more, one line under two thirds of the width beside one that spans nearly all of it |
+| `ui-object.mjs` | check-ui's object check: every appearance of a `data-object`, on one board or across boards, drawn with the same line weight, proportions and corners for its size |
+| `ui-flow.mjs` | check-ui's flow check: the screens of one flow, compared across boards, with the last full measure of each kept by its content |
 | `ui-family.mjs` | check-ui's icon family check: an icon font's glyph, a drawing that names its stock set, and, on a board that declares its family (`data-family`), a glyph from anywhere else |
-| `ui-each.mjs` | check-ui's checks that run in the page at every width, called together: the join, corner and control checks |
+| `ui-each.mjs` | check-ui's checks that run in the page at every width, called together: the join, corner, concentric, near-edge, broken-row and control checks |
 | `ui-join.mjs` | check-ui's join check, at every width: a separator joining parts on one line (" · ", " \| ") never ends or starts a line |
+| `ui-scale.mjs` | check-ui's scale check, at every width: every margin, padding, gap and radius a board computes is a step of the scale in DESIGN.md's front matter (the one check-scale reads) |
 | `ui-corner.mjs` | check-ui's corner check, at every width: a piece of a block is square where it meets the next piece, so the block has no notch in its side |
 | `ui-motion.mjs` | check-ui's motion check: busy controls, with reduced motion and again with motion allowed, loops that don't stop for reduced motion, and words scaled out of their shape |
 | `check-hooks` | `.claude/settings.json` still runs `claude-hook` before Bash, after edits and when a turn ends |
-| `disk-guard` | cargo's build disk keeps a free-space floor |
-| `claude-hook` | Claude Code's hooks. After Bash, Edit and Write: disk-guard; the lint gate after cargo builds and tests, and after npm or npx tests, tsc and ESLint; check-ui on any board that changed, check-page on any proposal page that changed, check-voice and check-copy on any copy that changed, check-permission-words on copy or code, check-xcode and check-ui-tests on an Xcode project, entitlements or Swift, check-english on any file that changed; check-ios-artefact after `xcodebuild archive` or `-exportArchive`. Before Bash: an upload to App Store Connect waits for check-ios-artefact on its build. On Stop: the turn can't end while a changed file fails a gate |
+| `disk-guard` | every disk the builds write to (cargo's, Xcode's DerivedData, Gradle's, `node_modules`) keeps a free-space floor |
+| `claude-hook` | Claude Code's hooks. After Bash, Edit and Write: disk-guard; the lint gate after a build or a test run in any stack (cargo, npm or npx, xcodebuild, swift, Gradle, go, pytest); check-ui on any board that changed, check-page on any proposal page that changed, check-voice and check-copy on any copy that changed, check-permission-words on copy or code, check-xcode and check-ui-tests on an Xcode project, entitlements or Swift, check-english on any file that changed; check-ios-artefact after `xcodebuild archive` or `-exportArchive`. Before Bash: an upload to App Store Connect waits for check-ios-artefact on its build. On Stop: the turn can't end while a changed file fails a gate |
 | `install-hooks` | points git at `.practices/hooks` (pre-commit, commit-msg) |
 | `prune-caches`, `sweep-target` | keep GitHub's 10 GB cache budget for what jobs restore |
 
@@ -239,6 +272,10 @@ jobs:
     with: { gpui: true }
     secrets: { private-terms: "${{ secrets.PRIVATE_TERMS }}" }
 ```
+
+Any other language (TypeScript, a website, an iPhone app):
+`practices-ci.yml@v1`, the commit messages, the lint gate and the coverage
+floors on one Linux runner.
 
 For Claude Code, the plugin brings skills to adopt the kit, fix what the
 gate finds, and fold in another project:

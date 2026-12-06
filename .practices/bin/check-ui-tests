@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The UI-test gate: an iOS app's UI tests run where App Review looks
-# (mobile/app-review.md). In a project with XCUITest files (Swift that
+# (ui/behaviour.md, common/testing.md, mobile/app-review.md). In a project with XCUITest files (Swift that
 # uses XCUIApplication):
 #   - each file that launches the app pins its language
 #     (-AppleLanguages, -AppleLocale, or the app's own switch: UITEST_LANGUAGE);
@@ -14,7 +14,7 @@
 #     -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL;
 #   - some UI test launches the app offline (a launch argument matching
 #     UITEST_OFFLINE, any "-...Offline" by default), which the app honours
-#     by stubbing its own networking (mobile/lifecycle.md);
+#     by stubbing its own networking (ui/behaviour.md);
 #   - an audit exception names its element: a closure line that returns
 #     true on the audit type alone (`if issue.auditType == .textClipped {
 #     return true }`, `case .contrast: return true`) turns a whole check off;
@@ -30,7 +30,23 @@
 #     above says `practices-allow audit: <reason>` (a marketing render, not
 #     a screen), or it's listed in UITEST_STATES_BASELINE, the ratchet for
 #     states from before this rule (one per line, "-AcmeTour  # why");
-#     a listed state that is now audited, or gone, must leave the list.
+#     a listed state that is now audited, or gone, must leave the list;
+#   - an app whose String Catalogs ship languages beyond the source language
+#     runs its audited tests in each: an audited file reads the run's
+#     language from the environment (UITEST_LANGUAGE_ENV), and a script runs
+#     check-cutoff on each run's pictures. A closure that excuses every
+#     finding in a language other than the source (`if language != "en" {
+#     return true }`) is that run's job, not a check turned off: it names no
+#     audit type, so the exception rule above lets it be.
+# And an app with an expanded Dynamic Island (DynamicIslandExpandedRegion),
+# with UI tests or without (mobile/devices.md, "What the system draws is
+# tried where the system draws it"): a UI test holds it open (springboard,
+# press(forDuration:)) and measures every element's corners against the
+# shape iOS clips it to (the island's frame insetBy(dx:...), with a corner
+# radius: a file that holds both), a test
+# run names an iPhone that has an island, and where there are boards, one
+# draws it as data-island="expanded", which check-ui measures. That the test
+# passed on these very sources is check-surface's.
 # Whether every screen is reached, and its main button asserted on
 # screen, is the tests' own job; this checks they run where it matters.
 #
@@ -52,6 +68,11 @@
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
+# In an app that ships more languages than its source, how an audited test
+# reads the run's language from the environment (an ERE; by default
+# environment["ACME_LANGUAGE"], any name holding LANG). .practices/config
+# may set it.
+UITEST_LANGUAGE_ENV=${UITEST_LANGUAGE_ENV:-'environment\["[A-Za-z0-9_]*LANG[A-Za-z0-9_]*"\]'}
 
 read -r -a spec <<<"$EXCLUDE"
 tests=$(git grep --untracked -l -e 'XCUIApplication' -- '*.swift' ${spec[@]+"${spec[@]}"})
@@ -60,16 +81,37 @@ if [ $status -gt 1 ]; then
     echo "check-ui-tests: git grep failed (exit $status); the UI tests are unchecked."
     exit 2
 fi
-if [ -z "$tests" ]; then
+islands=$(git grep --untracked -l -F -e 'DynamicIslandExpandedRegion' -- '*.swift' ${spec[@]+"${spec[@]}"} 2>/dev/null)
+if [ -z "$tests" ] && [ -z "$islands" ]; then
     echo "check-ui-tests: no XCUITest files, nothing to check."
     exit 0
 fi
+
 # Where a test run is set up: scripts, workflows, test plans, the tests themselves.
 runs=('*.swift' '*.sh' '*.py' '*.rb' '*.yml' '*.yaml' '*.xctestplan' '*.json' '*.mjs' '*.js' 'Makefile' '*Fastfile')
 
 findings=()
+if [ -n "$islands" ]; then
+    held=
+    while IFS= read -r f; do
+        # Until 1.30.2 a .maxY was enough: every element ended above 163 pt while three were cut at the corners.
+        [ -n "$f" ] && grep -qF 'com.apple.springboard' "$f" && grep -qF 'press(forDuration:' "$f" &&
+            grep -qE 'insetBy\(dx:' "$f" && grep -qiE 'radius' "$f" && held=1
+    done <<<"$tests"
+    if [ -z "$held" ]; then
+        findings+=("no UI test holds the Dynamic Island open and measures it against the shape iOS clips it to ($(printf '%s\n' "$islands" | head -n 1)). Fix: in one test a state, terminate the app, launch it and wait for its first screen; press home; in XCUIApplication(bundleIdentifier: \"com.apple.springboard\"), the otherElements whose identifier contains \"WidgetRenderer-Activities\" is the island: wait for its compact text, press(forDuration: 1.5), wait for its texts; then assert that the four corners of every staticText's and image's frame lie inside island.frame.insetBy(dx: 12, dy: 12) with corners of radius 36, 0.5 pt of slack (iPhone 18 Pro, iOS 27.2). Why: every button was cut on the owner's phone, in all eight states (1 Dec 2026); on 4 Dec three elements were cut at the island's corners while each ended above 163 pt.")
+    fi
+    if ! git grep --untracked -q -E -e 'iPhone[- ](14[- ]Pro|1[5-9]|[2-9][0-9]|Air)' -- "${runs[@]}" ':!*.swift' ':!.practices' ${spec[@]+"${spec[@]}"} 2>/dev/null; then
+        findings+=("no test run names an iPhone with a Dynamic Island. Fix: run those tests on com.apple.CoreSimulator.SimDeviceType.iPhone-16 too, at extra-extra-large text. Why: an iPhone SE has no island, so nothing there can show it cut.")
+    fi
+    boards=$(ui_boards)
+    if [ -n "$boards" ] && ! printf '%s\n' "$boards" | tr '\n' '\0' | xargs -0 grep -lE 'data-island="?expanded' >/dev/null 2>&1; then
+        findings+=("no board draws the island held open as data-island=\"expanded\", so check-ui can't measure it. Fix: mark the board's 160 pt island, the camera's row included. Why: a board left that row out, and the app was built as drawn (1 Dec 2026).")
+    fi
+fi
 unpinned=
 while IFS= read -r f; do
+    [ -n "$f" ] || continue
     if ! grep -q 'XCUIApplication()' "$f" || ! grep -q '\.launch()' "$f"; then
         continue
     fi
@@ -93,7 +135,7 @@ if ! git grep --untracked -q -E -e 'content_size[[:space:]]+(extra-extra-large|e
     findings+=("no test run sets a large text size. Fix: xcrun simctl ui <device> content_size extra-extra-large before the run, or launch with -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL. Why: the reviewer's larger text pushed a Continue button off screen.")
 fi
 if ! printf '%s\n' "$tests" | tr '\n' '\0' | xargs -0 grep -lE -e "$UITEST_OFFLINE" >/dev/null 2>&1; then
-    findings+=("no UI test launches the app offline (no match of UITEST_OFFLINE, $UITEST_OFFLINE). Fix: a test launches with app.launchArguments += [\"-AcmeOffline\"], the app then fails every request of its own at once, and the test asserts the first screen's content. Name the app's own switch in UITEST_OFFLINE. Why: the first screen never waits on the network (.practices/docs/mobile/lifecycle.md).")
+    findings+=("no UI test launches the app offline (no match of UITEST_OFFLINE, $UITEST_OFFLINE). Fix: a test launches with app.launchArguments += [\"-AcmeOffline\"], the app then fails every request of its own at once, and the test asserts the first screen's content. Name the app's own switch in UITEST_OFFLINE. Why: the first screen never waits on the network (.practices/docs/ui/behaviour.md).")
 fi
 audited=$(printf '%s\n' "$tests" | tr '\n' '\0' | xargs -0 grep -l 'performAccessibilityAudit' 2>/dev/null)
 if [ -n "$audited" ]; then
@@ -116,6 +158,32 @@ fi
 if [ -n "$audited" ] && ! git grep --untracked -q -F -e 'check-bands' -- "${runs[@]}" ':!*.swift' ':!.practices' ${spec[@]+"${spec[@]}"} 2>/dev/null; then
     findings+=("nothing measures the pictures the audit keeps for empty space. Fix: in the script that runs the UI tests, on the tallest phone at the standard text size, xcrun xcresulttool export attachments --path RESULT --output-path DIR, name each PNG by its screen, then .practices/bin/check-bands DIR. Why: a sheet drew two 58 pt rows 154 pt tall, and the owner found it, not a check (30 Nov 2026).")
 fi
+# An app that ships more languages than its source reads each one's pictures for cut-off text.
+shipped=
+if [ -n "$audited" ]; then
+    catalogs=$(git ls-files --cached --others --exclude-standard -- '*.xcstrings' ${spec[@]+"${spec[@]}"})
+    if [ -n "$catalogs" ] && ! command -v python3 >/dev/null; then
+        findings+=("the String Catalogs can't be read without python3, so whether each shipped language is audited is unknown. Fix: install python3 (Xcode's command line tools have it).")
+    elif [ -n "$catalogs" ] && ! shipped=$(printf '%s\n' "$catalogs" | tr '\n' '\0' | xargs -0 python3 "$PRACTICES_BIN/cutoff-audit.py" --languages 2>&1); then
+        findings+=("$shipped. Fix: open the catalog in Xcode and save it, or repair its JSON.")
+        shipped=
+    fi
+    shipped=$(printf '%s\n' "$shipped" | grep -v '^$' | sort -u | tr '\n' ' ')
+fi
+lang_why="Why: three texts were cut short in Czech on a phone, \"DRŽET NA…\" among them, while the audit ran in English only and passed (2 Dec 2026)."
+if [ -n "$shipped" ] && ! printf '%s\n' "$audited" | tr '\n' '\0' | xargs -0 grep -lE -e "$UITEST_LANGUAGE_ENV" >/dev/null 2>&1; then
+    findings+=("the app ships ${shipped% } beyond its source language, and no audited UI test reads the run's language from the environment (no match of UITEST_LANGUAGE_ENV, $UITEST_LANGUAGE_ENV). Fix: in the launch helper, let language = ProcessInfo.processInfo.environment[\"ACME_LANGUAGE\"] ?? \"en\", passed as the app's own switch, \"-AppleLanguages\", \"(\\(language))\" and \"-AppleLocale\"; a lookup by an English label runs in the English run only. $lang_why")
+fi
+if [ -n "$shipped" ] && ! git grep --untracked -q -F -e 'check-cutoff' -- "${runs[@]}" ':!*.swift' ':!.practices' ${spec[@]+"${spec[@]}"} 2>/dev/null; then
+    # The fix in the project's own words: the variable its tests read the language from, and its first
+    # language. Until 1.30.2 it said TEST_RUNNER_ACME_LANGUAGE and build/cs.xcresult, a folder in the
+    # repository, where the kit never builds (common/agent-working-rules.md).
+    first=${shipped%% *}
+    variable=$(printf '%s\n' "$audited" | tr '\n' '\0' | xargs -0 grep -ohE -e "$UITEST_LANGUAGE_ENV" 2>/dev/null |
+        sed -nE 's/.*"([A-Za-z_][A-Za-z0-9_]*)".*/\1/p' | head -n 1)
+    variable=${variable:-<the variable your tests read the language from>}
+    findings+=("the app ships ${shipped% } beyond its source language, and nothing reads each language's pictures for text cut short. Fix: in the script that runs the UI tests, once per language on a larger iPhone at the default text size: out=\$(.practices/bin/scratch ui-$first), a folder outside the repository; TEST_RUNNER_$variable=$first xcodebuild test ... -resultBundlePath \"\$out/$first.xcresult\" (xcodebuild hands the tests $variable, without TEST_RUNNER_); then .practices/bin/check-cutoff \"\$out/$first.xcresult\" $first. $lang_why")
+fi
 # Every state the app can be launched in is audited, or says why not.
 app_files=$(git grep --untracked -l -E -e "$UITEST_STATES" -- '*.swift' ${spec[@]+"${spec[@]}"} 2>/dev/null |
     grep -v -x -F -e "$(printf '%s' "$tests")" | grep -v -E '(^|/)[^/]*Tests?(/|\.swift$)')
@@ -127,19 +195,19 @@ if [ -n "$app_files" ]; then
     while IFS= read -r f; do
         while IFS=: read -r n line; do
             [ -n "$n" ] || continue
-            if [ "$n" -gt 1 ] && sed -n "$((n - 1))p" "$f" | grep -q 'practices-allow audit:'; then
+            if [ "$n" -gt 1 ] && grep -q 'practices-allow audit:' <<<"$(sed -n "$((n - 1))p" "$f")"; then
                 allowed=yes
             else
                 allowed=
             fi
-            printf '%s\n' "$line" | grep -q 'practices-allow audit:' && allowed=yes
+            grep -q 'practices-allow audit:' <<<"$line" && allowed=yes
             for sw in $(printf '%s\n' "$line" | grep -oE -e "$UITEST_STATES" | sed -E 's/^[^"]*"([^"]+)".*/\1/'); do
                 seen="$seen $sw"
                 [ -n "$allowed" ] && continue
                 if [ -n "$audited" ] && printf '%s\n' "$audited" | tr '\n' '\0' | xargs -0 grep -qF -e "\"$sw\"" 2>/dev/null; then
                     continue
                 fi
-                printf '%s\n' "$listed" | grep -qx -F -e "$sw" && continue
+                grep -qx -F -e "$sw" <<<"$listed" && continue
                 unaudited="$unaudited"$'\n'"    $sw ($f:$n)"
             done
         done < <(grep -nE -e "$UITEST_STATES" "$f")
@@ -160,7 +228,7 @@ if [ -n "$stale" ]; then
     findings+=("$UITEST_STATES_BASELINE lists states that no longer need it:$stale. Fix: delete their lines; at zero, delete the file. Why: a baseline that isn't lowered lets the count climb back (common/gates.md).")
 fi
 if [ ${#findings[@]} -gt 0 ]; then
-    echo "[ui-tests] ${#findings[@]} finding(s). Rules: Every screen fits a small iPhone at a large text size; Xcode's accessibility audit runs on every screen; An audit exception names its element; Every screen state is audited before it's built; UI tests pin the app's language (.practices/docs/mobile/app-review.md); A row is as tall as what it holds (.practices/docs/ui/visual-craft.md); The first screen never waits on the network (.practices/docs/mobile/lifecycle.md)."
+    echo "[ui-tests] ${#findings[@]} finding(s). Rules: Every screen fits the smallest window at the largest text size; An accessibility audit runs on every screen; Every screen state is audited before it's built; Every shipped language is audited for cut-off text; The first screen never waits on the network (.practices/docs/ui/behaviour.md); UI tests pin the app's language (.practices/docs/common/testing.md); An audit exception names its element (.practices/docs/mobile/app-review.md); A row is as tall as what it holds (.practices/docs/ui/visual-craft.md); What the system draws is tried where the system draws it (.practices/docs/mobile/devices.md)."
     printf '  - %s\n' "${findings[@]}"
     exit 1
 fi

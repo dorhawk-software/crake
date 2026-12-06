@@ -104,6 +104,57 @@ the per-architecture macOS build that cut 22 of 24 minutes
 **Check.** After any edit to release.yml, run the rehearsal before the
 next release.
 
+## Build numbers come from the CI run
+
+**What.** A build number that a store or a package's metadata needs comes
+from the release workflow's run, never from a file someone edits. It only
+goes up.
+
+**Why.** Stores refuse a build number that doesn't rise, and a
+half-finished run (one store uploaded, the other failed) must not reuse a
+number already spent. Obálka ships to TestFlight and Google Play from one
+workflow.
+
+**Apply.** Take the numbers in the first job and pass them to every
+build.
+- iOS: the build is the workflow's run number.
+- Android: `versionCode` is run number × 100 + attempt.
+- The run number counts per workflow file. Renaming or recreating
+  `release.yml` restarts it, and the stores then refuse every build.
+  Write that next to the workflow's name.
+
+**Check.** Review: the stores' build list rises by one per release. No
+script checks the workflow yet.
+
+## Check the artefact before the store or registry sees it
+
+**What.** Before an upload, a step checks the built artefact for what
+must be inside it and what must not: optional native parts present, every
+architecture there, nothing the store refuses. A failure stops the
+upload.
+
+**Why.** An Obálka Android release once shipped without its native
+transfer library: the feature hid itself, as designed, so nothing failed.
+Apple refuses bitcode, which one native toolchain embeds by default. A
+Crake Windows build didn't start on a fresh Windows 11, which had no
+`VCRUNTIME140.dll`
+([rust/conventions.md](../rust/conventions.md#windows-the-c-runtime-linked-in)).
+
+**Apply.** A script per kind of artefact; fail the job on any miss.
+- iOS (`.ipa`, `.xcarchive`): `.practices/bin/check-ios-artefact` reads
+  each bundle's device families and each binary's entitlements
+  ([mobile/app-review.md](../mobile/app-review.md#every-binary-carries-the-entitlements-its-frameworks-need));
+  `otool -l | grep __LLVM` finds bitcode.
+- Android (`.aab`): look for the native module's symbols in each
+  architecture.
+- Windows (`.exe`): no `VCRUNTIME140` in the binary.
+
+**Check.** Build once without the optional part: the check fails.
+`check-ios-artefact` runs from claude-hook after the agent archives, and
+before an upload the agent starts. Bitcode, Android, Windows and an
+upload by CI or by hand aren't checked by the kit yet
+([ROADMAP.md](../ROADMAP.md)).
+
 ## Slow external steps get honest timeouts
 
 **What.** Waits on outside services have limits set from what was

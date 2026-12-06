@@ -20,6 +20,9 @@ the release notes), then the project's own release notes in
   commit's subject is just the version.
 - Tags and publishing are outward-facing: confirm with the person before
   pushing a tag.
+- Store notes come from the changelog; check each store's limit on the
+  final text, after the section is folded (Google Play 500 characters
+  per language, Apple 4,000).
 - An iOS build: run `.practices/bin/check-ios-artefact` on the archive or
   `.ipa` before it is uploaded. An App Review rejection is fixed, written
   in `mobile/app-review.md`'s way (a rule and a check), and its item

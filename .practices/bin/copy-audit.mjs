@@ -4,7 +4,8 @@
 // (ui/design-before-build.md, "Every fact a screen uses was entered
 // earlier"). check-copy runs it; read that script for the settings.
 //
-//   node copy-audit.mjs [--lang LANG] [--rules DIR] [--context FILE]... FILE...
+//   node copy-audit.mjs [--lang LANG] [--rules DIR] [--context FILE]... [--baseline FILE]
+//        [--ratchet write-baseline|held] FILE...
 //
 // Boards (.html) are read as written: the text of each block, with the
 // lang of the element it sits in (<html lang="cs">, a <span lang="en">),
@@ -21,6 +22,8 @@
 // rules file is a finding. An element marked data-fact="KEY" holds a fact
 // several boards show (an event's time, a name): every board says it in
 // the same words. --context names boards read only for their facts.
+// --baseline is the ratchet (ratchet.mjs, COPY_BASELINE): a file's findings for a rule held while
+// their count doesn't rise; --ratchet write-baseline writes it, --ratchet held lists what it holds.
 //
 // Exit 0: no findings. 1: findings (grouped, each with its fix). 2: a file
 // or a rules file it couldn't read: never "clean".
@@ -28,6 +31,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { heldLine, printNotes, ratchet, readBaseline, writeBaseline } from "./ratchet.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -39,7 +43,7 @@ export async function loadRules(projectDir) {
     for (const f of readdirSync(dir).filter((x) => /^[a-z]{2,3}\.mjs$/.test(x)).sort()) {
       const lang = f.slice(0, -4), path = join(dir, f);
       const mod = await import(pathToFileURL(path).href);
-      const l = langs[lang] || (langs[lang] = { rules: [], vague: [], load: [], retry: [], files: [] });
+      const l = langs[lang] || (langs[lang] = { rules: [], vague: [], load: [], retry: [], step: [], back: [], files: [] });
       (mod.rules || []).forEach((r, i) => {
         const lacks = ["id", "what", "fix"].filter((k) => typeof r[k] !== "string" || !r[k]);
         if (!(r.find instanceof RegExp) || !r.find.global) lacks.push("find (a RegExp with the g flag)");
@@ -50,11 +54,13 @@ export async function loadRules(projectDir) {
       l.vague.push(...(mod.vagueButtons || []));
       l.load.push(...(mod.loadButtons || []));
       l.retry.push(...(mod.retryWords || []));
+      l.step.push(...(mod.stepWords || []));
+      l.back.push(...(mod.backWords || []));
       l.files.push(path);
     }
   }
   const words = (key) => Object.fromEntries(Object.entries(langs).map(([k, v]) => [k, v[key]]));
-  return { langs, vague: words("vague"), load: words("load"), retry: words("retry") };
+  return { langs, vague: words("vague"), load: words("load"), retry: words("retry"), step: words("step"), back: words("back") };
 }
 
 // --- A board, read as written. Strings are { line, text, chunks: [{ start, lang, allow, line }] }.
@@ -226,22 +232,31 @@ async function main(argv) {
     console.log("check-copy could not read these, so it can't say they are clean:");
     for (const b of broken) console.log(`  - ${b}`);
   }
+  if (opts.ratchet === "write-baseline") {
+    if (broken.length) process.exit(2);
+    writeBaseline(opts.baseline, findings, { tool: "check-copy", what: "Copy that breaks its rules", noun: "file" });
+    process.exit(0);
+  }
+  const { shown, held, notes } = ratchet(findings, readBaseline(opts.baseline), files, opts.baseline);
+  const heldOnly = opts.ratchet === "held", list = heldOnly ? held : shown;
+  if (!heldOnly) printNotes(notes);
   let last = "";
-  for (const f of findings) {
+  for (const f of list) {
     if (f.rule !== last) {
       last = f.rule;
-      const n = findings.filter((x) => x.rule === f.rule).length, r = ruleOf(f.rule);
+      const n = list.filter((x) => x.rule === f.rule).length, r = ruleOf(f.rule);
       const [what, fix] = WHAT[f.rule] || [`${r.what} (${r.lang})`, r.fix];
       console.log(`\n[${f.rule}] ${n} finding${n > 1 ? "s" : ""}. Rule: ${what} (.practices/docs/${f.rule === "fact" ? "ui/design-before-build.md" : "common/voice.md"}).`);
       if (fix !== "-") console.log(`  Fix: ${fix}`);
     }
     console.log(`  - ${f.file}${f.line ? ":" + f.line : ""} ${f.text}`);
   }
-  if (findings.some((f) => ruleOf(f.rule)))
+  if (list.some((f) => ruleOf(f.rule)))
     console.log(`\n  Deliberate (a quoted name, a brand)? Mark it with its reason: data-allow="copy: <the reason>" on the board's element, or practices-allow copy: <the reason> on the string's line or the one above.`);
-  const n = findings.length;
+  const n = list.length;
   console.log(`\ncheck-copy: ${files.length} file${files.length > 1 ? "s" : ""} (${Object.keys(langs).sort().join(", ")} rules): ${n || "no"} finding${n === 1 ? "" : "s"}.`);
-  process.exit(broken.length ? 2 : n ? 1 : 0);
+  heldLine(held, { tool: "check-copy", noun: "file", baseline: opts.baseline, listed: heldOnly });
+  process.exit(broken.length ? 2 : heldOnly ? 0 : n + notes.length ? 1 : 0);
 }
 
 // Run when called, not when ui-audit.mjs imports loadRules. Both paths resolved: a temporary folder

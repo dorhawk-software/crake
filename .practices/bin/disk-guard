@@ -1,42 +1,103 @@
 #!/usr/bin/env bash
-# Keeps at least DISK_FLOOR_GB (300) free on the disk the project's build
-# folder is on. In Crake (2026-10-19) the build folder filled a 937 GB disk
-# a second time while an agent worked, and the person's own work stopped.
-# Under the floor it clears the compiler's incremental caches (cheap to
-# lose); if that isn't enough it fails, saying what takes the room, so
-# whoever is building stops and asks before going on.
+# Keeps a floor of free space on every disk the project's builds write to.
+# In Crake (2026-10-19) the build folder filled a 937 GB disk a second time
+# while an agent worked, and the person's own work stopped. Under the floor
+# it clears the Rust compiler's incremental caches (cheap to lose); if that
+# isn't enough it fails, saying what takes the room, so whoever is
+# building stops and asks before going on.
 #
 #   .practices/bin/disk-guard
 #
-# The build folder is cargo's: target/, or build-dir where a cargo config
-# moves the intermediate files (to an external disk, say). Claude Code runs
-# this after every shell command (claude-hook).
+# The builds' folders, by what the project holds:
+# - a Cargo.toml: cargo's target/, or build-dir where a cargo config moves
+#   the intermediate files (to an external disk, say);
+# - an Xcode project or a Swift package (macOS): Xcode's DerivedData, where
+#   Xcode is set to put it (a link to another disk is followed);
+# - a Gradle build: the project's build folders and Gradle's home
+#   (GRADLE_USER_HOME, else ~/.gradle);
+# - a package.json: node_modules and .next.
+# Each disk's floor is DISK_FLOOR_GB (300), or a third of the disk where
+# that is less: 300 GB was set for Crake's 937 GB disk, and a 256 GB
+# laptop would otherwise fail after every command.
+#
+# Until 1.30 only cargo's folder was guarded (ROADMAP, "One rule, every
+# stack", 4 Dec 2026): an iPhone app's DerivedData could fill its disk.
+#
+# Claude Code runs this after every shell command (claude-hook).
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
-# A project without Rust has no cargo build folder to guard (yet).
-has_rust || exit 0
-build=$ROOT/target
-if command -v jq >/dev/null; then
-    meta=$(cargo metadata --format-version 1 --no-deps --offline 2>/dev/null) &&
-        build=$(printf '%s' "$meta" | jq -r '.build_directory // .target_directory')
+# The places, one per line: what, then its path.
+places=
+add() { places="$places$1	$2
+"; }
+if has_rust; then
+    cargo_build=$ROOT/target
+    if command -v jq >/dev/null; then
+        meta=$(cargo metadata --format-version 1 --no-deps --offline 2>/dev/null) &&
+            cargo_build=$(printf '%s' "$meta" | jq -r '.build_directory // .target_directory')
+    fi
+    add cargo "$cargo_build"
 fi
-where=$build
-while [ ! -d "$where" ]; do where=$(dirname "$where"); done
-# POSIX df (-Pk: 1024-byte blocks, "Available" in column 4); GNU's
-# -BG and --output aren't in macOS' df.
-free_gb() { df -Pk "$where" | awk 'NR == 2 { print int($4 / 1024 / 1024) }'; }
+built=$(git -C "$ROOT" ls-files -- '*.xcodeproj/project.pbxproj' 'Package.swift' '*/Package.swift' \
+    'build.gradle' 'build.gradle.kts' '*/build.gradle' '*/build.gradle.kts' 2>/dev/null)
+if [ "$(uname -s)" = Darwin ] && grep -qE '(\.pbxproj|Package\.swift)$' <<<"$built"; then
+    derived=$(defaults read com.apple.dt.Xcode IDECustomDerivedDataLocation 2>/dev/null) || derived=$HOME/Library/Developer/Xcode/DerivedData
+    add xcode "$derived"
+fi
+if grep -q 'build\.gradle' <<<"$built"; then
+    add gradle "${GRADLE_USER_HOME:-$HOME/.gradle}"
+    add gradle "$ROOT"
+fi
+has_node && add node "$ROOT"
+[ -n "$places" ] || exit 0
 
-[ "$(free_gb)" -ge "$DISK_FLOOR_GB" ] && exit 0
-for dir in "$build"/*/incremental "$build"/*/*/incremental; do
-    [ -d "$dir" ] && rm -rf "$dir"
-done
-free=$(free_gb)
-if [ "$free" -ge "$DISK_FLOOR_GB" ]; then
-    echo "disk: cleared the incremental caches; ${free} GB free again."
-    exit 0
-fi
-printf 'disk: %s GB free on %s, under the %s GB floor. Stop and ask before building more.\nWhat the build takes:\n%s\n' \
-    "$free" "$where" "$DISK_FLOOR_GB" "$(du -sh "$build"/* 2>/dev/null | sort -rh | head -n 6)"
-exit 1
+# A path's disk, by its nearest folder that exists: "free-GB size-GB mount" (a mount may hold spaces).
+# POSIX df (-Pk: 1024-byte blocks); GNU's -BG and --output aren't in macOS' df.
+disk() {
+    local where=$1
+    while [ ! -d "$where" ]; do where=$(dirname "$where"); done
+    df -Pk "$where/" | awk 'NR == 2 { m = $0; sub(/^([^ ]+ +){5}/, "", m); print int($4 / 1048576), int($2 / 1048576), m }'
+}
+mount_of() { local free size mount; read -r free size mount < <(disk "$1"); echo "$mount"; }
+# What takes the room on one disk: the biggest folders of its places.
+room() {
+    local what path
+    while IFS='	' read -r what path; do
+        [ -n "$path" ] || continue
+        [ "$(mount_of "$path")" = "$1" ] || continue
+        case $what in
+            cargo | xcode) du -sh "$path"/* 2>/dev/null ;;
+            gradle) du -sh "$path"/caches "$path"/build "$path"/*/build 2>/dev/null ;;
+            node) du -sh "$path"/node_modules "$path"/.next 2>/dev/null ;;
+        esac
+    done <<<"$places"
+}
+
+fail=0
+seen=
+while IFS='	' read -r what path; do
+    [ -n "$path" ] || continue
+    read -r free size mount < <(disk "$path")
+    grep -qxF -- "$mount" <<<"$seen" && continue
+    seen="$seen$mount
+"
+    floor=$DISK_FLOOR_GB
+    [ $((size / 3)) -lt "$floor" ] && floor=$((size / 3))
+    [ "$free" -ge "$floor" ] && continue
+    if has_rust && [ "$(mount_of "$cargo_build")" = "$mount" ]; then
+        for dir in "$cargo_build"/*/incremental "$cargo_build"/*/*/incremental; do
+            [ -d "$dir" ] && rm -rf "$dir"
+        done
+        read -r free size mount < <(disk "$path")
+        if [ "$free" -ge "$floor" ]; then
+            echo "disk: cleared the incremental caches; ${free} GB free on $mount again."
+            continue
+        fi
+    fi
+    printf 'disk: %s GB free on %s, under its %s GB floor. Stop and ask before building more.\nWhat the builds take there:\n%s\n' \
+        "$free" "$mount" "$floor" "$(room "$mount" | sort -rh | head -n 6)"
+    fail=1
+done <<<"$places"
+exit $fail

@@ -20,6 +20,16 @@
 // - load (common/it-just-works.md, "The app loads it by itself"): a button whose
 //   words start with one of the language's loadButtons (copy-rules/<lang>.mjs),
 //   unless one of its retryWords makes it a retry after a failure.
+// - step (ui/visual-craft.md, "A way back is a button you can see"): a board
+//   that says "Step 2 of 5" (stepWords) has a button or link whose name starts
+//   with one of the language's backWords. What a dialog makes inert isn't read.
+// - island (mobile/devices.md, "What the system draws is tried where the system
+//   draws it"): data-island="expanded", the Dynamic Island held open, is 160 pt
+//   tall at most, no words or controls stand under the camera (125 by 37 pt
+//   at the middle of its top), which iOS counts in those 160, and every line of
+//   words, picture and control lies inside the shape iOS clips the content to:
+//   12 pt inside the island, its corners concentric (the island's radius less
+//   12), measured on an iPhone 18 Pro with iOS 27.2 (4 Dec 2026).
 //
 // Why: one iPhone app, 25 Nov 2026. Its Focus card had "Close all until 04:00"
 // and "Until a date…" alike, one under the other, and the owner read one button
@@ -145,6 +155,59 @@ function page(cfg) {
     if (!wordsIn(cfg.load, e).some((w) => said === w || said.startsWith(w + " "))) continue;
     if (wordsIn(cfg.retry, e).some((w) => said.includes(w))) continue;
     add("load", e, `the button "${said}" asks the person to fetch what the screen is for: the app loads it by itself.`);
+  }
+  // step
+  for (const e of document.querySelectorAll("body *")) {
+    if (e.children.length || !/\d/.test(e.textContent)) continue;
+    const said = words(e).replace(/\u00a0/g, " ").toLocaleLowerCase();
+    const step = wordsIn(cfg.step, e).map((w) => said.match(new RegExp(`^${w}$`))).find(Boolean);
+    if (!step || +step[1] < 2 || !visible(e) || allowNode(e, "step")) continue;
+    const screen = e.closest("[data-frame]") || document.body;
+    const named = [...screen.querySelectorAll("button, [role=button], a[href]")].filter(visible)
+      .map((b) => (b.getAttribute("aria-label") || words(b)).replace(/\u00a0/g, " ").trim().toLocaleLowerCase());
+    if (named.some((n) => wordsIn(cfg.back, e).some((w) => n === w || n.startsWith(w + " ")))) continue;
+    add("step", e, `"${words(e)}" has no way back: no button or link whose name says so.`);
+  }
+  // island
+  for (const e of document.querySelectorAll("[data-island=expanded]")) {
+    const r = e.getBoundingClientRect(), mid = r.left + r.width / 2;
+    if (r.height > 160.5) add("island", e, `the island held open is ${Math.round(r.height)} pt tall; iOS gives it 160 and cuts the rest.`);
+    const under = (b) => b.width > 0.5 && b.bottom > r.top && b.top < r.top + 36 && b.right > mid - 61.5 && b.left < mid + 61.5;
+    const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), range = document.createRange();
+    while (walk.nextNode()) {
+      if (!walk.currentNode.data.trim() || !visible(walk.currentNode.parentElement)) continue;
+      range.selectNodeContents(walk.currentNode);
+      if ([...range.getClientRects()].some(under)) add("island", walk.currentNode.parentElement, `"${words(walk.currentNode.parentElement)}" stands under the camera.`);
+    }
+    for (const b of e.querySelectorAll("button, [role=button], a[href]")) if (visible(b) && under(b.getBoundingClientRect())) add("island", b, `"${words(b)}" stands under the camera.`);
+    // The clip: 12 pt inside the island, corners of its radius less 12; half a point of slack.
+    const inset = 12, R = Math.max(0, Math.min(parseFloat(cs(e).borderTopLeftRadius) || 0, r.height / 2, r.width / 2) - inset);
+    const L = r.left + inset, T = r.top + inset, Rt = r.right - inset, B = r.bottom - inset;
+    const inside = ([x, y]) => {
+      if (x < L - 0.5 || x > Rt + 0.5 || y < T - 0.5 || y > B + 0.5) return false;
+      const cx = x < L + R ? L + R : x > Rt - R ? Rt - R : x, cy = y < T + R ? T + R : y > B - R ? B - R : y;
+      return Math.hypot(x - cx, y - cy) <= R + 0.5;
+    };
+    const clipped = (b) => b.width > 0.5 && b.height > 0.5 && ![[b.left, b.top], [b.right, b.top], [b.left, b.bottom], [b.right, b.bottom]].every(inside);
+    const cut = new Set();
+    const clip = (node, b) => {
+      if (cut.has(node) || allowNode(node, "island")) return;
+      cut.add(node);
+      add("island", node, `"${words(node) || node.getAttribute("aria-label") || node.tagName.toLowerCase()}" reaches past the shape iOS clips the island to (12 pt inside it, corners of ${Math.round(R)}): its corner at ${Math.round(b.left - r.left)}, ${Math.round(b.top - r.top)} pt is cut.`);
+    };
+    const walk2 = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    while (walk2.nextNode()) {
+      const n = walk2.currentNode;
+      if (!n.data.trim() || !visible(n.parentElement)) continue;
+      range.selectNodeContents(n);
+      const b = [...range.getClientRects()].find(clipped);
+      if (b) clip(n.parentElement, b);
+    }
+    for (const b of e.querySelectorAll("img, svg, canvas, button, [role=button], [role=img], a[href]")) {
+      if (!visible(b) || b.closest("[aria-hidden=true]")) continue;
+      const box = b.getBoundingClientRect();
+      if (clipped(box)) clip(b, box);
+    }
   }
   return out;
 }

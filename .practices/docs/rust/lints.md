@@ -2,6 +2,8 @@
 
 Every rustc warning and every clippy lint fails the build. Fix the code and build again; never silence a lint. The same gate runs in four places: after every build an agent makes, before every commit, in CI on every system, and on a schedule for new advisories.
 
+The size limits hold in every language: [common/simple-code.md](../common/simple-code.md#files-stay-under-the-size-limit) for files, with Rust's 700 lines and its inline test module, and [Functions stay under the ceilings](../common/simple-code.md#functions-stay-under-the-ceilings) for functions, beside clippy's `too_many_lines`.
+
 Links point at commits in [Crake](https://github.com/dorhawk-software/crake).
 
 ## Lints denied in the workspace
@@ -17,7 +19,7 @@ workspace = true
 ```
 A lint that must stay for a reason uses `#[expect(lint, reason = "…")]`, never `#[allow]`. `expect` fails once the lint no longer fires, so the exception cleans itself up.
 
-**Check.** `.practices/bin/lint` runs `cargo clippy --workspace --all-targets`. A review question for any `#[allow`: why not fix it?
+**Check.** `.practices/bin/lint` runs `cargo clippy --workspace --all-targets`, and `check-warnings` fails when the workspace doesn't deny `warnings` or a crate lacks `[lints] workspace = true`. A review question for any `#[allow`: why not fix it?
 
 ## Pin the toolchain
 
@@ -77,22 +79,6 @@ jobs:
 **Apply.** It's a step of `.practices/bin/lint`. A dependency used only through a macro gets `[package.metadata.cargo-machete] ignored = ["name"]`, with a comment.
 
 **Check.** `.practices/bin/lint`.
-
-## Size limits
-
-**What.**
-- At most 200 lines per function: `clippy::too_many_lines`, with the threshold in `clippy.toml`.
-- At most 700 lines of code per source file, not counting its inline `#[cfg(test)] mod tests { … }`.
-- At most 1000 lines per integration-test file.
-- Past a limit, split by topic: a folder module with one file per part, or a function's parts as named helpers.
-
-**Why.** A file or function a person can't hold in their head hides bugs. The first split in Crake moved about 6,500 lines across 35 files ([6f74697](https://github.com/dorhawk-software/crake/commit/6f74697)). The checker had a hole: any `#[cfg(test)]` counted as the start of the tests, so a `mod tests;` near the top let one file reach 736 lines unseen ([6de1e6a](https://github.com/dorhawk-software/crake/commit/6de1e6a)).
-
-**Apply.**
-- Adopting in a project that is already over: list today's offenders in `.practices/size-allowlist` (`path max-lines`). An entry may only shrink, and `check-size` fails if a file grows past its entry or shrinks without the entry being lowered.
-- For long functions, use `#[expect(clippy::too_many_lines, reason = "split pending")]`. It fails once the function is short enough, so the list cleans itself.
-
-**Check.** `.practices/bin/check-size` and clippy, both in `.practices/bin/lint`.
 
 ## Unsafe in one place
 

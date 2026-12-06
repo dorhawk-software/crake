@@ -11,8 +11,12 @@
 # aria-busy="true", that can still be pressed, doesn't end its words in
 # "…", or has nothing moving in it). The measuring is in ui-audit.mjs,
 # beside this script, ui-motion.mjs, ui-join.mjs (a joined line that
-# breaks at its separator) and ui-corner.mjs (a piece of a block rounded
-# where it meets the next piece); the words a button may not say
+# breaks at its separator), ui-corner.mjs (a piece of a block rounded
+# where it meets the next piece), ui-lone.mjs (a row of chips broken onto
+# two lines, one line short of the other), ui-design.mjs (the action colour,
+# the palette, read inside the product's screens only, and the button shape DESIGN.md declares) and ui-scale.mjs (a margin, padding, gap
+# or radius off DESIGN.md's scale, the one check-scale reads: SCALE_FILE,
+# SCALE_OFF); the words a button may not say
 # alone are each language's, in copy-rules/<lang>.mjs.
 #
 # A fixed-width board (a 390 px phone) renders at its own width: say it in
@@ -21,6 +25,8 @@
 #
 #   .practices/bin/check-ui            # every board (UI_BOARDS), git-ignored ones too
 #   .practices/bin/check-ui FILE...    # just these
+#   .practices/bin/check-ui --write-baseline  # the ratchet, from every board as it is today
+#   .practices/bin/check-ui --held     # what the ratchet holds, each finding with its fix
 #
 # A deliberate exception is marked in the board, with its reason:
 #   <div class="list" data-allow="clip: the list scrolls, drawn mid-scroll">
@@ -32,6 +38,15 @@
 # measured on every edit (claude-hook), every commit (pre-commit) and in
 # CI, and its findings go back to the agent to fix.
 #
+# Boards that newer rules fail, such as an archived proposal page that
+# records a decision already built, keep a ratchet: UI_BASELINE
+# (.practices/ui-baseline, "path<TAB>rule<TAB>count" per line). A board's
+# findings for a rule are held while their count is at most its line's;
+# a count may only fall, and is lowered as it does. Every run that holds
+# any says how many, and --held lists each with its fix (ratchet.mjs).
+# Why: an iPhone app's update to the kit failed two archived pages, 165
+# findings (4 Dec 2026), and the owner asked how held debt stays in sight.
+#
 # Needs Node 18+ and Chrome or Chromium; without them it fails, never
 # passes. Settings in .practices/config: UI_BOARDS, UI_WIDTHS, UI_THEMES,
 # UI_TARGETS, UI_STATES, UI_CHROME (see lib.sh).
@@ -39,7 +54,16 @@
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
-if [ $# -gt 0 ]; then
+# The ratchet (here, not in lib.sh, as check-scale's: the checks that hash lib.sh keep their benchmarks).
+UI_BASELINE=${UI_BASELINE-.practices/ui-baseline}
+ratchet=
+case ${1:-} in
+--write-baseline | --held)
+    ratchet=${1#--}
+    shift
+    ;;
+esac
+if [ $# -gt 0 ] && [ "$ratchet" != write-baseline ]; then
     boards=$(printf '%s\n' "$@")
 else
     boards=$(ui_boards)
@@ -66,6 +90,47 @@ if [ -z "$chrome" ]; then
     done
 fi
 
+# The scale (ui-scale.mjs): the front matter check-scale reads, SCALE_FILE or the
+# first DESIGN.md; none, or SCALE_OFF set, and the boards aren't measured against one.
+scale=
+if [ -z "${SCALE_OFF-}" ]; then
+    scale=${SCALE_FILE-}
+    if [ -z "$scale" ]; then
+        for f in DESIGN.md design/DESIGN.md docs/DESIGN.md; do
+            if [ -f "$f" ]; then
+                scale=$f
+                break
+            fi
+        done
+    fi
+fi
+
+# The design system (ui-design.mjs): the same DESIGN.md, whatever SCALE_OFF says, read by design_md.py,
+# the reader check-design and check-views use, so the three never disagree on a token.
+design=${SCALE_FILE-}
+if [ -z "$design" ]; then
+    for f in DESIGN.md design/DESIGN.md docs/DESIGN.md; do
+        if [ -f "$f" ]; then
+            design=$f
+            break
+        fi
+    done
+fi
+note=
+if [ -n "${DESIGN_FILE:-}" ] && [ "$DESIGN_FILE" != "$design" ]; then
+    note="; DESIGN_FILE ('$DESIGN_FILE') isn't read by check-ui yet: it reads SCALE_FILE, or DESIGN.md, design/DESIGN.md, docs/DESIGN.md"
+fi
+declared=
+if [ -n "$design" ]; then
+    if command -v python3 >/dev/null; then
+        declared=$(mktemp)
+        trap 'rm -f "$declared"' EXIT
+        python3 "$PRACTICES_BIN/design_md.py" --boards "$design" >"$declared" || exit 2
+    else
+        note="$note; reading DESIGN.md needs python3, which isn't installed"
+    fi
+fi
+
 list=()
 while IFS= read -r f; do
     [ -n "$f" ] && list+=("$f")
@@ -74,4 +139,6 @@ $boards
 EOF
 
 nice -n 10 node "$PRACTICES_BIN/ui-audit.mjs" --chrome "$chrome" --root "$UI_ROOT" --supplied "$UI_SUPPLIED" --widths "$UI_WIDTHS" \
-    --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" "${list[@]}"
+    --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" --scale "$scale" --design "$declared" \
+    --design-note "$note" \
+    --ratchet "$ratchet" --baseline "$UI_BASELINE" "${list[@]}"

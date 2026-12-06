@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# A warning fails, in every stack the project holds (common/gates.md, "A
+# rule is an error, or it's off with a reason"), read from the project's
+# own settings with no build: Cargo's lints deny warnings in the workspace
+# and every crate takes them; every script that runs ESLint passes
+# --max-warnings 0, and with an ESLint config the gate runs one; every Xcode
+# target builds Swift with warnings as errors in every configuration; a
+# Swift package's Package.swift does too; a Gradle file sets Kotlin's
+# allWarningsAsErrors. The reading is in warnings-audit.py.
+#
+#   .practices/bin/check-warnings
+#
+# WARNINGS_OFF="<stack>: <reason>; ..." in .practices/config leaves a stack
+# (rust, js, xcode, swiftpm, kotlin) out, saying why in three words or more;
+# the run prints each one left out.
+#
+# Why: only Rust's template denied warnings, and nothing checked even that a
+# project had pasted it (ROADMAP, "One rule, every stack", 4 Dec 2026): a
+# project without [workspace.lints] passed with warnings, and an ESLint
+# rule at "warn" or a Swift warning never failed anything.
+#
+# Needs python3 (3.11 or later for a Cargo.toml); without it, it fails,
+# never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+command -v python3 >/dev/null || { echo "check-warnings: needs python3"; exit 2; }
+files=$(git -C "$ROOT" ls-files --cached --others --exclude-standard -- 'Cargo.toml' 'package.json' \
+    '*.xcodeproj/project.pbxproj' 'Package.swift' '*/Package.swift' 'build.gradle' 'build.gradle.kts' \
+    '*/build.gradle' '*/build.gradle.kts' 'eslint.config.*' '.eslintrc*' '*.kt' \
+    ':!**/node_modules/**' ':!Pods/**' ':!**/Pods/**' ':!.practices/**' | grep -v '^\.build/' || true)
+[ -n "$files" ] || exit 0
+members='[]'
+if grep -qx Cargo.toml <<<"$files"; then
+    # The workspace's own crates; a path dependency outside it isn't the project's.
+    meta=$(cd "$ROOT" && cargo metadata --format-version 1 --no-deps --offline 2>&1) ||
+        { printf 'check-warnings: cargo metadata failed, so the crates are unknown:\n%s\n' "$meta"; exit 2; }
+    members=$(jq -c --arg root "$ROOT/" '[.packages[].manifest_path | select(startswith($root)) | select(. != ($root + "Cargo.toml"))]' <<<"$meta" 2>/dev/null)
+    [ -n "$members" ] || { printf 'check-warnings: cargo metadata gave no crates to read:
+%s
+' "${meta:0:500}"; exit 2; }
+fi
+# A Kotlin file stands for all of them: one is enough to need the setting.
+files=$(awk '!/\.kt$/ || !k++' <<<"$files")
+list=()
+while IFS= read -r f; do list+=("$f"); done <<<"$files"
+CARGO_MEMBERS=$members NPM_CHECKS=$NPM_CHECKS WARNINGS_OFF=$WARNINGS_OFF \
+    exec python3 "$PRACTICES_BIN/warnings-audit.py" "$ROOT" "${list[@]}"

@@ -45,8 +45,15 @@ pre-commit hook runs when Rust files are committed. A project with a
 `package.json` gets the JavaScript and TypeScript part: `tsc --noEmit`,
 the npm scripts in `NPM_CHECKS` and the tests in `NPM_TEST`, run when JS
 or TS files are committed ([typescript/lints.md](../typescript/lints.md)).
-Other languages have no checks in the kit yet ([ROADMAP.md](../ROADMAP.md),
-phase 7).
+The checks that read code, not a build, each name the languages they
+read: file sizes every language the kit knows (Rust, Swift, Kotlin, Java,
+Go, Python, JavaScript, TypeScript, Dart); escapes Rust, Swift, Kotlin,
+JavaScript and TypeScript; unused code Swift, Kotlin, Rust, JavaScript
+and TypeScript; warnings as errors Rust, Xcode, SwiftPM, Kotlin and
+JavaScript. Swift and JS/TS folders get coverage floors too, and a project in
+any language but Rust gets CI from `practices-ci.yml`. The pre-commit hook
+runs the lint gate whenever code in any of these languages is committed,
+and `claude-hook` after a build or a test run in any of these stacks.
 
 The same scripts run in four places: by hand, in the git hooks, in the
 Claude Code hook, and in CI. A check that passes on your machine passes in
@@ -89,7 +96,7 @@ and release.
 
 After `bin/install`, a new agent session in the project has:
 1. **Every rule, every session.** CLAUDE.md loads `.practices/rules.md`:
-   a line per rule (about 120, under 6k characters), each group naming its
+   a line per rule of the stacks the project holds (about 270 rules, 13–14k characters, in December 2026), each group naming its
    file in `.practices/docs/`.
 2. **The detail when the task needs it.** The skills in `.claude/skills/`
    (`practices-ui-design`, `practices-testing`, `practices-commits`,
@@ -110,10 +117,11 @@ also in `rules.md`.
 | `lint` | rustfmt, clippy, cargo deny, cargo machete, then the checks below and `lint.d/*` | Claude hook, pre-commit, CI |
 | `check-private` | no name from `dev/private-terms` in files or the message; fails closed | lint, both git hooks |
 | `check-voice` | no "we" in the copy people see ([common/voice.md](../common/voice.md)); a quote or a companion's inclusive "we" is marked `practices-allow voice: reason` | lint, Claude hook (edits, Stop), pre-commit |
-| `check-copy` | each language's grammar between words, by that language's rules file ([common/voice.md](../common/voice.md#each-languages-grammar-is-checked)); copy names its language, and the language ships its rules; a `data-fact` reads the same on every board; an exception is marked `data-allow="copy: reason"` or `practices-allow copy: reason` | lint, Claude hook (edits, Stop), pre-commit |
+| `check-copy` | each language's grammar between words, by that language's rules file ([common/voice.md](../common/voice.md#each-languages-grammar-is-checked)); copy names its language, and the language ships its rules; a `data-fact` reads the same on every board; an exception is marked `data-allow="copy: reason"` or `practices-allow copy: reason`; the ratchet `.practices/copy-baseline` (`--write-baseline`, `--held`) | lint, Claude hook (edits, Stop), pre-commit |
 | `check-english` | names in English ([common/english-code.md](../common/english-code.md)): no letter outside ASCII in an identifier or a path; with `.practices/foreign-words`, no listed word in an identifier, a path or a key-shaped string (`akce.title`), a translation's value read as copy; an exception is marked `practices-allow english: reason`; the ratchet `.practices/english-baseline` (`--write-baseline`) | lint, Claude hook (edits, Stop), pre-commit |
 | `check-simple` | functions under their ceilings, with early returns, taking what they read ([common/simple-code.md](../common/simple-code.md)); an exception is marked `practices-allow simple: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-types` | types that say what they hold ([common/typed-code.md](../common/typed-code.md)); an outside format's files are listed in `.practices/types-boundary`, an exception is marked `practices-allow types: reason` | lint, Claude hook (edits, Stop), pre-commit |
+| `check-unused` | declarations nobody calls ([common/simple-code.md](../common/simple-code.md)): Swift and Kotlin, Rust's `pub` items, JS and TS exports, every language read together; what a framework or another project calls is marked `practices-allow unused:` with its reason, and `.practices/unused-baseline` holds the known ones | lint, Claude hook on Stop, pre-commit |
 | `check-scratch` | what scripts write ([common/scratch.md](../common/scratch.md)); an exception is marked `practices-allow scratch: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-cost` | a changed check was benchmarked (`bench`), within its ceilings, and a model is asked only metered ([common/gates.md](../common/gates.md#a-check-is-benchmarked-before-it-ships)); an exception is marked `practices-allow cost: reason` | lint, pre-commit |
 | `check-contracts` | no guard against what the called code rules out ([common/simple-code.md](../common/simple-code.md#trust-the-contract)): the languages' redundant-condition rules on, then the claude CLI reads each file against its callees' docs and the OpenAPI specification it names; cached by content, fails closed | lint (CI: the first layer only), Claude hook (Stop), pre-commit |
@@ -121,22 +129,32 @@ also in `rules.md`.
 | `check-permission-words` | no "Allow" on a button before a permission prompt ([mobile/app-review.md](../mobile/app-review.md#a-button-that-leads-to-a-permission-prompt-says-continue)); stale catalog entries skipped; an exception is marked `practices-allow permission: reason` | lint, Claude hook (edits, Stop), pre-commit |
 | `check-xcode` | each shipped Xcode target built for `DEVICE_FAMILY`, with the entitlement each gated framework it imports needs ([mobile/app-review.md](../mobile/app-review.md)) | lint, Claude hook (edits, Stop), pre-commit |
 | `check-ios-artefact` | a built archive or `.ipa`: each bundle's device family, each binary's linked frameworks against its signed entitlements (macOS) | Claude hook (after `xcodebuild archive` or `-exportArchive`), before an upload |
-| `check-ui-tests` | XCUITests pin the language (`UITEST_LANGUAGE`), run the accessibility audit with exceptions that name their element and a picture of each screen, launch the app offline once (`UITEST_OFFLINE`), pass every screen state the app reads (`UITEST_STATES`, ratchet `.practices/unaudited-states`) to an audited test, run on an iPhone SE at a large text size, and have their pictures measured (a script runs `check-bands`) | lint, Claude hook (edits, Stop), pre-commit |
+| `check-ui-tests` | XCUITests ([ui/behaviour.md](../ui/behaviour.md), [common/testing.md](../common/testing.md#ui-tests-pin-the-apps-language)) pin the language (`UITEST_LANGUAGE`), run the accessibility audit with exceptions that name their element and a picture of each screen, launch the app offline once (`UITEST_OFFLINE`), pass every screen state the app reads (`UITEST_STATES`, ratchet `.practices/unaudited-states`) to an audited test, run on an iPhone SE at a large text size, and have their pictures measured (a script runs `check-bands`); in an app with more languages than its source, an audited test reads its language from the environment (`UITEST_LANGUAGE_ENV`) and a script runs `check-cutoff` | lint, Claude hook (edits, Stop), pre-commit |
+| `check-surface` | `SURFACE_TESTS` passed on these `SURFACE_FILES` (files only, build folders left out; [mobile/devices.md](../mobile/devices.md#what-the-system-draws-is-tried-where-the-system-draws-it)); it reads a stamp, `--run` runs the tests | Claude hook (Stop), pre-commit |
 | `check-bands` | the pictures the UI tests keep: no empty band over 48 pt between two pieces of content ([ui/visual-craft.md](../ui/visual-craft.md#a-row-is-as-tall-as-what-it-holds)); `--allow` lists screens meant to be emptier | the project's own script, after its UI tests |
-| `check-motion` | no selection animated in Swift, so the old and the new choice never cross-fade ([ui/visual-craft.md](../ui/visual-craft.md#a-selection-switches-at-once)); a deliberate slide is marked `practices-allow motion: reason` | lint, Claude hook (edits, Stop), pre-commit |
-| `check-asked` | the agent's last message asks nothing in prose that belonged in the question dialog ([agent working rules](../common/agent-working-rules.md#feedback-is-asked-in-a-questionnaire)); read from the session's transcript when the turn ends |
-| `check-views` | SwiftUI views: no joined line that may wrap at its separator, no alike buttons stacked loose ([ui/visual-craft.md](../ui/visual-craft.md#a-joined-line-breaks-between-its-parts)), no edge swipe as the only way back ([ui/visual-craft.md](../ui/visual-craft.md#a-way-back-is-a-button-you-can-see)), no button that asks the person to load ([common/it-just-works.md](../common/it-just-works.md#the-app-loads-it-by-itself)), no menu built from data ([ui/pickers.md](../ui/pickers.md#a-time-turns-on-a-wheel-a-menu-holds-a-handful)), no stripe down one side of a box ([ui/visual-craft.md](../ui/visual-craft.md#a-box-has-no-stripe-down-one-side)); no Screen Time app name whose height nothing fixes ([ui/visual-craft.md](../ui/visual-craft.md#a-row-is-as-tall-as-what-it-holds)); a deliberate one is marked `practices-allow join|stack|menu|stripe|back|load|stretch: reason` | lint, Claude hook (edits, Stop), pre-commit |
-| `check-size` | 700 lines per file, 1000 per integration test, the shrinking allowlist | lint |
-| `check-unsafe` | `unsafe` only in `UNSAFE_ALLOWED` | lint |
+| `check-cutoff` | the pictures of each language's UI test run: no line cut short with "…" that the app's own strings don't end in ([ui/behaviour.md](../ui/behaviour.md#every-shipped-language-is-audited-for-cut-off-text)); macOS's text recognition reads them, `--allow` lists text iOS cuts itself | the project's own script, after each language's UI tests |
+| `check-design` | a project with a UI has a `DESIGN.md` whose front matter declares its design: `name:`, `colors:`, `typography:`, `spacing:`, `rounded:` ([ui/design-before-build.md](../ui/design-before-build.md#a-project-with-a-ui-has-a-designmd)); no switch, no baseline; every run says what UI it found; then `DESIGN.md` in Google's format, a Do and a Don't per colour token, Known gaps, and every colour the code declares a token there (less `PALETTE_EXCLUDE`'s parts), every token drawn ([ui/design-before-build.md](../ui/design-before-build.md#designmd-is-in-googles-format-and-holds-every-colour-the-code-draws)); those in the ratchet `.practices/design-baseline` (`--write-baseline`, `--held`) | lint, Claude hook (edits, Stop), every commit |
+| `check-scale` | every spacing, padding and radius in Swift and CSS a step of the scale in `DESIGN.md` ([ui/design-before-build.md](../ui/design-before-build.md#every-spacing-and-radius-is-a-step-of-the-one-scale)), and SwiftUI corners concentric ([ui/visual-craft.md](../ui/visual-craft.md#a-rounded-shape-inside-another-is-concentric)); ratchet per file and rule `.practices/scale-baseline` (`--write-baseline`, `--held`); marked `practices-allow scale|concentric: reason` | lint, Claude hook (edits, Stop), pre-commit |
+| `check-motion` | in Swift, no selection animated, so the old and the new choice never cross-fade ([ui/visual-craft.md](../ui/visual-craft.md#a-selection-switches-at-once)), and no screen swapped on a page, step or route state with nothing animating it ([ui/behaviour.md](../ui/behaviour.md#a-change-of-place-moves-in-the-direction-of-travel)), each deliberate one marked `practices-allow motion: reason`; in Swift, Kotlin, TypeScript, JavaScript and CSS, no linear curve on interface motion ([ease](../ui/behaviour.md#motion-starts-fast-and-lands-soft)), nothing entering from scale 0 ([enter](../ui/behaviour.md#nothing-enters-from-scale-0)), no transition over 300 ms ([duration](../ui/behaviour.md#interface-transitions-stay-under-about-300-ms)) and no pressed look that waits or takes over 150 ms ([press](../ui/behaviour.md#a-press-answers-in-the-same-frame)), each deliberate one marked with its rule's name (`practices-allow ease: reason`, `enter`, `duration`, `press`); repeated motion passes `ease` and `duration`, and `practices-allow continuous: reason` marks continuous motion that doesn't repeat for both, never for `enter` or `press`; a ratchet per file and rule (`.practices/motion-baseline`, `--write-baseline`, `--held`) | lint, Claude hook (edits, Stop), pre-commit |
+| `check-asked` | the agent's last message asks nothing in prose that belonged in the question dialog ([agent working rules](../common/agent-working-rules.md#feedback-is-asked-in-a-questionnaire)); read from the session's transcript | claude-hook, when the turn ends |
+| `check-views` | SwiftUI views: no joined line that may wrap at its separator, no alike buttons stacked loose ([ui/visual-craft.md](../ui/visual-craft.md#a-joined-line-breaks-between-its-parts)), no edge swipe as the only way back ([ui/visual-craft.md](../ui/visual-craft.md#a-way-back-is-a-button-you-can-see)), no button that asks the person to load ([common/it-just-works.md](../common/it-just-works.md#the-app-loads-it-by-itself)), no menu built from data ([ui/pickers.md](../ui/pickers.md#a-time-turns-on-a-wheel-a-menu-holds-a-handful)), no stripe down one side of a box ([ui/visual-craft.md](../ui/visual-craft.md#a-box-has-no-stripe-down-one-side)); no Screen Time app name whose height nothing fixes ([ui/visual-craft.md](../ui/visual-craft.md#a-row-is-as-tall-as-what-it-holds)); no ground-coloured ring stroked over a fill ([ui/visual-craft.md](../ui/visual-craft.md#no-background-leaks-at-a-rings-edge)); no scroll ending with its own number above the tab bar ([ui/visual-craft.md](../ui/visual-craft.md#every-scrolling-screen-ends-the-same-distance-above-the-tab-bar)); no text field a tap outside doesn't leave ([ui/behaviour.md](../ui/behaviour.md#a-tap-outside-a-field-ends-typing)); no sheet sized to its content with nothing in it that scrolls ([ui/behaviour.md](../ui/behaviour.md#a-sheet-sized-to-its-content-scrolls-when-it-is-taller-than-the-screen)); no plain button framed larger than what takes its taps ([ui/visual-craft.md](../ui/visual-craft.md#a-plain-style-button-takes-taps-on-its-whole-frame)); no text under its contrast on its background, from the app's colour constants ([ui/visual-craft.md](../ui/visual-craft.md#text-meets-its-contrast-on-boards-and-in-the-apps-code)); no chip left alone at its natural width on a row broken onto two lines ([ui/visual-craft.md](../ui/visual-craft.md#a-line-that-breaks-stays-one-block)); against `DESIGN.md`, the action colour for actions and selection only ([ui/visual-craft.md](../ui/visual-craft.md#the-action-colour-marks-actions-and-selection-only)), the palette's colours ([ui/visual-craft.md](../ui/visual-craft.md#a-palette-of-neutrals-and-the-declared-accents)) and one button shape ([ui/visual-craft.md](../ui/visual-craft.md#one-button-shape-and-one-radius-per-role)); a deliberate one is marked `practices-allow join|stack|menu|stripe|back|load|stretch|tap|ring|end|detent|hit|contrast|lone|action|palette|shape: reason`; the ratchet `.practices/views-baseline` (`--write-baseline`, `--held`) | lint, Claude hook (edits, Stop), pre-commit |
+| `check-size` | 700 lines per source file and 1000 per test file, in every language the kit reads; the shrinking allowlist | lint |
+| `check-unsafe` | what the compiler can't check only where it's listed ([common/typed-code.md](../common/typed-code.md#an-escape-stays-where-it-is-listed)): Rust's `unsafe` in `UNSAFE_ALLOWED`; Swift's force unwraps, `try!`, `as!` and unsafe memory, Kotlin's `!!`, `as unknown as` and `@ts-` comments there too, or marked `practices-allow unsafe:` with a reason; `.practices/unsafe-baseline` holds the known ones | lint |
 | `check-gpui-clip` | in a GPUI app, no element both rounded and clipped: GPUI clips to a rectangle ([rust/gpui.md](../rust/gpui.md#rounded-corners-dont-clip)); a clip kept on purpose is marked `practices-allow clip: reason` | lint |
-| `check-coverage` | each crate at or over its floor, per OS; floors never lowered | pre-commit, CI |
+| `check-coverage` | each folder at or over its floor, per OS: Rust (cargo-llvm-cov), JS and TS (Jest or Vitest), Swift (an `.xcresult`); floors never lowered | pre-commit, CI |
+| `check-warnings` | a warning fails, in every stack the project holds (Cargo's lints, ESLint's `--max-warnings 0`, Xcode targets, Swift packages, Kotlin); a stack left out says why in `WARNINGS_OFF` ([common/gates.md](../common/gates.md)) | lint |
+| `check-proven` | a commit that adds or changes one of the project's checks (`CHECK_FILES`) says how it was broken once, on a `Proven:` line | commit-msg hook |
+| `check-shots` | the same screen, shot after a live switch and after a fresh start, is the same pixel for pixel ([ui/behaviour.md](../ui/behaviour.md#a-live-switch-draws-what-a-fresh-start-draws)) | the project's UI test run |
+| `bench` | measures what a check costs and writes its row into the costs file `check-cost` reads | by hand, before a check ships |
+| `scratch` | the place a check writes what is big, and removes it when the run passed ([common/scratch.md](../common/scratch.md)) | the checks that render |
+| `ci` | CI's gate for a project in any language but Rust: the pushed commits' messages, `lint`, `check-coverage` against the base | `practices-ci.yml` |
 | `check-commit-msg` | no session IDs or session links; no private names | commit-msg hook |
 | `install-hooks` | points git at `.practices/hooks` (`--check` to verify) | once per clone; lint checks it |
-| `check-ui` | design boards rendered in headless Chrome at each width and theme: nothing past its surface, buttons follow their column and name their outcome, 8 px between targets, 11 px text, contrast and the rest of [ui/visual-craft.md](../ui/visual-craft.md)'s measurable rules, and each mark at its smallest size ([ui/identity-pass.md](../ui/identity-pass.md)); `data-allow="rule: reason"` marks a deliberate exception | Claude hook (edits, Stop), pre-commit |
+| `check-ui` | design boards rendered in headless Chrome at each width and theme: nothing past its surface, buttons follow their column and name their outcome, 8 px between targets, 11 px text, contrast and the rest of [ui/visual-craft.md](../ui/visual-craft.md)'s measurable rules, and each mark at its smallest size ([ui/identity-pass.md](../ui/identity-pass.md)); against `DESIGN.md`, the action colour, the palette and the button shape; across boards, a flow's screens keep their header's places; `data-allow="rule: reason"` marks a deliberate exception; the ratchet `.practices/ui-baseline` (`--write-baseline`, `--held`) | Claude hook (edits, Stop), pre-commit |
 | `check-page` | proposal and review pages (`UI_PAGES`) at 375 and 390 px, as the owner reads them on a phone: nothing scrolls sideways, no one-letter word ends a line where its language ties it, no image past the screen or blurred past 2x, the doctype, charset and language there ([ui/design-before-build.md](../ui/design-before-build.md#proposal-pages-pass-a-checklist-before-review)); every screen mock carries the record of its critique, unchanged since ([the same](../ui/design-before-build.md#every-mock-is-critiqued-before-its-shown-and-again-after-it-changes)) | Claude hook (edits, Stop), pre-commit |
 | `check-hooks` | `.claude/settings.json` still runs `claude-hook` after edits and on Stop | pre-commit |
-| `claude-hook` | disk floor after every command; lint after cargo builds; check-ui on a board that changed, check-page on a proposal page that changed, check-voice and check-copy on copy that changed, check-permission-words on copy or code, check-motion and check-views on Swift, check-xcode and check-ui-tests on Xcode files, check-english on any file; check-ios-artefact after an archive; on Stop, the turn can't end while a changed file fails a gate | Claude Code; when the turn ends, check-asked on the session's transcript |
-| `disk-guard` | keeps `DISK_FLOOR_GB` free where cargo builds | Claude hook |
+| `claude-hook` | disk floor after every command; lint after a build or a test run in any stack (cargo, npm or npx, xcodebuild, swift, Gradle, go, pytest); check-ui on a board that changed, check-page on a proposal page that changed, check-voice and check-copy on copy that changed, check-permission-words on copy or code, check-motion and check-views on Swift, check-motion on Kotlin, TypeScript, JavaScript and CSS, check-xcode and check-ui-tests on Xcode files, check-english on any file; check-ios-artefact after an archive; on Stop, the turn can't end while a changed file fails a gate | Claude Code; when the turn ends, check-asked on the session's transcript |
+| `disk-guard` | keeps `DISK_FLOOR_GB` free (or a third of the disk, where that is less) on every disk the builds write to: cargo's, Xcode's DerivedData, Gradle's, `node_modules` | Claude hook |
 | `prune-caches` | deletes GitHub caches a newer one of the same kind replaced | CI on main |
 | `sweep-target` | keeps only the build units cargo used, before caching by hand | CI, packaging |
 
@@ -216,11 +234,35 @@ jobs:
 | `gpui` | `false` | adds GPUI's X11, Wayland, fonts and Vulkan development packages |
 | `coverage` | `true` | runs the tests through `check-coverage`; `false` runs plain `cargo test` |
 | `coverage-extra` | empty | scripts run after the tests in the same instrumented build |
+| `tools` | empty | Cargo tools beyond the gate's own, comma separated |
+| `timeout-minutes` | `60` | the check job's limit (a job's default is 6 hours) |
 | `prune-caches` | `true` | deletes replaced caches after a run on the default branch |
 
 | Secret | What it does |
 | --- | --- |
 | `private-terms` | the patterns `check-private` searches for in CI; without it the check says it skipped |
+
+### `practices-ci.yml`
+
+The gate for a project in any language but Rust (a TypeScript app, a
+website, an iPhone app): the pushed commits' messages, the lint gate and
+the coverage floors (`.practices/bin/ci`), on one Linux runner. With a
+`package.json`, Node comes from `.nvmrc` or `.node-version` (else the
+current LTS) and `npm ci` runs first. An iPhone app's build and tests stay
+in its own macOS job or on the Mac: a Mac minute costs ten Linux ones.
+
+```yaml
+jobs:
+  practices:
+    uses: dorhawk-software/practices/.github/workflows/practices-ci.yml@v1
+    secrets:
+      private-terms: ${{ secrets.PRIVATE_TERMS }}
+```
+
+| Input | Default | What it does |
+| --- | --- | --- |
+| `runs-on` | `'"ubuntu-24.04"'` | the runner, as a JSON string |
+| `timeout-minutes` | `20` | the job's limit |
 
 ### `rust-advisories.yml`
 
@@ -323,16 +365,19 @@ by `bin/install --templates`:
 ```
 
 After each shell command an agent runs, `claude-hook` checks the disk floor,
-and after a cargo build, test, check, clippy, run or nextest it runs the lint
-gate. After any edit, it runs `check-ui` on each design board whose content
+and after a cargo build, test, check, clippy, run or nextest, an npm or npx
+test, verify, lint, jest, tsc or eslint, an xcodebuild build, test or
+archive, a `swift build` or `swift test`, a Gradle build, test, check or
+assemble, a `go build`, `test` or `vet`, or pytest, it runs the lint gate. After any edit, it runs `check-ui` on each design board whose content
 changed, `check-page` on each proposal page that changed, `check-voice` on
 each copy file that changed, and `check-copy` on
 each board or copy file that changed, and on any that failed before. A
 change to copy or code runs `check-permission-words`; one to Swift runs
-`check-motion` and `check-views`; one to an Xcode
+`check-motion` and `check-views`, one to Kotlin, TypeScript, JavaScript or
+CSS (`MOTION_OTHER_FILES`) `check-motion`; every call runs `check-design`, as every commit does (a deleted `DESIGN.md` changes no file); one to Swift or CSS runs `check-scale`; one to an Xcode
 project, an entitlements file, Swift or a test script runs `check-xcode`
 and `check-ui-tests`; any file that changed or was added runs
-`check-english` on its path and names; code that changed runs `check-simple` and `check-types`;
+`check-english` on its path and names; code that changed runs `check-simple` and `check-types`, and `check-unused` before the turn ends;
 a script that changed runs `check-scratch`;
 a page with JSON-LD, a `robots.txt` or an `llms.txt` runs `check-site`.
 Before the turn ends, `check-contracts` also runs its first layer, the

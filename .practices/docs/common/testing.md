@@ -126,6 +126,28 @@ normal render. Two misses: the run failed, naming the board.
 
 **Check.** A fix for a bug a person reported names its test in the commit body.
 
+## A feature is done once it is walked in the real app
+
+**What.** A feature is done when someone has used it in the real app, on
+each platform: on a real phone or emulator, in the real window of a
+desktop app, in a real browser for a site. The record is dated per
+platform: "walked on an iPhone 2026-11-10", "not walked yet", "walk owed
+(Android)".
+
+**Why.** Walks find what tests can't. One Obálka walk on an iPhone found
+twelve problems
+([94efeca](https://github.com/dorhawk-software/obalka/commit/94efeca)).
+Others found a line cut mid-word, a share sheet that opened a file instead
+of sharing it, and a footer hidden behind the keyboard on Android 15.
+
+**Apply.** Keep the records in one place per platform, the project's
+[tried-by-people checklist](claude-md.md#tried-by-real-people-a-checklist-per-platform),
+not scattered across feature task lists. On a phone, walk on a demo
+device ([mobile/devices.md](../mobile/devices.md#never-test-on-a-device-that-holds-real-data)).
+
+**Check.** The checklist names, for each feature, the last walk on each
+platform. A walk is done by a person; no script checks it.
+
 ## Fakes refuse what they weren't told
 
 **What.** A fake fails on any call the test didn't set up, and its message names the call. A fake HTTP server fails on a request it has no response for, naming the URL.
@@ -135,6 +157,118 @@ normal render. Two misses: the run failed, naming the board.
 **Apply.** Build fakes from a table of configured answers; the default answer fails with the method's name. For TypeScript, see [typescript/testing.md](../typescript/testing.md).
 
 **Check.** Remove one configured answer from a test: it fails, naming the call.
+
+## No real network in tests
+
+**What.** The test setup replaces the network with something that fails,
+naming the address. A test that needs a response uses a fake.
+
+**Why.** Obálka's isolation rested on dependency injection alone. Node's
+real `fetch` was still reachable, so one forgotten fake could call a real
+server, where every call is a legal act.
+
+**Apply.**
+- Jest: `jest.setup.js` replaces `fetch` (and any HTTP client's adapter)
+  with one that throws:
+  ```js
+  global.fetch = (url) => {
+    throw new Error(`no network in tests: ${url}`);
+  };
+  ```
+- Tests that need privileges run in a container with no network
+  ([above](#nothing-touches-the-developers-machine)).
+
+**Check.** A test that calls the network unfaked fails with the address.
+The kit doesn't check the setup; it is the project's own test.
+
+## Platform code behind an interface, with a test double
+
+**What.** Code that touches the OS (secure storage, notifications, the
+camera, the tray, the keyring) sits behind a small interface, one per
+capability. The app gets the real one; tests get an in-memory one.
+Decisions stay portable, outside it.
+
+**Why.** It is what made Crake's Windows and macOS ports a matter of new
+modules, not rewrites
+([829b7cd](https://github.com/dorhawk-software/crake/commit/829b7cd)).
+Obálka's `VaultKeyStorage` and `Notifier` let its core run in Jest with
+no phone. Six of its service files still imported from features or app,
+so boundaries need a lint, not only a habit.
+
+**Apply.**
+1. One interface per OS capability; a module per OS when they differ.
+2. An OS with nothing to do gets a stub that says why, and fails loudly
+   when it should fail ([not-now.md](not-now.md#fail-loudly-instead-of-a-silent-stub)).
+3. Rust: everything that touches the OS lives in
+   `sys/{linux,macos,windows}.rs` (and `unix.rs`). `sys/mod.rs` declares
+   each module under `#[cfg]` and re-exports it. OS-only dependencies go
+   under `[target.'cfg(...)'.dependencies]`. Add a CI `cargo check
+   --target x86_64-pc-windows-gnu` before a port starts.
+4. TypeScript: the interfaces live in the services layer, with `.ios.ts`
+   and `.android.ts` modules where the OS differs. `no-restricted-imports`
+   keeps services from importing UI.
+
+**Check.** Review, with a search to start from. Rust: `rg
+'#\[cfg\(target_os' --glob '!**/sys/**'` finds little outside `sys/`,
+and each hit is a question. TypeScript: the services folder has no
+import from screens or app code. The kit checks neither.
+
+## A timeout is not a fix for slowness
+
+**What.** Keep the test runner's default timeout. A test that needs more
+names its reason in the test. A suite that leaks handles is a bug to
+find.
+
+**Why.** Obálka raised Jest's global timeout to 30 s when the suite went
+red while a build competed for the processor. That hid the slow test (a
+key derivation bound to the event loop) instead of naming it.
+
+**Apply.** Use cheap parameters for slow functions in tests.
+- Jest: no global `testTimeout` above the default. On "a worker process
+  has failed to exit gracefully", run `--detectOpenHandles` and fix the
+  leak.
+
+**Check.** No global timeout above the default; no open-handle warning.
+The kit checks neither.
+
+## UI tests pin the app's language
+
+**What.** Every UI test launches the app in a named language and locale.
+A test of another language passes that language.
+
+**Why.** On 18 Nov 2026, while an iPhone app's iPad fix was checked, UI
+tests that found buttons by their words failed on a simulator set to
+Czech. They passed on an English one: nothing pinned the app's language.
+
+**Apply.** Put the language in the one helper that launches the app.
+- iOS: `-AppleLanguages (en) -AppleLocale en_US`, or the app's own
+  switch.
+
+**Check.** `check-ui-tests` (iOS only) fails on a Swift file that
+launches `XCUIApplication()` without a match of `UITEST_LANGUAGE` (by
+default `-AppleLanguages|-AppleLocale`; add the app's own switch). It
+runs in lint, claude-hook and pre-commit. Espresso, Detox, Maestro and
+Playwright tests aren't read yet.
+
+## The service's test environment, never production
+
+**What.** Features are developed against the service's official test
+environment. Each stored account remembers which environment it belongs
+to, and the app marks test accounts on screen.
+
+**Why.** In Obálka, signing in to a production account is a legal act. Its
+constitution makes the test environment the rule, and a banner marks test
+accounts. A test credential tried against production fails with a
+misleading message, so the environment is chosen on the sign-in form.
+
+**Apply.** Test-account passwords never go in the repository: take them
+from environment variables (a store's review account included). Write
+test-account IDs only in local notes, and list them in the project's
+private terms, so `check-private` refuses them
+([privacy-public-repos.md](privacy-public-repos.md)).
+
+**Check.** `check-private` refuses a listed test-account ID in a commit.
+That the IDs are listed, and the banner, are the project's own.
 
 ## A guard test per incident, proven able to fail
 
@@ -172,3 +306,5 @@ normal render. Two misses: the run failed, naming the board.
 ## Coverage floors only rise
 
 See [rust/coverage.md](../rust/coverage.md). The rule holds in any language: a floor per unit, raised as tests grow, never lowered to let a change through.
+
+**Check.** `check-coverage` keeps one floors file (`.practices/coverage-floors`, a folder and its floor per system) for every language: Rust through cargo-llvm-cov, JavaScript and TypeScript through the project's Jest or Vitest run (or `COVERAGE_JS`), Swift through the `.xcresult` of the project's test run (`--xcresult`). Under a floor it names the lines or the files least run; with `PRACTICES_BASE_REF`, a lowered floor fails.

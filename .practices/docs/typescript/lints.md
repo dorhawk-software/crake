@@ -1,9 +1,10 @@
 # TypeScript: lints are errors
 
 The gate for a TypeScript project: the compiler and ESLint, errors only,
-visiting every file, with a size limit and a guard for names that clash
-by case. It runs locally (the git hook and the Claude Code hook) and in
-CI, from the same scripts.
+visiting every file, with a guard for names that clash by case. It runs
+locally (the git hook and the Claude Code hook) and in CI, from the same
+scripts. The 700-line limit holds in every language
+([common/simple-code.md](../common/simple-code.md#files-stay-under-the-size-limit)).
 
 Links point at commits in [Obálka](https://github.com/dorhawk-software/obalka).
 
@@ -11,7 +12,7 @@ Links point at commits in [Obálka](https://github.com/dorhawk-software/obalka).
 
 **What.** `tsc --noEmit` and ESLint both pass with nothing reported. There
 are no warnings: a rule is an error, or it's off with a counted reason
-([conventions.md](conventions.md#every-disabled-lint-rule-has-a-counted-reason)).
+([common/gates.md](../common/gates.md#a-rule-is-an-error-or-its-off-with-a-reason)).
 
 **Why.** Warnings are noise. Obálka had 211 that nobody acted on before its
 2026-09-09 audit. With errors only, its gate reports zero on 568 files in
@@ -31,6 +32,9 @@ about 11 s (tsc 3 s, ESLint 8 s, measured 2026-11-12 on a laptop).
    check-contracts fails without it).
 
 **Check.** `npx tsc --noEmit && npx eslint . --max-warnings 0` passes.
+`check-warnings` fails a script that runs ESLint without
+`--max-warnings 0`, and an ESLint config that no script in `NPM_CHECKS`
+runs.
 
 ## How `.practices/bin/lint` runs it
 
@@ -87,19 +91,3 @@ errors ([3cbb48f](https://github.com/dorhawk-software/obalka/commit/3cbb48f)).
 test that lists the tracked files and fails on a case clash.
 
 **Check.** `git ls-files | tr A-Z a-z | sort | uniq -d` prints nothing.
-
-## Size limits
-
-**What.** A source file has at most 700 lines. Generated files are left
-out. A project adopting the limit lists today's bigger files in
-`.practices/size-allowlist`, which only shrinks.
-
-**Why.** Obálka had 16 files over 700 lines, the largest a 2,200-line
-screen and a 2,400-line string table. The same limit holds in Rust
-([rust/lints.md](../rust/lints.md#size-limits)).
-
-**Apply.** `.practices/bin/check-size` checks `.ts` and `.tsx` files too.
-Seed the allowlist with the measured sizes, and list each file in the
-not-now list as work to split.
-
-**Check.** `.practices/bin/check-size` passes.

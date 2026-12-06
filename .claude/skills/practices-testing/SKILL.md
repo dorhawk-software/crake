@@ -14,7 +14,11 @@ GPUI apps the journey kit in `rust/gpui.md`.
 
 - A bug fix starts with a test that fails for the bug. Then the fix.
 - Tests never touch this machine's real data: no real home folder, mail,
-  keyring, settings or network. Use temporary folders and fakes.
+  keyring, settings or network. Use temporary folders and fakes; the
+  test setup fails any real request, naming the address.
+- Code that touches the OS sits behind a small interface with an
+  in-memory double for tests.
+- UI tests pin the app's language in the one helper that launches it.
 - A flaky test is a bug. Find the cause; never add retries or sleeps.
 - A failure message says what was expected, what came, and where.
 - A bug someone hit on a real machine becomes a test in the same commit.

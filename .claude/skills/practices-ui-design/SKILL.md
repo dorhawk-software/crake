@@ -14,7 +14,10 @@ The practices are in `.practices/docs/`, this project's copy, pinned to its kit 
 2. `ui/visual-craft.md`: the drawing rules, each with a check.
 3. `ui/design-before-build.md`: variants on the design canvas, the owner
    picks, build one to one, keep canvas and code in sync.
-4. When they apply: `ui/keyboard-shortcuts.md`, `ui/window-buttons.md`,
+4. `ui/behaviour.md`: how a screen behaves on every platform (no layout
+   jumps, the largest text size and the smallest window, an audit of
+   every screen and state, a live switch, never waiting on the network).
+5. When they apply: `ui/keyboard-shortcuts.md`, `ui/window-buttons.md`,
    `ui/drag-and-drop.md`, `ui/pickers.md`, `ui/consent.md`,
    `ui/feedback.md`,
    and for GPUI apps `rust/gpui.md`.
@@ -126,7 +129,12 @@ sometimes edits it.
   `<meta name="viewport" content="width=390">`; a class per component
   (`b-main`, `b-chip`); `aria-hidden="true"` on the page behind an open
   sheet, written in one place; `data-fact="KEY"` on a fact several
-  screens show (visual-craft.md, design-before-build.md).
+  screens show; `data-object="NAME"` on each appearance of one object, so
+  `check-ui` can hold every appearance to one drawing; the spacing and
+  radius scale in `DESIGN.md`'s front matter (`spacing:`, `rounded:`), which
+  `check-scale` reads (visual-craft.md, design-before-build.md); that
+  `DESIGN.md` in Google's format, every colour of the code a token there
+  (`check-design`; the template is `.practices/docs/templates/DESIGN.md.example`).
 - The product speaks as itself or names who acts, never "we" (and in
   Czech, never the -me verb): common/voice.md, checked by `check-voice`.
   A companion's inclusive "we" (it and the person together) stays,

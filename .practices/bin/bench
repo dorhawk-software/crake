@@ -120,7 +120,7 @@ def command(path, args):
 def scripts(check):
     listed = sh('git', '-c', 'core.quotePath=false', 'ls-files', '--cached', '--others', '--exclude-standard').split('\n')
     folder = os.path.dirname(check)
-    return [f for f in listed if f and os.path.dirname(f).startswith(folder) and os.path.isfile(f)]
+    return [f for f in listed if f and os.path.dirname(f).startswith(folder) and os.path.isfile(f) and scan.is_script(f)]
 
 
 def write(costs, row):

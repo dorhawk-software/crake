@@ -12,6 +12,7 @@ CLI = re.compile(r"""(?:^|[\s'"(\[`$/])(?:claude|codex|gemini|ollama|llm)['"]?\s
 # practices-allow cost: the pattern that finds one, not a call
 API = re.compile(r'api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis|\b(?:import|from)\s+(?:anthropic|openai)\b|@anthropic-ai/|from ["\']openai')
 SHARED = 'lib.sh'
+SCRIPTS = {'.sh', '.bash', '.zsh', '.mjs', '.cjs', '.js', '.ts', '.mts', '.py'}
 MARK = re.compile(r'practices-allow cost:\s*(.*?)\s*(\*/|-->|$)')
 NEAR = 14
 
@@ -64,6 +65,15 @@ def runs(path, code):
 def code(text):
     """The text without its comments and Python's docstrings."""
     return '\n'.join(re.sub(r'\s+(?:#|//)\s.*$', '', s) for _, s in code_lines(re.sub(r'"""(?:.|\n)*?"""', '', text)))
+
+
+def is_script(path):
+    """A shell, JavaScript or Python file, as lib.sh's scratch_files lists them: by its ending, or its first line."""
+    ending = os.path.splitext(path)[1]
+    if ending:
+        return ending in SCRIPTS
+    with open(path, 'rb') as f:
+        return f.read(2) == b'#!'
 
 
 def covered(check, files, read):
