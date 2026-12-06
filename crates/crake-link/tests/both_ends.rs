@@ -141,12 +141,24 @@ async fn several_flows_at_once() {
     }
 }
 
+/// A port nothing listens on, which no parallel test can be handed: below
+/// the ranges a bind to port 0 draws from (Linux's from 32768, macOS's
+/// from 49152). Until 2026-12-06 a listener on port 0 was bound and
+/// dropped, and a parallel test's echo server once got the freed port (CI
+/// run 47643837831: Connected). Kept bound instead, the port answers
+/// nothing on macOS rather than refusing.
+fn closed_port() -> std::net::SocketAddr {
+    (20_000..30_000)
+        .find_map(|port| std::net::TcpListener::bind(("127.0.0.1", port)).ok())
+        .expect("a free port below the ephemeral ranges")
+        .local_addr()
+        .unwrap()
+}
+
 #[tokio::test]
 async fn a_refused_connection_is_refused() {
     let started = linked(loopback()).await;
-    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let to = closed.local_addr().unwrap();
-    drop(closed);
+    let to = closed_port();
     let flow = started.session.open(Open::Tcp { to }).await.unwrap();
     assert_eq!(
         flow.opened,
