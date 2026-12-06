@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.21.4 (2026-12-06)
+
 ### Fixed
 
 - **OpenVPN on Windows reaches hosts outside the tunnel’s own network.** Without data channel
