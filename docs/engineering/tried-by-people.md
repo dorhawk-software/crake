@@ -63,7 +63,12 @@ so GNOME-only items wait for someone else on Ubuntu.
   stopped at its adapter ("using ovpn-dco driver, tap-windows6
   expected"): the profile's `data-ciphers-fallback AES-256-CBC` made
   openvpn turn offload off itself at its start. Fixed (Crake starts it
-  again on tap-windows6 before the sign-in); the tunnel up: not yet.
+  again on tap-windows6 before the sign-in). On 0.21.3 the tunnel came
+  up and a name only its DNS knew was routed, then timed out: the route
+  on the tap adapter was "on the link" for a host outside openvpn's
+  subnet, which the driver doesn't answer ARP for. Fixed (a neighbour
+  inside the subnet as the next hop); the walk again: not yet. The
+  panel on that Windows was cut off too (being looked at).
 - [ ] The Traffic window: connections listed with their ways and rates
   (extended TCP statistics switched on by the service).
 

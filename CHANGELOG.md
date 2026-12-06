@@ -11,6 +11,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **OpenVPN on Windows reaches hosts outside the tunnel’s own network.** Without data channel
+  offload, a host Crake sent through the tunnel timed out: Windows waited for a neighbour that never
+  answered. Crake now routes such hosts through the tunnel’s own network, as OpenVPN itself does.
+
 ## 0.21.3 (2026-12-06)
 
 ### Fixed

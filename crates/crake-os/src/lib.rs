@@ -9,6 +9,7 @@
 pub mod linux;
 #[cfg(target_os = "macos")]
 pub mod macos;
+pub mod neighbour;
 #[cfg(unix)]
 pub mod unix;
 #[cfg(windows)]

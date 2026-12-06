@@ -11,16 +11,20 @@
 //! and its IPv6 address takes no prefix on the link, as OpenVPN does;
 //! until then an IPv6 host routed there never answered (CI's Windows
 //! scenario "an IPv6 name is routed before its first packet").
+//! openvpn, unlike openconnect, gives the driver its own subnet, which
+//! is then all it answers ARP for: an IPv4 route outside that subnet goes
+//! through a neighbour inside it (`crate::neighbour`; the user's Windows
+//! VM, 2026-12-06: until then such a host timed out).
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use std::io::{Error, Result};
 use windows_sys::Win32::NetworkManagement::IpHelper::{
     ConvertInterfaceAliasToLuid, ConvertInterfaceLuidToIndex, CreateIpForwardEntry2,
-    CreateUnicastIpAddressEntry, DeleteIpForwardEntry2, GetBestRoute2, GetIfEntry2,
-    GetIpInterfaceEntry, InitializeIpForwardEntry, InitializeIpInterfaceEntry,
-    InitializeUnicastIpAddressEntry, MIB_IF_ROW2, MIB_IPFORWARD_ROW2, MIB_IPINTERFACE_ROW,
-    MIB_UNICASTIPADDRESS_ROW, SetIpInterfaceEntry,
+    CreateUnicastIpAddressEntry, DeleteIpForwardEntry2, FreeMibTable, GetBestRoute2, GetIfEntry2,
+    GetIpInterfaceEntry, GetUnicastIpAddressTable, InitializeIpForwardEntry,
+    InitializeIpInterfaceEntry, InitializeUnicastIpAddressEntry, MIB_IF_ROW2, MIB_IPFORWARD_ROW2,
+    MIB_IPINTERFACE_ROW, MIB_UNICASTIPADDRESS_ROW, MIB_UNICASTIPADDRESS_TABLE, SetIpInterfaceEntry,
 };
 use windows_sys::Win32::NetworkManagement::Ndis::NET_LUID_LH;
 use windows_sys::Win32::Networking::WinSock::{
@@ -56,13 +60,46 @@ fn is_tap(luid: NET_LUID_LH) -> bool {
     err == 0 && String::from_utf16_lossy(&row.Description[..len]).starts_with(TAP_DESCRIPTION)
 }
 
-/// The next hop for `dest` on the interface: on the link, or tap-windows6's
-/// router for IPv6 on its adapter.
+/// The next hop for `dest` on the interface: on the link, or on a
+/// tap-windows6 adapter its router for IPv6, and for IPv4 outside the
+/// adapter's subnet a neighbour inside it.
 fn next_hop(luid: NET_LUID_LH, dest: IpAddr) -> IpAddr {
-    if dest.is_ipv6() && is_tap(luid) {
-        TAP_ROUTER.into()
-    } else {
-        unspecified(dest)
+    if !is_tap(luid) {
+        return unspecified(dest);
+    }
+    match dest {
+        IpAddr::V6(_) => TAP_ROUTER.into(),
+        // SAFETY: a LUID is a u64 in all its views.
+        IpAddr::V4(dest) => v4_address(unsafe { luid.Value })
+            .and_then(|on_link| on_link.tap_next_hop(dest))
+            .map_or(Ipv4Addr::UNSPECIFIED.into(), IpAddr::V4),
+    }
+}
+
+/// The IPv4 address of the interface whose LUID is `luid`, with its subnet.
+// practices-allow types: Windows' own interface LUID, as its tables hold it
+fn v4_address(luid: u64) -> Option<crate::neighbour::OnLink> {
+    let mut table: *mut MIB_UNICASTIPADDRESS_TABLE = std::ptr::null_mut();
+    // SAFETY: Windows allocates the table, with NumEntries rows; they're
+    // read (each LUID as its u64), then the table is freed.
+    unsafe {
+        if GetUnicastIpAddressTable(AF_INET, &raw mut table) != 0 {
+            return None;
+        }
+        let rows = std::slice::from_raw_parts(
+            (*table).Table.as_ptr(),
+            usize::try_from((*table).NumEntries).unwrap_or(0),
+        );
+        let found = rows
+            .iter()
+            .find(|r| r.InterfaceLuid.Value == luid)
+            // AF_INET: each row's address is IPv4.
+            .map(|r| crate::neighbour::OnLink {
+                own: Ipv4Addr::from(r.Address.Ipv4.sin_addr.S_un.S_addr.to_ne_bytes()),
+                prefix_bits: r.OnLinkPrefixLength,
+            });
+        FreeMibTable(table.cast());
+        found
     }
 }
 
