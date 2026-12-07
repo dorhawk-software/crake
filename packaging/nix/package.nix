@@ -10,7 +10,7 @@
 let
   commonArgs = {
     pname = "crake";
-    version = "0.21.5";
+    version = "0.22.0";
     src = lib.fileset.toSource {
       root = ../..;
       fileset = lib.fileset.unions [

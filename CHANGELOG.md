@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.22.0 (2026-12-07)
+
 ### New
 
 - **An OpenVPN profile from an address.** Where your IT team gives the profile as a link (one ending in
