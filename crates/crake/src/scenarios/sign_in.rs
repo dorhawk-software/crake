@@ -51,14 +51,25 @@ pub(crate) async fn switching_on_again_uses_what_was_kept(up: &mut Up) {
 
 /// New tunnel's Detect against the AnyConnect gateway: an AnyConnect
 /// gateway, and when its certificate runs out, read in a handshake (the
-/// test gateway's is valid for ten years).
+/// test gateway's is valid for ten years), well within its wait: on
+/// Windows a read after the handshake waited out the rest of it (ACME's
+/// gateway in the Windows VM, 2026-12-07: ~11 s, instant on a Mac).
 pub(crate) async fn new_tunnel_finds_the_gateway_and_its_certificate(_up: &mut Up) {
+    /// What finding it takes at most: two asks and a handshake, through
+    /// CI's way to its gateways, in a second or two.
+    const AT_MOST: std::time::Duration = std::time::Duration::from_secs(8);
     let gateway = super::platform::anyconnect_gateway();
+    let started = std::time::Instant::now();
     let found = tokio::task::spawn_blocking(move || {
         crate::detect::gateway(&gateway, std::time::Duration::from_secs(15))
     })
     .await
     .unwrap();
+    let took = started.elapsed();
+    assert!(
+        took < AT_MOST,
+        "New tunnel took {took:?} to find the gateway (at most {AT_MOST:?}): {found:?}"
+    );
     let crate::detect::Found::AnyConnect {
         expires: Some(expires),
         ..

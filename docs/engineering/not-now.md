@@ -926,6 +926,15 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   craked allows 15 s for the log-off, so the clean-up now waits 20 s, and
   craked logs (debug) how long each removal's log-off took. Why it was
   slow that once: not known; read that line next time.
+- **A Windows OpenVPN scenario stuck "connecting" once (2026-12-07,
+  cdcdbe0).** `switching_on_again_uses_what_was_kept` on
+  windows-gateways (openvpn): switched on with the kept token, the
+  tunnel stayed connecting for 60 s; 49 others passed. craked's log of
+  that minute isn't in the job's output (only a later tail is). That
+  commit added the wait for a connecting tunnel's names, whose lookup
+  took two locks nested; the next commit takes one at a time. If it
+  comes back: keep craked's whole log as the job's artifact.
+
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
   Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS

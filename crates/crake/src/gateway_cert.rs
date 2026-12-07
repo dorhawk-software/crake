@@ -3,7 +3,6 @@
 //! nothing after it (sign-in decides whether to trust the gateway), and the
 //! one date wanted from it, its validity's "not after" (RFC 5280).
 
-use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
@@ -32,13 +31,13 @@ pub fn expiry(gateway: &str, wait: Duration) -> Option<jiff::Timestamp> {
         .with_no_client_auth();
     let name = ServerName::try_from(host).ok()?;
     let mut tls = rustls::ClientConnection::new(Arc::new(config), name).ok()?;
-    while tls.is_handshaking() {
-        tls.complete_io(&mut tcp).ok()?;
-    }
-    let cert = tls.peer_certificates()?.first()?.clone();
-    let _ = tcp.flush();
-    let _ = tcp.read(&mut []);
-    not_after(&cert)
+    // Until the handshake is done (rustls' own contract).
+    tls.complete_io(&mut tcp).ok()?;
+    // Nothing read after it: a read of nothing waits for data on Windows
+    // (2026-12-07, ACME's gateway in the Windows VM: "Found a Cisco
+    // AnyConnect gateway" came ~11 s late, the rest of `wait`).
+    let cert = tls.peer_certificates()?.first()?;
+    not_after(cert)
 }
 
 /// `vpn.acme.example`, `https://vpn.acme.example:8443/employees`.

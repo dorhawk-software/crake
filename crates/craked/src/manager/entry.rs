@@ -109,15 +109,26 @@ impl Manager {
     /// held until it's up (`dns_server`), not refused: a page opened as
     /// the browser says "signed in" comes up seconds before the tunnel.
     pub fn connecting_for(&self, name: &str) -> bool {
-        let map = self.tunnels.lock().unwrap();
+        // One lock at a time: DNS questions ask this every AGAIN.
+        // practices-allow types: the tunnels' names, as the manager keys them
+        let connecting: Vec<String> = {
+            let map = self.tunnels.lock().unwrap();
+            let connecting = map.values().filter(|e| e.state == TunnelState::Connecting);
+            if connecting
+                .clone()
+                .any(|e| dns::in_domains(name, &e.config.dns_domains))
+            {
+                return true;
+            }
+            connecting.map(|e| e.config.name.clone()).collect()
+        };
         let store = self.hosts.lock().unwrap();
-        map.values()
-            .filter(|e| e.state == TunnelState::Connecting)
-            .any(|e| {
-                let saved = store.tunnels.get(&e.config.name).map(|t| &t.domains);
-                saved.is_some_and(|d| dns::in_domains(name, d))
-                    || dns::in_domains(name, &e.config.dns_domains)
-            })
+        connecting.iter().any(|t| {
+            store
+                .tunnels
+                .get(t)
+                .is_some_and(|h| dns::in_domains(name, &h.domains))
+        })
     }
 }
 

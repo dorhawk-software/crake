@@ -90,8 +90,6 @@ crates/crake/src/engines.rs	missing	"" => None,
 crates/crake/src/engines.rs	missing	"openvpn3" if !self.openvpn3 => Some(
 crates/crake/src/engines.rs	strongswan_installed	&& CHARONS.iter().any(|(charon, plugins)| {
 crates/crake/src/full_name.rs	render	.text_size(px(self.size.min(CARD_NAME_SIZE)))
-crates/crake/src/gateway_cert.rs	expiry	let _ = tcp.flush();
-crates/crake/src/gateway_cert.rs	expiry	let _ = tcp.read(&mut []);
 crates/crake/src/gateway_cert.rs	host_and_port	.trim()
 crates/crake/src/gateway_cert.rs	reads_where_the_gateway_is	assert_eq!(host_and_port(""), None);
 crates/crake/src/gateway_tests/mod.rs	start	m.reachable == Some(true) && !m.settings.is_empty()

@@ -17,6 +17,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   macOS.** The tunnel comes up a few seconds after the sign-in page says so; until then Crake kept
   the tunnel’s names private by turning the question down at once, and the browser said it couldn’t
   reach the page. Now the question waits, up to ten seconds, for the tunnel being switched on.
+- **New tunnel finds an AnyConnect gateway on Windows in a second, not about ten.** Reading when the
+  gateway’s certificate runs out, Crake waited for more from the gateway, which sent nothing more.
 
 ## 0.22.1 (2026-12-07)
 
