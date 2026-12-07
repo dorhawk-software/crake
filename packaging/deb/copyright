@@ -3,7 +3,7 @@ Upstream-Name: crake
 Source: https://dorhawk.software
 
 Files: *
-Copyright: dorhawk.software
+Copyright: Dorhawk Software
 License: GPL-3.0-or-later
  On Debian systems, the full text of the GNU General Public License
  version 3 can be found in /usr/share/common-licenses/GPL-3.

@@ -30,10 +30,10 @@ OutFile "${OUT}"
 InstallDir "$PROGRAMFILES64\Crake"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
-BrandingText "dorhawk.software"
+BrandingText "Dorhawk Software"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Crake"
-VIAddVersionKey "CompanyName" "dorhawk.software"
+VIAddVersionKey "CompanyName" "Dorhawk Software"
 VIAddVersionKey "FileDescription" "Crake installer"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
@@ -196,7 +196,9 @@ Section "Crake"
 
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "Crake"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKLM "${UNINSTALL_KEY}" "Publisher" "dorhawk.software"
+  ; Shown as Installed apps' publisher (until 0.22.0 "dorhawk.software",
+  ; the domain; the user, 2026-12-07: a name, "Dorhawk Software").
+  WriteRegStr HKLM "${UNINSTALL_KEY}" "Publisher" "Dorhawk Software"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "URLInfoAbout" "https://dorhawk.software/crake/"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\crake.ico"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"

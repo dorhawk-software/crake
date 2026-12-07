@@ -11,6 +11,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Changed
+
+- **Crake’s publisher reads Dorhawk Software.** Windows’ Installed apps showed dorhawk.software, the
+  website’s address; the Mac’s About and the Linux packages now say Dorhawk Software too.
+
 ## 0.22.0 (2026-12-07)
 
 ### New

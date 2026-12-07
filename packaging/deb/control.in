@@ -1,7 +1,7 @@
 Package: crake
 Version: @VERSION@
 Architecture: amd64
-Maintainer: dorhawk.software <ondrej@dorhawk.software>
+Maintainer: Dorhawk Software <ondrej@dorhawk.software>
 Section: net
 Priority: optional
 Homepage: https://dorhawk.software

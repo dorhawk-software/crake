@@ -1,4 +1,4 @@
-# Maintainer: dorhawk.software <ondrej@dorhawk.software>
+# Maintainer: Dorhawk Software <ondrej@dorhawk.software>
 # Crake for Arch (the AUR): built from a release's source with Arch's Rust.
 # scripts/build-arch.sh builds it from the current commit instead, and
 # scripts/deb-test.sh archlinux:latest tests it.
