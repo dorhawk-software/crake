@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.21.5 (2026-12-07)
+
 ### New
 
 - **Uninstalling on Windows asks what to do with what Crake kept.** Keep your tunnels, their
