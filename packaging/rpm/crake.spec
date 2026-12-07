@@ -18,6 +18,8 @@ Requires:       iproute
 Requires:       systemd-resolved
 Requires:       polkit
 Requires:       dbus
+# The app gets a .ovpn profile from an address with it.
+Requires:       curl
 # Its SELinux module (IPsec's charon), loaded and unloaded by the scripts.
 Requires(post):   policycoreutils
 Requires(postun): policycoreutils

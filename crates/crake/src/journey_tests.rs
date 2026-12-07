@@ -226,6 +226,32 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
                 == Some("vpn.globex.example")
         },
     );
+    // A profile from an address instead (ovpn-from-address.html, B):
+    // Import .ovpn… → An address…, Import. The fetch is the tests' fake
+    // (`ovpn_fetch::fake`): nothing reaches the network.
+    let address = "https://vpn.globex.example/lab.ovpn";
+    crate::ovpn_fetch::fake::answer(
+        address,
+        Ok(crate::ovpn_fetch::Got {
+            text: "client\nremote lab.globex.example 1194\n<ca>\nx\n</ca>\n".into(),
+            remote: "lab.globex.example".into(),
+            from: crate::ovpn_fetch::Host("vpn.globex.example".into()),
+        }),
+    );
+    click(cx, n, "import-ovpn");
+    click(cx, n, "import-address");
+    let field = view.read_with(cx, |v, _| v.address_field_for_tests());
+    type_into(cx, n, field, address);
+    click(cx, n, "import-from-address");
+    until(
+        cx,
+        "the address's profile is the profile",
+        Duration::from_secs(10),
+        |cx| {
+            view.read_with(cx, |v, _| v.imported_for_tests()).as_deref()
+                == Some("lab.globex.example")
+        },
+    );
     // The list folded behind OpenVPN: open it, past a virtual machine.
     crate::journey_kit::a_virtual_machine_on_the_way(cx, n);
     // On with AnyConnect instead.

@@ -52,6 +52,8 @@ impl NewTunnel {
     /// and take it: OpenVPN, its gateway, and a name from the file if
     /// there's none yet.
     pub(super) fn import_ovpn(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        // Import .ovpn…'s list, if still open, has done its part.
+        self.open_select = None;
         let file = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -148,7 +150,7 @@ fn from_openvpn3(name: &str) -> Result<Chosen, String> {
 }
 
 /// "initech-office" as a name for people: its first letter capital.
-fn title_case(name: &str) -> String {
+pub(super) fn title_case(name: &str) -> String {
     let mut c = name.chars();
     c.next()
         .map(|f| f.to_uppercase().collect::<String>() + c.as_str())

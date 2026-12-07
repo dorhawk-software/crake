@@ -28,9 +28,10 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    # The app signs in with openconnect as the user; with IPsec, it finds
-    # strongSwan in the system's profile (New tunnel's IPsec card).
-    environment.systemPackages = [ cfg.package pkgs.openconnect pkgs.openvpn ]
+    # The app signs in with openconnect as the user, and gets a .ovpn
+    # profile from an address with curl; with IPsec, it finds strongSwan
+    # in the system's profile (New tunnel's IPsec card).
+    environment.systemPackages = [ cfg.package pkgs.openconnect pkgs.openvpn pkgs.curl ]
       ++ lib.optional cfg.ipsec pkgs.strongswan;
     # charon is in strongSwan's libexec, which the profile leaves out unless
     # asked (/lib, with its plugins, is in).

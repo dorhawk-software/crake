@@ -18,7 +18,7 @@ it doesn't, bundle, and own the updates.**
   libraries come from `${shlibs:Depends}`.
   ```
   Depends:    ${shlibs:Depends}, nftables, iproute2, systemd-resolved,
-              polkitd, dbus, openconnect | openvpn3
+              polkitd, dbus, curl, openconnect | openvpn3
   Recommends: gnome-shell-extension-appindicator, gnome-keyring
   Suggests:   openvpn3
   ```
@@ -27,7 +27,11 @@ it doesn't, bundle, and own the updates.**
   openconnect. Not plain Recommends: `--no-install-recommends` would leave
   Crake with no engine. openvpn3 isn't in Ubuntu's archive (OpenVPN's own
   repository), so it's never pulled in, only suggested. The tray extension
-  and keyring are Recommends (KDE needs neither).
+  and keyring are Recommends (KDE needs neither). curl since 2026-12-07:
+  the app gets a .ovpn profile from an address with it (`ovpn_fetch`,
+  design/proposals/ovpn-from-address.html); until then Crake used curl
+  only where it was there (the update checks), and the RPM, Arch package
+  and NixOS module require it too.
 - **First idea: a PPA on Launchpad** (superseded by our own apt repository,
   see the toolchain finding below), so Ubuntu users
   `sudo add-apt-repository ppa:…/crake && sudo apt install crake`.
@@ -128,7 +132,7 @@ it doesn't, bundle, and own the updates.**
   `build-deb.sh` staged (`target/deb/root`: the same binaries, built on
   22.04, run on Fedora's newer glibc) with `packaging/rpm/crake.spec`:
   `Requires: (openconnect or openvpn3)`, nftables, iproute,
-  systemd-resolved, polkit, dbus; `Recommends:` as above; no AppArmor
+  systemd-resolved, polkit, dbus, curl; `Recommends:` as above; no AppArmor
   profile (Fedora confines services with SELinux; craked runs as an
   unconfined service there: `scripts/vm-test.sh fedora:44` runs the whole
   package test in a Fedora VM with SELinux enforcing, a real tunnel

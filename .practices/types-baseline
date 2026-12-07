@@ -1038,8 +1038,6 @@ crates/crake/src/new_tunnel/sign_in.rs	literal	let why = no_browser.filter(|_| s
 crates/crake/src/new_tunnel/steps.rs	literal	"openvpn" => String::new(),
 crates/crake/src/new_tunnel/steps.rs	literal	&& self.editing_protocol != "openvpn" =>
 crates/crake/src/new_tunnel/steps.rs	literal	&& self.ipsec.method != "password"
-crates/crake/src/new_tunnel/steps.rs	literal	&& self.method == "browser"
-crates/crake/src/new_tunnel/steps.rs	literal	&& self.protocol != "openvpn"
 crates/crake/src/new_tunnel/steps.rs	literal	("certificate" | "certificate-password", _) if self.protocol == "ipsec" => {
 crates/crake/src/new_tunnel/steps.rs	literal	1 if self.protocol != "openvpn" && self.gateway.read(cx).value().trim().is_empty() => {
 crates/crake/src/new_tunnel/steps.rs	literal	1 if self.protocol == "ipsec" => [
@@ -1293,11 +1291,6 @@ crates/crake/src/ovpn3/profile.rs	list	let tags: Vec<String> = property(
 crates/crake/src/ovpn3/profile.rs	list	let tags: Vec<String> = read("tags")
 crates/crake/src/ovpn3/profile.rs	map	let overrides: HashMap<String, OwnedVariant> = read("overrides")
 crates/crake/src/ovpn3/profile.rs	swap	pub fn replace(name: &str, text: &str) -> Result<(), String> {
-crates/crake/src/ovpn_file.rs	index	&& let Some(direction) = words.get(2)
-crates/crake/src/ovpn_file.rs	index	let (Some(directive), Some(file)) = (words.first(), words.get(1)) else {
-crates/crake/src/ovpn_file.rs	list	fn words(line: &str) -> Vec<String> {
-crates/crake/src/ovpn_file.rs	literal	if (!INLINE.contains(&directive.as_str()) && !base64) || *file == ALREADY_INLINE {
-crates/crake/src/ovpn_file.rs	literal	let base64 = *directive == INLINE_BASE64;
 crates/crake/src/panel/chart.rs	pair	let bars: Vec<(f32, u64)> = model
 crates/crake/src/panel/decisions.rs	literal	LogKind::Routed if d.entry.message.starts_with("Pinned") => {
 crates/crake/src/panel/decisions.rs	literal	let example = paragraphs.last().is_some_and(|p| p.starts_with("Example:"));
@@ -3784,3 +3777,8 @@ design/screens/support.js	literal	if (tag === 'sc-if') {
 design/screens/support.js	literal	props[k] = v === 'true' ? true : v === 'false' ? false : (v !== '' && !isNaN(+v) ? +v : v);
 design/screens/support.js	unchecked	/*
 packaging/windows/crake-hook.js	unchecked	// openconnect's --script on Windows. openconnect runs scripts through
+crates/crake/src/ovpn_file.rs	index	&& let Some(direction) = words.get(2)
+crates/crake/src/ovpn_file.rs	index	let (Some(directive), Some(file)) = (words.first(), words.get(1)) else {
+crates/crake/src/ovpn_file.rs	list	fn words(line: &str) -> Vec<String> {
+crates/crake/src/ovpn_file.rs	literal	if (!INLINE.contains(&directive.as_str()) && !base64) || *file == ALREADY_INLINE {
+crates/crake/src/ovpn_file.rs	literal	let base64 = *directive == INLINE_BASE64;

@@ -97,6 +97,21 @@ pub fn inline(text: &str, dir: &Path) -> Result<String, Problem> {
     Ok(out)
 }
 
+/// The first file `text` names rather than carries (`ca ca.crt`,
+/// `auth-user-pass pass.txt`), as written: a profile from an address can't
+/// have it filled in (`ovpn_fetch`).
+pub fn named_file(text: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let words = words(line);
+        // practices-allow types: OpenVPN's own line, a directive then its file
+        let (directive, file) = (words.first()?, words.get(1)?);
+        let names = INLINE.contains(&directive.as_str())
+            || ["pkcs12", "auth-user-pass"].contains(&directive.as_str());
+        // practices-allow types: OpenVPN's word for a file carried inline
+        (names && file != ALREADY_INLINE).then(|| file.clone())
+    })
+}
+
 /// A line's words, as OpenVPN splits them: by white space, a quoted word
 /// kept whole; nothing from a comment on.
 fn words(line: &str) -> Vec<String> {

@@ -55,6 +55,7 @@ mod tray_host;
 mod openvpn;
 mod ovpn3;
 
+mod ovpn_fetch;
 mod ovpn_file;
 
 mod panel;

@@ -36,12 +36,12 @@ button,input,select{font:inherit}
 <div style="padding: 22px 28px 20px">
 
 <sc-if value="{{is1}}" hint-placeholder-val="{{true}}">
-<div style="display: flex; align-items: center; justify-content: space-between; min-height: 30px"><h2 style="margin: 0; font-size: 22px; font-weight: 700">Where does it connect?</h2><button class="b-box-small" type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Import .ovpn…</button></div>
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 30px"><h2 style="margin: 0; font-size: 22px; font-weight: 700">Where does it connect?</h2><sc-if value="{{gwShown}}" hint-placeholder-val="{{true}}"><div style="position: relative; flex: none"><button class="b-box-small" type="button" aria-haspopup="menu" aria-expanded="{{menuAria}}" onClick="{{toggleMenu}}" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Import .ovpn…</button><sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}"><div role="menu" class="b-menu" style="position: absolute; top: 34px; right: 0; z-index: 2; min-width: 200px; box-sizing: border-box; padding: 4px 0; background: {{c.panel}}; border: 1px solid {{c.lineStrong}}; border-radius: 6px"><button class="b-menu-item" type="button" role="menuitem" onClick="{{pickFile}}" style="display: block; width: 100%; padding: 6px 12px; border: none; background: transparent; color: {{c.ink}}; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer">A file on this computer…</button><button class="b-menu-item" type="button" role="menuitem" onClick="{{pickAddress}}" style="display: block; width: 100%; padding: 6px 12px; border: none; background: transparent; color: {{c.ink}}; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer">An address…</button></div></sc-if></div></sc-if></div>
 <div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; margin-top: 18px">
 <div><label for="tname" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Name</label><input class="b-field" id="tname" type="text" value="Nordbank" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"></div>
-<div><label for="tgw" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Gateway</label><input id="tgw" type="text" value="gw.nordbank.example" class="mono b-field" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"></div>
+<sc-if value="{{gwShown}}" hint-placeholder-val="{{true}}"><div><label for="tgw" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Gateway</label><input id="tgw" type="text" value="gw.nordbank.example" class="mono b-field" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"></div></sc-if><sc-if value="{{addrShown}}" hint-placeholder-val="{{false}}"><div style="min-width: 0"><label for="taddr" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">The profile’s address</label><div style="display: flex; gap: 8px"><input id="taddr" type="text" value="https://vpn.initech.example/assets/client.ovpn" class="mono b-field" style="flex: 1; min-width: 0; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"><button class="b-box" type="button" onClick="{{importPage}}" style="flex: none; height: 40px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Import</button></div><div style="margin-top: 10px; display: flex; gap: 8px"><button class="b-box-small" type="button" onClick="{{typeGateway}}" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Type a gateway instead</button></div><sc-if value="{{addrPage}}" hint-placeholder-val="{{false}}"><div style="margin-top: 10px; font-size: 13px; line-height: 19px; color: {{c.ink}}">vpn.initech.example sent a web page, not a profile. It may want you to sign in first: get the profile in your browser, then import the file.</div><div style="margin-top: 10px; display: flex; gap: 8px"><button class="b-box-small" type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Open it in your browser</button><button class="b-box-small" type="button" style="height: 30px; padding: 0 12px; border: 1px solid {{c.line}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer">Import the file…</button></div></sc-if></div></sc-if>
 </div>
-<div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: {{c.muted}}"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.2 3.2L14 6" stroke="{{c.muted}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg><span>Found a Cisco AnyConnect gateway. Its certificate is valid until March 2027.</span></div>
+<sc-if value="{{gwShown}}" hint-placeholder-val="{{true}}"><div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: {{c.muted}}"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.2 3.2L14 6" stroke="{{c.muted}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg><span>Found a Cisco AnyConnect gateway. Its certificate is valid until March 2027.</span></div></sc-if>
 
 <div style="margin: 18px 0 -10px; font-size: 13px; font-weight: 600">Protocol</div>
 <div role="radiogroup" aria-label="Protocol" data-allow="gap: the choices are one block of rows" style="display: flex; flex-direction: column; gap: 2px; border-radius: 8px; overflow: hidden; margin-top: 16px">
@@ -55,8 +55,8 @@ button,input,select{font:inherit}
 <button class="b-fold" type="button" onClick="{{more}}" style="width: 100%; height: 44px; border: none; background: {{c.surface}}; color: {{c.ink}}; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 17px; cursor: pointer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{c.muted}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg><span style="flex: 1; text-align: left">Choose the protocol yourself</span><span style="font-size: 13px; color: {{c.muted}}">10 more</span></button>
 </div>
 
-<div style="margin-top: 18px"><label for="grp" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Group</label>
-<div style="display: flex; align-items: center; gap: 14px"><select id="grp" style="width: 240px; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"><option>Employees</option><option>Contractors</option></select><span style="flex: 1; font-size: 13px; line-height: 19px; color: {{c.muted}}">The gateway offers two groups. Ask your IT team if you’re not sure.</span></div></div>
+<sc-if value="{{gwShown}}" hint-placeholder-val="{{true}}"><div style="margin-top: 18px"><label for="grp" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px">Group</label>
+<div style="display: flex; align-items: center; gap: 14px"><select id="grp" style="width: 240px; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 14px"><option>Employees</option><option>Contractors</option></select><span style="flex: 1; font-size: 13px; line-height: 19px; color: {{c.muted}}">The gateway offers two groups. Ask your IT team if you’re not sure.</span></div></div></sc-if>
 </sc-if>
 
 <sc-if value="{{is2}}" hint-placeholder-val="{{false}}">
@@ -124,7 +124,9 @@ button,input,select{font:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { step: 1, method: 'browser', mode: 'learn' };
+    // addr: Import .ovpn…'s list and a profile from an address
+    // (design/proposals/ovpn-from-address.html, B, chosen 2026-12-07).
+    this.state = { step: 1, method: 'browser', mode: 'learn', addr: 'off' };
   }
   renderVals() {
     const dark = this.props.dark ?? false;
@@ -172,6 +174,14 @@ class Component extends DCLogic {
       c, steps, protocols, methods, modes,
       is1: st.step === 1, is2: st.step === 2, is3: st.step === 3,
       mList: st.mode === 'list', mPassword: st.method === 'password', mCert: st.method === 'cert',
+      gwShown: st.addr === 'off' || st.addr === 'menu', menuOpen: st.addr === 'menu',
+      menuAria: st.addr === 'menu' ? 'true' : 'false',
+      addrShown: st.addr === 'field' || st.addr === 'page', addrPage: st.addr === 'page',
+      toggleMenu: () => this.setState({ addr: this.state.addr === 'menu' ? 'off' : 'menu' }),
+      pickFile: () => this.setState({ addr: 'off' }),
+      pickAddress: () => this.setState({ addr: 'field' }),
+      importPage: () => this.setState({ addr: 'page' }),
+      typeGateway: () => this.setState({ addr: 'off' }),
       notFirst: st.step > 1,
       stepOf: 'Step ' + st.step + ' of 3',
       nextLabel: st.step === 3 ? 'Add and connect' : 'Continue',

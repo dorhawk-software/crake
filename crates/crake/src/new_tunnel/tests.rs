@@ -146,7 +146,7 @@ impl Opened {
     }
 }
 
-const OPENVPN: usize = 8;
+pub(super) const OPENVPN: usize = 8;
 pub(super) const ANYCONNECT: usize = 1;
 
 /// OpenVPN 3's profiles are taken over (design/proposals/openvpn-tunnel.html,

@@ -8,13 +8,14 @@ impl NewTunnel {
     /// place (design/proposals/openvpn-tunnel.html, 2).
     fn profile_field(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
         if self.profiles.is_empty() {
-            return div().child(label("Profile")).child(
-                div().flex().child(
-                    quiet("import-ovpn", "Import a .ovpn file\u{2026}", px(40.), t)
-                        .on_click(cx.listener(|this, _, _, cx| this.choose_ovpn(cx)))
-                        .test_support(),
-                ),
-            );
+            return div()
+                .child(label("Profile"))
+                .child(div().flex().child(self.import_button(
+                    "Import a .ovpn file\u{2026}",
+                    px(40.),
+                    t,
+                    cx,
+                )));
         }
         let options: Vec<(String, String)> = self
             .profiles
@@ -107,8 +108,9 @@ impl NewTunnel {
                 ),
             ),
         };
-        // Another machine has no gateway to ask.
-        let line = line.filter(|_| !self.is_link());
+        // Another machine has no gateway to ask; with the profile's address
+        // in Gateway's place, the gateway's answer isn't shown.
+        let line = line.filter(|_| !self.is_link() && !self.from_address.shown);
         let protocols = self.protocol_list(t, cx);
         let group_row = self.group_row(t, cx);
         div()
@@ -120,11 +122,7 @@ impl NewTunnel {
                     .justify_between()
                     .child(heading("Where does it connect?"))
                     .when(self.imports_in_heading(), |d| {
-                        d.child(
-                            quiet("import-ovpn", "Import .ovpn\u{2026}", px(30.), t)
-                                .on_click(cx.listener(|this, _, _, cx| this.choose_ovpn(cx)))
-                                .test_support(),
-                        )
+                        d.child(self.import_button("Import .ovpn\u{2026}", px(30.), t, cx))
                     }),
             )
             .child(
@@ -142,6 +140,10 @@ impl NewTunnel {
                     .child(
                         div().flex_1().min_w_0().child(
                             match self.protocol {
+                                // The profile's address, where Gateway was.
+                                _ if self.from_address.shown => {
+                                    self.address_column(t, cx).into_any_element()
+                                }
                                 // Machine takes the gateway's place, below.
                                 // practices-allow types: New tunnel's protocol is craked's word, as the window holds it
                                 machine::LINK => div().into_any_element(),
@@ -415,6 +417,10 @@ impl NewTunnel {
     /// pointed at a file that has nothing to do with it), and not where
     /// the Profile field is the import itself.
     fn imports_in_heading(&self) -> bool {
+        // The address's field is the import under way.
+        if self.from_address.shown {
+            return false;
+        }
         match self.protocol {
             "auto" => true,
             "openvpn" => self.shows_gateway() || !self.profiles.is_empty(),
@@ -463,7 +469,11 @@ impl NewTunnel {
         // OpenVPN and IPsec have no groups (an IPsec tunnel chosen at a
         // gateway that answered as AnyConnect showed AnyConnect's).
         // Another machine has no gateway of Crake's to offer them.
-        let groups = if self.is_link() { Vec::new() } else { groups };
+        let groups = if self.is_link() || self.from_address.shown {
+            Vec::new()
+        } else {
+            groups
+        };
         (groups.len() > 1 && !matches!(self.protocol, "openvpn" | "ipsec")).then(|| {
             let options: Vec<(String, String)> =
                 groups.iter().map(|g| (g.clone(), g.clone())).collect();
@@ -525,7 +535,7 @@ pub(super) fn tag(text: &'static str, t: &Theme) -> impl IntoElement {
 }
 
 /// After this long asking, the line says for how long.
-const SAY_SECONDS_AFTER: std::time::Duration = std::time::Duration::from_secs(2);
+pub(super) const SAY_SECONDS_AFTER: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// "Asking the gateway…", and after a moment for how long, so a slow
 /// gateway reads as still being asked, not stuck.

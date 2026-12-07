@@ -1,2 +1,6 @@
 # A file per line, "path reason": it reads a format from outside, so its raw values stay raw there (.practices/bin/check-types).
 crates/crake/src/update/download.rs curl's headers and the release's SHA256SUMS, as text, at the URLs versions.rs builds
+crates/crake/src/ovpn_fetch/curl.rs curl's arguments, exit codes and output (the body, then its --write-out facts), for a profile from an address
+crates/crake/src/ovpn_fetch/mod.rs an address as typed (https, its host) and HTTP's Content-Type, for a profile from an address
+crates/crake/src/ovpn_fetch/proxy.rs the system's proxy settings as scutil, reg, gsettings and kioslaverc print them, for curl's --proxy and --noproxy
+crates/crake/src/ovpn_fetch/tests.rs curl's output, addresses and the systems' proxy settings, written as they come, to test their readers

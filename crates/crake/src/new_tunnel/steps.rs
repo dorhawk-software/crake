@@ -50,15 +50,21 @@ impl NewTunnel {
         cx.notify();
     }
 
+    /// Step 2's sign-in in a browser, where there's none to open.
+    fn browser_missing(&self, step: usize) -> Option<String> {
+        let signs_in_there =
+            // practices-allow types: New tunnel's sign-in and protocol, craked's words as the window holds them
+            step == 2 && self.method == "browser" && self.protocol != "openvpn" && !self.is_link();
+        signs_in_there.then(|| self.no_browser()).flatten()
+    }
+
     /// Can step `step` be left? Says what's missing if not.
     pub(super) fn check(&mut self, step: usize, cx: &Context<Self>) -> bool {
-        if step == 2
-            && self.method == "browser"
-            && self.protocol != "openvpn"
-            && !self.is_link()
-            && let Some(why) = self.no_browser()
-        {
+        if let Some(why) = self.browser_missing(step) {
             self.problem = Some(why);
+            return false;
+        }
+        if self.address_first() {
             return false;
         }
         let problem = match step {

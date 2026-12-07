@@ -1124,6 +1124,29 @@
    signal to restart by). sso.py's `/expire` isn't used through
    Cloudflare: the Mac and Windows jobs share those gateways, and
    restarting one would cut the other job's tunnels.
+   **A profile from an address (2026-12-07, the user's request: "support
+   importing ovpn from url"; design/proposals/ovpn-from-address.html, B
+   chosen).** Import .ovpn… opens a list, a file or an address; the
+   address takes Gateway's place, and nothing is fetched until Import.
+   The app fetches it (`ovpn_fetch`), never craked: the system's curl
+   with `-q`, https only (redirects too), 1 MB and 20 s at most, the
+   system's https proxy passed (scutil, the registry, GNOME, KDE; a PAC
+   script isn't followed), the Keychain's roots on a Mac. What comes back
+   is read as an imported file is; a web page, a sign-in demand (401,
+   403), an untrusted certificate and a profile that names a file each
+   say so, with the browser offered for the first two. The address is
+   never kept or logged, its host only. Proven: unit tests of the address,
+   curl's arguments and outcomes and each system's proxy settings
+   (`ovpn_fetch/tests.rs`); headless window tests through the list, the
+   field, Continue, the Profile slot and Edit (`tests_address.rs`, with a
+   fake fetch that refuses addresses it wasn't given); a step in the
+   Linux journey; the four states captured from the Mac's demo mode
+   (`CRAKE_SHOW=newtunnel:1:auto:address[-getting|-page]`,
+   `CRAKE_OPEN=import-menu`) against the proposal; the real curl once by
+   hand against a local https server (an untrusted certificate said so;
+   trusted, the profile and its gateway read; a missing file "answered
+   404"). Not yet from a real company's server; not yet walked by the
+   user.
 7j. **Real gateways in CI, on every system (requested 2026-10-18; after
    7i).** Each CI system (Linux, macOS, Windows) starts Crake, connects to
    a real gateway of each kind there is software for, and checks that,

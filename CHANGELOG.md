@@ -11,6 +11,14 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### New
+
+- **An OpenVPN profile from an address.** Where your IT team gives the profile as a link (one ending in
+  .ovpn), New tunnel takes it from there: Import .ovpn… → An address…, paste it, Import. Crake keeps
+  its own copy, as of a file, and forgets the address, which may carry a one-time token; only https
+  addresses, and nothing is fetched until you press Import. When the address answers with a sign-in
+  page, Crake says so and offers your browser instead. On Linux, Crake’s packages now need curl.
+
 ### Fixed
 
 - **Crake’s panel on Windows draws all of itself when it grows.** When a card appeared (such as the

@@ -21,6 +21,8 @@ use crate::theme::{Theme, fonts};
 mod view;
 
 mod import;
+// A .ovpn profile from an address (ovpn-from-address.html, B).
+mod from_address;
 // IPsec's key, domains and identity (ipsec-tunnel.html).
 mod ipsec;
 // How an IPsec gateway proves itself: its key or its certificate
@@ -44,6 +46,8 @@ mod widgets;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_address;
 #[cfg(all(test, target_os = "linux"))]
 mod tests_ipsec;
 #[cfg(test)]
@@ -243,6 +247,8 @@ pub struct NewTunnel {
     /// A name taken from an imported file, set in the field at the next
     /// frame (which has the window).
     pending_name: Option<String>,
+    /// Import .ovpn…'s second way: a profile from an address.
+    from_address: from_address::FromAddress,
     /// IPsec's key, domains and the gateway's identity.
     ipsec: ipsec::Ipsec,
     /// Another machine: Docker's containers and the one chosen.
@@ -318,6 +324,12 @@ impl NewTunnel {
     #[cfg(all(test, target_os = "linux"))]
     pub(crate) fn import_for_tests(&mut self, path: std::path::PathBuf, cx: &mut Context<Self>) {
         self.import_ovpn(path, cx);
+    }
+
+    /// The profile's address field (the Linux journey types into it).
+    #[cfg(all(test, target_os = "linux"))]
+    pub(crate) fn address_field_for_tests(&self) -> Entity<InputState> {
+        self.from_address.field.clone()
     }
 
     #[cfg(all(test, target_os = "linux"))]
@@ -543,6 +555,7 @@ impl NewTunnel {
                 from_file: true,
             }),
             pending_name: (demo && shown_protocol == Some("openvpn")).then(|| "Initech".into()),
+            from_address: from_address::FromAddress::new(shown.as_deref().filter(|_| demo), window, cx),
             editing_protocol: field("protocol"),
             kept_gateway: field("gateway"),
             ipsec,
