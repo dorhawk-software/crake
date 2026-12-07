@@ -16,6 +16,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **A new OpenVPN tunnel on Windows gets to its sign-in 10 seconds sooner.** When its profile rules
   out data channel offload, Crake starts openvpn again without it; it waited 10 seconds for the first
   openvpn to stop, which it never did on its own at that point.
+- **A page you open as soon as a tunnel connects loads, on Windows and macOS, rather than saying it
+  can’t be found.** Some gateways pass nothing for a few seconds after a browser sign-in (one took
+  12 seconds). For the first 30 seconds after a tunnel connects, Crake keeps asking the tunnel’s DNS
+  until it answers, instead of giving up after three seconds.
 
 ### Changed
 

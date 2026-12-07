@@ -1044,3 +1044,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   date, nothing secret sent) and the update check (the system's curl,
   a public version number) carry nothing a recording would expose.
   A proposal first (where the line sits, its words for each engine).
+
+- **A scenario for a gateway that passes nothing for a while after the
+  sign-in (2026-12-07).** Initech's gateway passed no traffic for ~12 s
+  after a browser sign-in (captured in the Windows VM with pktmon:
+  openvpn sent, nothing came back), so craked now holds a question for
+  a tunnel's DNS for 30 s after it comes up (Windows and macOS,
+  `dns_server.rs`'s `held`, unit-tested with paused time). Not yet a
+  scenario: CI's fake gateways (ocserv, openvpn with sso.py) pass
+  traffic at once; one would need a hold after sign-in (a firewall rule
+  sso.py lifts late). Linux: resolved asks the tunnel's DNS itself, with
+  its own retries; not seen failing there, not checked.

@@ -248,7 +248,11 @@ files (one per domain, marked as Crake's and whose; others' files left
 alone) sending the tunnels' domains to craked's own DNS server, which is
 now shared with Windows (`sys/dns_server.rs`, on 127.53.0.1:53 there, an
 address craked adds to lo0;
-whose a name is: `sys/dns_links.rs`), sockets bound with IP_BOUND_IF,
+whose a name is: `sys/dns_links.rs`; for 30 s after a tunnel comes up a
+question for its DNS is asked again until it answers, since 2026-12-07:
+an Initech gateway passed nothing for ~12 s after a browser sign-in,
+captured with pktmon in the Windows VM, and the first page failed;
+`Manager::dns_held_until`, dns_server.rs's `held`), sockets bound with IP_BOUND_IF,
 byte counters from getifaddrs. openconnect can't name utun devices, so
 on macOS craked doesn't pass `--interface` and takes the utunN it
 reports (`sys::NAMES_DEVICES`, `sys::tunnel_device`; `device_of`).

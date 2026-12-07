@@ -635,6 +635,7 @@ impl Manager {
                     self.traffic.untrack(&info.device);
                 }
                 e.up_since = None;
+                e.came_up = None;
                 e.lost_at = None;
             }
         }

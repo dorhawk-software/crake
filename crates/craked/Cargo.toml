@@ -66,3 +66,5 @@ system-configuration = "0.8"
 
 [dev-dependencies]
 tempfile = "3"
+# Paused time: a held DNS question's seconds pass at once (dns_server's tests).
+tokio = { workspace = true, features = ["test-util"] }

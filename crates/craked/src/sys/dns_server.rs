@@ -26,6 +26,10 @@ use crate::manager::Manager;
 /// How long a tunnel's DNS gets to answer.
 const WAIT: Duration = Duration::from_secs(3);
 
+/// How soon a held question is asked again when its asking failed at once
+/// (no socket, no route yet) rather than after WAIT.
+const AGAIN: Duration = Duration::from_millis(250);
+
 /// How long a TCP client may stay quiet between questions.
 const IDLE: Duration = Duration::from_secs(10);
 
@@ -119,11 +123,19 @@ async fn answer(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> 
         crate::hush::DEVICE => crate::hush::refuse(query),
         crate::keep::DEVICE => mgr.keep_answer(query).await,
         _ => {
-            let reply = if tcp {
-                ask_tcp(query, Some(&device), &servers).await
-            } else {
-                ask(query, Some(&device), &servers).await
-            };
+            // A tunnel that just came up may pass nothing yet: asked again
+            // until it answers (`Manager::dns_held_until`).
+            let held_until = mgr
+                .dns_held_until(&device)
+                .map(tokio::time::Instant::from_std);
+            let reply = held(held_until, || async {
+                if tcp {
+                    ask_tcp(query, Some(&device), &servers).await
+                } else {
+                    ask(query, Some(&device), &servers).await
+                }
+            })
+            .await;
             let Some(reply) = reply else {
                 // SERVFAIL: the tunnel's DNS didn't answer.
                 return crate::hush::reply_code(query, 2);
@@ -135,6 +147,25 @@ async fn answer(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> 
                 mgr.learn_from_dns(&tunnel, parsed).await;
             }
             Some(reply)
+        }
+    }
+}
+
+/// `ask_once` until it answers, while `until` hasn't passed; with no
+/// `until`, once.
+async fn held<F, A, R>(until: Option<tokio::time::Instant>, mut ask_once: F) -> Option<R>
+where
+    F: FnMut() -> A,
+    A: std::future::Future<Output = Option<R>>,
+{
+    loop {
+        let started = tokio::time::Instant::now();
+        let reply = ask_once().await;
+        if reply.is_some() || until.is_none_or(|until| tokio::time::Instant::now() >= until) {
+            return reply;
+        }
+        if started.elapsed() < AGAIN {
+            tokio::time::sleep(AGAIN).await;
         }
     }
 }
@@ -264,4 +295,70 @@ async fn ask_one_tcp(query: Arc<[u8]>, device: Option<String>, server: IpAddr) -
         read_message(&mut stream).await
     };
     tokio::time::timeout(WAIT, exchange).await.ok()?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    /// A stand-in for a tunnel's DNS: silent its first `silent_times`
+    /// (each after WAIT, as a real one), then an answer.
+    #[derive(Default)]
+    struct StandIn {
+        silent_times: u32,
+        asked: AtomicU32,
+    }
+
+    impl StandIn {
+        async fn ask(&self) -> Option<&'static str> {
+            if self.asked.fetch_add(1, Ordering::SeqCst) < self.silent_times {
+                tokio::time::sleep(WAIT).await;
+                return None;
+            }
+            Some("answer")
+        }
+
+        fn asked(&self) -> u32 {
+            self.asked.load(Ordering::SeqCst)
+        }
+    }
+
+    /// Initech's gateway passed nothing for about 12 s after a browser
+    /// sign-in (2026-12-07): a page opened at once said "can't be found",
+    /// as craked failed the question after one WAIT. Held, it's answered.
+    #[tokio::test(start_paused = true)]
+    async fn a_tunnel_just_up_is_asked_until_it_answers() {
+        let dns = StandIn {
+            silent_times: 4,
+            ..StandIn::default()
+        };
+        let until = tokio::time::Instant::now() + Duration::from_secs(30);
+        assert_eq!(held(Some(until), || dns.ask()).await, Some("answer"));
+        assert_eq!(dns.asked(), 5);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn any_other_tunnel_is_asked_once() {
+        let dns = StandIn {
+            silent_times: 4,
+            ..StandIn::default()
+        };
+        assert_eq!(held(None, || dns.ask()).await, None);
+        assert_eq!(dns.asked(), 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_hold_ends_when_its_time_is_up() {
+        let dns = StandIn {
+            silent_times: u32::MAX,
+            ..StandIn::default()
+        };
+        let start = tokio::time::Instant::now();
+        let until = start + Duration::from_secs(10);
+        assert_eq!(held(Some(until), || dns.ask()).await, None);
+        // Asked at 0, 3, 6 and 9 s; the last ended at 12 s, past the hold.
+        assert_eq!(dns.asked(), 4);
+        assert!(start.elapsed() < Duration::from_secs(10) + WAIT);
+    }
 }

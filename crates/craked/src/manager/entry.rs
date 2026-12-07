@@ -27,6 +27,9 @@ pub(super) struct Entry {
     /// When it last came up (seconds since the epoch); kept across a
     /// reconnect, cleared when it goes off.
     pub(super) up_since: Option<u64>,
+    /// When it last came up, a reconnect included: for a while after, a
+    /// question for its DNS is held until it answers (`dns_held_until`).
+    pub(super) came_up: Option<std::time::Instant>,
     /// How many times it came up or began to come up again (connected,
     /// reconnecting, restarted over TCP): a probe that spans a change says
     /// nothing about the host.
@@ -70,6 +73,7 @@ impl Entry {
             resumed: false,
             replacing: false,
             up_since: None,
+            came_up: None,
             ups: 0,
             lost_at: None,
             machine_stopped: false,
@@ -80,5 +84,23 @@ impl Entry {
             token: None,
             asking: None,
         }
+    }
+}
+
+/// How long after a tunnel comes up a question for its DNS is held until
+/// it answers, rather than failed after one wait. Some gateways pass
+/// nothing for a while after a browser sign-in: Initech's for about 12 s
+/// after "up" (captured in the Windows VM, 2026-12-07: openvpn sent, no
+/// answer came back), so a page opened at once said it couldn't be found.
+pub(crate) const DNS_HELD_AFTER_UP: std::time::Duration = std::time::Duration::from_secs(30);
+
+impl Manager {
+    /// Until when a question for `device`'s DNS is held: a tunnel that
+    /// came up less than DNS_HELD_AFTER_UP ago. None for any other.
+    // practices-allow types: an interface's name, as tunnel_of_device takes it
+    pub fn dns_held_until(&self, device: &str) -> Option<std::time::Instant> {
+        let name = self.tunnel_of_device(device)?;
+        let came_up = self.tunnels.lock().unwrap().get(&name)?.came_up?;
+        Some(came_up + DNS_HELD_AFTER_UP)
     }
 }

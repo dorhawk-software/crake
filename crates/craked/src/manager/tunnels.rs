@@ -232,6 +232,7 @@ impl Manager {
             if first || e.up_since.is_none() {
                 e.up_since = Some(hosts::now());
             }
+            e.came_up = Some(std::time::Instant::now());
             e.ups += 1;
             self.traffic.track(&info.device, name);
         }
