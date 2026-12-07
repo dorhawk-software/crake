@@ -168,6 +168,19 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   wasn't. Ways: a CI job with the gateways a Windows runner can reach,
   or the script made to drive the Mac's UTM VM (its AppleScript runs
   commands in the guest). Until then the proof on Windows is a walk.
+- **Windows: a tunnel's DNS set without PowerShell (2026-12-07).** Each
+  connection waits for PowerShell's DNS module (3.2 s in the user's
+  Windows 11 VM) to give the tunnel's adapter craked's DNS server and the
+  short names' suffix (`short_suffix` in craked's windows/resolved.rs),
+  so the sign-in window lingers that long after the browser sign-in. Run
+  behind the connection instead (e1e069a), CI's Windows got a public
+  answer for a name ACME answers privately, 5 s after connecting
+  (scenario a_public_name_with_a_private_address_goes_through), and it
+  was put back the same day. The faster way, not built: the adapter's DNS
+  server through IP Helper (SetInterfaceDnsSettings, Windows 10 2004 and
+  later) and its suffix in the same call, then `ipconfig /flushdns`,
+  all before the tunnel is said to be up; tried in the VM and in CI's
+  Windows scenarios first.
 - **A profile from an address, taken again before each connection
   (2026-12-07, design/proposals/ovpn-from-address.html).** Proposed:
   once, as a file (the copy changes only when imported again). Not

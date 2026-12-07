@@ -20,8 +20,6 @@ What's new in each Crake release, for the people using it. The newest is at the 
   DNS answers over IPv6 only.** Crake asked only the network’s IPv4 DNS servers, took their silence for
   a network in trouble and stepped aside for two minutes at a time (seen in a Windows virtual machine
   on a Mac).
-- **A tunnel on Windows is up about three seconds sooner after you sign in.** Crake no longer waits
-  for Windows to set the short names’ suffix before saying the tunnel is up.
 
 ## 0.21.5 (2026-12-07)
 

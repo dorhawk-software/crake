@@ -299,6 +299,8 @@ one line each:
 - `windows_tests.rs` has no runner (only the old notebook's libvirt
   VM script sets CRAKE_E2E=1); CI's Windows journey runs instead.
 - Browser sign-in on Windows (openconnect without `--external-browser`).
+- Windows: a tunnel's DNS set without PowerShell (3 s a connection;
+  run behind, CI got a wrong answer: put back 2026-12-07).
 - Performance: never measured; measure before claiming numbers.
 - A bigger Nix cache (Cloudflare R2), if Cachix's free 5 GB runs out.
 - CI's fake servers, one set per system (Cloudflare hostnames, the
