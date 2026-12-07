@@ -272,15 +272,24 @@ to carry two colours is marked `data-allow="ink: …"`.
 
 ## Depth and texture from a concept
 
-**What.** A mobile design has depth and, where the identity allows,
-texture. The depth comes from one concept that belongs to the product.
-It never comes from generic shadows or from another product's signature.
+**What.** Every surface a person sees has depth and, where the
+identity allows, texture: a screen, a board, the app icon. The depth
+comes from one concept that belongs to the product. It never comes from
+generic shadows or from another product's signature. An app icon's
+depth comes from the platform's own material (step 11).
 
 **Why.** The owner found Scops, a baby-sleep app, "very flat, without
 detail" (2026-11-14). The first depth round looked alike in all three
 directions. The chosen one was Scops' own: the owl's night lamp lights
 the screen. The owner rejected split-flap clock tiles, because they are
 the signature of Shrike, another Dorhawk product.
+
+Three weeks later Jay's app icon repeated all three (2026-12-07). Its
+three options were flat, alike but for the bird's pose, and each sat on
+a dark tile like Shrike's. The owner: "way too much like shrike, dark
+background and then some bird … our icons look 'the same', need better
+touch". This rule then said "a mobile design", so nothing sent the agent
+to it for an icon.
 
 **Apply.**
 1. Name the concept first, from the product's own story. Scops: the
@@ -294,7 +303,9 @@ the signature of Shrike, another Dorhawk product.
 4. Keep texture quiet: a fine grain over the screen, and a material
    detail on the mascot (the owl's feathers).
 5. Show two or three depth directions on the same screens. Make them
-   different enough to compare at a glance.
+   differ in at least two of: the idea, the ground, the material, the
+   composition. Jay's three icons differed only in the bird's pose, and
+   read as one.
 6. Never borrow another product's signature element. Compare with the
    references before you show anything.
 7. Shadows fall away from the light. Scops' green buttons had a glow
@@ -311,10 +322,20 @@ the signature of Shrike, another Dorhawk product.
    (`inset 0 1px 0`). Scops' sheets cast `0 -18px 50px` upward.
 10. A ring that means something (focus, the selected item) is an
     `outline`, never a `box-shadow` of `0 0 0 1px`.
+11. An app icon takes the platform's own material. On Apple's platforms
+    since 26, build its layers for Icon Composer and let its glass, rim
+    light and shadow give the depth. Leave them out of the drawing:
+    drawn twice, they double. Jay's icon was rebuilt so (2026-12-07),
+    its drawn rim highlight and shadows taken out.
 
 **Check.**
-- Each depth effect is explained by the concept in one sentence.
-- Nothing on screen is recognisable as another product's signature.
+- Each depth effect is explained by the concept in one sentence; an
+  app icon's glass is the platform's.
+- Nothing on screen is recognisable as another product's signature,
+  checked against the brief's list of the maker's other products
+  ([identity-pass.md](identity-pass.md#identity-first-before-the-first-screen)).
+- The directions differ in at least two of idea, ground, material and
+  composition.
 - No glow or drop shadow reaches above the top edge of something lit
   from above. There it reads as a blurred edge. `check-ui` (shadow)
   flags a zero-offset halo, a shadow that falls up, and one whose offset
@@ -1447,12 +1468,15 @@ active or pressed state that moves or resizes what's inside it.
 **What.** Proposals are drawn inside the real frame: the real window
 header (with the system's own window buttons on macOS), a phone's real
 status bar, the real neighbours, real copy, both themes, and the longest
-shipped language.
+shipped language. The real neighbours are the owner's: what sits beside
+it where they will use it.
 
 **Why.** On a phone app, the owner asked for real status-bar icons before
 choosing, to judge the spacing. On tern, a flow drawn as loose cards
 looked like "another app". In the app it already sat in the right frame,
-and the drawing misled the review.
+and the drawing misled the review. Jay's icons were shown beside two
+apps the agent picked, both dark. The owner judged them in their own
+Dock, among icons with depth and gloss, and rejected all three.
 
 **Apply.**
 1. Copy the frame from the live design or the app. Never redraw it from
@@ -1465,9 +1489,13 @@ and the drawing misled the review.
    the lock screen with a Live Activity, and Android's status bar with
    an ongoing notification.
 4. Show a pseudo-locale for the longest strings.
+5. Ask the owner for a picture of where it will live: their Dock or
+   home screen for an icon, their desktop for a window. Show the
+   options there, beside what they actually run.
 
 **Check.** Every proposal shows its frame and both themes. The board
-names where its frame came from.
+names where its frame came from, and an icon's board shows the owner's
+own neighbours.
 
 ## The longest value the code accepts
 
