@@ -68,7 +68,9 @@ so GNOME-only items wait for someone else on Ubuntu.
   on the tap adapter was "on the link" for a host outside openvpn's
   subnet, which the driver doesn't answer ARP for. Fixed (a neighbour
   inside the subnet as the next hop); the walk again: not yet. The
-  panel on that Windows was cut off too (being looked at).
+  panel on that Windows was cut off too: seen again 2026-12-07 after the
+  first route's card; GPUI never heard of the size Crake gave the window
+  from inside its own frame callback, fixed by queuing the move.
 - [ ] The Traffic window: connections listed with their ways and rates
   (extended TCP statistics switched on by the service).
 

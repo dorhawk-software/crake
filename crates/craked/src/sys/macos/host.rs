@@ -100,6 +100,12 @@ pub fn counters(devices: &HashMap<String, String>) -> (u64, u64, HashMap<String,
     (physical, tunnels, each)
 }
 
+/// Where to ask a DNS server: macOS's are kept without an interface
+/// (Windows names a link-local one's, `dns_socket` there).
+pub fn dns_socket(server: std::net::IpAddr, port: u16) -> std::net::SocketAddr {
+    std::net::SocketAddr::new(server, port)
+}
+
 /// The system's own DNS servers, which craked's server asks for public
 /// names: the ones it stands in for (`primary_dns`).
 pub fn system_dns() -> Vec<std::net::IpAddr> {

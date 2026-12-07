@@ -63,11 +63,9 @@ crates/crake-os/src/windows/registry.rs	swap	pub fn set_value(root: Root, path: 
 crates/crake-os/src/windows/services.rs	list	let name: Vec<u16> = name.encode_utf16().chain([0]).collect();
 crates/crake-os/src/windows/tcp.rs	list	fn raw_table(family: ADDRESS_FAMILY, class: TCP_TABLE_CLASS, row: usize) -> io::Result<Vec<u64>> {
 crates/crake-os/src/windows/ui.rs	number	pub dpi: u32,
-crates/crake-os/src/windows/ui.rs	number	pub fn move_window(hwnd: isize, x: i32, y: i32, width: i32, height: i32) -> bool {
 crates/crake-os/src/windows/ui.rs	number	pub fn set_frame(hwnd: isize, corners: i32, border: u32) {
 crates/crake-os/src/windows/ui.rs	number	pub fn window_rect(hwnd: isize) -> Option<RECT> {
 crates/crake-os/src/windows/ui.rs	swap	pub fn dpi_at(x: i32, y: i32) -> u32 {
-crates/crake-os/src/windows/ui.rs	swap	pub fn move_window(hwnd: isize, x: i32, y: i32, width: i32, height: i32) -> bool {
 crates/crake-proto/src/lib.rs	closed	pub fn left_running_reason(profile: &str, pid: u32) -> String {
 crates/crake-proto/src/lib.rs	closed	pub fn openvpn_reason(script_type: &str, context: &str) -> &'static str {
 crates/crake-proto/src/lib.rs	closed	pub fn strongswan_reason(verb: &str) -> &'static str {
@@ -3637,8 +3635,6 @@ crates/craked/src/sys/windows/host.rs	list	let tunnels: Vec<String> = PATHS
 crates/craked/src/sys/windows/host.rs	list	pub fn adapter_domains() -> Vec<String> {
 crates/craked/src/sys/windows/host.rs	literal	"break" => false,
 crates/craked/src/sys/windows/host.rs	literal	"c" => true,
-crates/craked/src/sys/windows/host.rs	literal	.filter(|a| a.up && !a.name.starts_with("crake-"))
-crates/craked/src/sys/windows/host.rs	literal	if !a.up || a.name.starts_with("crake-") {
 crates/craked/src/sys/windows/host.rs	literal	if name.starts_with("crake-") || devices.contains_key(&name) {
 crates/craked/src/sys/windows/host.rs	map	) -> (u64, u64, std::collections::HashMap<String, u64>) {
 crates/craked/src/sys/windows/host.rs	map	devices: &std::collections::HashMap<String, String>,

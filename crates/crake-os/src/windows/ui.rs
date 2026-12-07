@@ -18,7 +18,8 @@ use windows_sys::Win32::UI::HiDpi::{
     GetDpiForMonitor, GetDpiForSystem, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowRect, MONITORINFOF_PRIMARY, SM_CXSMICON, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos,
+    GetWindowRect, MONITORINFOF_PRIMARY, SM_CXSMICON, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
+    SWP_NOZORDER, SetWindowPos,
 };
 
 /// Windows' 100 %: 96 dots an inch.
@@ -102,21 +103,30 @@ pub fn window_rect(hwnd: isize) -> Option<RECT> {
     (unsafe { GetWindowRect(hwnd as HWND, &raw mut rect) } != 0).then_some(rect)
 }
 
-/// Move and size a window in one step, keeping its place in the stack and
-/// not activating it.
-pub fn move_window(hwnd: isize, x: i32, y: i32, width: i32, height: i32) -> bool {
-    // SAFETY: plain values; an invalid window is an error.
-    unsafe {
-        SetWindowPos(
-            hwnd as HWND,
-            std::ptr::null_mut(),
-            x,
-            y,
-            width,
-            height,
-            SWP_NOZORDER | SWP_NOACTIVATE,
-        ) != 0
-    }
+/// Move and size a window to `to` (screen pixels), keeping its place in
+/// the stack and not activating it; queued: asked from a thread of its
+/// own, so the window's thread takes the move from its message loop, not
+/// inside the call. A GPUI window moved from inside one of its own
+/// callbacks never heard of its new size (it was busy) and drew only its
+/// old height: the rest stayed white and took no clicks (the user's
+/// Windows 11 VM, 2026-12-07, the panel grown for the first route's card;
+/// until then this moved it at once).
+// practices-allow types: Windows' own window handle, as GPUI's raw handle gives it
+pub fn move_window(hwnd: isize, to: RECT) {
+    std::thread::spawn(move || {
+        // SAFETY: plain values; an invalid window is an error.
+        unsafe {
+            SetWindowPos(
+                hwnd as HWND,
+                std::ptr::null_mut(),
+                to.left,
+                to.top,
+                to.right - to.left,
+                to.bottom - to.top,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+            );
+        }
+    });
 }
 
 /// A window's frame: its corners (DWMWCP_*) and its border's colour

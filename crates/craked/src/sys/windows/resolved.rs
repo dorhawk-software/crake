@@ -169,7 +169,10 @@ impl Resolved {
 
 /// A tunnel's adapter with the short names' suffix (`on`) or without it,
 /// and the short names' rule there while any adapter has it. Done once
-/// per tunnel: PowerShell takes a second.
+/// per tunnel. PowerShell's DNS module takes seconds to load (3 s in the
+/// user's Windows 11 VM, 2026-12-07), so its part runs behind, in order
+/// (`behind`): until then the sign-in window waited for it before saying
+/// the tunnel was up.
 async fn short_suffix(device: &str, on: bool) {
     let (changed, any) = {
         let mut suffixed = SUFFIXED
@@ -212,12 +215,42 @@ async fn short_suffix(device: &str, on: bool) {
              Set-DnsClientServerAddress -InterfaceAlias {alias} -ResetServerAddresses"
         )
     };
-    // Gone with its adapter already, when off: nothing to undo.
-    if let Err(e) = super::host::powershell("the short names' suffix", &script).await
-        && on
-    {
-        tracing::warn!("{device}: {e}");
-    }
+    behind(Suffix {
+        device: device.to_owned(),
+        on,
+        script,
+    });
+}
+
+/// One adapter's suffix, as PowerShell sets it.
+struct Suffix {
+    // practices-allow types: the adapter's alias, as Windows names it
+    device: String,
+    on: bool,
+    // practices-allow types: PowerShell's own text, run as it is
+    script: String,
+}
+
+/// The suffixes' PowerShell, one after another in the order asked (an
+/// adapter's on, then off, never the other way round).
+fn behind(suffix: Suffix) {
+    static QUEUE: std::sync::OnceLock<tokio::sync::mpsc::UnboundedSender<Suffix>> =
+        std::sync::OnceLock::new();
+    let queue = QUEUE.get_or_init(|| {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Suffix>();
+        tokio::spawn(async move {
+            while let Some(s) = rx.recv().await {
+                // Gone with its adapter already, when off: nothing to undo.
+                if let Err(e) = super::host::powershell("the short names' suffix", &s.script).await
+                    && s.on
+                {
+                    tracing::warn!("{}: {e}", s.device);
+                }
+            }
+        });
+        tx
+    });
+    let _ = queue.send(suffix);
 }
 
 /// One rule: the domains (each with and without a leading dot: the name

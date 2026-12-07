@@ -2,7 +2,6 @@
 # check-simple fails when a count rises, and when it falls until it is lowered here.
 # Written by check-simple --write-baseline; at zero, delete the file.
 crates/crake-os/src/windows/host.rs 1
-crates/crake-os/src/windows/ui.rs 1
 crates/crake-proto/src/openvpn_profile.rs 5
 crates/crake/src/chart.rs 1
 crates/crake/src/chrome.rs 1

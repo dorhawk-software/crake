@@ -792,7 +792,6 @@ crates/craked/src/sys/windows/conntrack.rs	state	s if s == MIB_TCP_STATE_LISTEN 
 crates/craked/src/sys/windows/firewall.rs	block6	if let Some(dir) = std::path::Path::new(MARKER).parent() {
 crates/craked/src/sys/windows/host.rs	counters	if name.starts_with("crake-") || devices.contains_key(&name) {
 crates/craked/src/sys/windows/host.rs	stop	if let Some(pid) = child.id() {
-crates/craked/src/sys/windows/host.rs	system_dns	if addr.is_ipv4() && !addr.is_loopback() && !found.contains(&addr) {
 crates/craked/src/sys/windows/resolved.rs	link_as_set	if matches!(self, Self::Noop) || !super::super::dns_links::registered(device) {
 crates/craked/src/sys/windows/resolved.rs	served_elsewhere	if let Self::Noop = self {
 crates/craked/src/sys/windows/resolved.rs	set_link	if let Self::Noop = self {

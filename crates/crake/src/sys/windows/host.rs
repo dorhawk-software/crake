@@ -99,14 +99,17 @@ pub fn resize_upward(window: &gpui_kit::Window, height: f32) -> bool {
     let new_height = (height * window.scale_factor()).round().max(1.) as u32;
     let old_height = u32::try_from(rect.bottom - rect.top).unwrap_or(0);
     let top = crate::place::top_keeping_bottom(rect.top, old_height, new_height);
-    let width = rect.right - rect.left;
+    // Queued (`ui::move_window`): this runs inside GPUI's own frame
+    // callback (`fit_window`).
     ui::move_window(
         hwnd,
-        rect.left,
-        top,
-        width,
-        i32::try_from(new_height).unwrap_or(i32::MAX),
-    )
+        windows_sys::Win32::Foundation::RECT {
+            top,
+            bottom: top.saturating_add(i32::try_from(new_height).unwrap_or(i32::MAX)),
+            ..rect
+        },
+    );
+    true
 }
 
 /// A GPUI window's handle.

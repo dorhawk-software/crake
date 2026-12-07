@@ -13,7 +13,7 @@
 //! `dns::SHORT_SUFFIX` or one of the system's own (Windows,
 //! `dns::SYSTEM_SUFFIXES`).
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddrV4};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -225,7 +225,7 @@ async fn ask_one(query: Arc<[u8]>, device: Option<String>, server: IpAddr) -> Op
     if let Some(device) = &device {
         super::bind_device(&sock, device).ok()?;
     }
-    let to = SocketAddr::from((server, crate::dns::PORT));
+    let to = super::dns_socket(server, crate::dns::PORT);
     sock.send_to(&query, to).await.ok()?;
     let mut buf = vec![0u8; crate::dns::BUFFER];
     let n = tokio::time::timeout(WAIT, sock.recv(&mut buf))
@@ -257,7 +257,7 @@ async fn ask_one_tcp(query: Arc<[u8]>, device: Option<String>, server: IpAddr) -
     }
     let exchange = async {
         let mut stream = sock
-            .connect(SocketAddr::from((server, crate::dns::PORT)))
+            .connect(super::dns_socket(server, crate::dns::PORT))
             .await
             .ok()?;
         write_message(&mut stream, &query).await.ok()?;

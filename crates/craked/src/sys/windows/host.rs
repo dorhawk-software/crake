@@ -45,17 +45,44 @@ pub fn interfaces6() -> Vec<(String, std::net::Ipv6Addr, u8)> {
 /// that are up, Crake's own tunnels left out: where public names go.
 pub fn system_dns() -> Vec<std::net::IpAddr> {
     let mut found: Vec<IpAddr> = Vec::new();
-    for a in adapters::adapters(windows_sys::Win32::Networking::WinSock::AF_INET) {
-        if !a.up || a.name.starts_with("crake-") {
-            continue;
-        }
-        for addr in a.dns_servers {
-            if addr.is_ipv4() && !addr.is_loopback() && !found.contains(&addr) {
-                found.push(addr);
-            }
+    for server in network_dns() {
+        if !found.contains(&server.addr) {
+            found.push(server.addr);
         }
     }
     found
+}
+
+/// The DNS servers of the adapters that are up, Crake's own and loopback
+/// left out: IPv4 and IPv6 both (until 2026-12-07 IPv4 only, and a
+/// network whose IPv4 DNS didn't answer but whose IPv6 one did, the
+/// user's Windows VM on a Mac, had craked give up standing in: names only
+/// a tunnel knows failed until it tried again).
+fn network_dns() -> Vec<adapters::DnsServer> {
+    adapters::adapters(windows_sys::Win32::Networking::WinSock::AF_UNSPEC)
+        .into_iter()
+        .filter(|a| a.up && !super::is_tunnel_device(&a.name))
+        .flat_map(|a| a.dns_servers)
+        .filter(|s| !s.addr.is_loopback())
+        .collect()
+}
+
+/// Where to ask `server`: an IPv6 link-local one through the interface
+/// it was given on.
+pub fn dns_socket(server: IpAddr, port: u16) -> std::net::SocketAddr {
+    socket_among(server, port, &network_dns())
+}
+
+/// `server`'s socket address, its scope as `known` gives it.
+fn socket_among(server: IpAddr, port: u16, known: &[adapters::DnsServer]) -> std::net::SocketAddr {
+    let scope = known
+        .iter()
+        .find(|s| s.addr == server)
+        .map_or(0, |s| s.scope);
+    match server {
+        IpAddr::V6(v6) => std::net::SocketAddrV6::new(v6, port, 0, scope).into(),
+        IpAddr::V4(_) => std::net::SocketAddr::new(server, port),
+    }
 }
 
 /// The DNS suffixes of the adapters that are up, Crake's own left out:
@@ -64,7 +91,7 @@ pub fn system_dns() -> Vec<std::net::IpAddr> {
 pub fn adapter_domains() -> Vec<String> {
     adapters::adapters(windows_sys::Win32::Networking::WinSock::AF_UNSPEC)
         .into_iter()
-        .filter(|a| a.up && !a.name.starts_with("crake-"))
+        .filter(|a| a.up && !super::is_tunnel_device(&a.name))
         .flat_map(|a| a.suffixes)
         .collect()
 }
@@ -339,4 +366,40 @@ pub(crate) async fn powershell(what: &str, script: &str) -> anyhow::Result<()> {
         anyhow::bail!("{what}: {}", String::from_utf8_lossy(&out.stderr).trim());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A link-local DNS server is asked through the interface it was given
+    /// on (`fe80::1%8`): without it Windows can't send to it, and craked
+    /// gave up standing in on a network whose IPv4 DNS was dead (2026-12-07).
+    #[test]
+    fn a_link_local_dns_server_is_asked_through_its_interface() {
+        let link: IpAddr = "fe80::c0c7:dbff:fee2:2a64".parse().unwrap();
+        let known = [
+            adapters::DnsServer {
+                addr: "192.0.2.1".parse().unwrap(),
+                scope: 0,
+            },
+            adapters::DnsServer {
+                addr: link,
+                scope: 8,
+            },
+        ];
+        assert_eq!(
+            socket_among(link, 53, &known).to_string(),
+            "[fe80::c0c7:dbff:fee2:2a64%8]:53"
+        );
+        assert_eq!(
+            socket_among("192.0.2.1".parse().unwrap(), 53, &known).to_string(),
+            "192.0.2.1:53"
+        );
+        // One it wasn't given: no scope to name.
+        assert_eq!(
+            socket_among("2001:db8::1".parse().unwrap(), 53, &known).to_string(),
+            "[2001:db8::1]:53"
+        );
+    }
 }

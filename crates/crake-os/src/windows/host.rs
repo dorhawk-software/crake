@@ -32,9 +32,19 @@ pub struct Adapter {
     /// Its own addresses, with their on-link prefix lengths.
     pub unicast: Vec<(IpAddr, u8)>,
     /// The DNS servers it was given.
-    pub dns_servers: Vec<IpAddr>,
+    pub dns_servers: Vec<DnsServer>,
     /// Its DNS suffix, then its suffix search list (empty ones left out).
     pub suffixes: Vec<String>,
+}
+
+/// A DNS server an adapter was given.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DnsServer {
+    pub addr: IpAddr,
+    /// An IPv6 link-local server's interface (`fe80::1%8`), which a
+    /// question to it must name; 0 for any other.
+    // practices-allow types: Windows' own scope id, as its socket address holds it
+    pub scope: u32,
 }
 
 /// IfOperStatusUp.
@@ -96,7 +106,8 @@ pub fn adapters(family: ADDRESS_FAMILY) -> Vec<Adapter> {
             while !server.is_null() {
                 let s = &*server;
                 if let Some(addr) = address(s.Address.lpSockaddr) {
-                    one.dns_servers.push(addr);
+                    let scope = scope(s.Address.lpSockaddr);
+                    one.dns_servers.push(DnsServer { addr, scope });
                 }
                 server = s.Next;
             }
@@ -137,6 +148,21 @@ unsafe fn address(sa: *const SOCKADDR) -> Option<IpAddr> {
             }
             _ => None,
         }
+    }
+}
+
+/// An IPv6 socket address's scope (its interface, for a link-local one);
+/// 0 for IPv4.
+///
+/// # Safety
+/// `sa` is a socket address `address` read (`Some`): not null.
+unsafe fn scope(sa: *const SOCKADDR) -> u32 {
+    // SAFETY: as the caller promises; the family says which it is.
+    unsafe {
+        if (*sa).sa_family != AF_INET6 {
+            return 0;
+        }
+        (*sa.cast::<SOCKADDR_IN6>()).Anonymous.sin6_scope_id
     }
 }
 

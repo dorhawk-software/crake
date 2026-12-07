@@ -11,6 +11,18 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **Crake’s panel on Windows draws all of itself when it grows.** When a card appeared (such as the
+  one after the first route), the panel could stop partway, with a white space below that took no
+  clicks until the panel was closed and opened again.
+- **Names only a tunnel knows resolve right after connecting on Windows, also where the network’s
+  DNS answers over IPv6 only.** Crake asked only the network’s IPv4 DNS servers, took their silence for
+  a network in trouble and stepped aside for two minutes at a time (seen in a Windows virtual machine
+  on a Mac).
+- **A tunnel on Windows is up about three seconds sooner after you sign in.** Crake no longer waits
+  for Windows to set the short names’ suffix before saying the tunnel is up.
+
 ## 0.21.5 (2026-12-07)
 
 ### New

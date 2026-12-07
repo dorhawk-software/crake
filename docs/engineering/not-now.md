@@ -175,16 +175,6 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   itself (at login, after a network change, with the app closed), so
   craked would fetch it, as root, and keep an address that may carry a
   token. Come back to it if IT asks for profiles that follow theirs.
-- **The panel cut off once on Windows (2026-12-06, the user's Windows 11
-  ARM VM, 0.21.3).** Right after Crake's first route, with the "Crake's
-  first route" card showing: the content stopped mid-card, no tunnels
-  and no footer, the rest of the window white. Not reproduced in five
-  tries that evening (from the tray, from a notification's Open Crake,
-  a route arriving while open, the app restarted): each drew it whole
-  from the first frame. Read, not proven: the window grew to fit and
-  Windows never drew the new part (the VM draws with a display-only
-  driver, so in software). Next time: hover over the white part before
-  closing it, a screenshot, how it was opened.
 - **The uninstaller can't forget another account's sign-ins.** "Remove
   them too" runs `crake --forget-sign-ins` as the account uninstalling;
   an administrator's account over a standard user's reaches its own
