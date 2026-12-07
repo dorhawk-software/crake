@@ -20,6 +20,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   can’t be found.** Some gateways pass nothing for a few seconds after a browser sign-in (one took
   12 seconds). For the first 30 seconds after a tunnel connects, Crake keeps asking the tunnel’s DNS
   until it answers, instead of giving up after three seconds.
+- **A security fix in serde_json, which Crake uses to read JSON.** Version 1.0.157 fixes a crafted
+  piece of JSON that could use up the stack, and one way of reading JSON that skipped its checks.
+  Crake reads JSON only from its own service and Crake’s own website, and doesn’t use that way.
 
 ### Changed
 
