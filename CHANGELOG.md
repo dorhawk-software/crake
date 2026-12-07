@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.22.1 (2026-12-07)
+
 ### Fixed
 
 - **A new OpenVPN tunnel on Windows gets to its sign-in 10 seconds sooner.** When its profile rules
