@@ -220,7 +220,7 @@ impl Manager {
                     return Ok(Run::Ended(TunnelState::Off, None));
                 }
                 Some(by) = dco_rx.recv(), if !no_dco => {
-                    stop(&mut child, &mut writer).await;
+                    end_for_offload(by, &mut child, &mut writer).await;
                     return Ok(Run::WithoutDco(by));
                 }
                 line = lines.next_line() => match line {
@@ -484,6 +484,19 @@ async fn stop(child: &mut Child, w: &mut (impl AsyncWrite + Unpin)) {
     }
 }
 
+/// A run that must start again without data channel offload ends. Off
+/// by the profile, openvpn says so at its start, still on hold: nothing
+/// is connected and it doesn't act on a signal yet, so it's ended at
+/// once. Off by the gateway, it was connecting: told to stop first.
+async fn end_for_offload(by: Offload, child: &mut Child, w: &mut (impl AsyncWrite + Unpin)) {
+    match by {
+        Offload::Profile => {
+            let _ = child.kill().await;
+        }
+        Offload::Gateway => stop(child, w).await,
+    }
+}
+
 /// Why it stopped, for people: what it said last.
 fn exited(fatal: Option<String>, last: &str) -> String {
     /// Its log lines start with the date and the time.
@@ -589,6 +602,29 @@ mod tests {
     /// Initech's profile on Windows (2026-12-06, the user's VM): openvpn 2.7.8
     /// turned offload off itself at its start, then refused the ovpn-dco
     /// adapter Crake had made for it, after the browser sign-in.
+    /// Off by the profile, openvpn is still on hold and hasn't connected:
+    /// it goes at once. Until 2026-12-07 it was told SIGTERM, which it
+    /// didn't act on while on hold, and was killed only after STOP_WAIT:
+    /// a new Initech tunnel on Windows lost 11 s before its sign-in.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn off_by_the_profile_openvpn_goes_at_once() {
+        // A stand-in openvpn that ignores whatever it's told.
+        let mut child = tokio::process::Command::new("sleep")
+            .arg("30")
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let started = std::time::Instant::now();
+        end_for_offload(Offload::Profile, &mut child, &mut tokio::io::sink()).await;
+        let took = started.elapsed();
+        assert!(
+            took < Duration::from_secs(2),
+            "openvpn on hold took {took:?} to go"
+        );
+        assert!(child.try_wait().unwrap().is_some(), "it's gone");
+    }
+
     #[test]
     fn openvpn_turning_offload_off_itself_takes_tap_on_windows() {
         let itself = "2026-12-06 16:00:00 Note: --data-ciphers-fallback with cipher \
