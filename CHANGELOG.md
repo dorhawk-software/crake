@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.22.2 (2026-12-07)
+
 ### Fixed
 
 - **A page you open as the browser says you’re signed in loads once the tunnel is up, on Windows and
