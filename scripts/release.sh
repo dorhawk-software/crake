@@ -59,6 +59,14 @@ else
         /^- / && !ok { print }')
     [ -z "$outside" ] ||
         fail "CHANGELOG.md: a change under \"## Unreleased\" outside ### New, Better, Changed, Fixed or Underneath: $outside"
+    # Something new is a minor version, never a patch (the user,
+    # 2026-12-07: "this is a new feature so it should be released as
+    # minor, not patch"; 0.21.6 was planned for a New line, 0.22.0 it is).
+    if printf '%s\n' "$notes" | grep -q '^### New$' &&
+        [ "${V%.*}" = "${current%.*}" ]; then
+        minor=${current#*.}
+        fail "\"## Unreleased\" has ### New: release it as a minor version, ${current%%.*}.$((${minor%.*} + 1)).0, not $V"
+    fi
     # perl -pi, not sed -i: GNU's and BSD's (macOS') differ, and only
     # GNU's has 0,/re/ and \n in a replacement.
     TODAY=$(date +%F) CUR=$current V=$V

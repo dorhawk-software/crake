@@ -490,7 +490,8 @@ kind: `### New`, `Better`, `Changed`, `Fixed`, `Underneath` (what Crake is
 built on; a dependency's security fix is Fixed), the headings the app's
 What's new shows (`whats_new/`, the changelog built in; a test reads it
 whole). To release: `scripts/release.sh <version>` (`--dry-run` first): it
-refuses an empty "Unreleased" or a change outside its kinds, dates it,
+refuses an empty "Unreleased", a change outside its kinds or a patch
+version for a New line (a feature is a minor version), dates it,
 sets the version everywhere, commits and pushes, waits for CI and pushes
 the tag; run it again with the same version after an interruption. Don't
 push anything else to main while it waits. The release workflow, the

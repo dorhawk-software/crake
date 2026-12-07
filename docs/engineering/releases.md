@@ -17,7 +17,10 @@ is built on; a dependency's security fix is Fixed), the headings the app's
 What's new shows (`whats_new/`, the changelog built in; a test reads it
 whole). To release, `scripts/release.sh <version>` (asked for by the
 user, 2026-10-13; `--dry-run` first shows the changes and pushes
-nothing): it refuses an empty "Unreleased", dates it
+nothing): it refuses an empty "Unreleased", and a patch version when
+"Unreleased" has a `### New` line (a new feature is a minor version: the
+user, 2026-12-07, when 0.21.6 was planned for the profile from an
+address; until then nothing checked it), dates it
 (`## <version> (<YYYY-MM-DD>)`), puts the version into Cargo.toml (and
 Cargo.lock), packaging/nix/package.nix and packaging/arch/PKGBUILD,
 commits "Crake <version>" and pushes, waits for CI on that commit and
