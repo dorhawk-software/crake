@@ -252,7 +252,11 @@ whose a name is: `sys/dns_links.rs`; for 30 s after a tunnel comes up a
 question for its DNS is asked again until it answers, since 2026-12-07:
 an Initech gateway passed nothing for ~12 s after a browser sign-in,
 captured with pktmon in the Windows VM, and the first page failed;
-`Manager::dns_held_until`, dns_server.rs's `held`), sockets bound with IP_BOUND_IF,
+`Manager::dns_held_until`, dns_server.rs's `held`; and a name kept
+private for a tunnel that is connecting waits up to 10 s for it to be
+up instead of being refused, since 2026-12-07: the sign-in page says
+"signed in" ~7 s before "up", up to 5 s until openvpn asks for the push
+and 2 s of setup; `Manager::connecting_for`, `until_up`), sockets bound with IP_BOUND_IF,
 byte counters from getifaddrs. openconnect can't name utun devices, so
 on macOS craked doesn't pass `--interface` and takes the utunN it
 reports (`sys::NAMES_DEVICES`, `sys::tunnel_device`; `device_of`).

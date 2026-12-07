@@ -30,6 +30,11 @@ const WAIT: Duration = Duration::from_secs(3);
 /// (no socket, no route yet) rather than after WAIT.
 const AGAIN: Duration = Duration::from_millis(250);
 
+/// How long a name kept private for a tunnel that is connecting waits for
+/// it to come up: Windows' DNS client gives up on a question after about
+/// ten seconds anyway.
+const UNTIL_UP: Duration = Duration::from_secs(10);
+
 /// How long a TCP client may stay quiet between questions.
 const IDLE: Duration = Duration::from_secs(10);
 
@@ -112,6 +117,7 @@ async fn answer(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> 
     if name.ends_with(&format!(".{}", crate::dns::SHORT_SUFFIX)) {
         return mgr.answer_short(query).await;
     }
+    until_up(mgr, &name).await;
     let Some((device, servers)) = super::dns_links::owner(&name) else {
         if super::dns_links::public() {
             return public(mgr, query, tcp).await;
@@ -167,6 +173,25 @@ where
         if started.elapsed() < AGAIN {
             tokio::time::sleep(AGAIN).await;
         }
+    }
+}
+
+/// A name kept private for a tunnel that is signing in waits for it to
+/// be up (UNTIL_UP at most), then is asked of its DNS like any other.
+async fn until_up(mgr: &Manager, name: &str) {
+    let until = tokio::time::Instant::now() + UNTIL_UP;
+    waited(until, || {
+        // practices-allow types: dns_links names its links by device, craked's own among them
+        super::dns_links::owner(name).is_some_and(|(d, _)| d == crate::hush::DEVICE)
+            && mgr.connecting_for(name)
+    })
+    .await;
+}
+
+/// Waits while `still` holds, until `until` at most.
+async fn waited(until: tokio::time::Instant, mut still: impl FnMut() -> bool) {
+    while still() && tokio::time::Instant::now() < until {
+        tokio::time::sleep(AGAIN).await;
     }
 }
 
@@ -346,6 +371,30 @@ mod tests {
         };
         assert_eq!(held(None, || dns.ask()).await, None);
         assert_eq!(dns.asked(), 1);
+    }
+
+    /// A page opened as the browser said "signed in" came seconds before
+    /// the tunnel was up (2026-12-07, 0.22.1 in the Windows VM): its name,
+    /// kept private, was refused, and Edge said it couldn't reach it.
+    #[tokio::test(start_paused = true)]
+    async fn a_name_waits_while_its_tunnel_is_connecting() {
+        let start = tokio::time::Instant::now();
+        let mut checks = 0;
+        waited(start + Duration::from_secs(10), || {
+            checks += 1;
+            checks <= 7
+        })
+        .await;
+        assert_eq!(checks, 8);
+        assert_eq!(start.elapsed(), AGAIN * 7);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_name_waits_no_longer_than_its_limit() {
+        let start = tokio::time::Instant::now();
+        waited(start + Duration::from_secs(10), || true).await;
+        assert!(start.elapsed() >= Duration::from_secs(10));
+        assert!(start.elapsed() < Duration::from_secs(10) + AGAIN * 2);
     }
 
     #[tokio::test(start_paused = true)]

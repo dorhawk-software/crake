@@ -11,6 +11,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **A page you open as the browser says you’re signed in loads once the tunnel is up, on Windows and
+  macOS.** The tunnel comes up a few seconds after the sign-in page says so; until then Crake kept
+  the tunnel’s names private by turning the question down at once, and the browser said it couldn’t
+  reach the page. Now the question waits, up to ten seconds, for the tunnel being switched on.
+
 ## 0.22.1 (2026-12-07)
 
 ### Fixed

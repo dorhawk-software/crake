@@ -103,4 +103,78 @@ impl Manager {
         let came_up = self.tunnels.lock().unwrap().get(&name)?.came_up?;
         Some(came_up + DNS_HELD_AFTER_UP)
     }
+
+    /// Whether `name` is kept private for a tunnel that is connecting:
+    /// one of its domains, known from before or set by IT. Its question is
+    /// held until it's up (`dns_server`), not refused: a page opened as
+    /// the browser says "signed in" comes up seconds before the tunnel.
+    pub fn connecting_for(&self, name: &str) -> bool {
+        let map = self.tunnels.lock().unwrap();
+        let store = self.hosts.lock().unwrap();
+        map.values()
+            .filter(|e| e.state == TunnelState::Connecting)
+            .any(|e| {
+                let saved = store.tunnels.get(&e.config.name).map(|t| &t.domains);
+                saved.is_some_and(|d| dns::in_domains(name, d))
+                    || dns::in_domains(name, &e.config.dns_domains)
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{Config, Protocol, TunnelConfig};
+
+    fn manager(dir: &std::path::Path) -> Arc<Manager> {
+        let mut it = TunnelConfig::new("nordbank", "vpn.nordbank.example", Protocol::Anyconnect);
+        it.dns_domains = vec!["nordbank.internal".into()];
+        Manager::new(Config {
+            log_path: dir.join("log"),
+            state_path: dir.join("hosts.json"),
+            managed_dir: dir.join("managed.d"),
+            probing: false,
+            use_resolved: false,
+            apply_network: false,
+            tunnels: vec![
+                it,
+                TunnelConfig::new("initech", "gw.initech.example", Protocol::Openvpn),
+            ],
+            ..Default::default()
+        })
+        .unwrap()
+    }
+
+    // practices-allow types: the manager's own table of tunnels, as it holds it
+    fn set(tunnels: &Mutex<BTreeMap<String, Entry>>, name: &str, state: TunnelState) {
+        tunnels.lock().unwrap().get_mut(name).unwrap().state = state;
+    }
+
+    /// A name of a tunnel that is signing in waits for it; any other name,
+    /// or a tunnel that is off or up, is answered as before.
+    #[tokio::test]
+    async fn a_connecting_tunnel_claims_its_known_domains() {
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = manager(dir.path());
+        // Initech's domain, known from when it was last connected.
+        mgr.hosts
+            .lock()
+            .unwrap()
+            .tunnels
+            .entry("initech".into())
+            .or_default()
+            .domains = vec!["initech.example".into()];
+        assert!(!mgr.connecting_for("git.initech.example"), "off");
+        set(&mgr.tunnels, "initech", TunnelState::Connecting);
+        assert!(mgr.connecting_for("git.initech.example"));
+        assert!(
+            !mgr.connecting_for("www.nordbank.internal"),
+            "nordbank is off"
+        );
+        set(&mgr.tunnels, "nordbank", TunnelState::Connecting);
+        assert!(mgr.connecting_for("www.nordbank.internal"), "IT's domain");
+        assert!(!mgr.connecting_for("example.com"));
+        set(&mgr.tunnels, "initech", TunnelState::Connected);
+        assert!(!mgr.connecting_for("git.initech.example"), "up");
+    }
 }

@@ -1054,4 +1054,10 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   scenario: CI's fake gateways (ocserv, openvpn with sso.py) pass
   traffic at once; one would need a hold after sign-in (a firewall rule
   sso.py lifts late). Linux: resolved asks the tunnel's DNS itself, with
-  its own retries; not seen failing there, not checked.
+  its own retries; not seen failing there, not checked. Nor does
+  Linux's hush (`hush::serve`) hold a name of a tunnel that is
+  connecting, as Windows and macOS do since 2026-12-07: it would have to
+  forward the question once the tunnel is up; refused at once there.
+  A tunnel added just now has no domains known before its first
+  connection, so its names go public until it's up (Initech's GitLab
+  has a public address): nothing to hold them by.
