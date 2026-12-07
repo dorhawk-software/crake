@@ -935,6 +935,18 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   took two locks nested; the next commit takes one at a time. If it
   comes back: keep craked's whole log as the job's artifact.
 
+- **Windows, OpenVPN on tap-windows6: the hook's step took 16-25 s
+  (2026-12-07, 0.22.2, the user's VM).** Switched off and on with the
+  kept token, openvpn ran the hook at 14:14:04.8 and finished at
+  14:14:29.5 (16.6 s the time before, after the update; 2.1 s that
+  morning on 0.22.1, a tunnel just added, no known hosts). craked logs
+  nothing in between. Candidates, not told apart: the adapter's DHCP
+  (it holds a 169.254 address meanwhile, the cause of the wrong route
+  fixed the same day), PowerShell's DNS settings, or 0.22.2's wait for
+  a connecting tunnel's names, if anything in the hook's step looks up
+  one of them (each waits up to 10 s). Next: time each part of the
+  connect handling (a debug line per step), on the VM.
+
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
   Windows). With CRAKE_DEBUG on, openconnect's lines showed where: at TLS

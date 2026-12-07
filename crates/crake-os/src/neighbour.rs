@@ -22,6 +22,16 @@ pub struct OnLink {
 }
 
 impl OnLink {
+    /// The tunnel's own address among an adapter's: not the link-local
+    /// one Windows gives an adapter while it waits for DHCP (169.254/16),
+    /// which tap-windows6 holds beside craked's for a moment after "up"
+    /// (the user's Windows VM, 2026-12-07: a known host routed at "up"
+    /// went via 169.254.0.1, which never answers ARP, so Windows sent it
+    /// out the other network and the company's GitLab didn't load).
+    pub fn tunnels(addresses: impl IntoIterator<Item = Self>) -> Option<Self> {
+        addresses.into_iter().find(|a| !a.own.is_link_local())
+    }
+
     /// The neighbour to route `dest` through; None when `dest` is on the
     /// link already (inside the subnet), or the subnet has no one else.
     pub fn tap_next_hop(self, dest: Ipv4Addr) -> Option<Ipv4Addr> {
@@ -48,6 +58,26 @@ mod tests {
 
     fn ip(s: &str) -> Ipv4Addr {
         s.parse().unwrap()
+    }
+
+    #[test]
+    fn the_tunnels_address_is_not_the_link_local_one() {
+        let apipa = OnLink {
+            own: ip("169.254.239.38"),
+            prefix_bits: 16,
+        };
+        let own = OnLink {
+            own: ip("10.40.254.49"),
+            prefix_bits: 24,
+        };
+        assert_eq!(OnLink::tunnels([apipa, own]), Some(own));
+        assert_eq!(OnLink::tunnels([own, apipa]), Some(own));
+        // Only the link-local one yet: no neighbour to name.
+        assert_eq!(OnLink::tunnels([apipa]), None);
+        assert_eq!(
+            OnLink::tunnels([apipa, own]).and_then(|a| a.tap_next_hop(ip("10.70.1.4"))),
+            Some(ip("10.40.254.1"))
+        );
     }
 
     fn tap_v4_next_hop(own: Ipv4Addr, prefix_bits: u8, dest: Ipv4Addr) -> Option<Ipv4Addr> {

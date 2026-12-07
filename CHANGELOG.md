@@ -11,6 +11,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **On Windows, a host Crake already sends through an OpenVPN tunnel works again after switching the
+  tunnel off and on.** Its route could point at the address Windows gives the tunnel for a moment
+  before its own, which never answers, so the company’s pages didn’t load at all.
+
 ## 0.22.2 (2026-12-07)
 
 ### Fixed

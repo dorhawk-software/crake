@@ -88,16 +88,17 @@ fn v4_address(luid: u64) -> Option<crate::neighbour::OnLink> {
         }
         let rows = std::slice::from_raw_parts(
             (*table).Table.as_ptr(),
-            usize::try_from((*table).NumEntries).unwrap_or(0),
+            usize::try_from((*table).NumEntries).expect("a u32 fits a usize on Windows"),
         );
-        let found = rows
-            .iter()
-            .find(|r| r.InterfaceLuid.Value == luid)
-            // AF_INET: each row's address is IPv4.
-            .map(|r| crate::neighbour::OnLink {
-                own: Ipv4Addr::from(r.Address.Ipv4.sin_addr.S_un.S_addr.to_ne_bytes()),
-                prefix_bits: r.OnLinkPrefixLength,
-            });
+        let found = crate::neighbour::OnLink::tunnels(
+            rows.iter()
+                .filter(|r| r.InterfaceLuid.Value == luid)
+                // AF_INET: each row's address is IPv4.
+                .map(|r| crate::neighbour::OnLink {
+                    own: Ipv4Addr::from(r.Address.Ipv4.sin_addr.S_un.S_addr.to_ne_bytes()),
+                    prefix_bits: r.OnLinkPrefixLength,
+                }),
+        );
         FreeMibTable(table.cast());
         found
     }
