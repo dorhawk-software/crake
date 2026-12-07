@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A .ovpn profile from an address</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+:root { --desk: #DCDCD8; --panel: #FFFFFF; --line: #E2E2DE; --ink: #1A1C1E; --muted: #5A5F64; --c-desk: #DCDCD8; --c-panel: #FFFFFF; --c-surface: #F1F1EE; --c-line: #E2E2DE; --c-line-strong: #BDBDB8; --c-ink: #1A1C1E; --c-muted: #5A5F64; --c-accent: #0F766E; --c-accent-soft: #E3F1EF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #121314; --panel: #1E2022; --line: #33363A; --ink: #ECEDEE; --muted: #A9AEB4; --c-desk: #121314; --c-panel: #1E2022; --c-surface: #2A2D30; --c-line: #33363A; --c-line-strong: #4A4E53; --c-ink: #ECEDEE; --c-muted: #A9AEB4; --c-accent: #2DD4BF; --c-accent-soft: #163A37; color-scheme: dark } }
+:root[data-theme="dark"] { --desk: #121314; --panel: #1E2022; --line: #33363A; --ink: #ECEDEE; --muted: #A9AEB4; --c-desk: #121314; --c-panel: #1E2022; --c-surface: #2A2D30; --c-line: #33363A; --c-line-strong: #4A4E53; --c-ink: #ECEDEE; --c-muted: #A9AEB4; --c-accent: #2DD4BF; --c-accent-soft: #163A37; color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 16px; }
+.theme { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; margin: 0 0 24px; cursor: pointer }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+h3 { font-size: 14px; margin: 20px 0 2px }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+figure { margin: 12px 0 0; max-width: 100% }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px }
+main ul { padding-left: 20px } main li { margin: 6px 0 }
+.mono { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace }
+.lede .mono, main li .mono, .where .mono, p .mono { overflow-wrap: anywhere }
+/* A mock: New tunnel's step 1 at its real width (720), cropped below; on a phone it scrolls sideways in its own box. */
+.scroll { overflow-x: auto; max-width: 100%; border-radius: 6px; background: var(--c-desk); padding: 16px }
+.win { width: 720px; background: var(--c-panel); color: var(--c-ink); border: 1px solid var(--c-line); border-radius: 12px; padding: 22px 28px 20px; font-size: 14px; line-height: 1.45 }
+.headrow { min-height: 30px; display: flex; align-items: center; justify-content: space-between; position: relative }
+.headrow h4 { margin: 0; font-size: 22px; line-height: 32px; font-weight: 700 }
+.q { height: 30px; padding: 0 12px; border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-panel); color: var(--c-ink); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; white-space: nowrap }
+.q.tall { height: 40px }
+.cols { display: flex; gap: 14px; margin-top: 18px }
+.cols > .name { width: 240px; flex: none } .cols > .gw { flex: 1; min-width: 0 }
+.lab { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 600 }
+.field { height: 40px; border: 1px solid var(--c-line-strong); border-radius: 6px; background: var(--c-panel); padding: 0 12px; display: flex; align-items: center; overflow: hidden; white-space: nowrap }
+.field .txt { flex: 1; min-width: 0; overflow: hidden; display: flex; justify-content: flex-end; white-space: nowrap }
+.field.kept { border: none; background: var(--c-surface) }
+.caret { display: inline-block; width: 2px; height: 18px; background: var(--c-ink); flex: none }
+.note { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; line-height: 19px; color: var(--c-muted) }
+.note.ink { color: var(--c-ink) }
+.row { display: flex; gap: 8px } .row .field { flex: 1; min-width: 0 }
+.after { margin-top: 10px; display: flex; gap: 8px }
+.menu { position: absolute; right: 0; top: 34px; min-width: 200px; background: var(--c-panel); border: 1px solid var(--c-line-strong); border-radius: 6px; padding: 4px 0; z-index: 1 }
+.menu span { display: block; padding: 6px 12px; white-space: nowrap }
+.nb { white-space: nowrap }
+@media (max-width: 420px) { section { padding: 12px 8px 16px } main { padding: 24px 8px 40px } .scroll { padding: 8px } }
+</style>
+</head>
+<body data-allow="icon: Crake's buttons are words only, as DESIGN.md's Buttons says (the user, 2026-11-16)">
+<main>
+<h1>A .ovpn profile from an address</h1>
+<p class="lede">You asked (7 December) for New tunnel to import a profile from an address, as Initech gives its own (<span class="mono">https://vpn.initech.example/assets/client.ovpn</span>), not only from a file. Today Import .ovpn… opens the file picker, and an address typed in Gateway is asked as a gateway. One question below, where the address goes; the rest is the same either way. Each drawing is the window at its real width, 720, cropped below; on a phone, scroll it sideways.</p>
+<button class="theme" type="button" onclick="document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'">Switch light and dark</button>
+
+<section>
+<h2>1. Where does the address go?</h2>
+<p class="where">Recommended: <b>B</b>. The state in every drawing: the person has the address and New tunnel open at step 1.</p>
+<figure data-mock="today" data-reviewed="independent-review 2026-12-07 f9286e4d"><figcaption class="tag">Today: the address is asked as a gateway</figcaption><div class="scroll"><div class="win" data-allow="scale: New tunnel’s own 22/28 px inside and 18 px between its rows, as design/screens/new-tunnel.html and new_tunnel/server.rs draw them" role="img" aria-label="New tunnel with the profile address in Gateway; the line under it says it answered, but not as AnyConnect"><div class="headrow"><h4>Where does it connect?</h4><span class="q">Import .ovpn…</span></div><div class="cols"><div class="name"><span class="lab">Name</span><div class="field"></div></div><div class="gw"><span class="lab">Gateway</span><div class="field mono"><span class="txt">https://vpn.initech.example/assets/client.ovpn<span class="caret" aria-hidden="true"></span></span></div></div></div><div class="note">It answered, but not as AnyConnect. Pick its protocol below.</div></div></div></figure>
+
+<h3>A. Into Gateway</h3>
+<p class="where">An https address whose path ends in <span class="mono">.ovpn</span> is fetched as a profile, not asked as a gateway; any other address is asked as a gateway, as today. A profile read is taken as an imported file is: OpenVPN chosen below, Gateway shows the profile’s gateway, and Name comes from the file’s name, as from a file (client, so Client: type a better one; naming it from the host would need a rule for every kind of host, vpn.initech.co.uk among them). “Detect automatically” says “Crake reads the profile…” meanwhile. No new control.<br><b>Its costs.</b> Nothing says an address is welcome there. It is asked as you type, so an address carrying a one-time token spends it on paste. A profile served at an address not ending in .ovpn needs a file. It exists only with “Detect automatically”: with OpenVPN chosen there’s no Gateway field (the Profile slot), and when editing an OpenVPN tunnel Gateway can’t be typed into, so a changed profile at the address can’t be taken from it.</p>
+<figure data-mock="a-asking" data-reviewed="independent-review 2026-12-07 ef222c4e"><figcaption class="tag">A: the address pasted, Crake getting the profile</figcaption><div class="scroll"><div class="win" data-allow="scale: New tunnel’s own 22/28 px inside and 18 px between its rows, as design/screens/new-tunnel.html and new_tunnel/server.rs draw them" role="img" aria-label="Gateway holds the address, its end and the caret showing; under it the dashed head and Getting the profile from vpn.initech.example, 3 s"><div class="headrow"><h4>Where does it connect?</h4><span class="q">Import .ovpn…</span></div><div class="cols"><div class="name"><span class="lab">Name</span><div class="field"></div></div><div class="gw"><span class="lab">Gateway</span><div class="field mono"><span class="txt">https://vpn.initech.example/assets/client.ovpn<span class="caret" aria-hidden="true"></span></span></div></div></div><div class="note"><svg width="16" height="16" viewBox="7.1 6.6 15.2 15.2" aria-hidden="true" style="flex:none"><path d="M8.5 20.5 L8.5 12 A3.75 3.75 0 0 1 15.95 11.4 L16 10.4 L20.6 11.6 L16 12.8 C16 15.5 15.1 17.8 13.4 20.5Z" fill="none" stroke="var(--c-ink)" stroke-width="2" stroke-dasharray="2.4 1.9"/></svg><span>Getting the profile from vpn.initech.example… 3 s</span></div></div></div></figure>
+<figure data-mock="done" data-reviewed="independent-review 2026-12-07 c9977d6d"><figcaption class="tag">A and B: the profile read</figcaption><div class="scroll"><div class="win" data-allow="scale: New tunnel’s own 22/28 px inside and 18 px between its rows, as design/screens/new-tunnel.html and new_tunnel/server.rs draw them" role="img" aria-label="Name Client, Gateway shows gw.initech.example on a grey surface, a check and From vpn.initech.example, Crake keeps its own copy"><div class="headrow"><h4>Where does it connect?</h4><span class="q">Import .ovpn…</span></div><div class="cols"><div class="name"><span class="lab">Name</span><div class="field">Client</div></div><div class="gw"><span class="lab">Gateway</span><div class="field kept mono">gw.initech.example</div></div></div><div class="note"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true" style="flex:none"><path d="M4 9.5l3.2 3.2L14 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg><span>From vpn.initech.example. Crake keeps its own copy, which only its service can read.</span></div></div></div></figure>
+
+<h3>B. A second way under Import .ovpn…</h3>
+<p class="where">Import .ovpn… opens the window’s own drop-down list: A file on this computer… (the picker, as today) and An address…, which puts The profile’s address and Import where Gateway was, with Type a gateway instead to go back. Nothing is fetched until Import. The same list opens from the Profile slot’s Import a .ovpn file… (OpenVPN chosen) and from Import .ovpn… in Edit, so a changed profile can be taken again from its address. After Import, the same as A (the drawing above). While its field shows, Import .ovpn… leaves the heading; Continue then says “Import the profile first, or type a gateway instead.” under the field. The list opens right-aligned under its button (the window’s drop-down opens left-aligned today: a change).<br><b>Its costs.</b> A list where there was one press, and a field of its own for one job.</p>
+<figure data-mock="b-menu" data-reviewed="independent-review 2026-12-07 f6e380f9"><figcaption class="tag">B: Import .ovpn… pressed</figcaption><div class="scroll"><div class="win" data-allow="scale: New tunnel’s own 22/28 px inside and 18 px between its rows, as design/screens/new-tunnel.html and new_tunnel/server.rs draw them" role="img" aria-label="Under Import .ovpn…, a menu: A file on this computer, An address"><div class="headrow"><h4>Where does it connect?</h4><span class="q">Import .ovpn…</span><div class="menu" role="presentation"><span>A file on this computer…</span><span>An address…</span></div></div><div class="cols"><div class="name"><span class="lab">Name</span><div class="field"></div></div><div class="gw"><span class="lab">Gateway</span><div class="field mono"></div></div></div></div></div></figure>
+<figure data-mock="b-field" data-reviewed="independent-review 2026-12-07 3925cba9"><figcaption class="tag">B: An address… chosen, the address pasted</figcaption><div class="scroll"><div class="win" data-allow="scale: New tunnel’s own 22/28 px inside and 18 px between its rows, as design/screens/new-tunnel.html and new_tunnel/server.rs draw them" role="img" aria-label="Gateway’s place holds The profile’s address with the address, its end and caret showing, Import beside it, Type a gateway instead under it"><div class="headrow"><h4>Where does it connect?</h4></div><div class="cols"><div class="name"><span class="lab">Name</span><div class="field"></div></div><div class="gw"><span class="lab">The profile’s address</span><div class="row"><div class="field mono"><span class="txt">https://vpn.initech.example/assets/client.ovpn<span class="caret" aria-hidden="true"></span></span></div><span class="q tall">Import</span></div><div class="after"><span class="q">Type a gateway instead</span></div></div></div></div></div></figure>
+<figure data-mock="b-page" data-reviewed="independent-review 2026-12-07 2354549b"><figcaption class="tag">B: a sign-in page came back instead</figcaption><div class="scroll"><div class="win" data-allow="scale: New tunnel’s own 22/28 px inside and 18 px between its rows, as design/screens/new-tunnel.html and new_tunnel/server.rs draw them" role="img" aria-label="The address stays in its field; under it, vpn.initech.example sent a web page, not a profile, and Open it in your browser, Import the file"><div class="headrow"><h4>Where does it connect?</h4></div><div class="cols"><div class="name"><span class="lab">Name</span><div class="field"></div></div><div class="gw"><span class="lab">The profile’s address</span><div class="row"><div class="field mono"><span class="txt">https://vpn.initech.example/assets/client.ovpn<span class="caret" aria-hidden="true"></span></span></div><span class="q tall">Import</span></div><div class="after"><span class="q">Type a gateway instead</span></div><div class="note ink">vpn.initech.example sent a web page, not a profile. It may want you to sign in first: get the profile in your browser, then import the file.</div><div class="after"><span class="q">Open it in your browser</span><span class="q">Import the file…</span></div></div></div></div></div></figure>
+
+<p><b>Recommended: B.</b> It asks for the press that spends a token, and it works wherever a profile can be imported today: New tunnel, the Profile slot and Edit. A adds no control, but only covers one of those three, and leaves Crake guessing whether an address is a gateway or a profile (an AnyConnect gateway is also typed as <span class="mono">https://host/group</span>).</p>
+</section>
+
+<section>
+<h2>Once: the copy changes only when you import again</h2>
+<p>Either way Crake keeps its copy, as of a file today, and forgets the address. A changed profile at that address changes nothing until you import it again (in B, from Edit). Getting it again before each connection isn’t proposed: craked connects by itself (at login, after a network change, with the app closed), so craked would fetch it, as root, and keep an address that may carry a token. Written down in not-now.md.</p>
+</section>
+
+<section>
+<h2>The fetch</h2>
+<ul>
+<li><b>Who:</b> the app, as you, never craked. It runs <span class="mono">curl -q --proto =https --proto-redir =https --max-redirs 5 --max-filesize 1M --max-time 20</span>: your curl settings aren’t read, only https, a redirect may change host (the note then names the host it came from), and Crake reads 1 MB at most itself. No cookies, no sign-in. A proxy set in the system’s settings is passed to curl; one chosen by a PAC script isn’t followed. curl trusts the system’s authorities, and on a Mac also those in the Keychain, as the app already gives openconnect. On Linux, curl becomes a dependency of the packages (it’s in every distribution): a change, as today Crake uses curl only where it’s there. macOS and Windows have it.</li>
+<li><b>A certificate this computer doesn’t trust:</b> “This computer doesn’t trust vpn.initech.example’s certificate, so Crake took no profile from it. Get the profile in your browser, then import the file.” No Trust it here.</li>
+<li><b>What comes back</b> is checked as an imported file is (what craked may run). A web page instead says so (B’s last drawing). A profile naming any file, beside it or anywhere (<span class="mono">ca ca.crt</span>): “The profile needs ca.crt, a file Crake can’t get from an address. Get both in your browser, then import the file.” An address’s profile is never filled in from files on this computer.</li>
+<li><b>The log</b> names the host only (vpn.initech.example), never the whole address, which may carry a token.</li>
+</ul>
+</section>
+
+<section>
+<h2>Where it lives (the six questions)</h2>
+<ul>
+<li><b>Who, how often:</b> someone adding an OpenVPN tunnel whose IT hands out an address; once per tunnel, and when IT changes the profile.</li>
+<li><b>Next to it:</b> A file on this computer…, the Profile slot’s OpenVPN 3 list. B keeps both imports under one button; A puts the address beside the gateway it isn’t.</li>
+<li><b>What moves:</b> B: the list opens under its button over the fields, and An address… swaps Gateway’s field for the address’s, the row’s height unchanged. A: the line under Gateway changes, as today.</li>
+<li><b>Working:</b> the line under the field with the dashed head, counting seconds after 2 s, as “Asking the gateway…” does.</li>
+<li><b>Crake’s own sign:</b> that head; the check with “Crake keeps its own copy” after a file today.</li>
+<li><b>Personal data:</b> the profile may hold a key or a username: kept where a file’s copy is, readable only by craked. The address isn’t kept, and the log names its host only.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

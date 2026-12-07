@@ -168,6 +168,13 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   wasn't. Ways: a CI job with the gateways a Windows runner can reach,
   or the script made to drive the Mac's UTM VM (its AppleScript runs
   commands in the guest). Until then the proof on Windows is a walk.
+- **A profile from an address, taken again before each connection
+  (2026-12-07, design/proposals/ovpn-from-address.html).** Proposed:
+  once, as a file (the copy changes only when imported again). Not
+  proposed: getting it again at each connection. craked connects by
+  itself (at login, after a network change, with the app closed), so
+  craked would fetch it, as root, and keep an address that may carry a
+  token. Come back to it if IT asks for profiles that follow theirs.
 - **The panel cut off once on Windows (2026-12-06, the user's Windows 11
   ARM VM, 0.21.3).** Right after Crake's first route, with the "Crake's
   first route" card showing: the content stopped mid-card, no tunnels
