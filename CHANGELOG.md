@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.22.3 (2026-12-08)
+
 ### Fixed
 
 - **On Windows, a host Crake already sends through an OpenVPN tunnel works again after switching the
