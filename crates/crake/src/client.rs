@@ -230,11 +230,28 @@ impl Api {
         R: for<'d> zbus::wire::DynamicDeserialize<'d>,
     {
         let dest = (!self.p2p).then_some(BUS_NAME);
-        let reply = self
+        let asked = std::time::Instant::now();
+        let call = self
             .conn
-            .call_method(dest, BUS_PATH, Some(BUS_NAME), method, body)
-            .await?;
-        reply.body().deserialize()
+            .call_method(dest, BUS_PATH, Some(BUS_NAME), method, body);
+        tokio::pin!(call);
+        // Calls go one at a time, so a slow one holds up those behind it:
+        // a scenario's AddTunnel once got no answer in 5 s, and nothing
+        // said which call it waited behind (2026-12-04, 2026-12-08). Said
+        // as it passes a second, in case it's never answered.
+        let reply = match tokio::time::timeout(SLOW_CALL, &mut call).await {
+            Ok(reply) => reply,
+            Err(_) => {
+                eprintln!("crake: craked hasn't answered {method} in {SLOW_CALL:?}");
+                let reply = call.await;
+                eprintln!(
+                    "crake: craked answered {method} after {:.1?}",
+                    asked.elapsed()
+                );
+                reply
+            }
+        };
+        reply?.body().deserialize()
     }
 
     async fn tunnels(&self) -> zbus::Result<Vec<Tunnel>> {
@@ -539,6 +556,9 @@ fn refused(e: &zbus::Error) -> String {
     eprintln!("crake: craked refused a request: {text}");
     text
 }
+
+/// A call to craked this slow is said on stderr (`Api::call`).
+const SLOW_CALL: Duration = Duration::from_secs(1);
 
 /// A D-Bus error reply's name ("org.freedesktop.DBus.Error.AccessDenied").
 /// zbus 6 hands the standard ones over as `Error::FDO`, the rest (craked's

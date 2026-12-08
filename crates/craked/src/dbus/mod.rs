@@ -304,6 +304,10 @@ impl Service {
         #[zbus(header)] hdr: Header<'_>,
         #[zbus(connection)] conn: &Connection,
     ) -> fdo::Result<String> {
+        // Heard, before the guard: a scenario's add on Windows once got no
+        // answer, and craked's log couldn't say whether it had arrived
+        // (2026-12-04, 2026-12-08).
+        tracing::debug!("AddTunnel asked");
         self.authorize(&hdr, conn).await?;
         self.mgr.add_tunnel(&fields).map_err(failed)
     }

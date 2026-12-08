@@ -870,8 +870,21 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   heard nothing for 5 s; craked's uploaded log is silent from 08:12:30 to
   08:12:41, and it logged nothing for an add then. Since then craked
   traces each tunnel added (debug) and "never saw" counts the updates
-  that came meanwhile. Next time: read whether craked added it and
-  whether the app heard anything at all.
+  that came meanwhile. **Seen again (2026-12-08, run 48010140826,
+  43563e3)**, `everything_goes_through_a_full_tunnel` again, right after
+  the scenario before it removed its tunnel (07:39:26.6): "never saw
+  added in 5 s (8 updates from craked meanwhile)", the model with no
+  tunnel at all, and craked traced no add until the next test's, 17 s
+  later. Read, and not the cause: `add_tunnel` waits on nothing slow
+  (its locks are short, its files small), the hush on Windows only
+  writes the registry, `Diagnostics` and the traffic calls are quick,
+  and craked wasn't restarted. Left: the app's calls go to craked one at
+  a time (`client::session`), so a slow call before it would hold the
+  add back unseen. Since then the app says on stderr any call craked
+  takes over a second to answer, as it passes the second and when it's
+  answered, and craked traces AddTunnel as it arrives, before the
+  guard. Next time: read which call was slow, and whether the add
+  arrived.
 - **The Docker test once hung after the client's restart (2026-12-04,
   run 47316174863, 6d54f7b).** `e2e_link_test::a_tunnel_through_a_container_reaches_what_only_it_reaches`
   printed `docker restart`'s answer at 10:55:14 and nothing more until
