@@ -266,7 +266,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   removed on CI's `windows-11-arm` and in each release; the gateway
   tests on ARM64 by hand through the Doctor (system `windows-arm64`,
   first passed 2026-10-21). Not yet: a real Windows on ARM (the user's
-  Mac).
+  Mac). **Used with real gateways in the user's Windows 11 ARM VM (UTM
+  on their Mac), 0.22.x, 2026-12-07 and 08:** Initech (OpenVPN, browser
+  sign-in, tap-windows6) and, on 0.22.3, ACME added from New tunnel
+  with a certificate file, AnyConnect through openconnect, connected.
+  Still a VM, so not yet a real Windows on ARM machine.
 - **Browser sign-in on Windows.** The openconnect Crake builds for
   Windows has no `--external-browser`; New tunnel and sign-in say so
   (2026-10-20). Building it in (and an opener there: `BROWSER` is
