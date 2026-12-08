@@ -966,6 +966,12 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   server it couldn't ask. Next time: read those lines; if it's the
   800 ms, it's the hop, and a real tunnel's DNS that slow would fail
   the same way (the open question of 2026-12-01's report too).
+  Read on 2026-12-07 (run 47841427288, Windows, AnyConnect): ACME's
+  DNS answered the AAAA in 41 ms and never the A asked beside it: one
+  lost datagram, not a slow hop. craked asked once; since then it
+  asks again every 250 ms within the wait (`naming::exchange`, its
+  test drops the first question). Windows' own retries came within the
+  5 s a silence keeps a name unasked, so they couldn't help.
 - **cache.nixos.org cut one file short for GitHub's runners (2026-12-02).**
   ring 0.17.14's crate package (`0g8rbfwr…nar.zst`, 1,384,511 bytes)
   broke off at exactly 1 MiB on 3 of 4 NixOS runs; Nix's resume got

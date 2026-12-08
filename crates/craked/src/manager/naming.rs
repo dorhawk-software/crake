@@ -464,24 +464,50 @@ pub(super) async fn ask_within(
             tracing::debug!("asking {server} about {name}: {e}");
             continue;
         }
-        if let Err(e) = sock.send(&dns::query(id, name, qtype)).await {
-            tracing::debug!("asking {server} about {name}: {e}");
-            continue;
-        }
-        let mut buf = vec![0u8; dns::BUFFER];
-        let wait = tokio::time::timeout(wait, async {
-            loop {
-                let n = sock.recv(&mut buf).await.ok()?;
-                if let Some(m) = dns::parse_reply(&buf[..n], id, name) {
-                    return Some(m);
-                }
-            }
-        });
-        if let Ok(Some(reply)) = wait.await {
+        let query = dns::query(id, name, qtype);
+        // practices-allow types: a DNS message, as it goes on the wire
+        let answer = |reply: &[u8]| dns::parse_reply(reply, id, name);
+        if let Some(reply) = exchange(&sock, &query, answer, wait).await {
             return Some(reply);
         }
     }
     None
+}
+
+/// How soon a question a tunnel's DNS hasn't answered is sent again,
+/// within its wait: a lost datagram is the common silence. CI's Windows
+/// (2026-12-07): ACME's DNS answered the AAAA in 41 ms and never the A
+/// asked beside it, and the name stayed unknown.
+const ASK_AGAIN: Duration = Duration::from_millis(250);
+
+/// One question on a connected socket, sent again every ASK_AGAIN; the
+/// first datagram `answer` reads as its answer, within `wait` in all.
+async fn exchange(
+    sock: &tokio::net::UdpSocket,
+    // practices-allow types: a DNS message, as it goes on the wire
+    query: &[u8],
+    // practices-allow types: a DNS message, as it goes on the wire
+    answer: impl Fn(&[u8]) -> Option<Message>,
+    wait: Duration,
+) -> Option<Message> {
+    let mut buf = vec![0u8; dns::BUFFER];
+    let answered = async {
+        let mut again = tokio::time::interval(ASK_AGAIN);
+        loop {
+            tokio::select! {
+                _ = again.tick() => {
+                    sock.send(query).await.ok()?;
+                }
+                got = sock.recv(&mut buf) => {
+                    let n = got.ok()?;
+                    if let Some(m) = answer(&buf[..n]) {
+                        return Some(m);
+                    }
+                }
+            }
+        }
+    };
+    tokio::time::timeout(wait, answered).await.ok().flatten()
 }
 
 /// The name an address goes by after `name` was answered with it: the one
@@ -528,6 +554,38 @@ fn other_family(qtype: RecordType) -> Option<RecordType> {
 #[cfg(test)]
 mod name_tests {
     use super::*;
+
+    /// A stand-in for a tunnel's DNS that loses the first question and
+    /// answers the next, as one lost datagram does.
+    async fn dns_losing_the_first() -> std::net::SocketAddr {
+        let server = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let at = server.local_addr().unwrap();
+        tokio::spawn(async move {
+            let mut buf = vec![0u8; crate::dns::BUFFER];
+            let _lost = server.recv_from(&mut buf).await.unwrap();
+            let (_, from) = server.recv_from(&mut buf).await.unwrap();
+            let mut reply =
+                crate::dns::tests::response("git.acme.internal", &["10.40.1.10".parse().unwrap()]);
+            reply[..2].copy_from_slice(&buf[..2]);
+            server.send_to(&reply, from).await.unwrap();
+        });
+        at
+    }
+
+    /// One lost datagram no longer loses the name: it's asked again
+    /// within the wait.
+    #[tokio::test]
+    async fn a_lost_question_is_asked_again() {
+        let sock = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        sock.connect(dns_losing_the_first().await).await.unwrap();
+        let name = "git.acme.internal";
+        let query = crate::dns::query(7, name, RecordType::A);
+        // practices-allow types: a DNS message, as it goes on the wire
+        let answer = |reply: &[u8]| crate::dns::parse_reply(reply, 7, name);
+        let reply = exchange(&sock, &query, answer, TUNNEL_DNS_WAIT).await;
+        let reply = reply.expect("answered the second time");
+        assert_eq!(crate::dns::records(&reply).len(), 1);
+    }
 
     /// A tunnel's own addresses for a split-horizon name: those public DNS
     /// didn't give, private or public (`route_own` checks a public one

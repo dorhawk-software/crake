@@ -16,6 +16,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **On Windows, a host Crake already sends through an OpenVPN tunnel works again after switching the
   tunnel off and on.** Its route could point at the address Windows gives the tunnel for a moment
   before its own, which never answers, so the company’s pages didn’t load at all.
+- **A name only your company’s DNS knows is found even when one question to it is lost.** Crake asked
+  once and waited; now it asks again within the same wait, as other DNS clients do.
 
 ## 0.22.2 (2026-12-07)
 
