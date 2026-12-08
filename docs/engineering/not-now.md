@@ -978,7 +978,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   one of them (each waits up to 10 s). Since 2026-12-08 each step
   that takes over a second says so in craked's log at INFO ("slow to
   come up: … took …", `manager/timed.rs`): the next slow reconnect on
-  the VM names the step.
+  the VM names the step. **Not seen on 0.22.3 (2026-12-08, the same
+  VM):** signed in through the browser, the step took 2.8 s, 1.8 of
+  them handing the DNS to Windows (PowerShell, the item "Windows: a
+  tunnel's DNS set without PowerShell"); switched off and on with the
+  kept token, 1.3 s, nothing slow. The user: GitLab opened about 3 s
+  after each, every load after that at once. Which of 0.22.3's changes
+  cured it (the route no longer via 169.254, a lost DNS question asked
+  again) isn't proven. If it comes back, the log names the step.
 
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and
