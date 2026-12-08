@@ -89,6 +89,13 @@ fn a_silent_tunnel_is_asked_again(uplink: &mut File, tun: &mut File, db: Ipv4Add
     let mut buf = [0u8; 1500];
     sock.recv_from(&mut buf).expect("the app got an answer");
     assert_eq!(buf[3] & 0x0f, 3, "the public answer, unchanged");
+    // Within its wait craked asked again (a lost datagram is the common
+    // silence, since 2026-12-08): those are this lookup's, not the next.
+    let mut times = 1;
+    while try_read_query(tun, Duration::from_millis(300)).is_some() {
+        times += 1;
+    }
+    assert!(times > 1, "asked again within the wait");
     let soon = ask_public(uplink, tun, name, None, None);
     assert!(!soon.tunnel_asked, "not on each lookup: {soon:?}");
     std::thread::sleep(Duration::from_secs(5));
