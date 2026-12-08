@@ -26,7 +26,18 @@ impl Manager {
                 let _ = answers.send((id, text));
                 Ok(())
             }
-            _ => bail!("{} isn\u{2019}t asking that any more.", e.config.display()),
+            asking => {
+                // Said, as two IPsec journeys once waited for an answer
+                // that never came (2026-12-04, 2026-12-08).
+                let asked = asking.as_ref().map(|(ask, _)| ask.id);
+                tracing::info!(
+                    tunnel,
+                    got = id,
+                    ?asked,
+                    "an answer to a question not asked now, refused"
+                );
+                bail!("{} isn\u{2019}t asking that any more.", e.config.display())
+            }
         }
     }
 }

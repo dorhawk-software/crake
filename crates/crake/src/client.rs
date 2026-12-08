@@ -524,12 +524,20 @@ async fn session(
                     }
                 };
                 if let Err(e) = result {
-                    let text = error_text(&e).unwrap_or_else(|| e.to_string());
+                    let text = refused(&e);
                     if !send(Update::Failed(text)).await { return Ok(()); }
                 }
             }
         }
     }
+}
+
+/// What craked said refusing a request, on stderr too: a refused answer
+/// once left a journey waiting with nothing said (2026-12-08).
+fn refused(e: &zbus::Error) -> String {
+    let text = error_text(e).unwrap_or_else(|| e.to_string());
+    eprintln!("crake: craked refused a request: {text}");
+    text
 }
 
 /// A D-Bus error reply's name ("org.freedesktop.DBus.Error.AccessDenied").

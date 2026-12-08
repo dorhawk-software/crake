@@ -845,7 +845,25 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   before) would look exactly like this; the app sets the id it answers
   with (`openvpn::show`) before it shows the question, so how that could
   happen isn't found. Since then craked traces an answer it drops, with
-  both ids (IPsec and OpenVPN alike). Next time: read whether it did.
+  both ids (IPsec and OpenVPN alike). **Seen again (2026-12-08, run
+  48003354521, the 0.22.3 release commit 31ea270)**, both journeys,
+  the same way: Trust asked 98 ms after the password, then nothing from
+  charon for 30 s. Nothing traced, but the trace was at debug and CI's
+  output prints no craked debug, and an answer whose id isn't the
+  question's is refused earlier, in `Manager::answer`, without a word
+  (the app's `Update::Failed`, not printed). Since then both say so at
+  INFO with both ids, and the app prints any request craked refuses on
+  stderr. Next time: read which one, if either.
+- **A container sign-in test once couldn't start its fake docker
+  (2026-12-08, the pre-commit hook's full run on the Mac).**
+  `signin_view::tests::client::a_sign_in_ended_from_elsewhere_closes_its_window`
+  ended at "Crake couldn't run docker: Device not configured (os error
+  6)": ENXIO from `open_pty` or the spawn on its terminal
+  (`link/relay.rs`, `run`), among 562 tests run at once. It passed alone
+  right after, with and without that commit's change. Not read yet:
+  whether the Mac ran out of pseudo-terminals (other tests' children
+  could hold one open in the moment between `openpty` and
+  `FD_CLOEXEC`), or a terminal closed before docker's start.
 - **A Windows scenario once never saw its tunnel added (2026-12-04, run
   47293613367, 934e704).** `scenarios::anyconnect::everything_goes_through_a_full_tunnel`
   (not run on Windows: it failed in the shared setup) sent AddTunnel and
