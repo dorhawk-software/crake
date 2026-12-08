@@ -944,8 +944,10 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   (it holds a 169.254 address meanwhile, the cause of the wrong route
   fixed the same day), PowerShell's DNS settings, or 0.22.2's wait for
   a connecting tunnel's names, if anything in the hook's step looks up
-  one of them (each waits up to 10 s). Next: time each part of the
-  connect handling (a debug line per step), on the VM.
+  one of them (each waits up to 10 s). Since 2026-12-08 each step
+  that takes over a second says so in craked's log at INFO ("slow to
+  come up: … took …", `manager/timed.rs`): the next slow reconnect on
+  the VM names the step.
 
 - **CI's way to the gateways (Cloudflare) stalls at times (2026-12-02).**
   One sign-in went quiet for 20 s in 4 of 5 runs that day (the Mac and

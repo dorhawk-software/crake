@@ -1,6 +1,7 @@
 //! A tunnel's routing and DNS registration put in place and taken away, and
 //! learned hosts' expiry read back from the kernel.
 
+use super::timed::{Step, timed};
 use super::*;
 
 /// Why encrypted public DNS matters to Crake.
@@ -131,13 +132,13 @@ impl Manager {
         if servers.is_empty() || (domains.is_empty() && !everything) {
             return;
         }
-        let res = self
+        let set = self
             .resolved
-            .set_link(&info.device, servers, domains, everything)
-            .await;
+            .set_link(&info.device, servers, domains, everything);
+        let res = timed(name, Step::DnsToSystem, set).await;
         // Forget answers cached while the tunnel was off (failures included).
-        self.resolved.flush().await;
-        self.say_if_dns_is_encrypted().await;
+        timed(name, Step::DnsFlush, self.resolved.flush()).await;
+        timed(name, Step::DnsEncrypted, self.say_if_dns_is_encrypted()).await;
         if let Err(e) = res {
             tracing::error!("registering {label}'s DNS: {e:#}");
             self.log.system(

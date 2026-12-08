@@ -606,7 +606,7 @@ crates/craked/src/manager/handover.rs	stop_all	if let Some(f) = &flag {
 crates/craked/src/manager/handover.rs	stop_all	if let Some(path) = self.runtime_file(RESUME)
 crates/craked/src/manager/handover.rs	stop_all	let handover = flag.as_deref().is_some_and(|f| recent(f, FLAG_FRESH));
 crates/craked/src/manager/handover.rs	write_private	if let Some(dir) = path.parent().filter(|d| !d.exists()) {
-crates/craked/src/manager/hook.rs	handle_hook	info.prefix.unwrap_or(crate::hosts::V4_BITS),
+crates/craked/src/manager/hook.rs	handle_hook	let prefix = info.prefix.unwrap_or(crate::hosts::V4_BITS);
 crates/craked/src/manager/host_ops.rs	add_host	guard(&label, t, &gw, self.routing.routes_ipv6())?;
 crates/craked/src/manager/host_ops.rs	forget	if input.parse::<Target>().is_err()
 crates/craked/src/manager/host_ops.rs	guard	if t.is_ipv6() && !ipv6_ok {

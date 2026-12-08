@@ -128,14 +128,9 @@ impl Manager {
                     bail!("device {} does not belong to {display}", info.device);
                 }
                 if let Some(addr) = info.address {
-                    self.net
-                        .assign(
-                            &info.device,
-                            addr,
-                            info.prefix.unwrap_or(crate::hosts::V4_BITS),
-                            info.mtu,
-                        )
-                        .await?;
+                    let prefix = info.prefix.unwrap_or(crate::hosts::V4_BITS);
+                    let assigned = self.net.assign(&info.device, addr, prefix, info.mtu);
+                    super::timed::timed(name, super::timed::Step::Address, assigned).await?;
                 }
                 if let Some((addr, prefix)) = info.address6 {
                     self.net.assign6(&info.device, addr, prefix).await?;

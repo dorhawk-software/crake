@@ -57,6 +57,7 @@ mod routes;
 mod settings;
 mod short_names;
 mod stop;
+mod timed;
 mod tunnels;
 mod unasked;
 

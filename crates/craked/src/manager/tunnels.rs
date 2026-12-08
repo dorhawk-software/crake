@@ -3,6 +3,7 @@
 //! sessions: `attached`).
 
 use self::output::forward_output;
+use super::timed::{Step, timed};
 use super::*;
 
 mod output;
@@ -222,7 +223,7 @@ impl Manager {
                 }
             };
         }
-        let routed = self.routed_up(name, &info).await?;
+        let routed = timed(name, Step::Routes, self.routed_up(name, &info)).await?;
         let mut first = first;
         let mut lost_at = None;
         if let Some(e) = self.tunnels.lock().unwrap().get_mut(name) {
@@ -313,7 +314,7 @@ impl Manager {
     // practices-allow types: the tunnel's domains, as its TunnelInfo keeps them
     pub(super) async fn asked_up(&self, name: &str, info: &TunnelInfo) -> Vec<String> {
         // Again, now that its pushed networks and gateway are known.
-        self.sync_syn_race().await;
+        timed(name, Step::SynRace, self.sync_syn_race()).await;
         let domains = self.domains(name);
         self.register_dns(name, &self.label(name), info, &domains)
             .await;
@@ -323,7 +324,7 @@ impl Manager {
             store.tunnel(name).domains = domains.clone();
             store.save();
         }
-        self.update_hush().await;
+        timed(name, Step::KeptPrivate, self.update_hush()).await;
         domains
     }
 
