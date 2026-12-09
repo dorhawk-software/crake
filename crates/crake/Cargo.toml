@@ -46,7 +46,7 @@ raw-window-handle = "0.6"
 
 # The notification area's (Windows) or menu bar's (macOS) icon and its menu.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-tray-icon = "0.26"
+tray-icon = "0.28"
 
 # The login Keychain; the displays (where the panel goes), as tray-icon
 # already has them.
