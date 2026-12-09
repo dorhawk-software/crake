@@ -858,6 +858,23 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   (the app's `Update::Failed`, not printed). Since then both say so at
   INFO with both ids, and the app prints any request craked refuses on
   stderr. Next time: read which one, if either.
+- **A split-horizon name once went public on a colleague's Mac
+  (2026-12-08, reported 12-09).** A colleague on ACME (macOS, a
+  guest Wi-Fi in ACME's building) reached an internal service on port
+  3000 whose name, under ACME's own domain, publicly points (a CNAME,
+  TTL 3 h) at a cloud sign-in proxy where 3000 isn't open: it went to
+  the proxy over Wi-Fi and timed out, and worked through the company's
+  own client. On the user's Mac Crake answers that name with ACME's
+  private address, which answers 443 and 3000 through the tunnel. Not
+  known: what craked answered on the colleague's Mac when it failed
+  (asked of the colleague: craked's answer, the system's, the route,
+  the ports, the Log, a report made then). Two weak spots read in the
+  code, not yet proven the cause, decided with the user to wait for
+  that data: `split_horizon` remembers a name for 5 min (as a real
+  "no split") when `route_own`'s check through the tunnel (443, 80)
+  got no answer, though a silent tunnel DNS is remembered for 5 s
+  only; and a public answer left standing keeps its TTL, so the
+  system may answer it from its own cache for hours.
 - **A container sign-in test once couldn't start its fake docker
   (2026-12-08, the pre-commit hook's full run on the Mac).**
   `signin_view::tests::client::a_sign_in_ended_from_elsewhere_closes_its_window`
