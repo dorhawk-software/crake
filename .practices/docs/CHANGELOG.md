@@ -3,6 +3,37 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## 1.34.0 (2026-12-07)
+
+### Changed
+
+- **A redrawn picture counts as a changed mock** (`ui/design-before-build.md`,
+  "Every mock is critiqued before it's shown, and again after it
+  changes"). `check-page` (reviewed) now hashes the bytes of each `<img>`,
+  SVG `<image>` and background image in a mock. A picture redrawn under
+  the same name says the mock changed since its review. Another site's
+  picture counts by its address, so the hash doesn't change offline. A
+  mock with no pictures keeps its hash. After this update, a mock that
+  shows pictures says once that it changed since its review. Have it
+  critiqued again. If its pictures are as reviewed, record the new hash
+  the finding gives.
+- **Depth on every surface, the app icon too** (`ui/visual-craft.md`,
+  "Depth and texture from a concept"). It said "a mobile design". Depth
+  directions now differ in at least two of idea, ground, material and
+  composition. An app icon takes the platform's own glass: its layers
+  built for Icon Composer, the glass and shadow left out of the drawing.
+- **Real context is the owner's own surroundings** (`ui/visual-craft.md`,
+  "Show it in real context"). Ask for a picture of their Dock, home
+  screen or desktop, and show the options beside what they run.
+- **The brief lists the maker's other products** (`ui/identity-pass.md`,
+  "Identity first"): a seventh heading, Siblings, with each one's
+  signature. "Before you show anything" holds every option against it,
+  and each recommendation against what the owner rejected before.
+- **A prompt for a tool that draws better** (`ui/design-before-build.md`,
+  "When the agent can't edit the design"). When the agent's own drawings
+  can't reach the bar, the drawing goes out as a prompt with a sync-back
+  list.
+
 ## 1.33.0 (2026-12-05)
 
 ### New

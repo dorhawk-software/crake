@@ -349,6 +349,102 @@ a check on boards and in SwiftUI.
   hairlines and 12 by tone alone; the owner kept the rule (4 Dec 2026). The
   counter-view is beside it in ui/visual-craft.md.
 
+## Next: what 1.33.0 missed in a GPUI app (found adopting it in Crake, 6 Dec 2026)
+
+Crake (Rust, GPUI) went from 1.24.5 to 1.33.0. The gate passes, but most
+of the design rules can't see its UI: they read Swift, Kotlin, CSS and
+HTML, and its screens are Rust. Its DESIGN.md (design/DESIGN.md) is the
+first written for a GPUI app.
+
+- [ ] check-design (drift) reads GPUI's colours: `rgb(0x0F766E)` and
+  `rgba(…)` in a theme struct with a `light()` and a `dark()` constructor
+  (Crake's `crates/crake/src/theme.rs`), each field a token, per theme.
+  Today it reads 0 colours in a Rust project and says "whether each token
+  is drawn isn't checked".
+- [ ] check-design (drift) and check-scale read the CSS inside a board's
+  `<style>` and `style=""`, not only `.css` and `.scss` files: Crake's 8
+  screens and 60-odd proposals keep theirs in the HTML, so drift compared
+  nothing.
+- [ ] check-scale reads GPUI's spacing and radii: `.p(px(12.))`,
+  `.gap(px(8.))`, `.rounded(px(6.))` and the like against DESIGN.md's
+  steps. Crake writes 27 spacing values; only review sees it.
+- [ ] check-views reads GPUI (contrast of `text_color` on `bg`, button
+  shapes, the action colour, the palette) and check-motion GPUI's
+  animations (`Animation::new(Duration::…)`, an ease). Until then a GPUI
+  app's views and motion are checked by review only.
+- [ ] check-ui's action and palette rules take a desktop window as a
+  screen: Crake's boards draw windows, with no `data-frame` or `.phone`,
+  so the rules left out all 8 ("8 boards marking no screen"). A
+  `data-frame="window"`, or a window frame read by its shape.
+- [ ] check-ui (shape) leaves out `role="switch"`: it read the tray
+  panel's four tunnel switches (the platform's pill) as buttons off
+  `rounded.button`. An icon-only round button (a window's ×) may want
+  its own role too.
+- [ ] One reader for DESIGN.md's front matter: check-ui's scale reader
+  (`ui-scale.mjs`) drops a quoted step name (`"8": 8px`) without a word,
+  and then says "the scale declares no spacing steps", while
+  check-design's reader accepts it. Read it as YAML, or refuse what it
+  can't read.
+- [ ] check-unused's fix for a function only tests call ("move it to the
+  tests") clashes with "Unsafe code in one crate" when the function holds
+  unsafe code (Crake's crake-os `read_within`, used by craked's macOS
+  test). Say to mark it `practices-allow unused: <who calls it>` there.
+
+## Next: comparisons are slid, not scrolled (the owner, 7 Dec 2026)
+
+Jay's round-1 proposal stacked five 1160 px windows, A above B. The owner
+couldn't compare them: "it is pretty much impossible to compare one next
+to each other, because i need to scroll up and down and i lose the
+detail, when comparing images before/after, i would like to always have
+it done like this" (a slidable A/B window). Side by side has the same
+fault at full size: the eye jumps, and the detail is lost on the way.
+
+The owner, the same day: "it can be a slidable, and or you can have a
+button like "A" and "B" which displays one or the other picture,... the
+buttons also work with more than 2 images, unlike slidable".
+
+- [ ] The practice, in ui/design-before-build.md: every A/B and every
+  before/after on a proposal or touch-up page is one frame. Its options
+  are rendered at the same size and place; buttons above it (A, B, C…),
+  and the number keys, bring up one at a time; two options may also get
+  a slider, a handle dragged across that shows A on one side and B on
+  the other. Side by side stays only for things of different sizes.
+  Replaces "Show before and after side by side" there and in "A
+  touch-up gets its own before and after", step 3, its "before beside
+  after" in What, and "put the pair side by side" in "Proposal pages
+  pass a checklist before review".
+- [ ] The gates still see every option: the hidden ones are
+  `display:none`, so check-ui would skip them. Jay's round 1 (7 Dec 2026)
+  writes a second page with every window one under another, which
+  check-ui and check-page measure whole. The kit's version: check-ui
+  shows each option of a switcher in turn and measures each.
+- [ ] A template in templates/: the switcher (and the slider) as one
+  self-contained HTML, CSS and script block, with no network, that a
+  generator pastes in around its renders.
+- [ ] check-page: two or more mocks under one question (`data-pair`, or
+  mocks named A and B, before and after) that aren't in one switcher are
+  a finding, with the template as its fix.
+- [ ] ENFORCEMENT.md gets the rule's row, and tests/run a planted page
+  with a side-by-side pair that check-page must catch.
+
+## Next: search, from tern and Jay (the owner, 7 Dec 2026)
+
+The owner: "search UX rules are idiomatic, so after we design search in
+Jay, i would like to have a practices checks/rule regarding search
+design and its interaction based on the union of tern and Jay rules and
+findings". tern's search already holds many helps and improvements; it
+predates the latest practices, so its behaviour is taken, not its
+conventions.
+
+- [ ] An inventory of tern's search behaviours, each with its file and
+  line, made before Jay's search is proposed.
+- [ ] Once the owner agrees Jay's search: ui/search.md (What, Why,
+  Apply, Check) from the union of both projects' rules and findings,
+  each with its incident.
+- [ ] The checks a script can run (on boards and in the code), each
+  with a planted fault in tests/run and a row in ENFORCEMENT.md; the
+  rest named as review.
+
 ## Known gaps
 
 Things the docs describe that aren't built yet, or that only hold by
@@ -760,6 +856,47 @@ rows are this list's source; the most valuable first.
       never an opaque grey over colour; an icon centred by eye (a play
       triangle nudged toward its point); a headline balanced so it
       doesn't end on one word.
+    - from more UI videos the owner sent (5 Dec 2026), measurable on
+      boards or in code:
+      - space inside a group is smaller than between groups (a label
+        to its field under a section's gap), and a box's padding grows
+        with the type it holds: a button's side padding is its top
+        padding plus half of (line height − cap height), the padding in
+        em so it scales with the text, and an icon inside it pulled in
+        by a negative margin of (top − side) so it sits the same
+        distance from both edges;
+      - what can be tapped looks tappable: the one main action is a
+        filled button, a link inside running text is underlined, and
+        the current tab is marked (an industry usability study found
+        flat pages took 22% longer);
+      - motion: actions from the keyboard and controls used many times
+        a minute aren't animated; a hover effect sits inside
+        `@media (hover: hover)`; something moving across the screen
+        eases in and out, while entering and leaving ease out;
+      - more tells for "check-ui tells of generated design" above: em
+        dashes in interface copy, "it's not X, it's Y", three feature
+        cards in a row, a bento grid, sparkle icons, purple on black,
+        made-up testimonials.
+    - typography, from a UI video the owner sent (6 Dec 2026):
+      - quotes and apostrophes are typographic in what people read
+        (’ “ ” in English, „ “ in Czech, « » or “ ” in Spanish), never
+        straight: a check-copy rule over strings files and page text.
+        The incident: a product's site showed 1,010 straight quotes on
+        39 pages and its app strings 155, against 5 curly ones;
+      - a tab or segment reserves its bold width (a hidden bold copy
+        in the same grid cell), so selecting one moves nothing: one
+        more case of "No layout jumps";
+      - labels and buttons trim the font's space above and below the
+        letters (`text-box: trim-both cap alphabetic`), so a label is
+        centred on its letters, not on its line box;
+      - an underline clears descenders (`text-underline-offset` about
+        0.2em); a superscript doesn't push its lines apart
+        (`line-height: 0`);
+      - a file name is cut in the middle so its extension shows; long
+        titles on cards are capped at two lines (`line-clamp`) so the
+        cards keep one height; narrow columns hyphenate
+        (`hyphens: auto`, with the page's `lang`); an acronym in a
+        sentence is set in small caps, not shouting capitals.
 - **UI:** the next checks for `check-ui`, in phase 7 above.
   - [x] A commit that changes an existing board names its before/after
     page (`check-commit-msg`, 1.6.2).
