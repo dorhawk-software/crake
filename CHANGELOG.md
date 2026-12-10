@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.22.4 (2026-12-10)
+
 ### Fixed
 
 - **On a Mac, an OpenVPN tunnel that comes back by itself after a dropped connection finds its names
