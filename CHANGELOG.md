@@ -11,6 +11,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Fixed
+
+- **On a Mac, an OpenVPN tunnel that comes back by itself after a dropped connection finds its names
+  again.** It could come back on another network device, and Crake kept asking through the old one,
+  which was gone: every name under the company’s domains failed until Crake was restarted. Switching
+  the tunnel off and on didn’t help.
+
 ## 0.22.3 (2026-12-08)
 
 ### Fixed

@@ -176,6 +176,29 @@ impl Manager {
         }
     }
 
+    /// A tunnel back on another device than before: the old one's DNS and
+    /// counters go. openvpn without persist-tun opens a new utun at each
+    /// restart, and on a Mac it needn't be the same one (2026-12-09: Initech
+    /// on utun7, back on utun6 after a ping-restart). Until then the old
+    /// device stayed in craked's DNS server, tied with the new one for the
+    /// tunnel's domains, and won: every name under them got SERVFAIL at
+    /// once (asked through a device that was gone) until craked restarted.
+    async fn leave_old_device(&self, name: &str, info: &TunnelInfo) {
+        let device = info.device.as_str();
+        let old = self
+            .tunnels
+            .lock()
+            .unwrap()
+            .get(name)
+            .and_then(|e| e.info.as_ref().map(|i| i.device.clone()))
+            .filter(|old| old != device);
+        if let Some(old) = old {
+            tracing::info!(tunnel = name, old, new = device, "back on another device");
+            self.resolved.revert(&old).await;
+            self.traffic.untrack(&old);
+        }
+    }
+
     /// A tunnel's device is up with this info (openconnect's hook, or an
     /// OpenVPN 3 session attached by the app): DNS routes, routing, DNS,
     /// state, and a line in the log.
@@ -223,6 +246,7 @@ impl Manager {
                 }
             };
         }
+        self.leave_old_device(name, &info).await;
         let routed = timed(name, Step::Routes, self.routed_up(name, &info)).await?;
         let mut first = first;
         let mut lost_at = None;
@@ -660,5 +684,71 @@ async fn spawn(cmd: &mut Command) -> std::io::Result<tokio::process::Child> {
             }
             done => return done,
         }
+    }
+}
+
+// Windows and macOS: craked's own DNS server holds the links.
+#[cfg(all(test, any(windows, target_os = "macos")))]
+mod tests {
+    use super::*;
+    use crate::config::{Config, Protocol, TunnelConfig};
+    use crate::sys::dns_links;
+
+    /// Initech on a Mac, 2026-12-09: up on utun7, back on utun6 after a
+    /// ping-restart. utun7 stayed in craked's DNS server and won the tie
+    /// for its domains, so every name under them got SERVFAIL until
+    /// craked restarted. Back on another device, the old one goes.
+    #[tokio::test]
+    async fn a_tunnel_back_on_another_device_leaves_the_old_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let mgr = Manager::new(Config {
+            log_path: dir.path().join("log"),
+            state_path: dir.path().join("hosts.json"),
+            managed_dir: dir.path().join("managed.d"),
+            probing: false,
+            use_resolved: false,
+            apply_network: false,
+            tunnels: vec![TunnelConfig::new(
+                "initech",
+                "gw.initech.example",
+                Protocol::Openvpn,
+            )],
+            ..Default::default()
+        })
+        .unwrap();
+        // The devices and domain are this test's own: the links are one
+        // table for the whole process.
+        let old = TunnelInfo {
+            device: "utun97".to_owned(),
+            dns: vec![Ipv4Addr::new(10, 81, 0, 2)],
+            servers: vec![Ipv4Addr::new(10, 81, 0, 2).into()],
+            domains: vec!["back.initech.example".to_owned()],
+            ..TunnelInfo::default()
+        };
+        let new = TunnelInfo {
+            device: "utun96".to_owned(),
+            ..old.clone()
+        };
+        mgr.tunnel_up("initech", "Initech", old.clone(), true)
+            .await
+            .unwrap();
+        // What a real Mac's resolver registered for it (here it changes nothing).
+        dns_links::set(&old.device, &old.servers, &old.domains, false);
+        mgr.lost_gateway("initech", "Initech");
+        dns_links::set(&new.device, &new.servers, &new.domains, false);
+        mgr.tunnel_up("initech", "Initech", new.clone(), false)
+            .await
+            .unwrap();
+        assert!(
+            !dns_links::registered(&old.device),
+            "{}",
+            dns_links::described()
+        );
+        assert_eq!(
+            dns_links::owner("git.back.initech.example").map(|(d, _)| d),
+            Some(new.device),
+            "{}",
+            dns_links::described()
+        );
     }
 }

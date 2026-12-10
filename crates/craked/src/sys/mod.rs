@@ -16,7 +16,7 @@ pub use unix::*;
 
 // Windows and macOS: craked's own DNS server, and whose a name is.
 #[cfg(any(windows, target_os = "macos"))]
-mod dns_links;
+pub(crate) mod dns_links;
 /// What craked's DNS server knows (for a test's diagnosis).
 #[cfg(any(windows, target_os = "macos"))]
 pub use dns_links::described as dns_links_described;
