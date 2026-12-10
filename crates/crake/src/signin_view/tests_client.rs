@@ -184,7 +184,9 @@ fn a_sign_in_ended_from_elsewhere_closes_its_window(cx: &mut TestAppContext) {
 
 /// A client like openconnect: signed in, it holds the VPN in the
 /// foreground and never ends; its last words aren't a question. Its
-/// interrupt (the relay's Ctrl-C) leaves a mark in `dir`.
+/// interrupt (the relay's Ctrl-C) leaves a mark in `dir`. It holds only
+/// while the test that started it runs: until 2026-12-09 it never ended,
+/// and 61 of them were left running on the user's Mac.
 fn holds_the_vpn(dir: &Path) -> String {
     format!(
         r#"#!/bin/sh
@@ -194,7 +196,7 @@ printf 'Username:'; read user
 stty -echo; printf 'Password:'; read pass; stty echo; echo
 echo "Configured as 10.50.255.50, with SSL connected and DTLS disabled"
 printf 'Failed to open /dev/vhost-net: No such file or directory\n'
-while :; do sleep 1; done
+while kill -0 $PPID 2>/dev/null; do sleep 1; done
 "#,
         dir.display()
     )
