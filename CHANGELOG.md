@@ -22,6 +22,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   stand for 5 minutes, and the system could keep it for hours (it’s often a sign-in page outside,
   where an internal service’s port isn’t open). Crake now checks again after a minute, and the system
   keeps the public answer no longer than Crake waits.
+- **On a Mac, shutting down or restarting no longer waits on Crake.** Leaving, Crake kept trying to
+  give the Mac its DNS servers back after macOS had already closed its network settings, for 5
+  seconds, until macOS stopped it. It tries once now; the next start puts back anything left.
 
 ### Underneath
 

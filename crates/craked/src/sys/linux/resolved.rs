@@ -35,6 +35,11 @@ pub enum Resolved {
 }
 
 impl Resolved {
+    /// craked is leaving: nothing changes here. Nothing on Linux is asked
+    /// again and again when it's gone (macOS's configd, gone at shutdown
+    /// before craked, was: see its own).
+    pub fn leaving(&self) {}
+
     pub fn new(enabled: bool) -> Self {
         if enabled {
             Self::Real(OnceCell::new())

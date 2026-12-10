@@ -147,6 +147,7 @@ impl Manager {
     pub async fn shutdown(&self) {
         self.stopping
             .store(true, std::sync::atomic::Ordering::SeqCst);
+        self.resolved.leaving();
         self.traffic
             .save(&self.cfg.state_path.with_file_name("traffic.json"));
         crate::conntrack::connections_idle(true);

@@ -60,6 +60,9 @@ static DISPLACED: Mutex<BTreeMap<String, Was>> = Mutex::new(BTreeMap::new());
 /// Whether craked wants every name now (the watch asks).
 static WANTED: AtomicBool = AtomicBool::new(false);
 static WATCH: Once = Once::new();
+/// craked is leaving: macOS's dynamic store is asked once, never again
+/// and again (`leaving`).
+static LEAVING: AtomicBool = AtomicBool::new(false);
 
 fn displaced() -> MutexGuard<'static, BTreeMap<String, Was>> {
     DISPLACED
@@ -74,6 +77,16 @@ pub fn want(on: bool) {
         watch();
     }
     apply(on);
+}
+
+/// craked is leaving. When the Mac shuts down, configd is gone before
+/// craked is: each session asked for was asked 10 times 200 ms apart, and
+/// a tunnel's stop and the rest of the shutdown ask several times, so
+/// craked was still at it when launchd killed it 5 s later (the user's
+/// Mac, 2026-12-09). Asked once from now on; what isn't put back stays in
+/// SAVED for the next start (`put_back_left_behind`).
+pub fn leaving() {
+    LEAVING.store(true, Ordering::Relaxed);
 }
 
 /// What a craked before this one left displaced, put back.
@@ -273,7 +286,16 @@ fn changed(_store: SCDynamicStore, _keys: CFArray<CFString>, _info: &mut ()) {
 /// ("Attempted to create a NULL object"), and craked died of it on a
 /// colleague's Mac; 0.8 says None. Asked again a few times, then given up.
 fn open_store(make: impl Fn() -> Option<SCDynamicStore>) -> Option<SCDynamicStore> {
-    asked_again(make, STORE_TRIES, STORE_WAIT)
+    asked_again(make, store_tries(), STORE_WAIT)
+}
+
+/// How many times a session is asked for: once while craked is leaving.
+fn store_tries() -> u32 {
+    if LEAVING.load(Ordering::Relaxed) {
+        1
+    } else {
+        STORE_TRIES
+    }
 }
 
 /// `make`'s answer, asked up to `tries` times `wait` apart while it's None.
@@ -282,11 +304,13 @@ fn asked_again<T>(
     tries: u32,
     wait: std::time::Duration,
 ) -> Option<T> {
-    for _ in 0..tries {
+    for left in (0..tries).rev() {
         if let Some(made) = make() {
             return Some(made);
         }
-        std::thread::sleep(wait);
+        if left > 0 {
+            std::thread::sleep(wait);
+        }
     }
     None
 }
@@ -401,5 +425,27 @@ mod tests {
             wait,
         );
         assert_eq!(second, Some(2));
+    }
+
+    /// The user's Mac, 2026-12-09: at shutdown configd had gone, and
+    /// craked kept asking it for sessions until launchd killed it 5 s on.
+    /// Leaving, it asks once and doesn't wait after.
+    #[test]
+    fn leaving_macos_is_asked_once() {
+        leaving();
+        assert_eq!(store_tries(), 1);
+        let tries = std::cell::Cell::new(0);
+        let start = std::time::Instant::now();
+        let none = asked_again(
+            || -> Option<u32> {
+                tries.set(tries.get() + 1);
+                None
+            },
+            store_tries(),
+            STORE_WAIT,
+        );
+        assert_eq!((none, tries.get()), (None, 1));
+        assert!(start.elapsed() < STORE_WAIT, "{:?}", start.elapsed());
+        LEAVING.store(false, Ordering::Relaxed);
     }
 }

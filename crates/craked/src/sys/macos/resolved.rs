@@ -43,6 +43,14 @@ pub enum Resolved {
 }
 
 impl Resolved {
+    /// craked is leaving: macOS's network settings are asked once from now
+    /// on (at shutdown configd is gone before craked; `primary_dns::leaving`).
+    pub fn leaving(&self) {
+        if matches!(self, Self::Real) {
+            super::primary_dns::leaving();
+        }
+    }
+
     /// DNS over TLS is systemd-resolved's (Linux): here craked's own server
     /// answers, and sees every public answer.
     pub async fn encrypts_dns(&self) -> bool {

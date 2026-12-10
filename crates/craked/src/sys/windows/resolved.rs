@@ -61,6 +61,11 @@ pub enum Resolved {
 }
 
 impl Resolved {
+    /// craked is leaving: nothing changes here. Nothing on Windows is asked
+    /// again and again when it's gone (macOS's configd, gone at shutdown
+    /// before craked, was: see its own).
+    pub fn leaving(&self) {}
+
     /// DNS over TLS is systemd-resolved's (Linux): here craked's own server
     /// answers, and sees every public answer.
     pub async fn encrypts_dns(&self) -> bool {
