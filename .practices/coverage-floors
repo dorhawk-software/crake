@@ -5,7 +5,7 @@
 # CI), and Linux's own code isn't built there. CI holds Linux's.
 # crate folder         linux  macos
 crates/crake           76     75
-crates/craked          66     54
+crates/craked          66     59
 crates/crake-os        70     64
 crates/crake-proto     98     98
 crates/crake-link      90     91
