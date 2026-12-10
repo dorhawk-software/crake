@@ -18,6 +18,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
   which was gone: every name under the company’s domains failed until Crake was restarted. Switching
   the tunnel off and on didn’t help.
 
+### Underneath
+
+- **serde 1.0.230, which reads and writes Crake's settings and log.** Its authors withdrew the
+  version Crake was built with; the new one changes nothing you'd notice.
+
 ## 0.22.3 (2026-12-08)
 
 ### Fixed
