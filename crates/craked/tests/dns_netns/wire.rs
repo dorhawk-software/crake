@@ -156,6 +156,26 @@ pub fn reply(query: &[u8], rcode: u8, addrs: &[IpAddr]) -> Vec<u8> {
     ip
 }
 
+/// The same IPv4 reply, its one answer kept `ttl` seconds.
+pub fn kept_for(mut packet: Vec<u8>, ttl: u32) -> Vec<u8> {
+    let dns = usize::from(packet[0] & 0x0f) * 4 + 8;
+    // Past the header and the question (its name, type and class).
+    let mut i = dns + 12;
+    while packet[i] != 0 {
+        i += usize::from(packet[i]) + 1;
+    }
+    i += 5;
+    // The answer: a pointer to the name, type, class, then its TTL.
+    packet[i + 6..i + 10].copy_from_slice(&ttl.to_be_bytes());
+    packet
+}
+
+/// How long an app may keep a DNS answer: its records' shortest TTL.
+pub fn kept(dns: &[u8]) -> Option<u32> {
+    let msg = hickory_proto::op::Message::from_vec(dns).ok()?;
+    msg.answers.iter().map(|r| r.ttl).min()
+}
+
 /// The answer to a DNS query message: rcode plus A records (AAAA for an
 /// IPv6 address).
 pub fn answer_message(query: &[u8], rcode: u8, addrs: &[IpAddr]) -> Vec<u8> {

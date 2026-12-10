@@ -53,6 +53,8 @@ struct Public {
     addrs: Vec<IpAddr>,
     tunnel_asked: bool,
     first_through_tunnel: bool,
+    /// How long the app may keep the answer (its records' shortest TTL).
+    ttl: Option<u32>,
 }
 
 /// The app asks public DNS (the test plays it on `uplink`). If public DNS
@@ -150,8 +152,12 @@ fn ask_public_for(
         addrs,
         tunnel_asked,
         first_through_tunnel,
+        ttl: kept(&buf[..n]),
     }
 }
+
+/// How long public DNS says a split name's answer may be kept (seconds).
+const PUBLIC_TTL: u32 = 3 * 60 * 60;
 
 /// A name under the organisation's domain (the gateway's): public DNS knows
 /// it, and the tunnel's DNS may know a private address for it, which may or
@@ -171,7 +177,10 @@ fn ask_split(
     sock.send_to(&query_for(name, kind), "192.168.0.1:53")
         .unwrap();
     let q = read_query(uplink);
-    uplink.write_all(&reply(&q, 0, &[public])).unwrap();
+    // Kept 3 hours, as a public CNAME was on a colleague's Mac (2026-12-08).
+    uplink
+        .write_all(&kept_for(reply(&q, 0, &[public]), PUBLIC_TTL))
+        .unwrap();
     let tunnel_asked = match try_read_query(tun, Duration::from_millis(1500)) {
         Some(tq) => {
             tun.write_all(&reply(&tq, 0, &[tunnel_knows])).unwrap();
@@ -212,6 +221,7 @@ fn ask_split(
         addrs,
         tunnel_asked,
         first_through_tunnel,
+        ttl: kept(&buf[..n]),
     }
 }
 
@@ -250,6 +260,7 @@ fn ask_split_aaaa(
             .unwrap_or_default(),
         tunnel_asked: asked == 2,
         first_through_tunnel: false,
+        ttl: kept(&buf[..n]),
     }
 }
 
@@ -777,8 +788,16 @@ fn splits_handled(
         office.tunnel_asked && !office.first_through_tunnel,
         "{office:?}"
     );
+    // Its private address didn't answer through the tunnel: craked checks
+    // again within a minute, and the system mustn't keep the public answer
+    // longer (a colleague's internal service, 2026-12-08: 5 minutes, and
+    // 3 hours in the Mac's cache).
+    assert_eq!(office.ttl, Some(60), "{office:?}");
     assert_eq!(www.addrs, vec![IpAddr::V4(www_public)], "{www:?}");
     assert!(!www.first_through_tunnel, "{www:?}");
+    // No split (or the tunnel's DNS didn't answer its other question):
+    // asked again within 5 minutes, kept no longer.
+    assert!(www.ttl.is_some_and(|t| t <= 300), "{www:?}");
 }
 
 /// A routed private IPv4 address hides the name's public IPv6 one.

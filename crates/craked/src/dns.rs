@@ -403,6 +403,22 @@ pub fn rewrite(failure: &Failure, mut reply: Message) -> Option<Vec<u8>> {
     reply.to_vec().ok()
 }
 
+/// The same answer, kept by the system no longer than `max`: its records'
+/// TTLs cut to it. None when none is longer. A public answer craked will
+/// check again soon mustn't outlive that in the system's cache (a public
+/// CNAME kept 3 hours on a colleague's Mac, 2026-12-08).
+// practices-allow types: a DNS message as the wire carries it
+pub fn capped(payload: &[u8], max: std::time::Duration) -> Option<Vec<u8>> {
+    let mut msg = Message::from_vec(payload).ok()?;
+    let max = u32::try_from(max.as_secs()).unwrap_or(u32::MAX);
+    let mut cut = false;
+    for record in msg.answers.iter_mut().filter(|r| r.ttl > max) {
+        record.ttl = max;
+        cut = true;
+    }
+    cut.then(|| msg.to_vec().ok()).flatten()
+}
+
 /// The same packet with a different DNS message: lengths and the IPv4 header
 /// checksum fixed, the (optional) UDP checksum cleared.
 pub fn replace_payload(packet: &[u8], dns: &[u8]) -> Option<Vec<u8>> {
@@ -546,6 +562,30 @@ pub(crate) mod tests {
             m.add_answer(Record::from_rdata(name.clone(), TTL, rdata));
         }
         m.to_vec().unwrap()
+    }
+
+    #[test]
+    fn a_public_answer_is_kept_no_longer_than_craked_waits() {
+        let target = Name::from_ascii("ea.proxy.example.net.").unwrap();
+        let answer = message(
+            "ea.intranet.acme.example",
+            RecordType::A,
+            ResponseCode::NoError,
+            vec![
+                RData::CNAME(hickory_proto::rr::rdata::CNAME(target)),
+                RData::A(Ipv4Addr::new(203, 0, 113, 77).into()),
+            ],
+        );
+        let short = std::time::Duration::from_secs(u64::from(TTL / 2));
+        let cut = Message::from_vec(&capped(&answer, short).unwrap()).unwrap();
+        assert_eq!(cut.metadata.id, ID);
+        assert_eq!(
+            cut.answers.iter().map(|r| r.ttl).collect::<Vec<_>>(),
+            [TTL / 2, TTL / 2],
+            "the CNAME and the address both"
+        );
+        let long = std::time::Duration::from_secs(u64::from(TTL * 5));
+        assert_eq!(capped(&answer, long), None, "already shorter");
     }
 
     /// A response with A records.

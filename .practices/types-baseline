@@ -2904,8 +2904,6 @@ crates/craked/src/manager/naming.rs	list	pub async fn rescue(&self, packet: &[u8
 crates/craked/src/manager/naming.rs	list	pub async fn rescue_answer(&self, payload: &[u8]) -> Option<Vec<u8>> {
 crates/craked/src/manager/naming.rs	list	pub(super) async fn split_horizon(&self, payload: &[u8]) -> Option<Vec<u8>> {
 crates/craked/src/manager/naming.rs	pair	fn keep_name(kept: Option<&(String, Instant)>, name: &str, now: Instant) -> (String, Instant) {
-crates/craked/src/manager/naming.rs	swap	async fn route_own(&self, tunnel: &str, name: &str, private: &[IpAddr]) -> Option<bool> {
-crates/craked/src/manager/naming.rs	text	async fn route_own(&self, tunnel: &str, name: &str, private: &[IpAddr]) -> Option<bool> {
 crates/craked/src/manager/naming.rs	text	device: &str,
 crates/craked/src/manager/naming.rs	text	device: &str,
 crates/craked/src/manager/naming.rs	text	pub(super) fn organisation(&self, tunnel: &str) -> Option<String> {

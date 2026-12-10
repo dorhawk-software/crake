@@ -17,6 +17,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
   again.** It could come back on another network device, and Crake kept asking through the old one,
   which was gone: every name under the company’s domains failed until Crake was restarted. Switching
   the tunnel off and on didn’t help.
+- **A company’s name that also has a public address goes through the tunnel again sooner.** When
+  the company’s address for it didn’t answer through the tunnel just then, Crake let the public one
+  stand for 5 minutes, and the system could keep it for hours (it’s often a sign-in page outside,
+  where an internal service’s port isn’t open). Crake now checks again after a minute, and the system
+  keeps the public answer no longer than Crake waits.
 
 ### Underneath
 

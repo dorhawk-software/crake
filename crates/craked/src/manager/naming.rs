@@ -9,6 +9,56 @@ use super::*;
 /// Recent public answers kept to give log lines a name, before old ones go.
 const SEEN_NAMES_MAX: usize = 4096;
 
+/// What checking a split-horizon name's own addresses through a tunnel came to.
+enum Checked {
+    /// They go through the tunnel now: the tunnel's answer is the one.
+    Routed,
+    /// They answer through it, but stay direct: you sent them direct, or
+    /// the never list has them.
+    LeftDirect,
+    /// No answer through the tunnel: office-only, or a slow moment.
+    Unreached,
+    /// A public one of them answers directly too: nothing to split.
+    NoSplit,
+}
+
+/// Why a split-horizon name's own address isn't the tunnel's to take:
+/// Unreached when it doesn't answer through the tunnel (web ports),
+/// NoSplit when its public one answers directly too. None: it answers
+/// only through the tunnel.
+// practices-allow types: the tunnel's firewall mark, as probe::through_tunnel takes it
+async fn not_the_tunnels(mark: u32, private: IpAddr, public: Option<IpAddr>) -> Option<Checked> {
+    let through = async {
+        for port in WEB_PORTS {
+            let addr = SocketAddr::new(private, port);
+            if crate::probe::through_tunnel(addr, mark, WEB_PROBE)
+                .await
+                .is_some()
+            {
+                return true;
+            }
+        }
+        false
+    };
+    let direct = async {
+        let Some(public) = public else {
+            return false;
+        };
+        let tries =
+            WEB_PORTS.map(|port| crate::probe::direct(SocketAddr::new(public, port), DIRECT_WAIT));
+        let [a, b] = tries;
+        let (a, b) = tokio::join!(a, b);
+        [a, b]
+            .iter()
+            .any(|t| matches!(t, crate::probe::DirectTry::Answered(_)))
+    };
+    let (through, direct) = tokio::join!(through, direct);
+    if direct {
+        return Some(Checked::NoSplit);
+    }
+    (!through).then_some(Checked::Unreached)
+}
+
 impl Manager {
     /// Called with each DNS answer from a tunnel's DNS servers, before the
     /// answer is let through. Names outside the tunnel's domains are ignored.
@@ -146,7 +196,9 @@ impl Manager {
     /// When it knows an address the public DNS doesn't, private or one that
     /// answers only through the tunnel, that is the one that works (the
     /// public one often only lets the company in, or asks outsiders to sign
-    /// in): route it and hand the app the tunnel's answer instead.
+    /// in): route it and hand the app the tunnel's answer instead. A public
+    /// answer that stands is kept by the system no longer than craked waits
+    /// to ask again (`dns::capped`).
     pub(super) async fn split_horizon(&self, payload: &[u8]) -> Option<Vec<u8>> {
         let (question, public) = dns::public_answer(payload)?;
         let tunnels: Vec<_> = self
@@ -160,8 +212,13 @@ impl Manager {
         if tunnels.is_empty() {
             return None;
         }
-        if self.no_split.lock().unwrap().has(&question, Instant::now()) {
-            return None;
+        let left = self
+            .no_split
+            .lock()
+            .unwrap()
+            .left(&question, Instant::now());
+        if let Some(left) = left {
+            return dns::capped(payload, left);
         }
         let mut asked = Asked::AllAnswered;
         for (tunnel, device, servers) in tunnels {
@@ -170,7 +227,7 @@ impl Manager {
                 continue;
             }
             let Some(reply) = ask(&device, &servers, &question.name, question.qtype).await else {
-                asked = Asked::OneDidnt;
+                asked = asked.and(Asked::OneDidnt);
                 continue;
             };
             if reply.metadata.response_code == ResponseCode::NXDomain {
@@ -194,39 +251,58 @@ impl Manager {
                     continue;
                 };
                 let Some(theirs) = ask(&device, &servers, &question.name, other).await else {
-                    asked = Asked::OneDidnt;
+                    asked = asked.and(Asked::OneDidnt);
                     continue;
                 };
                 let private = own_of(&theirs, &public, &learning, &question.name);
-                if private.is_empty()
-                    || self.route_own(&tunnel, &question.name, &private).await != Some(true)
-                {
+                if private.is_empty() {
                     continue;
+                }
+                let own = Answer {
+                    name: question.name.clone(),
+                    addrs: private,
+                };
+                match self.route_own(&tunnel, &own).await {
+                    Checked::Routed => {}
+                    Checked::Unreached => {
+                        asked = asked.and(Asked::Unreached);
+                        continue;
+                    }
+                    Checked::LeftDirect | Checked::NoSplit => continue,
                 }
                 let mut empty = reply;
                 empty.metadata.response_code = ResponseCode::NoError;
                 empty.answers.clear();
                 return dns::rewrite(&question, empty);
             }
-            match self.route_own(&tunnel, &question.name, &private).await {
-                None => continue,
-                Some(false) => return None,
-                Some(true) => return dns::rewrite(&question, reply),
+            let own = Answer {
+                name: question.name.clone(),
+                addrs: private,
+            };
+            match self.route_own(&tunnel, &own).await {
+                Checked::Unreached => asked = asked.and(Asked::Unreached),
+                Checked::NoSplit => {}
+                Checked::LeftDirect => return None,
+                Checked::Routed => return dns::rewrite(&question, reply),
             }
         }
-        let mut no_split = self.no_split.lock().unwrap();
-        no_split.keep(&question, asked, Instant::now());
-        None
+        let wait = self
+            .no_split
+            .lock()
+            .unwrap()
+            .keep(&question, asked, Instant::now());
+        dns::capped(payload, wait)
     }
 
     /// Routes a split-horizon name's own addresses through `tunnel`, if they
-    /// answer there (web ports): None when they don't (some internal
+    /// answer there (web ports). Unreached when they don't (some internal
     /// answers are for the office network only, and the public address
-    /// would have been the better bet), or when a public one of them answers
-    /// directly too (a name that only resolves differently there, as a
-    /// CDN's does, needs no tunnel); else whether they now go through (not
-    /// when you sent them direct, or the never list has them).
-    async fn route_own(&self, tunnel: &str, name: &str, private: &[IpAddr]) -> Option<bool> {
+    /// would have been the better bet); NoSplit when a public one of them
+    /// answers directly too (a name that only resolves differently there,
+    /// as a CDN's does, needs no tunnel).
+    // practices-allow types: a tunnel's name, the key every Manager call takes
+    async fn route_own(&self, tunnel: &str, own: &Answer) -> Checked {
+        let private = &own.addrs;
         let covered = |hosts: &Mutex<HostStore>| {
             let store = hosts.lock().unwrap();
             store
@@ -236,50 +312,27 @@ impl Manager {
         };
         // Its other family's question routed them a moment ago.
         if covered(&self.hosts) {
-            return Some(true);
+            return Checked::Routed;
         }
-        let index = self.entry(tunnel).ok()?.index;
-        let mark = crate::routing::ids(index).mark;
-        let through = async {
-            for port in WEB_PORTS {
-                let addr = SocketAddr::new(private[0], port);
-                if crate::probe::through_tunnel(addr, mark, WEB_PROBE)
-                    .await
-                    .is_some()
-                {
-                    return true;
-                }
-            }
-            false
+        let Ok(entry) = self.entry(tunnel) else {
+            return Checked::NoSplit;
         };
         let public = private.iter().copied().find(|a| !dns::is_private(*a));
-        let direct = async {
-            let Some(public) = public else {
-                return false;
-            };
-            let tries = WEB_PORTS
-                .map(|port| crate::probe::direct(SocketAddr::new(public, port), DIRECT_WAIT));
-            let [a, b] = tries;
-            let (a, b) = tokio::join!(a, b);
-            [a, b]
-                .iter()
-                .any(|t| matches!(t, crate::probe::DirectTry::Answered(_)))
-        };
-        let (through, direct) = tokio::join!(through, direct);
-        if !through || direct {
-            return None;
+        let mark = crate::routing::ids(entry.index).mark;
+        if let Some(not) = not_the_tunnels(mark, private[0], public).await {
+            return not;
         }
-        let answer = Answer {
-            name: name.to_owned(),
-            addrs: private.to_vec(),
-        };
         let why = if public.is_some() {
             Why::OtherAddress
         } else {
             Why::PrivateAddress
         };
-        self.learn_answer(tunnel, &answer, why).await;
-        Some(covered(&self.hosts))
+        self.learn_answer(tunnel, own, why).await;
+        if covered(&self.hosts) {
+            Checked::Routed
+        } else {
+            Checked::LeftDirect
+        }
     }
 
     /// The tunnel's organisation domain, from its gateway.

@@ -869,12 +869,22 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   known: what craked answered on the colleague's Mac when it failed
   (asked of the colleague: craked's answer, the system's, the route,
   the ports, the Log, a report made then). Two weak spots read in the
-  code, not yet proven the cause, decided with the user to wait for
-  that data: `split_horizon` remembers a name for 5 min (as a real
+  code, not yet proven the cause, at first decided with the user to
+  wait for that data: `split_horizon` remembered a name for 5 min (as a real
   "no split") when `route_own`'s check through the tunnel (443, 80)
   got no answer, though a silent tunnel DNS is remembered for 5 s
-  only; and a public answer left standing keeps its TTL, so the
-  system may answer it from its own cache for hours.
+  only; and a public answer left standing kept its TTL, so the
+  system may answer it from its own cache for hours. Both changed on
+  2026-12-10 (the user: "might as well incorporate the possible fix"):
+  no answer through the tunnel is remembered 1 min (`UNREACHED_FOR`:
+  each check holds the app's answer up to 2 s, so not every 5 s), and
+  a public answer left standing is kept by the system no longer than
+  craked waits (`dns::capped`). Still not known whether that was the
+  cause on the colleague's Mac: the data asked for stands, and the
+  entry leaves once the colleague's service works through Crake. No
+  scenario for it yet: CI's gateways have no name whose company
+  address is silent through the tunnel; dns_netns'
+  office.acme.example covers it on Linux, the unit tests elsewhere.
 - **A container sign-in test once couldn't start its fake docker
   (2026-12-08, the pre-commit hook's full run on the Mac).**
   `signin_view::tests::client::a_sign_in_ended_from_elsewhere_closes_its_window`
