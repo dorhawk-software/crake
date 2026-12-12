@@ -9,6 +9,7 @@ use notify_rust::Notification;
 use notify_rust::{Timeout, Urgency};
 
 use crate::Request;
+use crate::prefs::Notify;
 
 // macOS: Crake shows plain notifications there (no urgency; no actions,
 // though notify-rust 4.19 has them: one shows as a button, several as an
@@ -70,8 +71,51 @@ pub fn said(summary: &str, body: &str) {
     });
 }
 
+/// A notification a log entry is worth.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Telling {
+    Routed,
+    /// A tunnel stopped by itself, or its sign-in ran out: why, and an
+    /// offer to switch it back on.
+    Stopped,
+    /// An OpenVPN 3 process left running: it needs the user (sudo).
+    LeftRunning,
+    /// A short name a tunnel knows: which tunnel's full name it means.
+    ShortName,
+    /// "Ask me first": the user decides.
+    Asked,
+    /// "When two tunnels answer: Ask me".
+    AlsoAnswered,
+}
+
+impl Telling {
+    /// The call goes with a host routed and with a question.
+    pub fn calls(self) -> bool {
+        matches!(self, Self::Routed | Self::ShortName | Self::Asked)
+    }
+}
+
+/// What to notify of `entry`, as Settings' "When Crake routes a host" says
+/// (`how`). "Say nothing" is nothing at all, questions too: the panel
+/// keeps them, with their buttons.
+pub fn tellings(entry: &LogEntry, how: Notify) -> impl Iterator<Item = Telling> {
+    let asked = entry.kind == LogKind::Asked;
+    let stopped = entry.is_unexpected_stop() || entry.is_sign_in_needed();
+    let all = [
+        (worth_telling(entry), Telling::Routed),
+        (stopped, Telling::Stopped),
+        (entry.is_left_running(), Telling::LeftRunning),
+        (asked && entry.short.is_some(), Telling::ShortName),
+        (asked && entry.short.is_none(), Telling::Asked),
+        (!entry.others.is_empty(), Telling::AlsoAnswered),
+    ];
+    all.into_iter()
+        .filter(move |_| how != Notify::Nothing)
+        .filter_map(|(is, telling)| is.then_some(telling))
+}
+
 /// Crake decided it, not you.
-pub fn worth_telling(entry: &LogEntry) -> bool {
+fn worth_telling(entry: &LogEntry) -> bool {
     entry.kind == LogKind::Routed
         && !entry.hosts.is_empty()
         && !entry.reason.as_deref().unwrap_or("").starts_with("You ")
@@ -587,6 +631,60 @@ fn wav(samples: &[i16], rate: u32) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    /// "Ask me first" and "another tunnel answered too" were notified even
+    /// with "Say nothing" chosen (the identity pass's inventory, 2026-11-27).
+    #[test]
+    fn say_nothing_is_nothing_at_all() {
+        let entry = |kind, message: String| LogEntry {
+            ts: String::new(),
+            kind,
+            tunnel: Some("acme".into()),
+            message,
+            reason: None,
+            hosts: vec!["10.62.0.18".into()],
+            others: Vec::new(),
+            short: None,
+            race: None,
+            outage: None,
+        };
+        let also = LogEntry {
+            others: vec!["nordbank".into()],
+            ..entry(
+                LogKind::System,
+                "Nordbank answers for 10.62.0.18 too.".into(),
+            )
+        };
+        let cases = [
+            (
+                entry(LogKind::Routed, "Sent 10.62.0.18 through ACME.".into()),
+                vec![Telling::Routed],
+            ),
+            (also, vec![Telling::AlsoAnswered]),
+            (
+                entry(LogKind::Asked, "10.62.0.18 needs ACME.".into()),
+                vec![Telling::Asked],
+            ),
+            (
+                entry(LogKind::System, crake_proto::needs_sign_in("ACME")),
+                vec![Telling::Stopped],
+            ),
+            (
+                entry(LogKind::System, crake_proto::LEFT_RUNNING.into()),
+                vec![Telling::LeftRunning],
+            ),
+            (entry(LogKind::System, "ACME connected.".into()), vec![]),
+        ];
+        for (entry, told) in cases {
+            for how in [Notify::Quiet, Notify::Crex] {
+                assert_eq!(tellings(&entry, how).collect::<Vec<_>>(), told, "{entry:?}");
+            }
+            let silent: Vec<_> = tellings(&entry, Notify::Nothing).collect();
+            assert!(silent.is_empty(), "\"Say nothing\" told {silent:?}");
+        }
+    }
+
     #[test]
     fn keep_names_the_tunnel_kept() {
         let entry = |message: &str| {

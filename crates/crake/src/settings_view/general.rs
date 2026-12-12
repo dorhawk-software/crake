@@ -1,6 +1,7 @@
 //! Settings, General: appearance, notifications, the bird, start at login.
 
 use super::*;
+use crate::prefs::Notify;
 
 /// A switch that doesn't apply right now: only it is dimmed, its row's
 /// words are muted (the Settings board; until 2026-12-01 the whole row was
@@ -40,15 +41,18 @@ impl Settings {
             "notify",
             px(221.),
             &[
-                ("none", "Say nothing"),
-                ("quiet", "Quiet notification"),
-                // practices-allow copy: the escape is an opening quote; the next word is "crex"
-                ("crex", "Notification and a \u{201c}crex crex\u{201d}"),
+                (Notify::Nothing.word(), "Say nothing"),
+                (Notify::Quiet.word(), "Quiet notification"),
+                (
+                    Notify::Crex.word(),
+                    // practices-allow copy: the escape is an opening quote; the next word is "crex"
+                    "Notification and a \u{201c}crex crex\u{201d}",
+                ),
             ],
-            &prefs.notify,
+            prefs.notify.word(),
             t,
             cx,
-            |_, value, cx| Self::pref(cx, |p| p.notify = value),
+            |_, value, cx| Self::pref(cx, |p| p.notify = value.into()),
         );
         let appearance = select(
             self,

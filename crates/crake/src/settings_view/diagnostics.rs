@@ -252,33 +252,24 @@ impl Settings {
                 .map_or_else(crate::report::gather_apart, |g| (g.0)())
                 .recv()
                 .await;
-            let text = match gathered {
-                Ok(g) => crate::report::text(&g, hide, &now),
-                Err(_) => String::new(),
+            let saved = gathered
+                .map_err(|_| "Crake couldn\u{2019}t ask its service.".to_owned())
+                .and_then(|g| crate::report::save(&path, &crate::report::text(&g, hide, &now)));
+            let done = match &saved {
+                Ok(()) => Report::Saved(path.clone(), hide),
+                Err(why) => Report::Failed(why.clone()),
             };
-            let done = if text.is_empty() {
-                Report::Failed("Crake couldn\u{2019}t ask its service.".into())
-            } else {
-                match crate::report::save(&path, &text) {
-                    Ok(()) => Report::Saved(path, hide),
-                    Err(why) => Report::Failed(why),
-                }
-            };
-            let told = done.clone();
             let shown = this.update(cx, |this, cx| {
                 this.report = done;
                 cx.notify();
             });
             // Settings closed while it saved: nobody to say it under a row.
             // The Notifications setting as it is now, not as it was.
-            let notify = cx.update(|cx| cx.global::<Prefs>().notify.clone());
-            if shown.is_err() && notify != "none" {
-                match told {
-                    Report::Saved(path, hidden) => {
-                        crate::notify::said(&saved_said(&path, hidden), "");
-                    }
-                    Report::Failed(why) => crate::notify::said(FAILED, &why),
-                    Report::None | Report::Saving(_) => {}
+            let notify = cx.update(|cx| cx.global::<Prefs>().notify);
+            if shown.is_err() && notify != crate::prefs::Notify::Nothing {
+                match saved {
+                    Ok(()) => crate::notify::said(&saved_said(&path, hide), ""),
+                    Err(why) => crate::notify::said(FAILED, &why),
                 }
             }
         })

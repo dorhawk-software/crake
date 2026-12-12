@@ -1805,7 +1805,7 @@ Verified in the code. These are bugs or gaps in the app, not design grades.
   `.keys()`; Tab moves between the step's text fields only, so the step tabs, protocol and choice
   cards, checkboxes, dropdowns, "Import .ovpn…", Back, Continue and the close button take no
   focus · new_tunnel/steps.rs:16-34, new_tunnel/view.rs:186-188, new_tunnel/view.rs:94
-- Two notifications ignore "Say nothing": "Ask me first" (`notify::asked`) is sent whatever the
+- Fixed 2026-12-12 (`notify::tellings`). Two notifications ignored "Say nothing": "Ask me first" (`notify::asked`) is sent whatever the
   choice, and so is "another tunnel answered too" (`notify::also_answered`); every other one
   checks `how != "none"` · updates.rs:104, updates.rs:115-123 (the checks: :67, :74, :82, :87, :95)
 - Two checkbox implementations that differ: New tunnel's has a 1.5 px edge on and off and a 12 px

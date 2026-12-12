@@ -571,11 +571,11 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   functions.
 
 - **What the identity pass's inventory found in the app (2026-11-27)**,
-  none of it fixed yet; each with its place in the code under "Found on
+  not fixed yet (the two notifications that ignored "Say nothing" are,
+  2026-12-12); each with its place in the code under "Found on
   the way" in `design/identity-inventory.md`: no pressed look on any
   control; New tunnel can't be worked from the keyboard beyond its text
-  fields; "Ask me first" and "another tunnel answered too" are notified
-  even with "Say nothing" chosen; two checkboxes that differ (New
+  fields; two checkboxes that differ (New
   tunnel's and sign-in's); the help text for "Try tunnels in this order"
   has nowhere to show; Settings, the log, tunnel detail and Traffic say
   nothing when the service is out of reach (an open tunnel detail goes

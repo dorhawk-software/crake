@@ -2,6 +2,7 @@
 //! sessions started elsewhere.
 
 use super::*;
+use crate::notify::Telling;
 
 /// A tunnel switched on for a new connection waits for the tunnel list to
 /// catch up; the tray's "routed" shape shows a few seconds; OpenVPN 3
@@ -64,64 +65,15 @@ pub(super) fn on_update(update: client::Update, cx: &mut App) {
         crate::openvpn::up(cx);
     }
     if let Some(entry) = appended {
-        let how = cx.global::<prefs::Prefs>().notify.clone();
-        if notify::worth_telling(&entry) && how != "none" {
-            notify::routed(&entry, requests.clone());
-            if how == "crex" {
-                notify::crex();
-            }
-        }
-        // A tunnel stopped by itself: say why, offer to switch it back on.
-        if entry.is_unexpected_stop() && how != "none" {
-            notify::stopped(&entry, requests.clone());
-        }
-        // Its sign-in from before had run out: signed in again at once if
-        // the user just switched it on, or offered like a tunnel that stopped.
-        if entry.is_sign_in_needed() {
-            match crate::requests::sign_in_to_open(&entry, cx) {
-                Some(tunnel) => open_sign_in(tunnel, cx),
-                None if how != "none" => notify::stopped(&entry, requests.clone()),
-                None => {}
-            }
-        }
-        // An OpenVPN 3 process left running: it needs the user (sudo).
-        if entry.is_left_running() && how != "none" {
-            notify::left_running(&entry);
-        }
-        // "Ask me first": the user decides (with the call, if they like).
-        // A short name a tunnel knows: which tunnel's full name it means.
-        if entry.kind == crake_proto::LogKind::Asked {
-            let m = model.read(cx);
-            match &entry.short {
-                Some(short) if how != "none" => {
-                    let displays = short
-                        .full
-                        .iter()
-                        .map(|(t, _)| m.display_of(Some(t)))
-                        .collect();
-                    notify::short_name(&entry, displays, requests.clone());
-                }
-                Some(_) => {}
-                None => notify::asked(
-                    &entry,
-                    m.display_of(entry.tunnel.as_deref()),
-                    requests.clone(),
-                ),
-            }
-            if how == "crex" {
-                notify::crex();
-            }
-        }
-        // "When two tunnels answer: Ask me".
-        if !entry.others.is_empty() {
-            let others = model
-                .read(cx)
-                .tunnels
-                .iter()
-                .filter(|t| entry.others.contains(&t.name))
-                .map(|t| (t.name.clone(), t.display.clone()))
-                .collect();
-            notify::also_answered(&entry, others, requests);
+        // Its sign-in from before had run out, and the user just switched
+        // it on: signed in again at once, nothing to tell.
+        let signs_in = entry
+            .is_sign_in_needed()
+            .then(|| crate::requests::sign_in_to_open(&entry, cx))
+            .flatten();
+        match signs_in {
+            Some(tunnel) => open_sign_in(tunnel, cx),
+            None => tell(&entry, model.read(cx), &requests, cx),
         }
         // The tray's "routed" shape is shown for a few seconds.
         cx.spawn(async move |cx| {
@@ -132,6 +84,45 @@ pub(super) fn on_update(update: client::Update, cx: &mut App) {
     }
     start_left_on(cx);
     refresh_tray(cx);
+}
+
+/// The notifications an entry is worth, with the call if the user likes it.
+fn tell(
+    entry: &crake_proto::LogEntry,
+    model: &Model,
+    requests: &async_channel::Sender<Request>,
+    cx: &App,
+) {
+    let how = cx.global::<prefs::Prefs>().notify;
+    for telling in notify::tellings(entry, how) {
+        let requests = requests.clone();
+        match telling {
+            Telling::Routed => notify::routed(entry, requests),
+            Telling::Stopped => notify::stopped(entry, requests),
+            Telling::LeftRunning => notify::left_running(entry),
+            Telling::ShortName => {
+                let full = entry.short.iter().flat_map(|s| &s.full);
+                let displays = full.map(|(t, _)| model.display_of(Some(t))).collect();
+                notify::short_name(entry, displays, requests);
+            }
+            Telling::Asked => {
+                let display = model.display_of(entry.tunnel.as_deref());
+                notify::asked(entry, display, requests);
+            }
+            Telling::AlsoAnswered => {
+                let others = model
+                    .tunnels
+                    .iter()
+                    .filter(|t| entry.others.contains(&t.name))
+                    .map(|t| (t.name.clone(), t.display.clone()))
+                    .collect();
+                notify::also_answered(entry, others, requests);
+            }
+        }
+        if how == prefs::Notify::Crex && telling.calls() {
+            notify::crex();
+        }
+    }
 }
 
 /// macOS: whether Crake's service is registered and switched on (the app

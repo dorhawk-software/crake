@@ -349,7 +349,6 @@ crates/crake/src/scenarios/platform/mod.rs	start_with	sh("if ((Get-Service crake
 crates/crake/src/scenarios/platform/mod.rs	upgrade	let setup = std::env::var("CRAKE_INSTALLER").ok()?;
 crates/crake/src/scenarios/settings.rs	names_not_kept_private_go_to_public_dns	let since = after.strip_prefix(before.as_str()).unwrap_or(&after);
 crates/crake/src/scenarios/sign_in.rs	switching_on_again_uses_what_was_kept	m.tunnels.iter().any(|t| t.name == name && t.signed_in)
-crates/crake/src/settings_view/diagnostics.rs	save_report	Report::None | Report::Saving(_) => {}
 crates/crake/src/settings_view/diagnostics.rs	saved_said	match (file, folder) {
 crates/crake/src/settings_view/mod.rs	position	.unwrap_or_default()
 crates/crake/src/settings_view/tests.rs	click	window.render_frame(cx);

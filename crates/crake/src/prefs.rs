@@ -30,9 +30,9 @@ pub struct Prefs {
     /// "system", "light" or "dark".
     #[serde(default = "system")]
     pub appearance: String,
-    /// When Crake routes a host: "none", "quiet" or "crex" (with the call).
-    #[serde(default = "quiet")]
-    pub notify: String,
+    /// When Crake routes a host.
+    #[serde(default)]
+    pub notify: Notify,
     /// Show the bird in the tray (the menu bar on macOS).
     #[serde(default = "yes")]
     pub show_bird: bool,
@@ -129,7 +129,7 @@ impl Default for Prefs {
             dismissed: Default::default(),
             hide_hosts: false,
             appearance: system(),
-            notify: quiet(),
+            notify: Notify::default(),
             show_bird: true,
             left_on: Default::default(),
             reconnect: false,
@@ -147,9 +147,6 @@ impl Default for Prefs {
 
 fn system() -> String {
     "system".into()
-}
-fn quiet() -> String {
-    "quiet".into()
 }
 fn yes() -> bool {
     true
@@ -197,6 +194,46 @@ fn path() -> Option<PathBuf> {
     Dirs::from_env().file(cfg!(windows))
 }
 
+/// "When Crake routes a host" in Settings: how it's told.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "String", into = "&'static str")]
+pub enum Notify {
+    /// "Say nothing".
+    Nothing,
+    #[default]
+    Quiet,
+    /// A notification and the call.
+    Crex,
+}
+
+impl Notify {
+    /// Its word in the preferences file and in Settings' list.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Nothing => "none",
+            Self::Quiet => "quiet",
+            Self::Crex => "crex",
+        }
+    }
+}
+
+/// A word from another Crake is the default: one that can't be read would
+/// lose every preference in the file (`Prefs::load`).
+impl From<String> for Notify {
+    fn from(word: String) -> Self {
+        [Self::Nothing, Self::Quiet, Self::Crex]
+            .into_iter()
+            .find(|how| how.word() == word)
+            .unwrap_or_default()
+    }
+}
+
+impl From<Notify> for &'static str {
+    fn from(how: Notify) -> Self {
+        how.word()
+    }
+}
+
 impl Prefs {
     pub fn load() -> Self {
         let read = path().and_then(|p| std::fs::read(p).ok());
@@ -236,6 +273,25 @@ impl Prefs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The words are the file's since the first Crake; one it doesn't know
+    /// (a newer Crake's) is a quiet notification, and the file's other
+    /// preferences stay.
+    #[test]
+    fn how_a_routed_host_is_told_reads_every_files_word() {
+        let read = |word: &str| -> Prefs {
+            let file = format!(r#"{{"notify":"{word}","hide_hosts":true}}"#);
+            serde_json::from_str(&file).expect("read")
+        };
+        assert_eq!(read("none").notify, Notify::Nothing);
+        assert_eq!(read("quiet").notify, Notify::Quiet);
+        assert_eq!(read("crex").notify, Notify::Crex);
+        let later = read("a word from later");
+        assert_eq!(later.notify, Notify::Quiet);
+        assert!(later.hide_hosts);
+        let written = serde_json::to_value(Notify::Crex).expect("written");
+        assert_eq!(written, "crex");
+    }
 
     /// Windows sets neither XDG_STATE_HOME nor HOME: until 2026-12-06 the
     /// app's file had no place there, and every start forgot the trusted

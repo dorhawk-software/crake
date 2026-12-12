@@ -71,7 +71,7 @@ crates/crake/src/scenarios/ipv6.rs 1
 crates/crake/src/scenarios/mod.rs 4
 crates/crake/src/scenarios/names.rs 1
 crates/crake/src/settings_view/about.rs 1
-crates/crake/src/settings_view/diagnostics.rs 2
+crates/crake/src/settings_view/diagnostics.rs 1
 crates/crake/src/settings_view/general.rs 1
 crates/crake/src/settings_view/learning.rs 1
 crates/crake/src/settings_view/managed.rs 3
@@ -105,7 +105,7 @@ crates/crake/src/tunnel_detail/facts.rs 7
 crates/crake/src/tunnel_detail/hosts.rs 13
 crates/crake/src/tunnel_detail/mod.rs 4
 crates/crake/src/tunnel_detail/tests.rs 1
-crates/crake/src/updates.rs 5
+crates/crake/src/updates.rs 4
 crates/crake/src/whats_new/changelog.rs 2
 crates/crake/src/whats_new/mod.rs 1
 crates/crake/src/whats_new/view.rs 2

@@ -1291,6 +1291,11 @@ crates/crake/src/ovpn3/profile.rs	list	let tags: Vec<String> = property(
 crates/crake/src/ovpn3/profile.rs	list	let tags: Vec<String> = read("tags")
 crates/crake/src/ovpn3/profile.rs	map	let overrides: HashMap<String, OwnedVariant> = read("overrides")
 crates/crake/src/ovpn3/profile.rs	swap	pub fn replace(name: &str, text: &str) -> Result<(), String> {
+crates/crake/src/ovpn_file.rs	index	&& let Some(direction) = words.get(2)
+crates/crake/src/ovpn_file.rs	index	let (Some(directive), Some(file)) = (words.first(), words.get(1)) else {
+crates/crake/src/ovpn_file.rs	list	fn words(line: &str) -> Vec<String> {
+crates/crake/src/ovpn_file.rs	literal	if (!INLINE.contains(&directive.as_str()) && !base64) || *file == ALREADY_INLINE {
+crates/crake/src/ovpn_file.rs	literal	let base64 = *directive == INLINE_BASE64;
 crates/crake/src/panel/chart.rs	pair	let bars: Vec<(f32, u64)> = model
 crates/crake/src/panel/decisions.rs	literal	LogKind::Routed if d.entry.message.starts_with("Pinned") => {
 crates/crake/src/panel/decisions.rs	literal	let example = paragraphs.last().is_some_and(|p| p.starts_with("Example:"));
@@ -1346,7 +1351,6 @@ crates/crake/src/prefs.rs	swap	pub fn acting_as(&self, tunnel: &str, gateway: &s
 crates/crake/src/prefs.rs	text	pub appearance: String,
 crates/crake/src/prefs.rs	text	pub fn acting_as(&self, tunnel: &str, gateway: &str) -> Option<&str> {
 crates/crake/src/prefs.rs	text	pub newest_version: Option<String>,
-crates/crake/src/prefs.rs	text	pub notify: String,
 crates/crake/src/prefs.rs	text	pub on: String,
 crates/crake/src/prefs.rs	text	pub pin: String,
 crates/crake/src/prefs.rs	text	pub seen_version: Option<String>,
@@ -1596,11 +1600,8 @@ crates/crake/src/settings_view/about.rs	table	(
 crates/crake/src/settings_view/about.rs	text	call: &'static str,
 crates/crake/src/settings_view/about.rs	text	let link = |id: &'static str, label: &'static str, url: &'static str| {
 crates/crake/src/settings_view/diagnostics.rs	id	let link = |id: &'static str, label: &'static str| {
-crates/crake/src/settings_view/diagnostics.rs	literal	if shown.is_err() && notify != "none" {
-crates/crake/src/settings_view/general.rs	table	("crex", "Notification and a \u{201c}crex crex\u{201d}"),
 crates/crake/src/settings_view/general.rs	table	("dark", "Dark"),
 crates/crake/src/settings_view/general.rs	table	("light", "Light"),
-crates/crake/src/settings_view/general.rs	table	("none", "Say nothing"),
 crates/crake/src/settings_view/general.rs	table	("system", "Follow the system"),
 crates/crake/src/settings_view/learning.rs	list	let rest: Vec<String> = never
 crates/crake/src/settings_view/learning.rs	table	("1", "1 day"),
@@ -1655,10 +1656,14 @@ crates/crake/src/settings_view/widgets.rs	pair	options: &[(&'static str, &'stati
 crates/crake/src/settings_view/widgets.rs	text	current: &str,
 crates/crake/src/settings_view/widgets.rs	text	explain: &str,
 crates/crake/src/settings_view/widgets.rs	text	explain: Option<&str>,
+crates/crake/src/signin/events.rs	list	Choice(Vec<String>),
+crates/crake/src/signin/events.rs	map	Attached(String, std::collections::HashMap<String, String>),
+crates/crake/src/signin/events.rs	text	about: Option<String>,
+crates/crake/src/signin/events.rs	text	fingerprint: Option<String>,
+crates/crake/src/signin/events.rs	text	trusted_on: Option<String>,
 crates/crake/src/signin/mod.rs	const	let secret = ["password", "passcode", "pin", "token", "code", "otp"]
 crates/crake/src/signin/mod.rs	index	assert_eq!(args[1], "--user=alice");
 crates/crake/src/signin/mod.rs	list	) -> Result<Result<String, Vec<String>>, String> {
-crates/crake/src/signin/events.rs	list	Choice(Vec<String>),
 crates/crake/src/signin/mod.rs	list	auth_args: &[String],
 crates/crake/src/signin/mod.rs	list	fn certificate_arg(args: &[String]) -> Option<(usize, PathBuf)> {
 crates/crake/src/signin/mod.rs	list	fn failure(lines: &[String]) -> String {
@@ -1688,12 +1693,9 @@ crates/crake/src/signin/mod.rs	literal	|| l.starts_with("Please enter")
 crates/crake/src/signin/mod.rs	literal	|| l.starts_with("Unexpected 404 result")
 crates/crake/src/signin/mod.rs	literal	|| l.starts_with("XML response")
 crates/crake/src/signin/mod.rs	literal	|| line.starts_with("SSL negotiation"))
-crates/crake/src/signin/events.rs	map	Attached(String, std::collections::HashMap<String, String>),
 crates/crake/src/signin/mod.rs	pair	fn certificate_arg(args: &[String]) -> Option<(usize, PathBuf)> {
 crates/crake/src/signin/mod.rs	pair	to_save: Option<(String, bool)>,
 crates/crake/src/signin/mod.rs	parse	.split('|')
-crates/crake/src/signin/events.rs	text	about: Option<String>,
-crates/crake/src/signin/events.rs	text	fingerprint: Option<String>,
 crates/crake/src/signin/mod.rs	text	let said = |protocol: &str| {
 crates/crake/src/signin/mod.rs	text	login_to_save: Option<String>,
 crates/crake/src/signin/mod.rs	text	pub display: String,
@@ -1706,7 +1708,6 @@ crates/crake/src/signin/mod.rs	text	pub user: String,
 crates/crake/src/signin/mod.rs	text	pub user_agent: Option<String>,
 crates/crake/src/signin/mod.rs	text	replaced: Option<String>,
 crates/crake/src/signin/mod.rs	text	servercert: Option<String>,
-crates/crake/src/signin/events.rs	text	trusted_on: Option<String>,
 crates/crake/src/signin/mod.rs	text	user_agent: Option<&str>,
 crates/crake/src/signin/trust.rs	list	pub(super) fn mismatched(lines: &[String]) -> bool {
 crates/crake/src/signin/trust.rs	list	pub(super) fn pinned(spec: &Spec, auth_args: &[String]) -> Option<String> {
@@ -2138,13 +2139,6 @@ crates/crake/src/tunnel_detail/tests.rs	literal	matches!(self.next(), Some(Reque
 crates/crake/src/tunnel_detail/tests.rs	text	let press = |key: &str, cx: &mut TestAppContext| {
 crates/crake/src/updates.rs	literal	.filter(|t| t.protocol == "openvpn3")
 crates/crake/src/updates.rs	literal	.find(|t| t.protocol == "openvpn3" && t.gateway == *profile)
-crates/crake/src/updates.rs	literal	None if how != "none" => notify::stopped(&entry, requests.clone()),
-crates/crake/src/updates.rs	literal	Some(short) if how != "none" => {
-crates/crake/src/updates.rs	literal	if entry.is_left_running() && how != "none" {
-crates/crake/src/updates.rs	literal	if entry.is_unexpected_stop() && how != "none" {
-crates/crake/src/updates.rs	literal	if how == "crex" {
-crates/crake/src/updates.rs	literal	if how == "crex" {
-crates/crake/src/updates.rs	literal	if notify::worth_telling(&entry) && how != "none" {
 crates/crake/src/versions.rs	any	let all: serde_json::Value = serde_json::from_str(json).ok()?;
 crates/crake/src/versions.rs	const	const FILES: &str = "https://github.com/dorhawk-software/crake/releases/download/v";
 crates/crake/src/versions.rs	const	const WAIT_SECS: &str = "15";
@@ -3774,8 +3768,3 @@ design/screens/support.js	literal	if (tag === 'sc-if') {
 design/screens/support.js	literal	props[k] = v === 'true' ? true : v === 'false' ? false : (v !== '' && !isNaN(+v) ? +v : v);
 design/screens/support.js	unchecked	/*
 packaging/windows/crake-hook.js	unchecked	// openconnect's --script on Windows. openconnect runs scripts through
-crates/crake/src/ovpn_file.rs	index	&& let Some(direction) = words.get(2)
-crates/crake/src/ovpn_file.rs	index	let (Some(directive), Some(file)) = (words.first(), words.get(1)) else {
-crates/crake/src/ovpn_file.rs	list	fn words(line: &str) -> Vec<String> {
-crates/crake/src/ovpn_file.rs	literal	if (!INLINE.contains(&directive.as_str()) && !base64) || *file == ALREADY_INLINE {
-crates/crake/src/ovpn_file.rs	literal	let base64 = *directive == INLINE_BASE64;

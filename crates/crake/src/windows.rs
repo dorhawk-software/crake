@@ -835,7 +835,7 @@ mod tests {
         let (name, display) = cx.update(|cx| {
             cx.set_global(crate::prefs::Prefs {
                 scratch: true,
-                notify: "none".into(),
+                notify: crate::prefs::Notify::Nothing,
                 ..Default::default()
             });
             let model = cx.global::<Shell>().model.clone();

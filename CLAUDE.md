@@ -329,8 +329,7 @@ one line each:
   not paid ones in the hundreds a year (the user). Unsigned, said
   plainly on the site and README.
 - What the identity pass's inventory found in the app (no pressed look,
-  New tunnel without the keyboard, two notifications past "Say nothing",
-  nothing said when the service is out of reach…): not fixed yet.
+  New tunnel without the keyboard, nothing said when the service is out of reach…): not fixed yet.
 - The symbolic icons' grass on the bird; a scrollbar with nothing to scroll.
 - Sign-in: a card without a username still speaks of one; dark boxes on tint.
 - The practices' baselines: 504 simple-code findings, 968 known guards,

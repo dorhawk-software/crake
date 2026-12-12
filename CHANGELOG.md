@@ -18,6 +18,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
   ease to their new look in a fifth of a second. What you select still answers at once, and with
   the system's animations off on GNOME, everything does.
 
+### Fixed
+
+- **"Say nothing" is kept for questions too.** With it chosen in Settings, a host waiting for your
+  decision ("Ask me first") and another tunnel that answered too still sent a notification. They
+  wait in the panel now, with their buttons.
+
 ## 0.22.4 (2026-12-10)
 
 ### Fixed
