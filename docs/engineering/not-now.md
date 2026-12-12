@@ -819,19 +819,6 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   last 60 lines of craked's log. Not diagnosed: a failure now uploads the
   whole log (`craked-log-<half>-<attempt>`) and its message names each
   tunnel's state. Next time: read that log first.
-- **The Mac's IT OpenVPN tunnel once didn't come back on (2026-12-02,
-  run 46853478656).** `scenarios::it_openvpn::it_s_tunnel_cant_be_changed_or_removed`
-  switched it off and on with its kept sign-in, and it wasn't connected
-  in 60 s. Windows' OpenVPN half had finished 11 minutes before, nothing
-  restarted the gateway, and its token lasts an hour. The scenarios' craked
-  runs in the test process there and nothing printed its lines; it does
-  now (info), and "never saw" names each tunnel's state. **Found
-  (2026-12-04, run 47427401388, the same scenario):** switched off 4 ms
-  after it connected, before craked had read openvpn's token, it logged
-  off and dropped the token, and switching on asked for the password
-  again. Fixed (`manager/stop.rs`: OpenVPN keeps its sign-in whether or
-  not the token was read; a token said by the stop is still kept), with
-  a test for each part.
 - **The Mac's names once refused by craked's own DNS (2026-12-04, run
   47434918657, db92d80).** Eight name scenarios failed in one run
   (AnyConnect's and OpenVPN's tunnel names, the rescue, public names,
@@ -935,71 +922,6 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   answered, and craked traces AddTunnel as it arrives, before the
   guard. Next time: read which call was slow, and whether the add
   arrived.
-- **The Docker test once hung after the client's restart (2026-12-04,
-  run 47316174863, 6d54f7b).** `e2e_link_test::a_tunnel_through_a_container_reaches_what_only_it_reaches`
-  printed `docker restart`'s answer at 10:55:14 and nothing more until
-  the run was cancelled at 11:32 (check had no time limit). Every wait
-  after the restart has a timeout of its own (hearing it 20 s, off 10 s,
-  on 20 s, the answer 10 s), so none of them firing reads as the test's
-  runtime (2 workers, craked's manager on it too) blocked whole. It
-  passed on the run before (fe7e03b). Not found in the code read so far
-  (craked's link drives the stream and the device without blocking; the
-  app's channels are unbounded). Since then the test names each step
-  it reaches, the script stops it after 5 minutes and prints Docker's
-  containers, their last output and the test's processes with what
-  each waits in, and check stops at 60 minutes. Next time: read those.
-  **Seen again (2026-12-04, run 47344128547, 3dc67d6), the ssh test this
-  time:** `a_tunnel_through_a_machine_over_ssh_reaches_what_only_it_reaches`
-  reached "ACME off" (the first switch-off) and nothing more; the stand-in
-  machine's sshd had accepted and closed 5 connections (the first on's
-  look, copy and helper; the second on's look and helper), so the
-  second switch-on's helper ran and ended, yet `within`'s 20 s never
-  fired. The test process sat in `futex_do_wait` (ps): read as its
-  runtime blocked on a lock, not waiting on a timer, the same class as
-  the hang after the container's restart (both on a second start of a
-  link to the same tunnel). The test passed in the two runs before
-  (3a77b4d, d236729) and nothing on its way changed in 3dc67d6. Not
-  retried (no retries for flaky tests); main is red until it's found,
-  and nothing after 3dc67d6 was pushed with it. Read again the same
-  evening: every ssh connection ended "disconnected by user" (ssh closed
-  it itself, once craked let its end go and the helper ended), and no
-  ssh was left in the tests' container, not even exited and unreaped: the
-  test had already reaped them, which only the last switch-off does. So
-  the test's body most likely ran to its end (no step was named after
-  "ACME off" then) and the hang was its runtime ending, which waits for
-  every blocking task, or something dropped there. Not found in the code
-  read (the stderr pipe is read without blocking; conntrack's delete asks
-  for and gets its ack; no lock taken in two orders turned up). Since
-  then the test names its last steps, and the script, when it stops the
-  tests, prints each thread with what it waits in and gdb's backtrace of
-  every thread (through sudo on CI, gdb fetched if missing). Not yet
-  seen working: it needs a hang to show.
-  **A hang of this kind found (2026-12-05):** craked's
-  `tests/link_engine.rs` hung on CI's Mac in run 47344128547 (the ssh
-  test's run above) and 47440969231, six hours each, and here every time. Its
-  body had ended; the runtime's shutdown dropped a connection the engine
-  still carried, and ipstack's `IpStackTcpStream::drop` waits for the
-  stream's own task (`block_in_place`, `block_on`): on a single-threaded
-  runtime nothing else could run it. Fixed in that test (multi-threaded,
-  as the other link tests were; it waits for the engine to end); 100 of
-  100 runs pass. The e2e tests' hang was on two workers and a Linux
-  runner, so it isn't shown to be this; the same drop at their runtime's
-  end is the first thing to look for next time.
-  **Found (2026-12-05, run 47547346530, 4e6ee94):** the container test
-  hung after "ACME on again", its last step line; the test process, its
-  two workers and its main thread all sat in `futex_do_wait`, no blocking
-  thread left: the body done, the runtime's shutdown stuck. The engine
-  spawned each connection's task detached, so a connection could outlive
-  the engine (ipstack lingers in its FIN states), and the shutdown then
-  dropped its ipstack stream, whose drop waits for a task the shutdown
-  never runs. The same would hang craked's own exit. Now the engine keeps
-  its connections in a JoinSet and ends them with itself, and each holds
-  a token (`link::Alive`) the manager waits on (5 s at most) after
-  stopping it. Proven by link_engine, which now checks every connection
-  is gone with the engine: red with them left running (two of its three
-  tests, `Elapsed`), green with the fix. The e2e test also names its end
-  ("ACME off again; the test's end"): a hang after that line is
-  somewhere else.
 - **Removing a connected tunnel took over 5 s once on Windows
   (2026-12-05, run 47547346530).** The scenarios' clean-up waited 5 s for
   acme to go, right after an OpenVPN tunnel had been turned away for a
