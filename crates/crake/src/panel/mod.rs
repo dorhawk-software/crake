@@ -16,6 +16,7 @@ use gpui_kit::{
 use crate::Request;
 use crate::focus::Keys as _;
 use crate::model::{Action, Decision, Model, tunnel_state};
+use crate::motion::Run;
 use crate::theme::{Theme, fonts};
 
 mod chart;
@@ -64,9 +65,8 @@ const MIDDLE_LEAST: f32 = 240.;
 /// No tunnel yet: the bird, a sentence and the button.
 const FIRST_RUN: f32 = 270.;
 /// Motion (CLAUDE.md, 7c): the panel opens rising RISE px over OPENS ms.
-const OPENS: u64 = 180;
+const OPENS: Duration = Duration::from_millis(180);
 const RISE: f32 = 8.;
-const MS_PER_SEC: f32 = 1000.;
 
 /// Transparent room around the panel (only its rounded corners need any).
 pub const MARGIN: f32 = 0.;
@@ -110,20 +110,6 @@ impl Motion {
                 .or_insert_with(Instant::now)
         })
     }
-}
-
-/// How far along (0 to 1, eased) a motion `ms` long is that starts `delay` ms
-/// after `since`. Asks for the next frame until it has landed.
-fn phase(since: Instant, delay: u64, ms: u64, window: &mut Window) -> f32 {
-    if !crate::motion::enabled() {
-        return 1.;
-    }
-    let slow = crate::motion::slowed() as f32;
-    let t = (since.elapsed().as_secs_f32() * MS_PER_SEC / slow - delay as f32) / ms as f32;
-    if t < 1. {
-        window.request_animation_frame();
-    }
-    crate::motion::ease_out(t)
 }
 
 pub struct Panel {
@@ -246,7 +232,7 @@ impl Render for Panel {
             panel = panel.child(not_running(model, &t, cx)).children(failed);
         }
         // It rises from a bottom bar (drops from a top one) and fades in.
-        let open = phase(self.motion.opened, 0, OPENS, window);
+        let open = Run::new(self.motion.opened, OPENS).eased(window, cx);
         let rise = if self.upward { RISE } else { -RISE };
         let panel = panel.top(px(rise * (1. - open))).opacity(open);
         // The window is the panel; it follows the panel's height.
@@ -598,9 +584,8 @@ impl Panel {
         // The part pointed at takes navHover to the bar's own edges, so
         // the outer two round the panel's corner themselves (GPUI clips
         // square).
-        let part = |id: &'static str, label: &'static str, t: &Theme| {
+        let part = |label: AnyElement, t: &Theme| {
             div()
-                .id(id)
                 .flex_1()
                 .h(px(FOOTER))
                 .flex()
@@ -620,7 +605,8 @@ impl Panel {
             .bg(t.surface)
             .rounded_b(corner)
             .child(
-                part("traffic", "Traffic", t)
+                part("Traffic".into_any_element(), t)
+                    .id("traffic")
                     .rounded_bl(corner)
                     .keys()
                     .on_click(cx.listener(|this, _, _, _| this.send(Request::Traffic)))
@@ -628,40 +614,34 @@ impl Panel {
             )
             .child(between(t))
             .child(
-                part("full-log", "Full log", t)
+                part("Full log".into_any_element(), t)
+                    .id("full-log")
                     .keys()
                     .on_click(cx.listener(|this, _, _, _| this.send(Request::Log)))
                     .test_support(),
             )
             .child(between(t))
             .child(
-                part(
-                    "helpdesk",
-                    if copied {
-                        "Copied"
-                    } else {
-                        "Copy for helpdesk"
-                    },
-                    t,
-                )
-                .rounded_br(corner)
-                .keys()
-                .on_click(cx.listener(move |_, _, _, cx| {
-                    let hide = cx.global::<crate::prefs::Prefs>().hide_hosts;
-                    let text = model.read(cx).helpdesk(hide);
-                    cx.write_to_clipboard(ClipboardItem::new_string(text));
-                    model.update(cx, |m, cx| {
-                        m.copied_at = Some(std::time::Instant::now());
-                        cx.notify();
-                    });
-                    let model = model.clone();
-                    cx.spawn(async move |_, cx| {
-                        cx.background_executor().timer(Duration::from_secs(2)).await;
-                        model.update(cx, |_, cx| cx.notify());
-                    })
-                    .detach();
-                }))
-                .test_support(),
+                part(crate::controls::helpdesk_word(copied).into_any_element(), t)
+                    .id("helpdesk")
+                    .rounded_br(corner)
+                    .keys()
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        let hide = cx.global::<crate::prefs::Prefs>().hide_hosts;
+                        let text = model.read(cx).helpdesk(hide);
+                        cx.write_to_clipboard(ClipboardItem::new_string(text));
+                        model.update(cx, |m, cx| {
+                            m.copied_at = Some(std::time::Instant::now());
+                            cx.notify();
+                        });
+                        let model = model.clone();
+                        cx.spawn(async move |_, cx| {
+                            cx.background_executor().timer(Duration::from_secs(2)).await;
+                            model.update(cx, |_, cx| cx.notify());
+                        })
+                        .detach();
+                    }))
+                    .test_support(),
             )
     }
 }

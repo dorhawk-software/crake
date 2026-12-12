@@ -70,6 +70,17 @@ pub(crate) enum Stage {
 }
 
 impl Stage {
+    /// Which card it is: one taking another's place fades in. The steps
+    /// are one card as they go on.
+    fn place(&self) -> &'static str {
+        match self {
+            Stage::Reaching | Stage::SigningIn | Stage::Connecting | Stage::Up => "steps",
+            Stage::Browser { .. } => "browser",
+            Stage::Asking(_) => "asking",
+            Stage::Failed { .. } => "failed",
+        }
+    }
+
     /// The step it's at: reaching the gateway, signing in, tunnel up.
     fn step(&self) -> usize {
         match self {
@@ -182,14 +193,14 @@ impl Render for SignIn {
         let display = self.spec.display.clone();
         // What the card holds, all of it, however much of it shows: the
         // window is measured from it (`fit_window`).
-        let mut card = div().relative().flex().flex_col().flex_shrink_0();
-
-        card = match self.stage.clone() {
-            Stage::Asking(prompt) => card.child(self.question(&prompt, &t, window, cx)),
+        let held = div().flex().flex_col();
+        let place = self.stage.place();
+        let held = match self.stage.clone() {
+            Stage::Asking(prompt) => held.child(self.question(&prompt, &t, window, cx)),
             // "When it can't connect" (failed.rs).
-            Stage::Failed { reason, at } => card.child(self.failed(&reason, at, &t, cx)),
+            Stage::Failed { reason, at } => held.child(self.failed(&reason, at, &t, cx)),
             // design/screens/sign-in.html, "Single sign-on".
-            Stage::Browser { url, browser } => card
+            Stage::Browser { url, browser } => held
                 .child(title(format!("Sign in to {display}")))
                 .child(para(
                     "Finish in the browser tab Crake opened. This window updates by itself.".into(),
@@ -220,7 +231,7 @@ impl Render for SignIn {
                                 .test_support(),
                         ),
                 ),
-            stage => card
+            stage => held
                 .child(title(format!("Sign in to {display}")))
                 .child(para("This window updates by itself.".into(), t.ink))
                 .child(steps(stage.step(), None, None, &self.spec, &t))
@@ -233,6 +244,12 @@ impl Render for SignIn {
                     ),
                 ),
         };
+        let card = div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_shrink_0()
+            .child(crate::motion::turns(place, held, window, cx));
         // No title bar: the card moves by dragging it anywhere but its
         // controls; Esc closes it too.
         div()

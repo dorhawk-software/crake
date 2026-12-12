@@ -597,7 +597,6 @@ crates/crake/src/log_view/mod.rs	pair	chart_geometry: std::rc::Rc<std::cell::Cel
 crates/crake/src/log_view/mod.rs	pair	drag: Option<(f32, (f32, f32))>,
 crates/crake/src/log_view/mod.rs	pair	let mut options: Vec<(Option<String>, String)> = vec![(None, "All tunnels".into())];
 crates/crake/src/log_view/mod.rs	pair	view: Option<(f32, f32)>,
-crates/crake/src/log_view/mod.rs	swap	fn outline_button(
 crates/crake/src/log_view/mod.rs	text	fn kept_for(days: &str) -> String {
 crates/crake/src/log_view/mod.rs	text	tunnel: Option<String>,
 crates/crake/src/log_view/rows.rs	date	day: &str,
@@ -902,7 +901,6 @@ crates/crake/src/model/words.rs	literal	"connected" => format!("Connected · {} 
 crates/crake/src/model/words.rs	literal	"connecting" => "Connecting…".into(),
 crates/crake/src/model/words.rs	literal	"trouble" => trouble_words(t).into(),
 crates/crake/src/model/words.rs	literal	t.state == "connecting" && t.since > 0
-crates/crake/src/motion.rs	literal	.map(|o| String::from_utf8_lossy(&o.stdout).trim() != "false")
 crates/crake/src/new_tunnel/import.rs	text	pub remote: String,
 crates/crake/src/new_tunnel/ipsec.rs	closed	pub(super) fn needs_password(method: &str) -> bool {
 crates/crake/src/new_tunnel/ipsec.rs	closed	pub(super) method: &'static str,
@@ -1303,15 +1301,12 @@ crates/crake/src/panel/decisions.rs	number	pub(super) fn request(action: &Action
 crates/crake/src/panel/first_run.rs	number	|from: f32, to: f32| crate::motion::ease_out(((f - from) / (to - from)).clamp(0., 1.));
 crates/crake/src/panel/leftover.rs	number	pid: u32,
 crates/crake/src/panel/leftover.rs	text	command: &str,
-crates/crake/src/panel/mod.rs	id	let part = |id: &'static str, label: &'static str, t: &Theme| {
 crates/crake/src/panel/mod.rs	map	arrived: RefCell<HashMap<String, Instant>>,
 crates/crake/src/panel/mod.rs	pair	leftover_copied: Option<(u32, Instant)>,
-crates/crake/src/panel/mod.rs	swap	fn phase(since: Instant, delay: u64, ms: u64, window: &mut Window) -> f32 {
 crates/crake/src/panel/mod.rs	table	None => vec![layer("crake/call.svg", t.accent)],
 crates/crake/src/panel/mod.rs	table	layer("crake/bird-badge-mark.svg", t.on_danger),
 crates/crake/src/panel/mod.rs	table	layer("crake/bird-badge-warning-mark.svg", t.on_warning),
 crates/crake/src/panel/mod.rs	text	fn arrival(&self, ts: &str) -> Option<Instant> {
-crates/crake/src/panel/mod.rs	unit	fn phase(since: Instant, delay: u64, ms: u64, window: &mut Window) -> f32 {
 crates/crake/src/panel/moments.rs	list	let names: Vec<&str> = asked
 crates/crake/src/panel/tests.rs	id	fn shows(&self, id: &'static str, cx: &mut TestAppContext) -> bool {
 crates/crake/src/panel/tests.rs	index	m.tunnels[1].name.clone()

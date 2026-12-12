@@ -148,7 +148,7 @@ impl Panel {
     /// The bird now: mid-peek (asking for the next frame), or still, with a
     /// timer to wake the panel when the next peek is due.
     fn bird_now(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Pose {
-        if !crate::motion::enabled() {
+        if !crate::motion::enabled(cx) {
             return REST;
         }
         let slow = crate::motion::slowed();

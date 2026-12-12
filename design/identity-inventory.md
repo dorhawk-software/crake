@@ -1827,7 +1827,7 @@ Verified in the code. These are bugs or gaps in the app, not design grades.
   `motion::enabled()`; not a live fault, since the toolkit draws the end state of each animation
   once reduce-motion is set from it. The side effect is that the bar then goes the moment the
   pointer leaves, without its 300 ms hold · controls.rs:152-170, main.rs:332
-- Found beside it: reduced motion is read from GNOME only. On Windows and macOS the `gsettings`
+- Fixed 2026-12-12 (`motion::heed_system`). Found beside it: reduced motion is read from GNOME only. On Windows and macOS the `gsettings`
   call fails, motion counts as on, and the app sets the toolkit's reduce-motion to off ·
   motion.rs:11-20, main.rs:332
 - Found beside it: the Restart notice is the one panel notice with no way to put it away ·

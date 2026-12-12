@@ -98,6 +98,9 @@ pub(super) fn toggle_panel(at: Option<(i32, i32)>, cx: &mut App) {
 /// opens at the tray icon; otherwise wherever the desktop puts it.
 pub(super) fn open_panel(at: Option<(i32, i32)>, cx: &mut App) {
     refresh_browsers(cx);
+    // Reduce motion switched since: macOS and Windows don't say so (Linux's
+    // portal does).
+    gpui_kit::base::apply_system_reduce_motion(cx);
     let shell = cx.global::<Shell>();
     let (model, requests, x11) = (shell.model.clone(), shell.requests.clone(), shell.x11);
     let motion = match &shell.panel_motion {

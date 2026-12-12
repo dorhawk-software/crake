@@ -7,8 +7,8 @@ const HOUR: f32 = crate::units::MINUTES_PER_HOUR_F;
 const HALFWAY: f32 = 0.5;
 /// A new tick grows in two beats: each stroke over this many ms, the second
 /// starting a little after the first (CLAUDE.md, 7c).
-const TICK_GROWS: u64 = 260;
-const SECOND_STROKE_AFTER: u64 = 90;
+const TICK_GROWS: Duration = Duration::from_millis(260);
+const SECOND_STROKE_AFTER: Duration = Duration::from_millis(90);
 
 impl Panel {
     /// "Last hour" (DESIGN.md, Charts): grey bars are how much traffic went
@@ -34,8 +34,8 @@ impl Panel {
             .iter()
             .map(|m| match self.motion.arrival(&m.ts) {
                 Some(at) => [
-                    phase(at, 0, TICK_GROWS, window),
-                    phase(at, SECOND_STROKE_AFTER, TICK_GROWS, window),
+                    Run::new(at, TICK_GROWS).eased(window, cx),
+                    Run::new(at + SECOND_STROKE_AFTER, TICK_GROWS).eased(window, cx),
                 ],
                 None => [1., 1.],
             })

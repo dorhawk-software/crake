@@ -217,7 +217,7 @@ impl Traffic {
         // Every path one grey: a way is told by its name, a decision by the
         // tick (design/proposals/audit-2026-10-17.html, 1).
         let paths = graph::paths(&ways, &l, t.muted);
-        let moving = crate::motion::enabled();
+        let moving = crate::motion::enabled(cx);
         let now = Instant::now();
         self.flows.step(&paths, now, moving);
         if !self.settled && model.live.rates.is_some() {

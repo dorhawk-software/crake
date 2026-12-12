@@ -580,8 +580,7 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   has nowhere to show; Settings, the log, tunnel detail and Traffic say
   nothing when the service is out of reach (an open tunnel detail goes
   blank; a removed tunnel's closes since 2026-12-01); no word when the app fails to start, a window fails to open
-  or a Restart doesn't start; reduced motion is read from GNOME only
-  (never on Windows or macOS); the Restart notice can't be put away.
+  or a Restart doesn't start; the Restart notice can't be put away.
   They are fixed with the identity's build, or sooner if one bites.
 - **The log's line, what isn't built of it (2026-11-30).** The rows are
   on the line (the tick's branch, the bar, the return, the dot), and
@@ -637,12 +636,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
 - **What practices 1.36.0 doesn't see of what pops (2026-12-12).** Its
   `pop` rule found 57 places in the app and 12 on the screens, all dealt
   with that day (no baseline kept). It reads a style or a child switched
-  by `.when` or `if`, not a part that is simply no longer drawn, so these
-  still change in one frame: a row that goes after Forget, Undo's new
-  words in the panel, New tunnel's next step after Continue, sign-in's
-  card from one stage to the next, "Copy for helpdesk" turning to Copied
-  (panel, log). A row that goes needs its height folded as well as its
-  fade; nothing in `motion.rs` folds yet. Also open:
+  by `.when` or `if`, not a part that is simply no longer drawn. The five
+  it missed were dealt with the same day: a forgotten host's row folds
+  (`motion::folds`), Undo fades out where it stood, New tunnel's steps and
+  sign-in's cards fade in (`motion::turns`), and so does Copied after
+  "Copy for helpdesk". Tested without a screen; not yet looked at in the
+  real app. Still in one frame: "Forget all" (the whole list at once),
+  Settings' removed tunnel, and the rows under a new decision in the
+  panel, which move down a whole row as it slides in. Also open:
   - The kit's other answers for this, not built: a watcher in debug builds
     that reports what popped (its rust/gpui.md), and cold reads
     (`check-cold-read`: a fresh model says what a screen is about), off

@@ -5,7 +5,7 @@ use crake_proto::LogEntry;
 use super::*;
 
 /// A new decision's row slides in over this many ms.
-const SLIDES_IN: u64 = 220;
+const SLIDES_IN: Duration = Duration::from_millis(220);
 
 impl Panel {
     pub(super) fn decisions(
@@ -71,7 +71,7 @@ impl Panel {
             };
             list = list.child(match arrived {
                 Some(at) => {
-                    let p = phase(at, 0, SLIDES_IN, window);
+                    let p = Run::new(at, SLIDES_IN).eased(window, cx);
                     div()
                         .relative()
                         .top(px(-6. * (1. - p)))
@@ -201,43 +201,15 @@ impl Panel {
             .line_height(px(20.))
             .text_color(t.muted)
             .child(d.time.clone());
-        let mut act = None;
         // A short name two tunnels know: which one, under the reason.
         let choices = d.entry.short.as_ref().map_or(0, |s| s.full.len());
         let choose = (d.action == Some(Action::Use) && choices > 1)
             .then(|| self.short_choices(i, &d.entry, t, cx));
-        if let (Some(action), Some(tunnel)) = (d.action.clone(), d.entry.tunnel.clone())
-            && choose.is_none()
-        {
-            let label = match action {
-                Action::Undo => "Undo".to_owned(),
-                Action::Redo => "Redo".to_owned(),
-                Action::Send => format!(
-                    "Send through {}",
-                    self.model.read(cx).display_of(Some(&tunnel))
-                ),
-                Action::Use => format!(
-                    "Use {}",
-                    crate::model::waiting::possessive(
-                        &self.model.read(cx).display_of(Some(&tunnel))
-                    )
-                ),
-            };
-            let entry = d.entry.clone();
-            act = Some(
-                button(("act", i), label, t)
-                    .flex_none()
-                    .px(px(11.))
-                    .h(px(30.))
-                    .keys()
-                    .on_click(cx.listener(move |this, _, _, _| {
-                        if let Some(r) = request(&action, &entry, 0) {
-                            this.send(r);
-                        }
-                    }))
-                    .test_support(),
-            );
-        }
+        let act = if choose.is_none() {
+            self.act(i, &d, t, cx)
+        } else {
+            None
+        };
         // The day's line runs down the rows; the last one lets it fade.
         let line = div().absolute().left(px(LINE_X)).top_0().w(px(LINE));
         let line = if last {
@@ -302,7 +274,6 @@ impl Panel {
                 div()
                     .flex()
                     .items_start()
-                    .gap(px(12.))
                     .mt(px(2.))
                     .child(
                         div()
@@ -339,6 +310,46 @@ const MARK: f32 = 20.;
 const SIGN_X: f32 = 20.;
 
 impl Panel {
+    /// A decision's button, at the right of its reason. A route undone
+    /// since has none: its Undo fades where it stood.
+    fn act(
+        &self,
+        i: usize,
+        d: &Decision,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement> {
+        let offered = d.action.is_some();
+        let was = (d.entry.kind == crake_proto::LogKind::Routed).then_some(Action::Undo);
+        let action = d.action.clone().or(was)?;
+        let display = self.model.read(cx).display_of(d.entry.tunnel.as_deref());
+        let label = match action {
+            Action::Undo => "Undo".to_owned(),
+            Action::Redo => "Redo".to_owned(),
+            Action::Send => format!("Send through {display}"),
+            Action::Use => format!("Use {}", crate::model::waiting::possessive(&display)),
+        };
+        let entry = d.entry.clone();
+        let button = button(("act", i), label, t)
+            .px(px(11.))
+            .h(px(30.))
+            .when(offered, |b| {
+                b.keys().on_click(cx.listener(move |this, _, _, _| {
+                    if let Some(r) = request(&action, &entry, 0) {
+                        this.send(r);
+                    }
+                }))
+            })
+            .test_support();
+        let id = gpui_kit::ElementId::Name(format!("act-{}", d.entry.ts).into());
+        let place = div().pl(px(12.)).child(button);
+        Some(
+            div()
+                .flex_none()
+                .child(crate::motion::comes(id, offered, place)),
+        )
+    }
+
     /// "Use ACME's", "Use Nordbank's": one for each tunnel that knows a
     /// short name, as moment C offers "Use Nordbank".
     fn short_choices(&self, i: usize, entry: &LogEntry, t: &Theme, cx: &mut Context<Self>) -> Div {

@@ -364,8 +364,7 @@ fn main() {
             gpui_kit::init(cx);
             // A tray app: closing the panel (its only window) mustn't end it.
             cx.set_quit_mode(gpui_kit::QuitMode::Explicit);
-            // GNOME's "animations" off: springs land at once too.
-            cx.set_reduce_motion(!motion::enabled());
+            motion::heed_system(cx);
             theme::fonts::load(cx);
             theme::Theme::current(cx).sync_components(cx);
             // Demo mode remembers nothing; CRAKE_DEMO=anyconnect shows the

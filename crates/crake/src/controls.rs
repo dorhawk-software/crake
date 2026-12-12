@@ -241,6 +241,29 @@ pub fn copy_word(copied: bool, t: &Theme) -> SpringAnimationElement<Div> {
     })
 }
 
+/// "Copy for helpdesk", and "Copied" in its place for a moment: the one
+/// fades out, then the other in. The button keeps the longer word's width.
+pub fn helpdesk_word(copied: bool) -> SpringAnimationElement<Div> {
+    /// Each word takes half of the change.
+    const HALVES: f32 = 2.;
+    div()
+        .relative()
+        .with_spring("helpdesk-word", toward(copied), |place, phase| {
+            let (before, after) = (1. - phase.0 * HALVES, phase.0 * HALVES - 1.);
+            let place = place.child(div().opacity(before).child("Copy for helpdesk"));
+            if after <= 0. {
+                return place;
+            }
+            let word = div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .justify_center()
+                .opacity(after);
+            place.child(word.child("Copied"))
+        })
+}
+
 /// A checkbox's box, `frame` (its size, corners and border): ticked, it
 /// fills teal and its `tick` fades in.
 pub fn tick_box(on: bool, frame: Div, tick: Svg, t: &Theme) -> SpringAnimationElement<Div> {

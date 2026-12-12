@@ -667,7 +667,12 @@
    panel refit (`panel::Motion`), so nothing replays. Since 2026-12-12
    (practices 1.36.0) what changes in place moves on that same spring
    (`motion::toward`): tones, ticked boxes, Copy to Copied, and what comes
-   and goes, which stays drawn until it has faded. Original request: The user wants Crake to feel alive, like the
+   and goes, which stays drawn until it has faded. The same day: what
+   takes another's place fades in (`turns`), a row that goes folds
+   (`folds`, `tunnel_detail/leaving.rs`), and the system's wish for less
+   motion is the toolkit's reading on every system (`motion::enabled`;
+   until then the app put GNOME's answer over it, so a Mac and Windows
+   were never asked), read again as the panel opens. Original request: The user wants Crake to feel alive, like the
    dorhawk.software website: an animated tray icon (e.g. the head drawing
    itself while connecting, the two call marks pulsing when a host is
    routed), and motion in the app (panel opening, rows arriving, switches

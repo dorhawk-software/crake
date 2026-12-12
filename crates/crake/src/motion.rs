@@ -1,32 +1,42 @@
 //! Motion (design/proposals/animations.html): every animation marks something
-//! that happened; short, eased, no bounce. Off when GNOME's animations are
-//! off (or CRAKE_MOTION=off): everything then appears at once.
+//! that happened; short, eased, no bounce. Off when the system asks for less
+//! motion (or CRAKE_MOTION=off): everything then appears at once.
 
-use std::sync::LazyLock;
+use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnimationExt as _, Div, ElementId, Rgba, SpringAnimation, SpringAnimationElement, SpringConfig,
-    div,
+    AnimationExt as _, App, Div, ElementId, Rgba, SpringAnimation, SpringAnimationElement,
+    SpringConfig, Window, div,
 };
 
 /// CRAKE_MOTION=slow: this many times slower. ease_out's curve: cubic.
 const SLOW: u32 = 10;
 const CUBIC: i32 = 3;
 
-static ENABLED: LazyLock<bool> = LazyLock::new(|| {
-    if std::env::var("CRAKE_MOTION").as_deref() == Ok("off") {
-        return false;
-    }
-    std::process::Command::new("gsettings")
-        .args(["get", "org.gnome.desktop.interface", "enable-animations"])
-        .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim() != "false")
-        .unwrap_or(true)
-});
+/// Whether things move: not with the system asking for less motion, which
+/// GPUI's toolkit reads (macOS's Reduce motion, Windows' Animation effects,
+/// the desktop's setting on Linux) and `heed_system` completes.
+pub fn enabled(cx: &App) -> bool {
+    !cx.reduce_motion()
+}
 
-pub fn enabled() -> bool {
-    *ENABLED
+/// What the toolkit's own reading at the start (`gpui_kit::init`) leaves
+/// out. A change later is read as the panel opens (`windows::open_panel`).
+pub fn heed_system(cx: &mut App) {
+    if std::env::var("CRAKE_MOTION").as_deref() == Ok("off") || gnome_animations_off() {
+        cx.set_reduce_motion(true);
+    }
+}
+
+/// GNOME's animations switched off, asked of GNOME itself: before its
+/// portal says so (Ubuntu's LTS releases), the toolkit doesn't know.
+fn gnome_animations_off() -> bool {
+    cfg!(target_os = "linux")
+        && std::process::Command::new("gsettings")
+            .args(["get", "org.gnome.desktop.interface", "enable-animations"])
+            .output()
+            .is_ok_and(|said| said.stdout.trim_ascii() == b"false")
 }
 
 /// CRAKE_MOTION=slow (development): everything ten times slower, to look at.
@@ -44,6 +54,32 @@ pub fn ease_out(t: f32) -> f32 {
     1. - (1. - t).powi(CUBIC)
 }
 
+/// A motion that runs once: from `since` (it may be yet to come), this long.
+#[derive(Clone, Copy)]
+pub struct Run {
+    since: Instant,
+    lasts: Duration,
+}
+
+impl Run {
+    pub fn new(since: Instant, lasts: Duration) -> Self {
+        Self { since, lasts }
+    }
+
+    /// How far along it is, 0 to 1, eased. Asks for the next frame until
+    /// it has landed.
+    pub fn eased(self, window: &mut Window, cx: &App) -> f32 {
+        if !enabled(cx) {
+            return 1.;
+        }
+        let t = self.since.elapsed().div_duration_f32(self.lasts * slowed());
+        if t < 1. {
+            window.request_animation_frame();
+        }
+        ease_out(t)
+    }
+}
+
 /// Critically damped (damping = 2 * sqrt(stiffness)): no overshoot, there
 /// in about 150 ms.
 const STIFFNESS: f32 = 1600.;
@@ -51,8 +87,7 @@ const DAMPING: f32 = 80.;
 
 /// The one spring what changes in place moves on, the switch's: from where
 /// it is now, so a change of mind turns it round halfway. First drawn, it
-/// is already there. With animations off, it lands at once (main.rs tells
-/// GPUI).
+/// is already there. With animations off, it lands at once.
 pub fn toward(on: bool) -> SpringAnimation<bool> {
     let slow = slowed() as f32;
     SpringAnimation::new(SpringConfig::new(
@@ -110,14 +145,54 @@ pub fn arrives(id: impl Into<ElementId>, what: impl IntoElement) -> SpringAnimat
         })
 }
 
+/// What a place shows, and whether something else was there before it.
+struct Turn {
+    shows: ElementId,
+    turned: bool,
+}
+
+/// Whether something else was in this place before `shows`, since the
+/// window opened. (The place is where this is called from.)
+#[track_caller]
+fn turned(shows: &ElementId, window: &mut Window, cx: &mut App) -> bool {
+    let turn = window.use_state(cx, |_, _| Turn {
+        shows: shows.clone(),
+        turned: false,
+    });
+    turn.update(cx, |turn, _| {
+        turn.turned |= turn.shows != *shows;
+        turn.shows = shows.clone();
+        turn.turned
+    })
+}
+
+/// What a place shows now, named `shows`: a step, a question. What takes
+/// another's place fades in; what the window opened with is just there.
+#[track_caller]
+pub fn turns(
+    shows: impl Into<ElementId>,
+    what: impl IntoElement,
+    window: &mut Window,
+    cx: &mut App,
+) -> SpringAnimationElement<Div> {
+    let shows = shows.into();
+    let here = if turned(&shows, window, cx) {
+        toward(true).from(false)
+    } else {
+        toward(true)
+    };
+    div()
+        .child(what)
+        .with_spring(shows, here, |place, phase| place.opacity(phase.0))
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
-    use std::time::Duration;
 
     use gpui_kit::test::TestWindowExt as _;
-    use gpui_kit::{Context, Entity, TestAppContext, TestSupportExt as _, Window, px};
+    use gpui_kit::{Context, Entity, TestAppContext, TestSupportExt as _, px};
 
     use super::*;
 
@@ -242,6 +317,55 @@ mod tests {
             opened.frame(cx);
         }
         assert!(opened.phase() == 0., "landed at {}", opened.phase());
+    }
+
+    /// What the system asked for stands. Until 2026-12-12 the app put GNOME's
+    /// answer over it: on a Mac and on Windows, where there's no GNOME to
+    /// ask, Crake moved whatever the system said.
+    #[gpui_kit::test]
+    fn the_systems_wish_for_less_motion_stands(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            cx.set_reduce_motion(true);
+            heed_system(cx);
+            assert!(!enabled(cx));
+        });
+    }
+
+    /// A place that shows one thing, then another.
+    struct Steps {
+        step: usize,
+        fades: Rc<Cell<bool>>,
+    }
+
+    impl Render for Steps {
+        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            self.fades
+                .set(turned(&("step", self.step).into(), window, cx));
+            div()
+        }
+    }
+
+    /// The step a window opens with is just there; one that takes another's
+    /// place fades in, the first one too when it's back.
+    #[gpui_kit::test]
+    fn what_takes_anothers_place_fades_in(cx: &mut TestAppContext) {
+        let fades = Rc::<Cell<bool>>::default();
+        let shown = fades.clone();
+        let window = cx.add_window(|_, _| Steps {
+            step: 1,
+            fades: shown,
+        });
+        let steps = window.root(cx).unwrap();
+        cx.run_until_parked();
+        assert!(!fades.get(), "what the window opened with faded in");
+        for step in [2, 1] {
+            steps.update(cx, |steps, cx| {
+                steps.step = step;
+                cx.notify();
+            });
+            cx.run_until_parked();
+            assert!(fades.get(), "step {step} jumped in");
+        }
     }
 
     /// With the system's motion reduced, a change lands at once.

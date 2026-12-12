@@ -429,7 +429,7 @@ pub(super) fn animate_tray(from: tray::Shape, to: tray::Shape, cx: &mut App) {
     let Some(handle) = cx.global::<Shell>().tray.clone() else {
         return;
     };
-    if !motion::enabled() {
+    if !motion::enabled(cx) {
         handle.update(|t| t.frame = None);
         let task = cx.spawn(async move |cx| {
             settle(&handle, cx).await;

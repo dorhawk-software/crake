@@ -229,7 +229,7 @@ fn kept_for(days: &str) -> String {
 
 fn outline_button(
     id: &'static str,
-    label: &'static str,
+    label: impl IntoElement,
     height: Pixels,
     t: &Theme,
 ) -> Stateful<Div> {
@@ -387,11 +387,7 @@ impl Log {
             .child(
                 outline_button(
                     "helpdesk",
-                    if self.copied {
-                        "Copied"
-                    } else {
-                        "Copy for helpdesk"
-                    },
+                    crate::controls::helpdesk_word(self.copied),
                     px(36.),
                     t,
                 )

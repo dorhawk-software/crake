@@ -14,12 +14,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 ### Better
 
 - **What changes in a window fades instead of jumping.** A tunnel's name and state, the dot by
-  "Crake", a ticked box, Copy turning to Copied, a sign-in's steps and what appears in New tunnel
-  ease to their new look in a fifth of a second. What you select still answers at once, and with
-  the system's animations off on GNOME, everything does.
+  "Crake", a ticked box, Copy turning to Copied, the steps of a sign-in and of New tunnel ease to
+  their new look in a fifth of a second. What you select still answers at once.
 
 ### Fixed
 
+- **Crake holds still when your system asks for less motion.** It followed GNOME's setting only. On
+  a Mac (Reduce motion) and on Windows (Animation effects) it moved whatever you had chosen.
 - **"Say nothing" is kept for questions too.** With it chosen in Settings, a host waiting for your
   decision ("Ask me first") and another tunnel that answered too still sent a notification. They
   wait in the panel now, with their buttons.

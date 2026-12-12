@@ -105,8 +105,8 @@ impl Dashes {
 
 /// How far round the dashes are `since` then: one dash and gap per
 /// ROUND; still with reduce motion on.
-pub fn phase(since: std::time::Instant) -> Round {
-    Round(if crate::motion::enabled() {
+pub fn phase(since: std::time::Instant, cx: &gpui_kit::App) -> Round {
+    Round(if crate::motion::enabled(cx) {
         since.elapsed().as_secs_f32() / (ROUND.as_secs_f32() * crate::motion::slowed() as f32)
     } else {
         0.
@@ -128,8 +128,8 @@ pub fn under_way(color: gpui_kit::Rgba, since: std::time::Instant) -> impl IntoE
     const SIZE: f32 = 16.;
     gpui_kit::canvas(
         |_, _, _| (),
-        move |bounds, (), window, _| {
-            if let Some(p) = path(bounds.origin, SIZE, phase(since)) {
+        move |bounds, (), window, cx| {
+            if let Some(p) = path(bounds.origin, SIZE, phase(since, cx)) {
                 window.paint_path(p, color);
             }
             window.request_animation_frame();

@@ -265,7 +265,6 @@ crates/crake/src/ovpn_file.rs	inline	let path: PathBuf = if relative {
 crates/crake/src/ovpn_file.rs	inline	} else {
 crates/crake/src/ovpn_file.rs	profile_name	.filter(|s| !s.is_empty())
 crates/crake/src/ovpn_file.rs	profile_name	.unwrap_or_else(|| "imported".to_owned())
-crates/crake/src/panel/decisions.rs	decision	if let (Some(action), Some(tunnel)) = (d.action.clone(), d.entry.tunnel.clone())
 crates/crake/src/panel/decisions.rs	decision	if let Some(r) = request(&action, &entry, 0) {
 crates/crake/src/panel/decisions.rs	request	(Action::Use, None) => return None,
 crates/crake/src/panel/decisions.rs	request	let (t, full) = s.full.get(choice)?.clone();

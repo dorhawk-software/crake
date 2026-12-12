@@ -54,8 +54,8 @@ pub fn bird(bird: Bird, since: Instant, t: &Theme) -> impl IntoElement + use<> {
 fn working(color: gpui_kit::Rgba, since: Instant) -> impl IntoElement {
     gpui_kit::canvas(
         |_, _, _| (),
-        move |bounds, (), window, _| {
-            if let Some(p) = path(bounds.origin, crate::head::phase(since)) {
+        move |bounds, (), window, cx| {
+            if let Some(p) = path(bounds.origin, crate::head::phase(since, cx)) {
                 window.paint_path(p, color);
             }
             window.request_animation_frame();

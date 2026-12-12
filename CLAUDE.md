@@ -336,7 +336,7 @@ one line each:
   3926 types that don't say what they hold; since 1.33.0 (2026-12-06),
   63 findings on the design screens (scale, shape, concentric, near),
   and the checks that don't read GPUI yet (the kit's ROADMAP); since
-  1.36.0, the parts that still go in one frame (Forget's row, the steps).
+  1.36.0, the few parts that still go in one frame ("Forget all").
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - The update notification ("once, then a week later"; Crake downloads
@@ -437,7 +437,8 @@ check, the magic numbers, third-party actions pinned by commit). Read .practices
 - Since practices 1.36.0 (2026-12-12) `check-motion` reads GPUI: a look or
   a part switched by a state eases, with `motion.rs`'s helpers (`inked`,
   `comes`, `arrives`, `toward`; `controls::copy_word`, `tick_box`), never
-  by hand. A selection is at once: name its flag `selected`. What can't
+  by hand; what takes another's place `turns`, a row that goes `folds`.
+  A selection is at once: name its flag `selected`. What can't
   change while it's shown says so (`// practices-allow pop: <reason>`).
   The screens in `design/screens/` cross-fade too (`support.js`). What
   the check doesn't see: docs/engineering/not-now.md.

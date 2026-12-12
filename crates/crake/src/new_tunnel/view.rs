@@ -140,6 +140,7 @@ impl Render for NewTunnel {
             2 => self.sign_in(&t, cx).into_any_element(),
             _ => self.routing(&t, cx).into_any_element(),
         };
+        let body = crate::motion::turns(("step", self.step), body, window, cx);
         let next_label = match (self.step, &self.editing) {
             (LAST_STEP, Some(_)) => "Save",
             (LAST_STEP, None) => "Add and connect",
@@ -240,17 +241,18 @@ impl Render for NewTunnel {
                     // What scrolls passes under it (critique-2026-10-15, 3).
                     .border_t_1()
                     .border_color(t.line)
-                    .when(self.step > 1, |f| {
-                        f.child(
-                            quiet("back", "Back", px(36.), &t)
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.step -= 1;
-                                    this.problem = None;
-                                    cx.notify();
-                                }))
-                                .test_support(),
-                        )
-                    })
+                    .child(crate::motion::comes(
+                        "back-comes",
+                        self.step > 1,
+                        quiet("back", "Back", px(36.), &t)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                // Pressed again as it fades: step 1 is the first.
+                                this.step = (this.step - 1).max(1);
+                                this.problem = None;
+                                cx.notify();
+                            }))
+                            .test_support(),
+                    ))
                     .child(div().flex_1())
                     .child(
                         div()
