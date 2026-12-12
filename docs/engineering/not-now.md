@@ -1096,20 +1096,26 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   roadmap"), in order.** What is there: cargo deny at every gate run,
   unsafe in crake-os only, craked's few capabilities with AppArmor or
   SELinux on Linux, every call to craked checked, no telemetry.
-  1. **A way to report a hole.** SECURITY.md (what is supported, where to
-     write, what to expect), GitHub's private vulnerability reporting,
-     secret scanning with push protection and Dependabot's security
-     updates switched on. The settings are the user's to switch on. Done:
-     GitHub's Security tab offers "Report a vulnerability".
-  2. **Advisories every day.** `cargo deny check advisories` on a daily
-     schedule on main's lock file, an issue when it finds something; today
-     it runs only with a push. Done: a run with a known-bad crate (on a
-     branch) opened one.
-  3. **Actions pinned by commit.** The third-party ones by tag today:
-     Swatinem/rust-cache, dtolnay/rust-toolchain (by branch),
-     msys2/setup-msys2, nixbuild/nix-quick-install-action,
-     cachix/cachix-action; Dependabot moves them. Done: a lint step refuses
-     a third-party action that isn't, proven by breaking it once.
+  1. **A way to report a hole.** SECURITY.md is written (2026-12-12: the
+     newest release is supported, reports go to the maintainer's address
+     the packages already carry; it promises no dates, those are the
+     user's to promise). Left, the user's to switch on in the repository's
+     settings: private vulnerability reporting (off, read that day),
+     secret scanning with push protection, Dependabot's security updates.
+     Then SECURITY.md points to "Report a vulnerability" first. Done:
+     GitHub's Security tab offers it.
+  2. **Advisories every day.** Built 2026-12-12 (`advisories.yml`, the
+     kit's reusable check, then an issue unless one is open). Proven here:
+     cargo deny fails on a known-bad crate (time 0.1.43) and passes on
+     Crake's, and the issue's step ran against a stand-in gh. Not yet
+     seen: an issue GitHub itself opened (none was made just to try it,
+     the repository is public).
+  3. **Actions pinned by commit.** Done 2026-12-12: 18 uses of five
+     third-party actions went by tag or branch. Four are pinned, Dependabot
+     moves them; dtolnay/rust-toolchain is gone (rust-toolchain.toml says
+     which Rust, `rustup toolchain install` fetches it). The lint gate's
+     `actions-pinned` refuses one that isn't: it failed on those 18 first.
+     dorhawk-software's own go by `v1`, GitHub's by version.
   4. **Fuzzing what comes from outside**, cargo-fuzz targets, first in what
      runs privileged: DNS messages and what craked's DNS server answers
      from (`dns.rs`, `dns_ask.rs`, `dns_tcp.rs`, `packet.rs`), the hook's

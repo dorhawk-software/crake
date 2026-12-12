@@ -423,6 +423,8 @@ Crake is and will stay free and open source. If it saved you a helpdesk ticket a
 thanks, you can [buy the developers a coffee](https://buymeacoffee.com/software.dorhawk). Nothing gets
 unlocked; it's a thank-you, not a subscription.
 
+Found a security hole? [SECURITY.md](SECURITY.md) says where to write; please don't open an issue.
+
 <br/>
 
 ## Code signing

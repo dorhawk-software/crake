@@ -1,0 +1,4 @@
+#!/bin/sh
+# Third-party GitHub actions are pinned by commit (docs/engineering/
+# not-now.md, Security, step 3).
+exec scripts/check-actions-pinned.sh

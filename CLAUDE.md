@@ -348,8 +348,9 @@ one line each:
   what its check vouches for, the person decides.
 - Whether a tunnel's key exchange is post-quantum: a line in tunnel
   detail and Diagnostics, read from the engines' logs (a proposal first).
-- Security: ten steps in order (SECURITY.md and daily advisories first,
-  fuzzing, a threat model, an independent review last).
+- Security: ten steps in order (SECURITY.md, daily advisories and pinned
+  actions: done but for GitHub's settings, the user's; next fuzzing, a
+  threat model, an independent review last).
 - A tunnel made with the removed "System keyring": Edit says it's kept.
 - Untried on real systems: the checklist below.
 
@@ -376,7 +377,7 @@ from this file): `.practices/bin/` is synced from there by pull request
 (never edit it here; change it there), and what is Crake's own is
 `.practices/config` (unsafe in crake-os, the coverage harness left out),
 `.practices/coverage-floors` and `.practices/lint.d/` (the GPUI patch
-check, the magic numbers). Read .practices/README.md.
+check, the magic numbers, third-party actions pinned by commit). Read .practices/README.md.
 - `Cargo.toml` `[workspace.lints]`: every rustc warning (unused imports
   included) and every clippy lint is `deny`.
 - `.practices/bin/lint` (the gate): `cargo fmt --check` (run `cargo fmt`), clippy (all

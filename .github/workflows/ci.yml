@@ -104,7 +104,7 @@ jobs:
       # (a target added to stable is missing from the pinned toolchain).
       - name: Rust toolchain
         run: rustup toolchain install && rustup target add x86_64-pc-windows-gnu
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Crake compiles for Windows, lint-clean
@@ -137,10 +137,9 @@ jobs:
       CRAKE_UNIVERSAL: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust toolchain (rust-toolchain.toml's)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Crake compiles for macOS, lint-clean
@@ -277,8 +276,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust toolchain (rust-toolchain.toml's)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: The tests that aren't Linux's own, on Windows
@@ -327,11 +327,12 @@ jobs:
     runs-on: windows-11-arm
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust toolchain (rust-toolchain.toml's)
+        run: rustup toolchain install
       # Never saved: GitHub keeps 10 GB of caches per repository and the
       # other Rust caches fill ~9 (a sixth pushed theirs out). Uncached it
       # builds alongside, off the run's critical path.
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: false
       - name: The tests that aren't Linux's own, on Windows for ARM64
@@ -392,7 +393,7 @@ jobs:
         with:
           path: target/windows-arm64/openconnect
           key: windows-arm64-openconnect-${{ hashFiles('scripts/build-openconnect-windows-arm64.sh', 'scripts/windows/**') }}
-      - uses: msys2/setup-msys2@v2
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         if: steps.openconnect.outputs.cache-hit != 'true'
         with:
           msystem: CLANGARM64
@@ -576,7 +577,7 @@ jobs:
       # (`fallback = true`, tried that day, made it worse: once the cache
       # was disabled Nix set out to build the whole toolchain from its
       # bootstrap, run 46932235857, and failed on tinycc.)
-      - uses: nixbuild/nix-quick-install-action@v35
+      - uses: nixbuild/nix-quick-install-action@9f63be77f412a248c9d9a65a4c82cf066cdf8f0c # v35
         with:
           nix_conf: |
             system-features = kvm nixos-test benchmark big-parallel
@@ -587,7 +588,7 @@ jobs:
       # (crane), rebuilt only when Cargo.lock changes. Later runs substitute
       # from Cachix. A run without the token (a fork's) still pulls from the
       # public cache, just pushes nothing.
-      - uses: cachix/cachix-action@v17
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: crake
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}

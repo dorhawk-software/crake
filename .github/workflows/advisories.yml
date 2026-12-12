@@ -1,0 +1,41 @@
+# Daily: known vulnerabilities (RustSec) in the dependencies main builds
+# with. The lint gate checks them on every push; this says so on a day
+# nobody pushed, in an issue, as GPUI's update does (gpui.yml).
+name: Advisories
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: dorhawk-software/practices/.github/workflows/rust-advisories.yml@v1
+
+  issue:
+    needs: check
+    # The check failed, not "was cancelled".
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: An issue, unless one is open
+        run: |
+          title="The daily advisory check failed"
+          open=$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            echo "#$open is open already"
+            exit 0
+          fi
+          gh issue create --title "$title" --body "cargo deny found an advisory for one of Crake's dependencies, or couldn't run. What it said: $RUN
+
+          A security fix in a dependency warrants a hotfix release (CLAUDE.md, Releases)."

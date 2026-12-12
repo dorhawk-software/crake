@@ -87,8 +87,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - name: Rust toolchain (rust-toolchain.toml's)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: false
       - name: crake.exe, craked.exe and crake-hook.exe
@@ -133,7 +134,8 @@ jobs:
     runs-on: windows-11-arm
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust toolchain (rust-toolchain.toml's)
+        run: rustup toolchain install
       - name: crake.exe, craked.exe and crake-hook.exe for ARM64
         run: cargo build --release --locked -p crake -p craked
       - uses: actions/upload-artifact@v7
@@ -149,7 +151,7 @@ jobs:
     runs-on: windows-11-arm
     steps:
       - uses: actions/checkout@v7
-      - uses: msys2/setup-msys2@v2
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: CLANGARM64
           update: false
@@ -216,7 +218,7 @@ jobs:
       # rust-toolchain.toml's Rust, with this build's target added to it.
       - name: Rust toolchain
         run: rustup toolchain install && rustup target add ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: false
           key: ${{ matrix.target }}
