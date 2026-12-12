@@ -15,7 +15,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 - **What changes in a window fades instead of jumping.** A tunnel's name and state, the dot by
   "Crake", a ticked box, Copy turning to Copied, the steps of a sign-in and of New tunnel ease to
-  their new look in a fifth of a second. What you select still answers at once.
+  their new look in a fifth of a second. A host you forget folds away, so the ones under it move up
+  instead of jumping. What you select still answers at once.
 
 ### Fixed
 

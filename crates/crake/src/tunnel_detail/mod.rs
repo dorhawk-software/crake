@@ -21,6 +21,7 @@ mod add;
 mod chart;
 mod facts;
 mod hosts;
+mod leaving;
 mod short_names;
 mod stars;
 pub(crate) use self::facts::protocol_name;
@@ -73,6 +74,8 @@ pub struct TunnelDetail {
     chart_hover: crate::timeline::Hover,
     /// "Forget all…" asked, waiting for Keep them or Forget all.
     confirm_forget_all: bool,
+    /// Rows asked to go, until they have folded.
+    leaving: Vec<leaving::Leaving>,
     /// An OpenVPN 3 tunnel's profile is locked in openvpn3 (no "Edit…"),
     /// once known.
     profile_locked: Option<bool>,
@@ -392,6 +395,7 @@ impl TunnelDetail {
             // CRAKE_HINT=forget-all in demo mode (development): asked.
             confirm_forget_all: std::env::var_os("CRAKE_DEMO").is_some()
                 && std::env::var("CRAKE_HINT").is_ok_and(|v| v == "forget-all"),
+            leaving: Vec::new(),
             profile_locked: None,
             rows_top: std::rc::Rc::default(),
             shown_host: None,

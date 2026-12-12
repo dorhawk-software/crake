@@ -30,7 +30,7 @@ impl TunnelDetail {
             Some(when) => format!("{full} \u{b7} {when}"),
             None => full,
         };
-        let short = r.target.clone();
+        let forgotten = r.clone();
         let (danger, surface) = (t.danger, t.surface);
         row_frame()
             .child(icon("crake/mark-pinned.svg", t.ink))
@@ -42,7 +42,7 @@ impl TunnelDetail {
                         .hover(move |s| s.bg(surface).text_color(danger))
                         .keys()
                         .on_click(cx.listener(move |this, _, _, _| {
-                            this.send(Request::Forget(this.tunnel.clone(), short.clone()));
+                            this.forget(i, &forgotten);
                         }))
                         .test_support(),
                 ),

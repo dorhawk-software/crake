@@ -39,6 +39,11 @@ impl TunnelDetail {
             RowKind::is_kept
         };
         let pinned: Vec<&HostRow> = rows.iter().filter(|r| kept(r.kind)).collect();
+        match self.tab {
+            Tab::Learned => self.settle_leaving(&learned),
+            Tab::Pinned | Tab::Short => self.settle_leaving(&pinned),
+            Tab::Gateway => self.leaving.clear(),
+        }
         let counts = tab_counts(rows, gateway.len());
         let short = counts[TABS - 1] > 0 || self.tab == Tab::Short;
 
@@ -175,7 +180,7 @@ impl TunnelDetail {
                 )
             });
         let (first, after) = (range.start, count - range.end);
-        let shown: Vec<AnyElement> = match self.tab {
+        let mut shown: Vec<AnyElement> = match self.tab {
             Tab::Learned => learned[range.clone()]
                 .iter()
                 .zip(range.clone())
@@ -214,6 +219,7 @@ impl TunnelDetail {
                 .collect(),
         };
         let empty = shown.is_empty();
+        self.fold_into(&mut shown, &range, t, cx);
 
         // Where the rows start, for the next frame's; drawn again at once
         // when the rows in view aren't the ones built.
@@ -260,17 +266,8 @@ impl TunnelDetail {
             RowKind::Pinned => "Pinned \u{b7} kept until you forget it".to_owned(),
             RowKind::Learned | RowKind::Direct | RowKind::Short => learned_how(r),
         };
-        let used = match r.used_ago {
-            Some(s) if s < JUST_NOW => "Used now".to_owned(),
-            Some(s) if s < HOUR => format!("{} min ago", s / MINUTE),
-            Some(s) if s < DAY => format!("{} h ago", s / HOUR),
-            Some(s) => match s / DAY {
-                1 => "Yesterday".to_owned(),
-                d => format!("{d} days ago"),
-            },
-            None => String::new(),
-        };
-        let (target, pin_target) = (r.target.clone(), r.target.clone());
+        let used = used_ago(r.used_ago.map(Duration::from_secs));
+        let (row, forgotten) = (r.clone(), r.clone());
         let (danger, surface) = (t.danger, t.surface);
         let highlighted = self.shown_host.as_deref() == Some(r.target.as_str());
         row_frame()
@@ -289,14 +286,7 @@ impl TunnelDetail {
                         row_button(("pin", i), if pinned { "Unpin" } else { "Pin" }, t)
                             .hover(move |s| s.bg(surface))
                             .keys()
-                            .on_click(cx.listener(move |this, _, _, _| {
-                                let tunnel = this.tunnel.clone();
-                                this.send(if pinned {
-                                    Request::Unpin(tunnel, pin_target.clone())
-                                } else {
-                                    Request::Pin(tunnel, vec![pin_target.clone()])
-                                });
-                            }))
+                            .on_click(cx.listener(move |this, _, _, _| this.pin(i, &row)))
                             .test_support()
                     }))
                     .child(
@@ -304,11 +294,25 @@ impl TunnelDetail {
                             .hover(move |s| s.bg(surface).text_color(danger))
                             .keys()
                             .on_click(cx.listener(move |this, _, _, _| {
-                                this.send(Request::Forget(this.tunnel.clone(), target.clone()));
+                                this.forget(i, &forgotten);
                             }))
                             .test_support(),
                     ),
             )
+    }
+}
+
+/// When a host last carried traffic; nothing when it never did.
+fn used_ago(ago: Option<Duration>) -> String {
+    let Some(secs) = ago.map(|ago| ago.as_secs()) else {
+        return String::new();
+    };
+    match secs {
+        _ if secs < JUST_NOW => "Used now".to_owned(),
+        ..HOUR => format!("{} min ago", secs / MINUTE),
+        HOUR..DAY => format!("{} h ago", secs / HOUR),
+        _ if secs / DAY == 1 => "Yesterday".to_owned(),
+        _ => format!("{} days ago", secs / DAY),
     }
 }
 

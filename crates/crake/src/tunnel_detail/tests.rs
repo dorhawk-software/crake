@@ -101,6 +101,47 @@ fn learned(rows: &[HostRow]) -> Vec<HostRow> {
     l
 }
 
+/// A forgotten host's row folds once craked has let it go: the rows under
+/// it move up, over some frames, to where it stood (2026-12-12).
+#[gpui_kit::test]
+fn a_forgotten_hosts_row_folds(cx: &mut TestAppContext) {
+    const FRAME: Duration = Duration::from_millis(16);
+    let w = open(cx);
+    let top = |i: usize, cx: &mut TestAppContext| {
+        cx.update_window(w.window, |_, window, _| {
+            f32::from(window.find(("forget", i)).bounds().top())
+        })
+        .unwrap()
+    };
+    let (first, second) = (top(1, cx), top(2, cx));
+    let target = learned(&w.rows(cx))[0].target.clone();
+    w.click(("forget", 0usize), cx);
+    assert!(matches!(w.changed(), Request::Forget(_, h) if h == target));
+    assert!(top(1, cx) == first, "it moved before craked let it go");
+
+    let tunnel = w.view.read_with(cx, |d, _| d.tunnel.clone());
+    w.model.update(cx, |m, cx| {
+        let rows = m.host_rows.get_mut(&tunnel).expect("its hosts");
+        rows.retain(|r| r.target != target);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let mut tops = Vec::new();
+    for _ in 0..60 {
+        cx.executor().advance_clock(FRAME);
+        cx.update_window(w.window, |_, window, cx| window.simulate_next_frame(cx))
+            .unwrap();
+        cx.run_until_parked();
+        tops.push(top(1, cx));
+    }
+    assert!(
+        tops.iter().any(|at| *at > first && *at < second),
+        "the row under it jumped: {tops:?}"
+    );
+    assert!(tops.is_sorted_by(|a, b| a >= b), "it went back: {tops:?}");
+    assert!(tops.last() == Some(&first), "it stopped short: {tops:?}");
+}
+
 #[gpui_kit::test]
 fn a_hosts_pin_and_forget(cx: &mut TestAppContext) {
     let w = open(cx);

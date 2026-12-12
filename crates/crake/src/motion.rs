@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnimationExt as _, App, Div, ElementId, Rgba, SpringAnimation, SpringAnimationElement,
+    AnimationExt as _, App, Div, ElementId, Pixels, Rgba, SpringAnimation, SpringAnimationElement,
     SpringConfig, Window, div,
 };
 
@@ -184,6 +184,20 @@ pub fn turns(
     div()
         .child(what)
         .with_spring(shows, here, |place, phase| place.opacity(phase.0))
+}
+
+/// A row that has gone from its list, still drawn: it fades as its `height`
+/// folds, so what's under it moves up instead of jumping.
+pub fn folds(
+    id: impl Into<ElementId>,
+    height: Pixels,
+    row: impl IntoElement,
+) -> SpringAnimationElement<Div> {
+    div().overflow_hidden().child(row).with_spring(
+        id,
+        toward(false).from(true),
+        move |place, phase| place.h(height * phase.0).opacity(phase.0),
+    )
 }
 
 #[cfg(test)]
