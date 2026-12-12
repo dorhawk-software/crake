@@ -3,7 +3,9 @@
 # pass the UI gate (check-ui), and proposal pages read right on a phone
 # (check-page); the copy has no "we" (check-voice) and keeps
 # its language's grammar (check-copy); no button before a permission prompt
-# says "Allow" (check-permission-words); its motion keeps check-motion's
+# says "Allow", and a primer names its permission (check-permission-words);
+# the screenshots and cold-read records committed are read and clear
+# (check-cold-read); its motion keeps check-motion's
 # rules (selection, place, ease, enter, duration, press); its views keep the craft rules check-views reads; its spacings and
 # radii keep the scale (check-scale); a project with a UI has its DESIGN.md, in Google's format, holding the code's colours (check-design); an Xcode project's targets and UI
 # tests hold (check-xcode, check-ui-tests), and what the system draws was tried (check-surface); its names, paths and keys
@@ -76,6 +78,15 @@ if [ -n "$asked" ] && [ -n "$staged" ]; then
     perm=$(printf '%s\n' "$staged" | grep -Fx -f <(printf '%s\n' "$asked") || true)
     if [ -n "$perm" ]; then
         printf '%s\n' "$perm" | tr '\n' '\0' | xargs -0 "$bin/check-permission-words" || exit 1
+    fi
+fi
+# The screenshots and cold-read records being committed: each screenshot
+# read cold, its record matching it, its verdict clear (check-cold-read).
+read_cold=$(cd "$(git rev-parse --show-toplevel)" && "$bin/check-cold-read" --files)
+if [ -n "$read_cold" ] && [ -n "$staged" ]; then
+    cold=$(printf '%s\n' "$staged" | grep -Fx -f <(printf '%s\n' "$read_cold") || true)
+    if [ -n "$cold" ]; then
+        printf '%s\n' "$cold" | tr '\n' '\0' | xargs -0 "$bin/check-cold-read" || exit 1
     fi
 fi
 # The motion being committed keeps check-motion's rules: in Swift no

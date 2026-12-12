@@ -89,6 +89,48 @@ Keep a table of the variables in the project's docs.
 
 **Check.** A "faster" commit quotes before and after medians.
 
+## A pop watcher in debug builds
+
+**What.** A debug build logs each change that lands in one frame. Every
+part that comes, goes or changes its look carries a probe: a `canvas`
+child, absolute and full size, whose prepaint reports the part's id, its
+bounds, the part of it inside every clip (`window.content_mask()`), and
+the opacity and fill its code set. As each frame starts, a watcher
+compares it with the frame before. A pop is a part that appears already
+shown, vanishes while still shown, or changes its tone, opacity or size
+in one step and then stays, after standing still for 100 ms. An
+animation changes it again a frame later. The log says `pop:` and names
+the part. A release build's probe records nothing.
+
+**Why.** Five changes in Jay swapped in a frame in one day (11 Dec 2026),
+and reading code can't find the ones made by how the drawing is built: a
+part drawn in another layer, a section that stops being drawn. Its first
+walk with the watcher logged 19 pops. 8 came from the app's first frame
+and 4 from a dragged project drawn in a layer with no probe; both were
+fixed in the watcher. The other 7 were real.
+
+**Apply.**
+- Key the probes by an enum of the app's parts (`Part::Row(EntityId)`),
+  never a string. The same part drawn in another layer (a carried row)
+  carries the same id.
+- GPUI keeps an element's opacity to itself, so a probe takes it from its
+  code. A part inside a fading wrapper is counted through the wrapper's
+  probe: a probe whose bounds take another in multiplies its opacity. A
+  wrapper probes before its children, its child after its own content.
+- A selection's tone passes as `selected`: it switches at once.
+- Where a part stands isn't watched: scrolling moves everything.
+- Take the window's first drawing, and a resize, as where watching
+  starts.
+- A journey test fails on a logged pop; until there is one, a walk's log
+  is read for it.
+- The watcher's comparison is a pure function with unit tests: a row
+  shown at once, one fading in, a tone that jumps, one that eases, the
+  selection.
+
+**Check.** Review: does every part that comes and goes carry a probe?
+check-motion's pop rule reads the code for a style switched on a state;
+the watcher finds what code can't show.
+
 ## Window buttons on macOS
 
 **What.** The practice is [ui/window-buttons.md](../ui/window-buttons.md):

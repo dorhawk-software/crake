@@ -3,6 +3,8 @@
 // cs.mjs's; check-copy runs these on English copy only (<html lang="en">,
 // en.json, values-en/, en.lproj/, an `en: {` block, or COPY_LANG=en).
 
+import { pointerRule } from "./pointer.mjs";
+
 const GAP = "[\\s\\u00a0]+";
 
 // Whether a word is said starting with a vowel sound. Spelling decides, except the words below:
@@ -31,6 +33,25 @@ export const rules = [
       return `"${said} ${word}" is "${said[0] === "A" ? want[0].toUpperCase() + want.slice(1) : want} ${word}".`;
     },
   },
+  pointerRule({
+    id: "pointer",
+    what: "a word that points (\"one of them\") has its noun in the same string",
+    fix: "Name what it points at before it, in the same string (\"Pick up to 3 goals. … one of them\"), or say the noun instead (\"one of your goals\"). A noun only in the title or on the tiles doesn't count: the person reads this line on its own. Deliberate? Mark it: practices-allow copy: <the reason>.",
+    example: "name the noun before it (\"Pick up to 3 goals\") or write it instead (\"one of your goals\").",
+    words: {
+      pointers: `(?:one|each|either|neither|none|any|all|both|some|most|many|several|two|three)${GAP}of${GAP}them`,
+      numbers: `two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|a${GAP}few|a${GAP}couple${GAP}of|many|both|all`,
+      determiners: "the|these|those|your|my|our|their|its|his|her|some|other|any|such|own|all|both|many",
+      plural: "(?:[\\p{L}'’-]*\\p{L}(?<![sSuUiI])s|people|children|men|women|data|media)",
+      starters: "\\p{Lu}[\\p{L}'’-]*\\p{L}(?<![sSuUiI'’])s|People|Children",
+      notStarters: new Set(("its was has does yes perhaps sometimes always nevertheless besides afterwards towards whereas as ours yours " +
+        "theirs hers gets lets says keeps takes makes works opens closes shows asks counts needs stops starts runs means goes comes " +
+        "turns sends helps plays stays ends holds reads looks seems feels knows wants gives puts sits saves adds sets tells uses moves " +
+        "thanks news").split(" ")),
+      collective: "group|list|set|pair|team|family|bundle|batch|collection|selection|category",
+      and: "and|or|nor",
+    },
+  }),
 ];
 
 // Buttons whose whole label names no outcome (check-ui outcome, ui/visual-craft.md, "Every button

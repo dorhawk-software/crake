@@ -15,7 +15,10 @@
 // in the first 1024 bytes; lang, text that names no language while --lang is empty; reviewed,
 // every mock (an element marked data-mock) carries data-reviewed="<reviewer> <YYYY-MM-DD>
 // <hash>", the hash of the mock as it was reviewed, so a mock changed since says so; a page
-// with no mock marked says why on <body> (data-allow="reviewed: <the reason>").
+// with no mock marked says why on <body> (data-allow="reviewed: <the reason>"). A mock that
+// shows pictures (an <img>, an SVG <image>, a background image) hashes their bytes too, so a
+// picture redrawn under the same name counts as a change. Another site's picture is hashed by its
+// address, never fetched, so the hash doesn't change with the network.
 //
 // Exit 0: no findings. 1: findings, grouped by rule, each rule with its fix. 2: a page or Chrome
 // it couldn't use: never "clean".
@@ -24,7 +27,9 @@
 // (2026-11-20 to 23). Each round found what a script finds: "C / rozhodne", an option's letter
 // ending a line, and a table that scrolled sideways at 375 px. reviewed: on 25 Nov 2026 an
 // iPhone app built a warning box from a proposal's mock nobody had critiqued; its owner found
-// it "kinda ai sloppy" on the device, with a broken corner.
+// it "kinda ai sloppy" on the device, with a broken corner. Pictures: on 7 Dec 2026 an app icon's
+// dark-look ground was redrawn after its review; the page's markup, and so its hash, stayed the
+// same, and only a second review the agent chose to ask for saw the new pictures.
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { missingText, startChrome, unsupplied } from "./ui-chrome.mjs";
@@ -67,10 +72,25 @@ const RULE = {
     "Every mock is critiqued before it's shown, and again after it changes"],
 };
 
-// In the page, once: each mock's review record against the mock as it is now.
-const REVIEWS = `(() => {
+// In the page, once: each mock's review record against the mock as it is now, its pictures' bytes
+// included. A mock with no pictures hashes its markup alone, as before pictures counted.
+const REVIEWS = `(async () => {
   const found = [];
-  const hash = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
+  const fnv = (n, at) => { let h = 0x811c9dc5; for (let i = 0; i < n; i++) { h ^= at(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
+  const hash = (t) => fnv(t.length, (i) => t.charCodeAt(i));
+  const pictures = (m) => {
+    const urls = [];
+    for (const el of [m, ...m.querySelectorAll("*")]) {
+      if (el.tagName === "IMG" && el.currentSrc) urls.push(el.currentSrc);
+      if (el.tagName === "image") urls.push(new URL(el.href.baseVal, document.baseURI).href);
+      for (const u of getComputedStyle(el).backgroundImage.matchAll(/url\\("?([^")]+)"?\\)/g)) urls.push(new URL(u[1], document.baseURI).href);
+    }
+    return [...new Set(urls)];
+  };
+  const bytes = async (u) => {
+    if (!u.startsWith("data:") && new URL(u).origin !== location.origin) return "address";
+    try { const b = new Uint8Array(await (await fetch(u)).arrayBuffer()); return fnv(b.length, (i) => b[i]); } catch { return "unread"; }
+  };
   const mocks = [...document.querySelectorAll("[data-mock]")];
   const allow = (document.body.getAttribute("data-allow") || "").split(";").map((p) => p.split(":")).find((p) => p[0].trim() === "reviewed");
   if (!mocks.length) {
@@ -80,12 +100,15 @@ const REVIEWS = `(() => {
   }
   for (const m of mocks) {
     const name = m.getAttribute("data-mock") || "(unnamed)";
-    const now = hash(m.outerHTML.replace(/\\sdata-reviewed="[^"]*"/g, "").replace(/\\s+/g, " ").trim());
+    const markup = m.outerHTML.replace(/\\sdata-reviewed="[^"]*"/g, "").replace(/\\s+/g, " ").trim();
+    let seen = "";
+    for (const u of pictures(m)) seen += "\\n" + u.replace(location.origin, "") + " " + await bytes(u);
+    const now = hash(markup + seen);
     const record = (m.getAttribute("data-reviewed") || "").trim();
     const r = record.match(/^([\\w-]+) (\\d{4}-\\d{2}-\\d{2}) ([0-9a-f]{8})$/);
     if (!record) found.push({ rule: "reviewed", text: "mock '" + name + "' has no review record (its hash now: " + now + ")" });
     else if (!r) found.push({ rule: "reviewed", text: "mock '" + name + "' has a review record that isn't '<reviewer> <YYYY-MM-DD> <hash>': '" + record + "' (its hash now: " + now + ")" });
-    else if (r[3] !== now) found.push({ rule: "reviewed", text: "mock '" + name + "' changed since its review by " + r[1] + " on " + r[2] + " (reviewed as " + r[3] + ", now " + now + ")" });
+    else if (r[3] !== now) found.push({ rule: "reviewed", text: "mock '" + name + "' changed since its review by " + r[1] + " on " + r[2] + " (reviewed as " + r[3] + ", now " + now + "): its markup or a picture it shows changed" });
   }
   return found;
 })()`;
@@ -149,7 +172,7 @@ try {
       if (r.exceptionDetails) die(`${page} couldn't be measured: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
       for (const f of r.result.value) add(f.rule, f.text, W);
       if (W !== widths[0]) continue;
-      const v = await s("Runtime.evaluate", { expression: REVIEWS, returnByValue: true });
+      const v = await s("Runtime.evaluate", { expression: REVIEWS, returnByValue: true, awaitPromise: true });
       if (v.exceptionDetails) die(`${page}'s mocks couldn't be read: ${v.exceptionDetails.exception?.description || v.exceptionDetails.text}`);
       for (const f of v.result.value) add(f.rule, f.text);
     }

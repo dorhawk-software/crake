@@ -23,20 +23,21 @@ import { missingText, startChrome, unsupplied } from "./ui-chrome.mjs";
 import { serve } from "./ui-serve.mjs";
 import { markAudit } from "./ui-mark.mjs";
 import { motionAudit } from "./ui-motion.mjs";
+import { popAudit } from "./ui-pop.mjs";
 import { typeAudit } from "./ui-type.mjs";
 import { eachRender } from "./ui-each.mjs";
 import { flowAnchors, flowFindings } from "./ui-flow.mjs";
 import { objectAppearances, objectFindings } from "./ui-object.mjs";
 import { familyAudit } from "./ui-family.mjs";
 import { decodePng, pixelContrast } from "./ui-pixels.mjs";
-import { fixedWidth, THEMED } from "./ui-board.mjs";
+import { fitsScreen, fixedWidth, THEMED } from "./ui-board.mjs";
 import { report } from "./ui-report.mjs";
 import { readScale, scaleAudit } from "./ui-scale.mjs";
 import { readDesign } from "./ui-design.mjs";
 import { loadRules } from "./copy-audit.mjs";
 
 const opts = { widths: "1100 1440", themes: "light dark", targets: "button, a[href], [role=button], input, select, textarea, summary",
-  states: "focus hover active pressed", "min-text": "11", gap: "8", halo: "16", chrome: "", root: "", supplied: "",
+  states: "focus hover active pressed", "min-text": "11", gap: "8", halo: "16", room: "6", "phone-widths": "375 390", chrome: "", root: "", supplied: "",
   "safe-top": "54", "safe-bottom": "34", "safe-gap": "8", "copy-rules": "", scale: "", design: "", "design-note": "",
   "mark-stroke": "1", "mark-brand": "10", "mark-small": "24" };
 const files = [];
@@ -65,8 +66,8 @@ const { send, openPage, load, cleanup } = startChrome(opts.chrome, die);
 function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
-  const RULES = ["contain", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "flow", "object", "concentric", "near", "lone", "sheet", "action", "palette", "shape",
-    "busy", "working", "motion", "squash", "scale", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
+  const RULES = ["contain", "room", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "flow", "object", "concentric", "near", "lone", "sheet", "action", "palette", "shape",
+    "busy", "working", "motion", "squash", "pop", "scale", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
   // Scops' boards had false contrast findings under the scrim (2026-11-16).
@@ -401,6 +402,38 @@ function audit(cfg) {
     }
   }
 
+  // room: a word keeps room from the left and right edges of the shape it's drawn on (a fill or an edge;
+  // an inline highlight hugs its words by design). getshrike.app's ladder drew "Větvička" edge to edge
+  // in its rung at 390 px and 3 px past it at 375, in a chip with no side padding whose grid column
+  // shrank below the word; the site was measured at no phone width (a phone, 8 Dec 2026).
+  const shapeOf = (e) => {
+    for (let a = e; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const st = cs(a);
+      if (st.display === "inline" || st.display === "contents") continue;
+      const edged = ["Left", "Right"].some((k) => parseFloat(st[`border${k}Width`]) > 0 && st[`border${k}Style`] !== "none");
+      if (fills(a) || edged) return a;
+    }
+    return null;
+  };
+  const roomy = new Map();
+  for (const t of texts) {
+    if (t.covered || !t.lines.length) continue;
+    // One glyph in its own tile (a split-flap digit, an avatar's initial) fills it by design: not a word.
+    if ([...t.n.textContent.trim()].length < 2) continue;
+    const s = shapeOf(t.e);
+    if (!s || scrolls(s) || allowNode(s, "room") || allowNode(t.e, "room")) continue;
+    const r = s.getBoundingClientRect();
+    for (const l of t.lines) for (const [side, d] of [["left", l.left - r.left], ["right", r.right - l.right]]) {
+      if (d >= cfg.room - 0.5) continue;
+      const was = roomy.get(s);
+      if (!was || d < was.d) roomy.set(s, { d, side, t });
+    }
+  }
+  for (const [s, { d, side, t }] of roomy) {
+    const where = d < 0 ? `runs ${px(-d)} px past` : `sits ${px(d)} px from`;
+    add("room", s, `"${words(t.e)}" ${where} ${label(s)}'s ${side} edge; a word keeps ${cfg.room} px from the edges of the shape it's drawn on.`, label(s) + "|" + words(s));
+  }
+
   // centre: a centred block sits on its column's axis.
   for (const e of all) {
     const s = cs(e);
@@ -628,7 +661,7 @@ function audit(cfg) {
 // --- Run every board at every width and theme.
 const { urlOf } = await serve(opts.root, die);
 const without = new Set(); // boards measured without a file the design tool supplies
-const runs = [], flows = new Map(), objects = new Map(), marks = new Map(), types = new Map(), motions = new Map(), families = new Map(), rendersOf = new Map();
+const runs = [], flows = new Map(), objects = new Map(), marks = new Map(), types = new Map(), motions = new Map(), pops = new Map(), families = new Map(), rendersOf = new Map();
 const { vague, load: loadWords, retry: retryWords, step: stepWords, back: backWords } = await loadRules(opts["copy-rules"]);
 try {
   const sessionId = await openPage(["Page", "Runtime", "Animation"]);
@@ -636,7 +669,10 @@ try {
   for (const file of files) {
     const url = urlOf(file);
     const own = fixedWidth(file);
-    const widths = own ? [own] : opts.widths.split(/\s+/).filter(Boolean).map(Number);
+    // A page that fits itself to the screen (width=device-width) is read on phones too: it renders at
+    // the phone widths as well (getshrike.app was measured at none, 8 Dec 2026).
+    const nums = (v) => v.split(/\s+/).filter(Boolean).map(Number);
+    const widths = own ? [own] : fitsScreen(file) ? [...new Set([...nums(opts["phone-widths"]), ...nums(opts.widths)])] : nums(opts.widths);
     const themes = opts.themes.split(/\s+/).filter(Boolean);
     let themed = true;
     rendersOf.set(file, 0);
@@ -659,7 +695,7 @@ try {
         themed = t.exceptionDetails ? true : t.result.value !== false;
       }
       rendersOf.set(file, rendersOf.get(file) + 1);
-      const cfg = { targets: opts.targets, states: opts.states, minText: +opts["min-text"], gap: +opts.gap, halo: +opts.halo,
+      const cfg = { targets: opts.targets, states: opts.states, minText: +opts["min-text"], gap: +opts.gap, halo: +opts.halo, room: +opts.room,
         safeTop: +opts["safe-top"], safeBottom: +opts["safe-bottom"], safeGap: +opts["safe-gap"], fixedWidth: own, vague };
       const r = await s("Runtime.evaluate", { expression: `(${audit.toString()})(${JSON.stringify(cfg)})`, returnByValue: true, awaitPromise: true });
       if (r.exceptionDetails) throw new Error(`${file}: the audit failed in the page: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
@@ -685,6 +721,9 @@ try {
       // Busy controls and loops once per board, last: it may load the board again with motion allowed.
       if (!motions.has(file)) motions.set(file, await motionAudit(s, { targets: opts.targets }, () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file)));
       result.findings.push(...motions.get(file));
+      // Each control pressed once per board, with motion allowed: what pops (ui-pop.mjs).
+      if (!pops.has(file)) pops.set(file, await popAudit(s, { targets: opts.targets }, () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file)));
+      result.findings.push(...pops.get(file));
       runs.push({ file, theme, width, ...result });
     }
   }

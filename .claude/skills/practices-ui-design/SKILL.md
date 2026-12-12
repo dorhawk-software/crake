@@ -1,6 +1,6 @@
 ---
 name: practices-ui-design
-description: Design, redesign, polish or review any user interface the dorhawk practices way - a product identity researched first (audience, job, inspiration, market, real facts behind the metaphor), then three iterations agreed with the owner (the identity, a few parts, the whole app re-audited), on a design canvas before code, with the visual craft rules (tone not outlines, matching stroke ends, one drawing per object, 11 px floor, compact screens). Use for any new screen, dialog, icon, logo, empty state, animation or wording on screen, any redesign or identity pass, and before calling UI work done.
+description: Design, redesign, polish or review any user interface the dorhawk practices way - a product identity researched first (audience, job, inspiration, market, the maker's other products, real facts behind the metaphor), then three iterations agreed with the owner (the identity, a few parts, the whole app re-audited), on a design canvas before code, with the visual craft rules (tone not outlines, matching stroke ends, one drawing per object, 11 px floor, compact screens). Use for any new screen, dialog, icon, logo, empty state, animation or wording on screen, any redesign or identity pass, and before calling UI work done.
 ---
 
 # UI design, the practices way
@@ -73,7 +73,16 @@ sometimes edits it.
 - Every touch-up to an agreed design: its own small before/after page, made
   new for that change; a `Before-after:` trailer in the commit that names it.
 - Real context: the real frame, both themes, the longest language, and
-  the longest values the code accepts (visual-craft.md).
+  the longest values the code accepts (visual-craft.md); for an icon, the
+  owner's own Dock or home screen, beside what they run.
+- Depth on every surface, the app icon too (visual-craft.md). Options
+  differ in at least two of idea, ground, material and composition.
+- No option carries a signature of the maker's other products, listed
+  in the brief (identity-pass.md).
+- When your own drawings can't reach the bar, hand the drawing over as a
+  prompt with a sync-back list (design-before-build.md).
+- An app icon takes the platform's own glass (visual-craft.md, "Depth
+  and texture from a concept", step 11).
 - Run "Before you show anything" (identity-pass.md) on the rendered
   page, every time, before telling the owner it is ready, and the checks
   in visual-craft.md. This overrides a tool, canvas type or skill that
@@ -155,6 +164,12 @@ sometimes edits it.
   counts before a merge (common/gates.md).
 - One reading only: every number and limit names its subject and what
   happens when it runs out (visual-craft.md).
+- A screen says what it is about: its subject in its own words, every
+  "one of them" with its noun on the screen, a primer naming its
+  permission, in every shipped language (visual-craft.md). `check-copy`
+  and `check-permission-words` catch what a script can; every
+  screen gets a cold read (`.practices/bin/cold-read`: its text, its
+  picture on doubt), recorded for `check-cold-read`.
 - Dates, times and counts are picked, never typed; derived text
   recomputes; suggestions never fence (ui/pickers.md). A class of bug is
   fixed across every board in one pass.

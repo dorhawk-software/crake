@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Has every screen under COLD_READ_SHOTS that has no current record read cold, and writes its
+# record for check-cold-read (ui/visual-craft.md, "A screen says what it is about").
+#
+#   .practices/bin/cold-read              # every screen with no record, or a changed one
+#   .practices/bin/cold-read FILE...      # these screens (or records), read again
+#   .practices/bin/cold-read --dry-run    # which screens it would read; reads nothing
+#
+# A screen is its text (NAME.txt, from screen-text) or, with none, its picture. Each read is one
+# call of the claude CLI with nothing of the project in it: --safe-mode, no tools, an empty
+# folder, the brief as the system prompt and the screen as the message; four at a time. A text the
+# reader finds unclear, or one with an image that has no label, is read again from its picture
+# under COLD_READ_PICTURES. It writes records only: an unclear verdict is fixed on the screen,
+# then the screen is captured and read again. The reading is in cold-read.py.
+#
+# It calls the model, so it runs when you run it: never in lint, the hooks or CI. A read costs
+# about 750 tokens from a text, 4,700 from a picture (measured on 8 Dec 2026, sonnet).
+#
+# Why: on 8 Dec 2026 the owner asked for cheap cold reads: an agent per screen costs about
+# 20,000 tokens before it reads anything, and a picture's hash changes with every colour.
+#
+# Needs python3 and the claude CLI (signed in). Settings in .practices/config: COLD_READ_SHOTS,
+# COLD_READ_RECORDS (as check-cold-read), COLD_READ_PICTURES, COLD_READ_MODEL, COLD_READ_CLAUDE.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+COLD_READ_SHOTS=${COLD_READ_SHOTS-}
+COLD_READ_RECORDS=${COLD_READ_RECORDS-docs/cold-reads}
+# The screens' pictures, at the same paths as their texts (en/goals.png beside en/goals.txt), read
+# when a text is in doubt. Empty: COLD_READ_SHOTS. They may live outside git (the UI suite's
+# results), as the texts are what the gate reads.
+COLD_READ_PICTURES=${COLD_READ_PICTURES-}
+# The reader's model, as the claude CLI's --model takes it.
+COLD_READ_MODEL=${COLD_READ_MODEL-sonnet}
+# The claude CLI.
+COLD_READ_CLAUDE=${COLD_READ_CLAUDE-claude}
+
+if [ -z "$COLD_READ_SHOTS" ]; then
+    echo "cold-read: COLD_READ_SHOTS isn't set in .practices/config, so there are no screens to read. Set it to the folder of the screens' texts (from screen-text) or screenshots, a folder per language." >&2
+    exit 2
+fi
+if ! command -v python3 >/dev/null; then
+    echo "cold-read: needs python3, which isn't installed." >&2
+    exit 2
+fi
+if ! command -v "$COLD_READ_CLAUDE" >/dev/null; then
+    echo "cold-read: needs the claude CLI ($COLD_READ_CLAUDE), which isn't on PATH. Install Claude Code and sign in, or set COLD_READ_CLAUDE." >&2
+    exit 2
+fi
+exec python3 "$PRACTICES_BIN/cold-read.py" --shots "$COLD_READ_SHOTS" --records "$COLD_READ_RECORDS" \
+    --pictures "${COLD_READ_PICTURES:-$COLD_READ_SHOTS}" --model "$COLD_READ_MODEL" --claude "$COLD_READ_CLAUDE" "$@"

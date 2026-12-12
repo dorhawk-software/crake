@@ -177,6 +177,7 @@ def from_jsx(text, path):
 # Voice marks in string catalog entries' comments, by (path, line of each
 # string the entry shows): from_catalog fills it, the voice check reads it.
 CATALOG_MARKS = {}
+COPY_CATALOG_MARKS = {}  # check-copy's exceptions, in a catalog entry's comment: practices-allow copy: <reason>
 
 
 def from_json(text, path):
@@ -219,7 +220,8 @@ def from_catalog(text, path, data):
     """An Xcode string catalog. Its key is the source language's copy when the
     entry has no localization of that language (1.9.1: an app's English was
     never read). A stale entry doesn't ship. A real quote is marked in the
-    entry's comment, which Xcode keeps: practices-allow voice: <reason>."""
+    entry's comment, which Xcode keeps: practices-allow voice: <reason>, and
+    check-copy's exception the same way: practices-allow copy: <reason>."""
     src = data.get("sourceLanguage")
     out = []
     for key, entry in data["strings"].items():
@@ -229,6 +231,7 @@ def from_catalog(text, path, data):
         at = text.find(json.dumps(key, ensure_ascii=False))
         ln = line_at(text, at) if at >= 0 else 1
         mark = ALLOW.search(entry.get("comment") or "")
+        copy_mark = COPY_ALLOW.search(entry.get("comment") or "")
         first = len(out)
         locs = entry.get("localizations") if isinstance(entry.get("localizations"), dict) else {}
         if src and src not in locs and key.strip():
@@ -240,6 +243,9 @@ def from_catalog(text, path, data):
         if mark:
             for line, _, _ in out[first:]:
                 CATALOG_MARKS[(path, line)] = mark.group(1).strip()
+        if copy_mark:
+            for line, _, _ in out[first:]:
+                COPY_CATALOG_MARKS[(path, line)] = copy_mark.group(1).strip()
     return [(ln, s, lang.split("-")[0].split("_")[0] if lang else None) for ln, s, lang in out]
 
 
@@ -385,7 +391,7 @@ def dump(argv):
         lines = text.split("\n")
         for ln, s, lang in strings:
             marks = [m for m in (COPY_ALLOW.search(x) for x in lines[max(0, ln - 2):ln]) if m]
-            allow = re.sub(r"\s*(\*/|-->)\s*$", "", marks[-1].group(1)).strip() if marks else None
+            allow = re.sub(r"\s*(\*/|-->)\s*$", "", marks[-1].group(1)).strip() if marks else COPY_CATALOG_MARKS.get((path, ln))
             out["strings"].append({"path": path, "line": ln, "text": s, "lang": lang, "allow": allow})
     json.dump(out, sys.stdout, ensure_ascii=False)
     return 0

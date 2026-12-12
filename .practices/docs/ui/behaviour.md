@@ -392,6 +392,86 @@ around an assignment of it in any file, no `.animation(_:value:)` on it,
 no transition on the swapped views. Compose, React Native, the web and
 GPUI aren't read yet. Whether the direction is right is review.
 
+## A change you can see moves
+
+**What.** What appears, leaves, or changes its tone, size or place when
+a state flips takes a short animation from where it was; nothing swaps
+in one frame. Something that comes or goes fades, and folds if it held
+room, so nothing below jumps. A tone or a shadow fades between its two
+values. A thing replaced in place fades into what replaces it, at its
+height. Interface motion stays short and eased out
+([under about 300 ms](#interface-transitions-stay-under-about-300-ms),
+[fast then soft](#motion-starts-fast-and-lands-soft)). A selection, a
+press, text you type, a live value and a theme switch change at once.
+With reduced motion, a fade, or nothing.
+
+**Why.** On 11 Dec 2026 the owner of Jay, a GPUI terminal app, found
+five changes in one day that swapped in a frame: a lifted row's tone, a
+pressed Done button, a row marked done, a closed section, and a row
+dropped into a folded group. Each was found by eye in a walk, and each
+cost a build and a second walk to fix with a 200 to 280 ms fade or fold.
+The design named what happened, never how it moved, so the code did the
+simplest thing: it cut.
+
+**Apply.**
+- **What moves, and how.**
+  - Comes or goes: fade, and fold its height, padding and the list's gap
+    together (200 ms).
+  - Replaced in place: the old fades out as the new fades in (200 ms).
+  - Lifted or set down: its tone and shadow fade (about 200 ms).
+  - A menu: fades in (150 ms), out (100 ms), and grows from its control.
+  - An action's own moment (a Done button filling): up to 280 ms.
+- **The fine details.**
+  - A tween starts from where the value is now, never from its rest, so
+    a change of mind turns it around mid-way.
+  - What leaves stays drawn until its fade ends; take it out of the
+    model after, or draw its ghost from what you kept.
+  - A height that eases clips its content at the closing edge.
+  - A count changes when what it counts lands, not before.
+  - The frame keeps redrawing while anything moves, and stops after.
+- **GPUI:** keep a tween per moving value (a `Tween` with `toward`, or
+  `with_animation`), read it in render (`.opacity(t.value(now))`,
+  `.h(px(full * t.value(now)))`), and run a ticker while it moves. A
+  style written `.bg(if lifted { a } else { b })` is a cut.
+- **SwiftUI:** set the flag in `withAnimation(.snappy)`, or put
+  `.animation(.snappy, value: flag)` on the view; a view under `if flag`
+  gets `.transition(.opacity)` or a move from its edge.
+- **React Native:** Reanimated's `entering` and `exiting` on what comes
+  and goes, `withTiming` in `useAnimatedStyle` for a look, or
+  `LayoutAnimation.configureNext` before the state changes.
+- **Web:** a CSS `transition` on the property, `@starting-style` for
+  what enters, or the View Transitions API.
+- An instant change on purpose (a caret, a jump you asked for) is marked
+  `// practices-allow pop: <the reason>`.
+
+**Check.** `check-motion` (pop) reads three stacks. In Rust with GPUI (a
+`.rs` file with a `gpui::` path): a style switched by `if` or `match`, or
+set in `.when(cond, …)`, and a child shown by `.when`, unless its value
+comes from a tween. In SwiftUI: a view shown by `if` on a Bool `@State`
+or `@Binding` with no `.transition`, and a look switched by `flag ? a :
+b`, unless the flag is animated where it's set (in any file) or followed
+by `.animation(_:value:)`. In React Native and React: an element shown by
+`{flag && <…>}` and a style switched on a `useState` flag, unless it
+animates its own entry or the file uses `LayoutAnimation` or
+`AnimatePresence`. A selection, a press, the theme and a bare call (the
+platform's) are left alone. A change made by the drawing's structure (an
+element drawn in another layer, a list that drops a row) can't be read
+in code; it shows in the frames:
+- `check-ui` (pop) presses each control on a board with motion allowed,
+  up to 16, and compares every element before the press, two frames
+  after it and once it settles. An element that already looks final two
+  frames in, with nothing animating it or anything around it, appeared,
+  vanished or changed its look in one frame. It doesn't press a
+  selection (a tab, a radio, anything `aria-selected` or `aria-pressed`),
+  a field, or a link that leaves the page. The look of the pressed
+  control, and of everything that holds it, is left alone. A deliberate one is marked `data-allow="pop: <reason>"`.
+- A GPUI app logs its pops in a debug build
+  ([rust/gpui.md](../rust/gpui.md#a-pop-watcher-in-debug-builds)).
+- SwiftUI and React Native have no watcher yet
+  ([ROADMAP.md](../ROADMAP.md)). Compose and CSS files aren't read yet.
+
+Whether the motion fits is review.
+
 ## Motion starts fast and lands soft
 
 **What.** Interface motion eases out or springs: it leaves at speed and

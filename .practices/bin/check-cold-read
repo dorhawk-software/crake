@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# The cold-read gate (ui/visual-craft.md, "A screen says what it is about"):
+# every screen of the app, in every language, was read cold by a reader
+# who saw only that screen, its text (from screen-text) or its picture, and
+# the reader found it clear. Each screen under COLD_READ_SHOTS has its
+# record under COLD_READ_RECORDS, at the same path with .md for its ending
+# (shots/cs/goals.txt is docs/cold-reads/cs/goals.md): the screen's hash,
+# the date, the reader, the reader's one-line answer to "what is this
+# screen for, and what does it ask of me", each word that points and what
+# it points at, and the verdict, clear or unclear with what was missing.
+# The reading is in cold-read-audit.py.
+#
+#   .practices/bin/check-cold-read            # every screen and record
+#   .practices/bin/check-cold-read FILE...    # just these screens or records
+#   .practices/bin/check-cold-read --files    # the files it reads, for the hooks
+#
+# It fails on a screen with no record, a record missing a line, a record
+# whose hash isn't the screen's (it changed since its read), a verdict of
+# unclear, and a record whose screen is gone. Each finding says how to fix
+# it; .practices/bin/cold-read writes the records. With COLD_READ_SHOTS
+# empty it is off, and says so. Set, it reads the folder; a folder that is
+# missing or holds no screen fails: nothing could be checked.
+#
+# Why: on 8 Dec 2026 a tester read an iPhone app's onboarding and found
+# two screens whose meaning wasn't on the screen: "one of them" pointing
+# at nothing, and a notification primer that never said "notifications".
+# The rule left whether the reason is clear to review; none caught them.
+#
+# Needs python3; without it, it fails, never passes. Settings in
+# .practices/config: COLD_READ_SHOTS, COLD_READ_RECORDS (below).
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+# The settings (here, not in lib.sh, as check-scale's: the checks that hash lib.sh keep their
+# benchmarks). The folder of the screens, a folder per language (en/, cs/): each screen's text
+# (.txt, from screen-text) or its screenshot (PNG or JPEG), at any depth, kept in git; a text is read
+# in its picture's place. Empty: the gate is off, and says so. And the folder of their records, one
+# .md per screen at its path.
+COLD_READ_SHOTS=${COLD_READ_SHOTS-}
+COLD_READ_RECORDS=${COLD_READ_RECORDS-docs/cold-reads}
+
+# The files it reads, for claude-hook and pre-commit: the screens and the records, tracked,
+# new or ignored (none while it is off).
+if [ "${1:-}" = --files ]; then
+    [ -n "$COLD_READ_SHOTS" ] || exit 0
+    [ ! -d "$COLD_READ_SHOTS" ] || find "$COLD_READ_SHOTS" -type f \( -iname '*.txt' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) | sed 's|^\./||'
+    [ ! -d "$COLD_READ_RECORDS" ] || find "$COLD_READ_RECORDS" -type f -name '*.md' | sed 's|^\./||'
+    exit 0
+fi
+if [ -z "$COLD_READ_SHOTS" ]; then
+    echo "check-cold-read: off: COLD_READ_SHOTS isn't set in .practices/config, so no screen's cold read is checked (ui/visual-craft.md, \"A screen says what it is about\"). Turn it on: set it to the folder of the screens' texts (screen-text) or screenshots, a folder per language, and have them read with .practices/bin/cold-read."
+    exit 0
+fi
+if ! command -v python3 >/dev/null; then
+    echo "check-cold-read: needs python3, which isn't installed; the cold reads are unchecked." >&2
+    exit 2
+fi
+exec python3 "$PRACTICES_BIN/cold-read-audit.py" --shots "$COLD_READ_SHOTS" --records "$COLD_READ_RECORDS" "$@"

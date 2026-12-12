@@ -51,6 +51,10 @@ Ask, don't guess:
 
 Never lower a limit to get started; record today's state so it can only
 improve:
+- The cold reads have no baseline: have every screen read and recorded
+  (`.practices/bin/cold-read`; ui/visual-craft.md, "A screen says what
+  it is about") before
+  setting `COLD_READ_SHOTS`.
 - Files over 700 lines: list each in `.practices/size-allowlist` with its
   current count (`.practices/bin/check-size` prints them).
 - Functions over 200 lines: `#[expect(clippy::too_many_lines, reason =

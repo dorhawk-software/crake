@@ -152,7 +152,8 @@ only a reviewer's eye.
 4. A deliberate exception (a quoted name, a brand) is marked with its
    reason: `data-allow="copy: the product's own name"` on a board's
    element, or `practices-allow copy: <reason>` on a string's line or the
-   one above. A mark without a reason of three words is a finding.
+   one above, or in an Xcode string catalog entry's comment. A mark
+   without a reason of three words is a finding.
 5. Run it on the shipped strings, not only on boards: those are what
    people read.
 
@@ -169,6 +170,15 @@ The kit ships three languages:
 - **es**: `al-del` ("a el" is "al", "de el" is "del"), `y-e` (padres e
   hijos), `o-u` (siete u ocho).
 - **en**: `a-an` (an hour, an SMS, a user, a one-off).
+- In each of the three, a pointer rule (`pointer`, `pointer-cs`,
+  `pointer-es`): "one of them", "jeden z nich", "una de ellas" with no
+  noun earlier in the same string
+  ([ui/visual-craft.md](../ui/visual-craft.md#a-screen-says-what-it-is-about)).
+  `copy-rules/pointer.mjs` builds it from a language's words; a
+  project's own rules file can build one for its language. A rule that
+  belongs to another practice names it, `doc: "ui/visual-craft.md"`,
+  and `once: true` says a finding once per line (a catalog's plural
+  forms repeat one text).
 
 **Check.** `check-copy` reads the boards (`UI_BOARDS`) and the copy
 files (`VOICE_FILES`), or `COPY_FILES` when set, and runs each

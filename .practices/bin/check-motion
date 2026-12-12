@@ -37,7 +37,22 @@
 #   isPressed, pressed), or a Compose animate*AsState reading
 #   collectIsPressedAsState(), with a delay or a curve over 150 ms. A slow
 #   press look on purpose is marked practices-allow press: <the reason>.
-# The reading is in motion-audit.py and motion_timing.py.
+# - pop: a change you can see moves (ui/behaviour.md). What appears, leaves
+#   or changes its look when a state flips takes a short animation; nothing
+#   swaps in one frame. In Rust with GPUI (a .rs file with a gpui:: path), a style
+#   switched by if or match (.bg(if lifted ..)) or set in .when(cond, ..),
+#   and a child shown by .when; in SwiftUI, a view shown by if on a Bool
+#   @State or @Binding with no .transition, and a look switched by flag ? a
+#   : b, unless the flag is animated where it's set (any file) or followed
+#   by .animation(_:value:); in React Native and React, an element shown by
+#   {flag && <...>} or a style switched by flag ? a : b on a useState flag,
+#   unless it animates its own entry (entering, exiting, layout, Animated.,
+#   motion., Moti) or the file uses LayoutAnimation or AnimatePresence. A
+#   value from a tween passes; a selection and a press are left alone (they
+#   switch at once by their own rules). An instant change on purpose is
+#   marked practices-allow pop: <the reason>. A GPUI app's owner found five
+#   such changes by eye on 11 Dec 2026, each fixed by a 200 to 280 ms fade.
+# The reading is in motion-audit.py, motion_timing.py and motion_pop.py.
 #
 #   .practices/bin/check-motion            # every file it reads
 #   .practices/bin/check-motion FILE...    # just these
@@ -56,7 +71,7 @@
 # or more:
 #   // practices-allow motion: the capsule slides between tabs
 # The motion rules take their own names (practices-allow ease, enter,
-# duration, press); practices-allow continuous excuses ease and duration
+# duration, press, pop); practices-allow continuous excuses ease and duration
 # only, and repetition never excuses enter or press.
 #
 # Why: on 25 Nov 2026 an iPhone app's two-week chart flickered on every
@@ -72,9 +87,10 @@
 # The ratchet, and the other stacks' files (here, not in lib.sh, as check-scale's are: a change
 # to lib.sh asks every check that calls a model for a new benchmark).
 MOTION_BASELINE=${MOTION_BASELINE-.practices/motion-baseline}
-# The Kotlin, TypeScript, JavaScript and CSS files it reads for how motion moves (the selection and
-# place rules read Swift only), tests, packages and built files left out.
-MOTION_OTHER_FILES=${MOTION_OTHER_FILES-':(glob)**/*.kt :(glob)**/*.ts :(glob)**/*.tsx :(glob)**/*.js :(glob)**/*.jsx :(glob)**/*.css :(glob)**/*.scss :(exclude,glob)**/node_modules/** :(exclude,glob)**/*.min.* :(exclude,glob)**/*.test.* :(exclude,glob)**/*.spec.* :(exclude,glob)**/__tests__/** :(exclude,glob)**/src/test/** :(exclude,glob)**/src/androidTest/** :(exclude,glob)**/dist/** :(exclude,glob)**/build/** :(exclude,glob).practices/**'}
+# The Kotlin, TypeScript, JavaScript, CSS and Rust files it reads for how motion moves and whether it
+# moves (the selection and place rules read Swift only; pop reads a .rs file only with a gpui:: path),
+# tests, packages and built files left out.
+MOTION_OTHER_FILES=${MOTION_OTHER_FILES-':(glob)**/*.rs :(glob)**/*.kt :(glob)**/*.ts :(glob)**/*.tsx :(glob)**/*.js :(glob)**/*.jsx :(glob)**/*.css :(glob)**/*.scss :(exclude,glob)**/node_modules/** :(exclude,glob)**/*.min.* :(exclude,glob)**/*.test.* :(exclude,glob)**/*.spec.* :(exclude,glob)**/__tests__/** :(exclude,glob)**/src/test/** :(exclude,glob)**/src/androidTest/** :(exclude,glob)**/dist/** :(exclude,glob)**/build/** :(exclude,glob).practices/**'}
 
 # Every file it reads: the Swift (MOTION_FILES), then the other stacks' (MOTION_OTHER_FILES).
 motion_all_files() {
@@ -99,7 +115,7 @@ esac
 if [ $# -gt 0 ] && [ "$mode" != write-baseline ]; then
     files=()
     for f in "$@"; do
-        case $f in *.swift | *.kt | *.ts | *.tsx | *.js | *.jsx | *.css | *.scss) files+=("$f") ;; esac
+        case $f in *.swift | *.rs | *.kt | *.ts | *.tsx | *.js | *.jsx | *.css | *.scss) files+=("$f") ;; esac
     done
 else
     files=()
@@ -108,7 +124,7 @@ else
     done < <(motion_all_files | awk '!seen[$0]++')
 fi
 if [ ${#files[@]} = 0 ]; then
-    echo "check-motion: no Swift, Kotlin, TypeScript, JavaScript or CSS files (MOTION_FILES, MOTION_OTHER_FILES in .practices/config), nothing to check."
+    echo "check-motion: no Swift, Rust, Kotlin, TypeScript, JavaScript or CSS files (MOTION_FILES, MOTION_OTHER_FILES in .practices/config), nothing to check."
     exit 0
 fi
 if ! command -v python3 >/dev/null; then

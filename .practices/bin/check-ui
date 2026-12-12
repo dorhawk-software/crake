@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # The UI gate: every HTML design board, rendered in headless Chrome at each
 # width and in light and dark, measured against ui/visual-craft.md (what
-# runs past its surface, cut-off content, targets closer than 8 px, text
+# runs past its surface, a word without room in its chip, cut-off content, targets closer than 8 px, text
 # under 11 px, rings drawn with box-shadow, shadows that fall toward the
 # light, rings within 16 px of a text's ink, centring off the axis, states
 # that move content, buttons without an icon or with a label that names no
 # outcome, icons that aren't the drawn family's (ui-family.mjs), like controls that look unlike, targets in a phone's safe areas,
 # labels that wrap, a live page behind an open sheet, contrast, loops that
-# don't stop for reduced motion, words scaled out of their shape) and ui/feedback.md (a busy control,
+# don't stop for reduced motion, words scaled out of their shape), ui/behaviour.md (a change you can see
+# moves: each control pressed with motion allowed, and what appeared, vanished or changed its look in one
+# frame, ui-pop.mjs) and ui/feedback.md (a busy control,
 # aria-busy="true", that can still be pressed, doesn't end its words in
 # "…", or has nothing moving in it). The measuring is in ui-audit.mjs,
 # beside this script, ui-motion.mjs, ui-join.mjs (a joined line that
@@ -21,7 +23,9 @@
 #
 # A fixed-width board (a 390 px phone) renders at its own width: say it in
 # <meta name="viewport" content="width=390">, or in canvas.json beside it.
-# A board with no dark rules renders in one theme.
+# A page that fits the screen (width=device-width: a product's site, a
+# proposal page) renders at UI_PHONE_WIDTHS too, as a phone shows it. A board
+# with no dark rules renders in one theme.
 #
 #   .practices/bin/check-ui            # every board (UI_BOARDS), git-ignored ones too
 #   .practices/bin/check-ui FILE...    # just these
@@ -49,7 +53,7 @@
 #
 # Needs Node 18+ and Chrome or Chromium; without them it fails, never
 # passes. Settings in .practices/config: UI_BOARDS, UI_WIDTHS, UI_THEMES,
-# UI_TARGETS, UI_STATES, UI_CHROME (see lib.sh).
+# UI_PHONE_WIDTHS, UI_TARGETS, UI_STATES, UI_CHROME (see lib.sh).
 
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -138,7 +142,7 @@ done <<EOF
 $boards
 EOF
 
-nice -n 10 node "$PRACTICES_BIN/ui-audit.mjs" --chrome "$chrome" --root "$UI_ROOT" --supplied "$UI_SUPPLIED" --widths "$UI_WIDTHS" \
+nice -n 10 node "$PRACTICES_BIN/ui-audit.mjs" --chrome "$chrome" --root "$UI_ROOT" --supplied "$UI_SUPPLIED" --widths "$UI_WIDTHS" --phone-widths "$UI_PHONE_WIDTHS" \
     --themes "$UI_THEMES" --targets "$UI_TARGETS" --states "$UI_STATES" --copy-rules "$COPY_RULES" --scale "$scale" --design "$declared" \
     --design-note "$note" \
     --ratchet "$ratchet" --baseline "$UI_BASELINE" "${list[@]}"

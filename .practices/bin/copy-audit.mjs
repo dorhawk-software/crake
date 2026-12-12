@@ -19,7 +19,8 @@
 //
 // The rules are copy-rules/<lang>.mjs beside this file, plus the project's
 // own in --rules DIR (.practices/copy-rules): a language with copy and no
-// rules file is a finding. An element marked data-fact="KEY" holds a fact
+// rules file is a finding. A rule that belongs to another practice names its
+// doc (the pointer rules, ui/visual-craft.md, built by copy-rules/pointer.mjs). An element marked data-fact="KEY" holds a fact
 // several boards show (an event's time, a name): every board says it in
 // the same words. --context names boards read only for their facts.
 // --baseline is the ratchet (ratchet.mjs, COPY_BASELINE): a file's findings for a rule held while
@@ -153,7 +154,7 @@ async function main(argv) {
   const fallback = langOf(opts.lang);
 
   const findings = [], broken = [], facts = [];
-  const unknown = new Map(), missing = new Map();
+  const unknown = new Map(), missing = new Map(), once = new Set();
   const note = (rule, file, line, text) => findings.push({ rule, file, line, text });
   const pieces = []; // { file, text, chunks }
   const boards = files.filter((f) => /\.html?$/i.test(f)), others = files.filter((f) => !/\.html?$/i.test(f));
@@ -190,7 +191,10 @@ async function main(argv) {
           const c = chunkAt(m.index);
           if (langAt(c) !== lang || p.chunks.some((x) => x.allow && x.start < m.index + m[0].length && (x === c || x.start >= m.index))) continue;
           const said = rule.check(m);
-          if (said) note(rule.id, p.file, c.line, said);
+          // A rule marked once says a finding once per line: a catalog's plural forms often repeat one text.
+          const key = `${rule.id}|${p.file}|${c.line}|${said}`;
+          if (said && !(rule.once && once.has(key))) note(rule.id, p.file, c.line, said);
+          if (rule.once) once.add(key);
         }
       }
     }
@@ -246,7 +250,8 @@ async function main(argv) {
       last = f.rule;
       const n = list.filter((x) => x.rule === f.rule).length, r = ruleOf(f.rule);
       const [what, fix] = WHAT[f.rule] || [`${r.what} (${r.lang})`, r.fix];
-      console.log(`\n[${f.rule}] ${n} finding${n > 1 ? "s" : ""}. Rule: ${what} (.practices/docs/${f.rule === "fact" ? "ui/design-before-build.md" : "common/voice.md"}).`);
+      const doc = f.rule === "fact" ? "ui/design-before-build.md" : r?.doc || "common/voice.md";
+      console.log(`\n[${f.rule}] ${n} finding${n > 1 ? "s" : ""}. Rule: ${what} (.practices/docs/${doc}).`);
       if (fix !== "-") console.log(`  Fix: ${fix}`);
     }
     console.log(`  - ${f.file}${f.line ? ":" + f.line : ""} ${f.text}`);

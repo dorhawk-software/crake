@@ -11,6 +11,7 @@ export const RULE = {
   missing: ["A page is measured with its style, scripts and fonts", "Link it so it loads from here: relatively (app.css), or from the site's root with UI_ROOT=<the folder the site is served from> in .practices/config. Nothing else was measured on this page.", "-", "common/gates.md"],
   align: ["Buttons follow the column", "Start the row where the text starts (main action first, escape last), or fill the column with equal parts; one forward action may sit at the trailing edge.", "A surface the platform draws (a macOS alert)"],
   contain: ["Nothing runs past the surface it is drawn on", "Make the surface wider, let the row wrap, or shorten the words.", "A badge or tooltip that hangs over an edge on purpose"],
+  room: ["A word keeps room inside its shape", "Pad the shape (6 px or more each side), let its column grow with its word (minmax(max-content, 1fr)), or shorten the word.", "A highlight drawn tight around its words"],
   clip: ["Nothing is cut off by a box too small for it", "Make the box fit its content, or let the content wrap.", "A list that scrolls, drawn mid-scroll"],
   gap: ["Separate targets keep their distance", "Keep 8 px between separate targets; make a repeated action the whole row.", "A segmented control, a grid of like cells, list rows inside one card"],
   "text-size": ["Nothing anyone reads under 11 px", "Use the 11 px floor of the type scale.", "A glyph inside a shape (an avatar's initials)"],
@@ -52,6 +53,7 @@ export const RULE = {
   busy: ["A press answers at once: a busy control takes no more presses and says what is happening", "Disable it (disabled, or aria-disabled=\"true\"), its shortcut and menu item too; drop the pointer cursor; name the work in progress form, ending in … (U+2026): \"Opening Enterprise Architect…\".", "A control whose press stops the work (Stop)", "ui/feedback.md"],
   working: ["Work shows it's happening: a busy control moves while it works", "Play the work's own motion inside the control (the product's mark, not a generic spinner), from the press until the result shows.", "A control the board draws busy, whose motion is drawn elsewhere on the screen", "ui/feedback.md"],
   motion: ["Motion with a reason: with reduced motion, nothing loops", "Stop the loop under @media (prefers-reduced-motion: reduce) and rest on a still frame that still makes sense; words in progress form (\"Installing…\") say it's working.", "A loop that is the content itself (a video the person started)"],
+  pop: ["A change you can see moves", "Give it a transition from where it was, 150 to 300 ms, eased out: a fade (opacity) and a fold (height, with interpolate-size: allow-keywords, or grid-template-rows 0fr to 1fr) for what comes and goes, @starting-style for what enters, a transition on the tone or size that changes; keep what leaves drawn until its fade ends. With prefers-reduced-motion, a fade or nothing.", "A change that is the content itself (a live value, a caret), or a jump the person asked for", "ui/behaviour.md"],
   squash: ["A resize never shows a squashed frame", "Animate the size and let the content lay out at every frame (or resize without the animation, or crossfade); never scale content to a size it wasn't laid out for.", "A drawing whose squash is its idea (a bouncing ball), with no words in it"],
   allow: ["Every exception has a written reason", "Write data-allow=\"rule: a reason of at least three words\".", "-"],
 };
@@ -70,6 +72,13 @@ export function fixedWidth(file) {
   const meta = head.match(/<meta\b[^>]*name=["']?viewport["']?[^>]*>/i);
   const w = meta && meta[0].match(/content=["'][^"']*\bwidth\s*=\s*(\d+)/i);
   return w ? +w[1] : 0;
+}
+// Whether a page fits itself to the screen (<meta name="viewport" content="width=device-width">): a site's
+// page or a proposal page, read on phones as well as on a desk.
+export function fitsScreen(file) {
+  const head = readFileSync(file, "utf8").slice(0, 20000);
+  const meta = head.match(/<meta\b[^>]*name=["']?viewport["']?[^>]*>/i);
+  return !!meta && /content=["'][^"']*\bwidth\s*=\s*device-width/i.test(meta[0]);
 }
 // Whether the board draws differently in the dark: a prefers-color-scheme rule, light-dark(), a dark
 // color-scheme, or a script that asks. A sheet it can't read (another origin) counts as themed.

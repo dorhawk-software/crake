@@ -25,8 +25,8 @@ before the next starts:
 **What.** Ideally the identity is researched before anything is built,
 and the app is polished from its first screen. A redesign after the app
 exists should not be needed. The research covers who the app is for, what
-it does and for which process, what inspires it, and what the market
-already looks like.
+it does and for which process, what inspires it, what the market
+already looks like, and what the maker's other products look like.
 
 **Why.** All three passes of 2026-11-11 polished apps that already
 shipped screens. Each one meant redrawing work that was already built and
@@ -55,6 +55,10 @@ identity brief:
    the facts about it, gathered from real sources.
 6. **Tone.** How serious the product must be, with one sentence on what
    would go too far.
+7. **Siblings.** The maker's other products, and each one's signature:
+   its ground, its figure, its material, its signature element. Shrike:
+   a dark tile, a cartoon bird, split-flap tiles. Crake: a white
+   geometric bird on charcoal. The new product shares none of them.
 
 Show the brief to the owner and agree on it. Then design the first
 screens with it. For an existing product, write the brief first anyway:
@@ -726,6 +730,14 @@ in the whole proposal.
     audit again: gaps between targets, safe areas, the space around
     halos, meaningful rings
     ([visual-craft.md](visual-craft.md#separate-targets-keep-their-distance)).
+16. Hold every option against the brief's siblings
+    ([above](#identity-first-before-the-first-screen)) and against each
+    other. Withdraw one that carries a sibling's signature. Options that
+    differ in only one way (a pose, a crop) are one option. Jay's first
+    icons failed both (2026-12-07).
+17. Test a recommendation against what the owner has rejected before.
+    Jay's dark look was first recommended on a dusk ground: a dark tile
+    with a bird, the signature the owner had rejected that morning.
 
 **Check.** The handoff message says these checks ran, on the rendered
 page, and what they found.

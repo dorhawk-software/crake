@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Turns an XCUITest hierarchy into the screen's text a cold reader is given
+# (ui/visual-craft.md, "A screen says what it is about"): one line per thing on the screen, top to
+# bottom, its kind and its words ("button: Continue").
+#
+#   .practices/bin/screen-text HIERARCHY...          # each to stdout
+#   .practices/bin/screen-text --out DIR HIERARCHY   # DIR/<its name>.txt
+#
+# HIERARCHY is XCUIApplication's debugDescription, saved by a UI test while the screen shows (an
+# attachment beside its screenshot). The texts go under COLD_READ_SHOTS, a folder per language,
+# kept in git; check-cold-read reads them, and cold-read has them read. A control is one line, a
+# group of single characters (a flip clock's digits) its label once, and an image with no label
+# "image: (no label)": what VoiceOver can't say, a text reader can't see either. The reading is in
+# screen-text.py.
+#
+# Why: on 8 Dec 2026 the owner asked whether cold reads could read the text on a screen instead
+# of its picture: about 750 tokens a read instead of 4,700 (measured on 8 Dec 2026, sonnet), and a hash that changes only when the
+# words do.
+#
+# Needs python3.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+if ! command -v python3 >/dev/null; then
+    echo "screen-text: needs python3, which isn't installed." >&2
+    exit 2
+fi
+exec python3 "$PRACTICES_BIN/screen-text.py" "$@"

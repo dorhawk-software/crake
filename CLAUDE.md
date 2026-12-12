@@ -336,7 +336,8 @@ one line each:
 - The practices' baselines: 504 simple-code findings, 968 known guards,
   3926 types that don't say what they hold; since 1.33.0 (2026-12-06),
   63 findings on the design screens (scale, shape, concentric, near),
-  and the checks that don't read GPUI yet (the kit's ROADMAP).
+  and the checks that don't read GPUI yet (the kit's ROADMAP); since
+  1.36.0, the parts that still go in one frame (Forget's row, the steps).
 - A colleague's Mac where Crake doesn't work (2026-11-27): cause
   unknown; waiting for their Diagnostics report.
 - The update notification ("once, then a week later"; Crake downloads
@@ -433,6 +434,13 @@ check, the magic numbers). Read .practices/README.md.
   spacing steps, agreed by the user that day), with a Do and a Don't per
   colour. A change to theme.rs changes the tokens in the same commit:
   the kit doesn't read GPUI's Rust yet, so nothing else catches the drift.
+- Since practices 1.36.0 (2026-12-12) `check-motion` reads GPUI: a look or
+  a part switched by a state eases, with `motion.rs`'s helpers (`inked`,
+  `comes`, `arrives`, `toward`; `controls::copy_word`, `tick_box`), never
+  by hand. A selection is at once: name its flag `selected`. What can't
+  change while it's shown says so (`// practices-allow pop: <reason>`).
+  The screens in `design/screens/` cross-fade too (`support.js`). What
+  the check doesn't see: docs/engineering/not-now.md.
 - The design and copy gates' settings are Crake's (`.practices/config`):
   check-ui measures `design/screens/`; check-page reads proposal pages
   written from 2026-11-27 on (the 68 older ones are listed in

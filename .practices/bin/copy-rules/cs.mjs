@@ -9,6 +9,8 @@
 // "v deset dvacet", so it is "V 10:20"; "ve čtrnáct deset" is "ve 14:10".
 // The owner caught it on a screenshot; no check could.
 
+import { pointerRule } from "./pointer.mjs";
+
 const W = "(?<![\\p{L}\\p{N}])"; // a word starts here
 const GAP = "[\\s\\u00a0]+"; // a space, a non-breaking one too
 const as = (said, want) => (said[0] === said[0].toUpperCase() ? want[0].toUpperCase() + want.slice(1) : want);
@@ -104,6 +106,25 @@ export const rules = [
     find: new RegExp(`${W}([KkSsVvZzOoUuAaIi])[ \\t\\r\\n]+(?=([\\p{L}\\p{N}„"(][^\\s]*))`, "gu"),
     check: (m) => `"${m[1]} ${m[2]}" can end a line after "${m[1]}": write "${m[1]}\\u00a0${m[2]}".`,
   },
+  pointerRule({
+    id: "pointer-cs",
+    what: "a word that points (\"jeden z nich\") has its noun in the same string",
+    fix: "Name what it points at before it, in the same string (\"Vyber až 3 cíle. … jeden z nich\"), or say the noun instead (\"na jeden z tvých cílů\"). A noun only in the title or on the tiles doesn't count: the person reads this line on its own. Deliberate? Mark it: practices-allow copy: <the reason>.",
+    example: "name the noun before it (\"Vyber až 3 cíle\") or write it instead (\"jeden z tvých cílů\").",
+    words: {
+      pointers: `(?:jed(?:en|na|nu|no|noho|né|nom|nomu)|každ(?:ý|á|é|ou|ého)|kter(?:ýkoli|ákoli|ékoli|oukoli|éhokoli)|žádn(?:ý|á|é|ou|ého)|někter(?:ý|á|é|ou|ého)|oba|obě|dva|dvě|tři|nikdo|nic|většin[au])${GAP}z${GAP}nich`,
+      numbers: "dva|dvě|tři|čtyři|pět|šest|sedm|osm|devět|deset|jedenáct|dvanáct|několik|pár|mnoho|hodně|víc|více|málo|oba|obě|všechny|všech",
+      // A Czech plural can't be told by its ending: after these, any word counts.
+      determiners: "tyto|tyhle|tamty|tvé|tvoje|tvých|tvým|své|svoje|svých|svým|vaše|vašich|vašim|naše|našich|moje|mé|mých|ostatní|různé|všechny|oba|obě",
+      plural: "\\p{L}{2,}",
+      // A sentence that starts with a plural noun: "Dny", "Limity", "Cíle" (not "Vyberte", "Jdi").
+      starters: "\\p{Lu}\\p{L}*(?:y|(?<![nřdtš])i|(?<!t)e)",
+      notStarters: new Set(("kde ale je ne se ve ze že tedy taky vždy zde dále mezi při kdy pouze ani asi jestli tady proti podle " +
+        "více ty my vy mi ti si ji ni pak hned jinde nikde někde odkudkoli kdekoli dole nahoře venku doma zítra").split(" ")),
+      collective: "skupin\\p{L}*|seznam\\p{L}*|sad[auyěo]|dvojic\\p{L}*|rodin\\p{L}*|tým\\p{L}*|výběr\\p{L}*",
+      and: "a|i|nebo|či",
+    },
+  }),
 ];
 
 // Buttons whose whole label names no outcome (check-ui outcome, ui/visual-craft.md, "Every button

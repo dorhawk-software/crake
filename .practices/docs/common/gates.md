@@ -295,8 +295,10 @@ only the named kinds may stay quiet. `tests/run` does so for check-types.
 
 **What.** Installing the kit brings the rules and the skills. The gates
 run only once they are wired: claude-hook in `.claude/settings.json`, and
-the git hooks. When either isn't, `bin/install` says what nothing checks
-and how to turn it on, and the agent passes that on to the person.
+the git hooks; in a project with a UI, the cold reads (`check-cold-read`)
+once `COLD_READ_SHOTS` is set. When any isn't, `bin/install` says what
+nothing checks and how to turn it on, and the agent passes that on to
+the person.
 
 **Why.** On 2026-11-29 the practices were adopted for their skills alone,
 as asked. Nothing said that this left every gate off. Round after round of

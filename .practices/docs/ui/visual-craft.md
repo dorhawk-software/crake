@@ -272,15 +272,24 @@ to carry two colours is marked `data-allow="ink: …"`.
 
 ## Depth and texture from a concept
 
-**What.** A mobile design has depth and, where the identity allows,
-texture. The depth comes from one concept that belongs to the product.
-It never comes from generic shadows or from another product's signature.
+**What.** Every surface a person sees has depth and, where the
+identity allows, texture: a screen, a board, the app icon. The depth
+comes from one concept that belongs to the product. It never comes from
+generic shadows or from another product's signature. An app icon's
+depth comes from the platform's own material (step 11).
 
 **Why.** The owner found Scops, a baby-sleep app, "very flat, without
 detail" (2026-11-14). The first depth round looked alike in all three
 directions. The chosen one was Scops' own: the owl's night lamp lights
 the screen. The owner rejected split-flap clock tiles, because they are
 the signature of Shrike, another Dorhawk product.
+
+Three weeks later Jay's app icon repeated all three (2026-12-07). Its
+three options were flat, alike but for the bird's pose, and each sat on
+a dark tile like Shrike's. The owner: "way too much like shrike, dark
+background and then some bird … our icons look 'the same', need better
+touch". This rule then said "a mobile design", so nothing sent the agent
+to it for an icon.
 
 **Apply.**
 1. Name the concept first, from the product's own story. Scops: the
@@ -294,7 +303,9 @@ the signature of Shrike, another Dorhawk product.
 4. Keep texture quiet: a fine grain over the screen, and a material
    detail on the mascot (the owl's feathers).
 5. Show two or three depth directions on the same screens. Make them
-   different enough to compare at a glance.
+   differ in at least two of: the idea, the ground, the material, the
+   composition. Jay's three icons differed only in the bird's pose, and
+   read as one.
 6. Never borrow another product's signature element. Compare with the
    references before you show anything.
 7. Shadows fall away from the light. Scops' green buttons had a glow
@@ -311,10 +322,20 @@ the signature of Shrike, another Dorhawk product.
    (`inset 0 1px 0`). Scops' sheets cast `0 -18px 50px` upward.
 10. A ring that means something (focus, the selected item) is an
     `outline`, never a `box-shadow` of `0 0 0 1px`.
+11. An app icon takes the platform's own material. On Apple's platforms
+    since 26, build its layers for Icon Composer and let its glass, rim
+    light and shadow give the depth. Leave them out of the drawing:
+    drawn twice, they double. Jay's icon was rebuilt so (2026-12-07),
+    its drawn rim highlight and shadows taken out.
 
 **Check.**
-- Each depth effect is explained by the concept in one sentence.
-- Nothing on screen is recognisable as another product's signature.
+- Each depth effect is explained by the concept in one sentence; an
+  app icon's glass is the platform's.
+- Nothing on screen is recognisable as another product's signature,
+  checked against the brief's list of the maker's other products
+  ([identity-pass.md](identity-pass.md#identity-first-before-the-first-screen)).
+- The directions differ in at least two of idea, ground, material and
+  composition.
 - No glow or drop shadow reaches above the top edge of something lit
   from above. There it reads as a blurred edge. `check-ui` (shadow)
   flags a zero-offset halo, a shadow that falls up, and one whose offset
@@ -442,6 +463,47 @@ surface it is drawn on, and every clipping box against its content, at
 each width and theme. A surface that clips is measured once, by clip, so
 one `data-allow="clip: …"` covers a screen drawn mid-scroll. It runs after every edit to a board, before the
 agent's turn ends, and before each commit.
+
+## A word keeps room inside its shape
+
+**What.** A word drawn on a filled or edged shape (a chip, a tag, a
+button, a card) keeps at least 6 px from the shape's left and right
+edges, at every width and in every language. A shape that holds one
+word grows with it: side padding, and a column never narrower than the
+word (`minmax(max-content, 1fr)`), not `minmax(0, 1fr)`. A page that
+fits itself to the screen (`width=device-width`) is measured at a
+phone's widths as well as a desk's.
+
+**Why.** A product site's ladder of five chips, equal columns with no
+side padding, drew its longest Czech word edge to edge on the owner's
+iPhone at 390 px, and 3 px past its chip at 375 (8 Dec 2026). It fitted
+in English on a desk. Nothing ran past its surface: the chip stayed in
+its row, only the word left the chip, and no gate had laid the site out
+at a phone's width.
+
+**Apply.**
+1. Give a chip side padding of 6 px or more, from the scale.
+2. Let a row of word chips size its columns from the words
+   (`minmax(max-content, 1fr)`), and wrap or shrink the type a step
+   below the smallest width before the words touch.
+3. Measure the longest word of every language at 375 and 390 px.
+4. A single glyph (a split-flap digit, an avatar's initial) fills its
+   tile by design and isn't measured, and an inline highlight is skipped
+   on its own. A block or inline-block highlight drawn tight around its
+   words on purpose is marked:
+   `data-allow="room: the marker hugs the quoted words"`.
+
+**Check.** `.practices/bin/check-ui` (room) measures each line of text
+against the nearest shape it's drawn on (a fill or an edge) and names
+the word, the shape, the side and the room left. Left out: a single
+glyph, an inline element, covered text and a shape that scrolls. Pages
+that fit the screen (`width=device-width`) render at `UI_PHONE_WIDTHS`
+(375 and 390 px) as well as `UI_WIDTHS`, so a product's site belongs in
+`UI_BOARDS`; what it holds on the day it joins goes into the ratchet
+(`check-ui --write-baseline`).
+
+**Known gaps.** Only the left and right edges: a chip's line box carries
+the font's own leading, so its top and bottom aren't measured.
 
 ## A button label stays on one line
 
@@ -1166,6 +1228,179 @@ a tired parent at 14:30 has no one to ask.
 **Check.** Show each screen to someone who hasn't seen it. They explain
 every number and limit in their own words, with no follow-up question.
 
+## A screen says what it is about
+
+**What.**
+- Every screen names its subject in its own visible words: what it is
+  for, and what it asks of the person.
+- A word that points ("one of them", "it", "jeden z nich", "una de
+  ellas") has its noun on the same screen.
+- A permission primer names the permission it asks for.
+- Every shipped language is judged, the source language first.
+
+**Why.** On 8 Dec 2026 a tester read an iPhone app's Czech onboarding.
+Two screens didn't say what they were about.
+
+A goals screen asked "What do you want the time for?" over eight tiles
+(People, Sleep, Focus, Reading…). Under them: "Pick up to 3. When you
+reach for a closed app, the app asks about one of them, and what to do
+right now." Czech said "jeden z nich", Spanish "una de ellas". Nothing on
+the screen called the tiles goals, so "one of them" pointed at nothing.
+The tester called it a wrong translation, and clunky. The fault was in
+the English source too.
+
+The notification primer before iOS's prompt was titled "Only when it
+counts" ("Jen když na tom záleží"). Then: "A few a day at most, each
+about your limits or your run…", over four example banners. The word
+"notifications" was on no line of it. The tester needed half a minute to
+see what the screen asked for.
+
+[consent.md](consent.md#explain-before-the-permission-prompt-and-ask-once)
+already asked for the reason before a prompt. Its Check left "whether the
+reason is clear" to review, and no review caught either screen. The
+owner, 8 Dec 2026: "these remarks need to be incorporated into practices
+kit - that meaning has to alway be clear, it obviously is not and was not
+checked, a check and rule should be added". The tester added, the same
+day: words and meaning missing in English too are a problem, not a
+translation issue. The owner chose a rule, two machine checks and a
+recorded cold read.
+
+**Apply.**
+1. Put each screen's subject in its title or first line: "Notifications,
+   only when it counts", not "Only when it counts".
+2. Give every pointer its noun on the same screen, in the same string
+   where you can: "Pick up to 3 goals. … one of them". Or write the noun
+   instead: "one of your goals".
+3. A primer names its permission in its title or body, in every
+   language: "notifications", "upozornění", "notificaciones".
+4. Judge the source language first. A translation can't bring back a
+   noun the source never had.
+5. Capture every screen in every shipped language into the folder
+   `COLD_READ_SHOTS` names, a folder per language (`en/`, `cs/`), kept in
+   git. A screen is its text: the UI test saves its hierarchy (on iOS,
+   `XCUIApplication`'s `debugDescription`) beside the screenshot, and
+   `screen-text` turns it into one line per thing on the screen, its kind
+   and its words ("button: Continue"). A screen with no text is its
+   screenshot. Keep the screenshots where `COLD_READ_PICTURES` names,
+   inside git or out.
+6. Run `.practices/bin/cold-read`. It has each screen with no current
+   record read cold by one call of the `claude` CLI that holds nothing of
+   the project: `--safe-mode`, no tools, an empty folder, the brief below
+   as the system prompt and the screen as the message. A text the reader
+   finds unclear, or one with an unlabelled image, is read again from its
+   picture, and the record is the picture's read, with the text's unclear
+   verdict, when it had one, at the head of its Guesses. A person who hasn't seen the app
+   may read a screen instead, given the same.
+7. The script writes the record. An unclear verdict is fixed on the
+   screen, captured again and read again. A verdict is never edited to
+   "clear".
+
+A text costs about 750 tokens a read and a picture about 4,700, measured
+on 8 Dec 2026 with sonnet; an agent started for each screen cost about
+20,000 before it read anything. A text's hash changes only when its words
+do, so a new colour reopens no record. The owner, 8 Dec 2026, on reading
+pictures: "i feel like screenshotting everything will take a million
+years and consume a billion of tokens".
+
+The brief for a screen's text:
+
+```text
+You see the text of one app screen, and nothing else: no code, no other screens, no explanation.
+Each line is one thing on the screen, top to bottom: its kind (text, button, image, switch, field, tab) and its words.
+Read it in its own language; don't translate it first.
+In one line: what is this screen for, and what does it ask of you?
+List every word that points ("it", "them", "one of them", "this", "here") and what it points at on this screen; write "nothing" when you can't find it.
+Name anything you had to guess: a word, a number or a control whose meaning isn't on the screen.
+Verdict: "clear" if you'd know what the screen is for and what to do, else "unclear: <what is missing>".
+```
+
+The brief for a picture, given with the image and nothing else:
+
+```text
+You see one screenshot of an app's screen, and nothing else: no code, no other screens, no explanation.
+Read it in its own language; don't translate it first.
+In one line: what is this screen for, and what does it ask of you?
+List every word that points ("it", "them", "one of them", "this", "here") and what it points at on this screen; write "nothing" when you can't find it.
+Name anything you had to guess: a word, a number or a control whose meaning isn't on the screen.
+Verdict: "clear" if you'd know what the screen is for and what to do, else "unclear: <what is missing>".
+```
+
+Both ask for the reply in English, as four lines: Answer, Pointers,
+Guesses, Verdict (Guesses may be left out). A reply missing Answer,
+Pointers or Verdict fails that screen's read, and its record stays as
+it was.
+
+The record goes at the screen's own path under `COLD_READ_RECORDS`
+(`docs/cold-reads/`), ending in `.md`: `cs/goals.txt` is
+`docs/cold-reads/cs/goals.md`. One file per screen: each reader writes
+one file, a changed screen reopens one file, and the gate finds a record
+from its screen's path, with no index to keep.
+
+```markdown
+# Cold read: cs/goals.txt
+
+- Hash: 3f2a9c0d1e4b5a6c
+- Date: 2026-12-08
+- Reader: the claude CLI (sonnet), given only the screen's text and the brief
+- Answer: I pick up to three things I want more time for, and the app asks about one when I open a closed app.
+- Pointers: "jeden z nich" points at nothing on the screen
+- Guesses: what the eight tiles are
+- Verdict: unclear: "jeden z nich" has no noun, and nothing calls the tiles goals
+```
+
+Guesses is the one optional line: what the reader had to guess, the
+brief's fifth line. The hash is the first 16 hex digits of the screen's SHA-256 (its text's, or its picture's);
+`check-cold-read` gives it in its finding. `Pointers: none` when there
+are none.
+
+**Check.**
+- `check-copy` (pointer, pointer-cs, pointer-es) fails a pointer whose
+  noun isn't earlier in the same string: "one of them", "each of them",
+  "jeden z nich", "una de ellas" and their close variants. A number or
+  placeholder with a word after it counts as the noun ("3 goals", "%lld
+  apps"). So do a plural after a determiner ("your goals"), a plural
+  that starts a sentence, a list, and a word for a group. A deliberate
+  one is marked `practices-allow copy: <the reason>`, in a string
+  catalog's entry comment too.
+- `check-permission-words` (primer) fails a view that asks the OS for a
+  permission and names it in none of its copy. It checks every language
+  the string catalogs ship: "notifications", "upozornění",
+  "notificaciones", and the other permissions it knows.
+  `PERMISSION_NOUNS` adds words; a view that asks but isn't the primer is
+  marked `practices-allow permission: <the reason>`.
+- `check-cold-read` fails a screen with no record, a record missing a
+  line, a record whose hash isn't the screen's, an unclear verdict, and
+  a record whose screen is gone. Each finding says how to fix it,
+  `.practices/bin/cold-read` first. A screen with a text is read from
+  the text; its picture beside it is left alone. With `COLD_READ_SHOTS`
+  empty it is off and says so, and `bin/install` lists it as off in a
+  project with a UI.
+
+All three run in lint, claude-hook (edits, Stop) and pre-commit, and in
+CI through lint. `cold-read` calls the model, so it runs only when you
+run it. Whether a reader's answer is right, and whether the reader saw
+only the screen, is review: the record names the reader and the date, so
+the owner can ask.
+
+**Known gaps:** a pointer whose noun is in another string (the title, a
+tile) is a finding; mark it, or name the noun again. A bare "it" or
+"them" isn't looked for: too many have their noun nearby. A string that
+starts in lower case is taken as wrapped prose and isn't read. A primer
+whose noun comes from a variable, or lives in another file than the
+request, isn't seen, so the view fails: copy in Android's strings.xml or
+an i18n JSON isn't read; mark the request `practices-allow permission:
+<reason>`. A file with several screens passes when any of them names
+it. A change to a string catalog alone doesn't re-run the primer check
+in pre-commit or claude-hook, only in a full lint. check-cold-read
+doesn't check that every shipped language has a folder, or that every
+screen is captured. A screenshot written again with the same pixels but
+other bytes asks for a new read: capture with a fixed status bar and
+data. A text read sees no picture: meaning carried only by art (which
+tile is which, an icon VoiceOver can't name) is judged only when the
+text read is in doubt and a picture is there. screen-text reads iOS's
+XCUITest hierarchy only; another platform writes its screen's text in
+the same form by its own means.
+
 ## A counting mark keeps one scale
 
 **What.** A mark that counts something (one tick is one minute) has one
@@ -1447,12 +1682,15 @@ active or pressed state that moves or resizes what's inside it.
 **What.** Proposals are drawn inside the real frame: the real window
 header (with the system's own window buttons on macOS), a phone's real
 status bar, the real neighbours, real copy, both themes, and the longest
-shipped language.
+shipped language. The real neighbours are the owner's: what sits beside
+it where they will use it.
 
 **Why.** On a phone app, the owner asked for real status-bar icons before
 choosing, to judge the spacing. On tern, a flow drawn as loose cards
 looked like "another app". In the app it already sat in the right frame,
-and the drawing misled the review.
+and the drawing misled the review. Jay's icons were shown beside two
+apps the agent picked, both dark. The owner judged them in their own
+Dock, among icons with depth and gloss, and rejected all three.
 
 **Apply.**
 1. Copy the frame from the live design or the app. Never redraw it from
@@ -1465,9 +1703,13 @@ and the drawing misled the review.
    the lock screen with a Live Activity, and Android's status bar with
    an ongoing notification.
 4. Show a pseudo-locale for the longest strings.
+5. Ask the owner for a picture of where it will live: their Dock or
+   home screen for an icon, their desktop for a window. Show the
+   options there, beside what they actually run.
 
 **Check.** Every proposal shows its frame and both themes. The board
-names where its frame came from.
+names where its frame came from, and an icon's board shows the owner's
+own neighbours.
 
 ## The longest value the code accepts
 

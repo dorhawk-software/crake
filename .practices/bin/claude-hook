@@ -15,8 +15,10 @@
 #   check-voice; when a board or a copy file (COPY_FILES) changed: the
 #   copy gate, check-copy;
 #   when copy or code changed (PERMISSION_FILES): check-permission-words;
+#   when a screen (its text or screenshot) or a cold-read record changed (COLD_READ_SHOTS,
+#   COLD_READ_RECORDS): check-cold-read;
 #   when Swift changed (MOTION_FILES): check-motion and check-views; when
-#   Kotlin, TypeScript, JavaScript or CSS changed (MOTION_OTHER_FILES):
+#   Rust, Kotlin, TypeScript, JavaScript or CSS changed (MOTION_OTHER_FILES):
 #   check-motion;
 #   on every call, whatever changed: check-design;
 #   when Swift or CSS changed (SCALE_FILES): check-scale;
@@ -92,6 +94,8 @@ surface_list() { "$bin/check-surface" --files; }
 scale_files() { "$bin/check-scale" --files; }
 # shellcheck disable=SC2317,SC2329 # called by its name, in gate
 motion_list() { "$bin/check-motion" --files; }
+# shellcheck disable=SC2317,SC2329 # called by its name, in gate
+cold_read_list() { "$bin/check-cold-read" --files; }
 # Every call, not only on a changed file: a deleted DESIGN.md changes no file the hashes see, and
 # the check takes 0.3 s on an iOS app of 87 files (ui/design-before-build.md, "A project with a UI has a DESIGN.md").
 design_gate() {
@@ -151,6 +155,7 @@ gates() { # every gate, each one run; 1 when any fails
     gate voice voice_files check-voice || failed=1
     gate copy copy_files check-copy || failed=1
     gate permission permission_files check-permission-words || failed=1
+    gate coldread cold_read_list check-cold-read || failed=1
     gate motion motion_list check-motion || failed=1
     gate views motion_files check-views || failed=1
     design_gate || failed=1
@@ -265,7 +270,7 @@ if [ "$event" = Stop ] || [ "$event" = SubagentStop ]; then
             where=" in $failing"
         fi
         [ $prose = 0 ] || where="$where (the last message asks in prose where the question dialog was due)"
-        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-motion, check-views, check-design, check-scale, check-xcode, check-ui-tests, check-english, check-simple, check-types, check-contracts, check-scratch, check-surface and check-site to see them."}\n' "$n" "$where"
+        printf '{"systemMessage": "%s finding(s) still open%s. The agent stopped without fixing them; run .practices/bin/check-ui, check-page, check-voice, check-copy, check-permission-words, check-cold-read, check-motion, check-views, check-design, check-scale, check-xcode, check-ui-tests, check-english, check-simple, check-types, check-contracts, check-scratch, check-surface and check-site to see them."}\n' "$n" "$where"
         exit 0
     fi
     [ -n "$blocked" ] && printf '%s' "$found" >"$blocked"

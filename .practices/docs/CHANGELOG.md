@@ -3,6 +3,140 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## 1.36.0 (2026-12-11)
+
+### New
+
+- **A change you can see moves** (`ui/behaviour.md`). What appears,
+  leaves or changes its look when a state flips takes a short, eased
+  animation; nothing swaps in one frame.
+  - `check-motion` (pop) reads Rust with GPUI, SwiftUI, React Native and
+    React: a style switched on a state (`.bg(if lifted …)`,
+    `flag ? a : b`), a view or element shown on a flag with nothing
+    animating it. A tween's value, a selection, a press, the theme and
+    the platform's settings pass; `practices-allow pop: <reason>` marks
+    an instant change on purpose.
+  - Each finding says how to animate it in its own stack.
+  - `check-motion` now reads `.rs` files too (`MOTION_OTHER_FILES`);
+    only those with a `gpui::` path are read for pop. Its other rules don't
+    read Rust.
+  - `check-ui` (pop) catches what code can't show: on each board, with
+    motion allowed, it presses each control and compares every element
+    before the press, two frames after it and once it settles. Something
+    already final two frames in, with nothing animating it, popped. A
+    selection, a field and a link away aren't pressed;
+    `data-allow="pop: <reason>"` marks a deliberate one.
+  - `rust/gpui.md`, "A pop watcher in debug builds": probes on the parts
+    that come and go, and a watcher that logs each change landing in one
+    frame. In its first walk it found 7 real pops in a GPUI app.
+  - From a GPUI app whose owner found five such changes by eye in one
+    day (11 Dec 2026).
+
+- **Cold reads from a screen's text, for about a sixth of the tokens**
+  (`ui/visual-craft.md`, "A screen says what it is about").
+  - `screen-text` turns an XCUITest hierarchy into the screen's text:
+    one line per thing on the screen, its kind and its words.
+  - `cold-read` has each screen with no current record read by one bare
+    `claude -p` call: `--safe-mode`, no tools, an empty folder, only the
+    brief and the screen. It reads the text first and the picture only
+    when the text is in doubt, and writes the record.
+  - Measured on 8 Dec 2026: about 750 tokens for a text read, 4,700 for
+    a picture, against about 20,000 for an agent per screen before it
+    read anything.
+  - `check-cold-read` reads a screen's text in its picture's place, and
+    hashes the text, so a new colour reopens no record.
+  - New settings: `COLD_READ_PICTURES`, `COLD_READ_MODEL`,
+    `COLD_READ_CLAUDE`.
+- **A word keeps room inside its shape** (`ui/visual-craft.md`). A
+  product site's chips drew a long Czech word edge to edge on a phone,
+  and no gate had laid the site out at a phone's width.
+  - `check-ui` (room): each line of text keeps 6 px from the left and
+    right edges of the fill or edge it's drawn on. A single glyph, an
+    inline element, covered text and a shape that scrolls are left out;
+    `data-allow="room: …"` marks a deliberate one.
+  - A page that fits the screen (`width=device-width`) renders at
+    `UI_PHONE_WIDTHS` (375 and 390 px, a new setting) as well as
+    `UI_WIDTHS`. Projects with responsive pages in `UI_BOARDS` get two
+    more renders per page, and may get new findings: hold them with
+    `check-ui --write-baseline`.
+  - A product's site belongs in `UI_BOARDS`.
+
+## 1.35.0 (2026-12-08)
+
+### New
+
+- **A screen says what it is about** (`ui/visual-craft.md`). Every screen
+  names its subject in its own words: what it is for, and what it asks.
+  A word that points ("one of them") has its noun on the same screen, a
+  permission primer names its permission, and every shipped language is
+  judged, the source first. A tester found two onboarding screens that
+  said neither, in English as much as in Czech.
+- **A pointer has its noun** (`check-copy`, `pointer`, `pointer-cs`,
+  `pointer-es`). "One of them", "jeden z nich", "una de ellas" and their
+  close variants fail when nothing earlier in the same string names what
+  they point at: "Pick up to 3. … one of them" fails, "Pick up to 3
+  goals. … one of them" passes. A deliberate one is marked
+  `practices-allow copy: <the reason>`, in a string catalog's entry
+  comment too. After this update, such a line fails until it names its
+  noun or is marked; `check-copy --write-baseline` holds today's.
+- **A primer names its permission** (`check-permission-words`, primer).
+  A view that asks the OS for a permission says "notifications",
+  "upozornění", "notificaciones" (or the location, the camera, Screen
+  Time…) in its own copy, in every language the string catalogs ship. A
+  request inside Swift's `#if DEBUG`, or on the same line as
+  `if (BuildConfig.DEBUG)` or `if (__DEV__)`, is left out, and a view
+  that asks but isn't the primer is marked `practices-allow permission:
+  <the reason>`. After this update a view that asks and whose copy lives
+  outside the code or a string catalog (strings.xml, an i18n JSON) fails
+  until it is marked.
+- **A cold read of every screen** (`check-cold-read`). Each screenshot
+  under `COLD_READ_SHOTS` (a folder per language) has a record under
+  `COLD_READ_RECORDS`: a fresh reader's one-line answer, the words that
+  point and what they point at, and a verdict. The gate fails a
+  screenshot with no record, a picture changed since its read, an
+  unclear verdict and a record missing a line, each with its fix. The
+  reader's brief is in the rule. Off, and saying so, until
+  `COLD_READ_SHOTS` is set; `bin/install` lists it as off in a project
+  with a UI. There is no baseline: have every screenshot read and
+  recorded before setting it.
+
+### Changed
+
+- **Whether a primer's reason is clear is checked** (`ui/consent.md`,
+  "Explain before the permission prompt"). It was left to review; now
+  the primer check and the cold reads answer it.
+
+## 1.34.0 (2026-12-07)
+
+### Changed
+
+- **A redrawn picture counts as a changed mock** (`ui/design-before-build.md`,
+  "Every mock is critiqued before it's shown, and again after it
+  changes"). `check-page` (reviewed) now hashes the bytes of each `<img>`,
+  SVG `<image>` and background image in a mock. A picture redrawn under
+  the same name says the mock changed since its review. Another site's
+  picture counts by its address, so the hash doesn't change offline. A
+  mock with no pictures keeps its hash. After this update, a mock that
+  shows pictures says once that it changed since its review. Have it
+  critiqued again. If its pictures are as reviewed, record the new hash
+  the finding gives.
+- **Depth on every surface, the app icon too** (`ui/visual-craft.md`,
+  "Depth and texture from a concept"). It said "a mobile design". Depth
+  directions now differ in at least two of idea, ground, material and
+  composition. An app icon takes the platform's own glass: its layers
+  built for Icon Composer, the glass and shadow left out of the drawing.
+- **Real context is the owner's own surroundings** (`ui/visual-craft.md`,
+  "Show it in real context"). Ask for a picture of their Dock, home
+  screen or desktop, and show the options beside what they run.
+- **The brief lists the maker's other products** (`ui/identity-pass.md`,
+  "Identity first"): a seventh heading, Siblings, with each one's
+  signature. "Before you show anything" holds every option against it,
+  and each recommendation against what the owner rejected before.
+- **A prompt for a tool that draws better** (`ui/design-before-build.md`,
+  "When the agent can't edit the design"). When the agent's own drawings
+  can't reach the bar, the drawing goes out as a prompt with a sync-back
+  list.
+
 ## 1.33.0 (2026-12-05)
 
 ### New

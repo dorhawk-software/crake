@@ -18,7 +18,9 @@
 # !!, as unknown as) only where allowed (check-unsafe); a warning fails in every stack's settings (check-warnings);
 # no "we" in the copy (check-voice); each language's
 # grammar in the copy (check-copy); no "Allow" on a button before a
-# permission prompt (check-permission-words); no selection that
+# permission prompt, and a primer that names its permission
+# (check-permission-words); every screenshot of a screen read cold and
+# found clear, once COLD_READ_SHOTS is set (check-cold-read); no selection that
 # cross-fades, no screen swapped with a hard cut, no linear curve, nothing
 # entering from scale 0, no transition over 300 ms and no slow press look
 # (check-motion); no joined line that wraps at its dot, no
@@ -76,6 +78,7 @@ step "warnings are errors" "$PRACTICES_BIN/check-warnings"
 step "the product's voice" "$PRACTICES_BIN/check-voice"
 step "the copy's grammar" "$PRACTICES_BIN/check-copy"
 step "permission buttons" "$PRACTICES_BIN/check-permission-words"
+step "cold reads" "$PRACTICES_BIN/check-cold-read"
 step "motion" "$PRACTICES_BIN/check-motion"
 step "SwiftUI views" "$PRACTICES_BIN/check-views"
 step "the design source" "$PRACTICES_BIN/check-design"

@@ -45,7 +45,8 @@ an error
 
 **Apply.**
 1. A small screen or sheet with the reason and one button, "Continue",
-   then the system's prompt. Not "Turn on reminders" or "Allow": App
+   then the system's prompt. Its title or body names the permission
+   ("Notifications, only when it counts"). Not "Turn on reminders" or "Allow": App
    Review refuses a button that asks for the permission itself
    ([mobile/app-review.md](../mobile/app-review.md#a-button-that-leads-to-a-permission-prompt-says-continue)).
    Until 2026-11-18 this rule asked for exactly such a button.
@@ -56,5 +57,12 @@ an error
 
 **Check.** `check-permission-words` fails a button before the prompt
 that says "Allow", "Turn on" and the like, in lint, claude-hook and
-pre-commit. Fresh install: no prompt appears until the feature is used;
-that, and whether the reason is clear, are review.
+pre-commit. Its primer finding fails a view that asks for a permission
+and doesn't name it in every language the app ships, a finding per
+language that lacks it. Whether the reason is clear is `check-cold-read`'s
+once `COLD_READ_SHOTS` is set, a fresh reader's record per screenshot
+with its verdict clear ([visual-craft.md](visual-craft.md#a-screen-says-what-it-is-about));
+until then it is review.
+Until 8 Dec 2026 that was left to review, and a primer titled "Only when
+it counts" never said "notifications". Fresh install: no prompt appears
+until the feature is used; that is review.

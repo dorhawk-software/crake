@@ -26,7 +26,8 @@ with a reason of three words or more:
 
 How motion moves (its curve) is read in motion_timing.py, in Swift and in
 Kotlin, TypeScript, JavaScript and CSS; the selection and place rules read
-Swift only.
+Swift only. Whether a change you can see moves at all (pop) is read in
+motion_pop.py, in Rust with GPUI, SwiftUI, React Native and React.
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: on 25 Nov 2026 an iPhone app's two-week chart flickered on every tap
@@ -40,6 +41,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import motion_pop  # noqa: E402
 import motion_timing  # noqa: E402
 import ratchet  # noqa: E402
 
@@ -229,6 +231,10 @@ RULES = {
                  "write 150 to 300 ms (SwiftUI .easeOut(duration: 0.25), Compose tween(250), CSS 200ms), or a spring for a longer move: it starts fast, so it reads as quick.",
                  "A long one on purpose (a website's first reveal)? Mark it on the line or the line above: practices-allow duration: <the reason>. Continuous motion that doesn't repeat: practices-allow continuous: <what runs>.",
                  "the owner, 4 Dec 2026, from a UI video: motion added to an app found \"boring\" must not make it slow; the place rule's \"under about 300 ms\" was measured by nothing."),
+    "pop": ("A change you can see moves", "ui/behaviour.md",
+            "give what appears, leaves or changes its look a 150 to 300 ms animation, eased out, from where it was: a fade for what comes and goes, a fold for what changes height, a tween for a tone, a size or a place (each finding says how in its stack). With reduced motion, a fade or nothing.",
+            "An instant change on purpose (a caret, a value read live, a jump the person asked for)? Mark it on the line or the line above: practices-allow pop: <the reason>. A selection and a press are already left alone.",
+            "a GPUI app's owner found five changes in one day that swapped in a frame (11 Dec 2026: a lifted row's tone, a pressed Done button, a row marked done, a closed section, a row dropped into a folded group), each by eye, each fixed by a 200 to 280 ms fade or fold."),
     "press": ("A press answers in the same frame", "ui/behaviour.md",
               "show the pressed look at once: no delay, and a curve of 150 ms or less (.easeOut(duration: 0.1), tween(100)) or a spring; the release may take longer.",
               "A slow press look on purpose (a long press that fills a ring)? Mark it on the line or the line above: practices-allow press: <the reason>.",
@@ -271,12 +277,15 @@ def main(argv):
     others = read_all([f for f in (context or []) if f not in texts], [])
     swift = {path: text for path, text in list(texts.items()) + list(others.items()) if path.endswith(".swift")}
     animated = animated_places([strip(t) for t in swift.values()], places)
+    # A Swift flag animated where another file sets it isn't a pop.
+    swift_blanked = [motion_timing.blank(t, "swift") for t in swift.values()]
     findings = []
     for path, text in texts.items():
         if path.endswith(".swift"):
             findings += [Finding(path, ln, "motion", msg) for ln, msg in sorted(audit(path, text, names))]
             findings += [Finding(path, ln, "place", msg) for ln, msg in sorted(cuts(text, places, animated))]
         findings += [Finding(path, ln, rule, msg) for ln, rule, msg in motion_timing.audit(path, text)]
+        findings += [Finding(path, ln, rule, msg) for ln, rule, msg in motion_pop.audit(path, text, swift_blanked)]
     if broken:
         print("check-motion could not read these, so it can't say they are clean:")
         for b in broken:

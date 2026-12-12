@@ -147,7 +147,11 @@ the OS for a permission. It knows English, Czech, Spanish and
 Vietnamese; `PERMISSION_VERBS` and `PERMISSION_NOUNS` add words. A
 catalog entry marked stale is skipped; every other entry counts. A step
 in a guide that names a setting is marked `practices-allow permission:
-<reason>`. It runs in lint, claude-hook (edits, Stop) and pre-commit.
+<reason>`. It also fails a view that asks for a permission and doesn't
+name it in every language the app ships (a finding per language that
+lacks it), like the primer that never said
+"notifications" ([ui/visual-craft.md](../ui/visual-craft.md#a-screen-says-what-it-is-about)).
+It runs in lint, claude-hook (edits, Stop) and pre-commit.
 Whether a button with other words leads to a prompt, and the Settings
 link after a refusal, are review.
 

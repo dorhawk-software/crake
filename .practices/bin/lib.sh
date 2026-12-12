@@ -86,6 +86,10 @@ UI_CHROME=''
 # in design/changes/.
 UI_PAGES=':(glob)design/proposals/**/*.html :(glob)design/changes/**/*.html'
 PAGE_WIDTHS='375 390'
+# The phone widths check-ui renders a page that fits the screen (width=device-width) at,
+# beside UI_WIDTHS: its own setting, so a project reading its pages at desktop widths
+# (PAGE_WIDTHS) still has its site measured on a phone.
+UI_PHONE_WIDTHS='375 390'
 # The voice gate (check-voice): the files that hold the copy people see
 # (git pathspecs; tests and generated files left out), and more first-person plural words to flag, as a regex
 # alternation (a language the check doesn't know). The changelog is What's new
