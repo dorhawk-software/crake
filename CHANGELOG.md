@@ -23,6 +23,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **"Say nothing" is kept for questions too.** With it chosen in Settings, a host waiting for your
   decision ("Ask me first") and another tunnel that answered too still sent a notification. They
   wait in the panel now, with their buttons.
+- **A notification that another tunnel answered too names the one you keep.** Its button said "Keep
+  it"; it says "Keep ACME" now, as the panel does.
 
 ## 0.22.4 (2026-12-10)
 

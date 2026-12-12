@@ -116,7 +116,8 @@ fn tell(
                     .filter(|t| entry.others.contains(&t.name))
                     .map(|t| (t.name.clone(), t.display.clone()))
                     .collect();
-                notify::also_answered(entry, others, requests);
+                let keep = notify::keep_label(entry, model);
+                notify::also_answered(entry, others, &keep, requests);
             }
         }
         if how == prefs::Notify::Crex && telling.calls() {

@@ -178,6 +178,7 @@ pub fn routed(entry: &LogEntry, requests: async_channel::Sender<Request>) {
 pub fn also_answered(
     entry: &LogEntry,
     others: Vec<(String, String)>,
+    keep_label: &str,
     requests: async_channel::Sender<Request>,
 ) {
     let (Some(from), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
@@ -187,7 +188,7 @@ pub fn also_answered(
     for (name, display) in &others {
         n.action(name, &format!("Use {display}"));
     }
-    n.action("keep", &keep(entry));
+    n.action("keep", keep_label);
     std::thread::spawn(move || {
         let Ok(handle) = n.show() else { return };
         handle.wait_for_action(|action| {
@@ -205,14 +206,9 @@ pub fn also_answered(
 }
 
 /// "Keep ACME": the answer that changes nothing names the tunnel kept, as
-/// the entry's sentence does ("Sent git.acme.internal through ACME.").
-#[cfg(any(not(target_os = "macos"), test))]
-fn keep(entry: &LogEntry) -> String {
-    let kept = entry
-        .message
-        .rsplit_once(" through ")
-        .map(|(_, tunnel)| tunnel.trim_end_matches('.'));
-    format!("Keep {}", kept.unwrap_or("it"))
+/// the panel's does.
+pub fn keep_label(entry: &LogEntry, model: &crate::model::Model) -> String {
+    format!("Keep {}", model.display_of(entry.tunnel.as_deref()))
 }
 
 /// "Ask me first": a host needs the tunnel; send it through, or leave it.
@@ -427,6 +423,7 @@ mod plain {
     pub fn also_answered(
         entry: &LogEntry,
         _others: Vec<(String, String)>,
+        _keep_label: &str,
         _requests: async_channel::Sender<Request>,
     ) {
         show(entry);
@@ -685,22 +682,24 @@ mod tests {
         }
     }
 
+    /// It read "Keep it" until 2026-12-12: the name was looked for in the
+    /// entry's message, and craked puts it in the reason.
     #[test]
     fn keep_names_the_tunnel_kept() {
-        let entry = |message: &str| {
-            let mut e = crate::model::demo()
-                .log
-                .first()
-                .expect("a demo entry")
-                .clone();
-            e.message = message.into();
-            e
+        let model = crate::model::demo();
+        let answered = LogEntry {
+            ts: String::new(),
+            kind: LogKind::System,
+            tunnel: Some("acme".into()),
+            message: "Nordbank answers for 10.62.0.18 too.".into(),
+            reason: Some("Crake sent it through ACME, first in order. You can move it.".into()),
+            hosts: vec!["10.62.0.18".into()],
+            others: vec!["nordbank".into()],
+            short: None,
+            race: None,
+            outage: None,
         };
-        assert_eq!(
-            super::keep(&entry("Sent 10.62.0.18 through ACME.")),
-            "Keep ACME"
-        );
-        assert_eq!(super::keep(&entry("Something else.")), "Keep it");
+        assert_eq!(keep_label(&answered, &model), "Keep ACME");
     }
 
     #[test]
