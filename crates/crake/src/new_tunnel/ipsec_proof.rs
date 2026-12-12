@@ -197,18 +197,19 @@ impl NewTunnel {
                             }),
                     ),
             )
-            .child(
+            .child(crate::motion::inked(
+                "ca-said",
+                ipsec.ca_problem.is_some(),
+                crate::motion::Inks {
+                    off: t.muted,
+                    on: t.ink,
+                },
                 div()
                     .mt(px(13.))
                     .text_size(px(13.))
                     .line_height(px(19.))
-                    .text_color(if ipsec.ca_problem.is_some() {
-                        t.ink
-                    } else {
-                        t.muted
-                    })
                     .child(ipsec.ca_problem.clone().unwrap_or(help)),
-            )
+            ))
     }
 
     /// IT's certificate authority, from a file the user picks.

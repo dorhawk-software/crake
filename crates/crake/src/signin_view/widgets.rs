@@ -105,12 +105,20 @@ pub(super) fn steps(
         };
         list = list.child(
             said_row(i, mark, color, t)
-                .when(i > at && failed.is_none(), |r| r.text_color(t.muted))
                 .when(bold, |r| r.font_weight(FontWeight::SEMIBOLD))
-                .child(text.flex_1().min_w_0()),
+                .child(step_words(i, i <= at, text, t)),
         );
     }
     list
+}
+
+/// A step's words: muted until the sign-in reaches it.
+fn step_words(i: usize, reached: bool, text: Div, t: &Theme) -> impl IntoElement + use<> {
+    let inks = crate::motion::Inks {
+        off: t.muted,
+        on: t.ink,
+    };
+    crate::motion::inked(("step", i), reached, inks, text.flex_1().min_w_0())
 }
 
 /// "Waiting for you in Firefox", and on a line of its own the page's
@@ -223,6 +231,7 @@ pub(super) fn button(
                 .bg(t.accent)
                 .text_color(t.accent_ink)
         })
+        // practices-allow pop: a button keeps the look it was made with
         .when(look == Look::Quiet, |b| {
             b.h(px(34.))
                 .px(px(12.))
@@ -259,25 +268,22 @@ pub(super) fn checkbox(
         .items_center()
         .gap(px(10.))
         .cursor_pointer()
-        .child(
+        .child(crate::controls::tick_box(
+            on,
             div()
                 .size(px(18.))
                 .flex_none()
                 .rounded(px(4.))
+                .border_1()
                 .flex()
                 .items_center()
-                .justify_center()
-                .when(on, |b| b.bg(t.accent))
-                .when(!on, |b| b.border_1().border_color(t.line_strong))
-                .when(on, |b| {
-                    b.child(
-                        svg()
-                            .path("crake/check.svg")
-                            .size(px(14.))
-                            .text_color(t.accent_ink),
-                    )
-                }),
-        )
+                .justify_center(),
+            svg()
+                .path("crake/check.svg")
+                .size(px(14.))
+                .text_color(t.accent_ink),
+            t,
+        ))
         .child(label)
         .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
 }

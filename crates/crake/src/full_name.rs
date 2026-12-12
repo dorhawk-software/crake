@@ -95,7 +95,11 @@ pub fn host_name(
         .items_baseline()
         .max_w_full()
         .child(name_box.flex_1().min_w_0())
-        .when(copied, |d| d.child(crate::controls::copied(t)));
+        .child(crate::motion::comes(
+            "copied",
+            copied,
+            crate::controls::copied(t),
+        ));
     div().flex().flex_col().items_start().min_w_0().child(row)
 }
 
@@ -153,6 +157,7 @@ impl Render for Card {
             .child(
                 div()
                     .text_size(px(12.))
+                    // practices-allow pop: a tooltip's card, drawn once as it opens
                     .when(self.cut, |d| d.mt(px(2.)))
                     .text_color(t.muted)
                     .child("Click to copy"),

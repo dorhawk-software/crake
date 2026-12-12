@@ -60,7 +60,7 @@ impl NewTunnel {
                 .track_scroll(&self.menu_scroll)
                 .py(px(4.));
             for (i, (value, label)) in options.into_iter().enumerate() {
-                let on = value == current;
+                let selected = value == current;
                 let pick = pick.clone();
                 menu = menu.child(
                     div()
@@ -69,7 +69,7 @@ impl NewTunnel {
                         .py(px(6.))
                         .whitespace_nowrap()
                         .cursor_pointer()
-                        .when(on, |b| b.bg(t.accent_soft))
+                        .when(selected, |b| b.bg(t.accent_soft))
                         .hover(|s| s.bg(t.surface))
                         .child(label)
                         .on_click(cx.listener(move |this, _, _, cx| {
@@ -135,17 +135,17 @@ pub(super) fn field(input: &Entity<InputState>, mono: bool, t: &Theme) -> Div {
         .child(Input::new(input).appearance(false))
 }
 
-pub(super) fn radio(on: bool, t: &Theme) -> impl IntoElement {
+pub(super) fn radio(selected: bool, t: &Theme) -> impl IntoElement {
     div()
         .size(px(18.))
         .flex_none()
         .rounded_full()
         .border(px(1.6))
-        .border_color(if on { t.accent } else { t.muted })
+        .border_color(if selected { t.accent } else { t.muted })
         .flex()
         .items_center()
         .justify_center()
-        .when(on, |d| {
+        .when(selected, |d| {
             d.child(div().size(px(7.2)).rounded_full().bg(t.accent))
         })
 }
@@ -191,7 +191,7 @@ impl Place {
 /// chosen one on the accent's tint.
 pub(super) fn choice(
     id: impl Into<gpui_kit::ElementId>,
-    on: bool,
+    selected: bool,
     place: Place,
     name: &'static str,
     sub: impl Into<gpui_kit::SharedString>,
@@ -206,9 +206,9 @@ pub(super) fn choice(
             .flex()
             .items_center()
             .gap(px(12.))
-            .bg(if on { t.accent_soft } else { t.surface })
+            .bg(if selected { t.accent_soft } else { t.surface })
             .cursor_pointer()
-            .child(radio(on, t))
+            .child(radio(selected, t))
             .child(
                 div()
                     .flex_1()
@@ -309,26 +309,22 @@ pub(super) fn checkbox(
         .items_center()
         .gap(px(10.))
         .cursor_pointer()
-        .child(
+        .child(crate::controls::tick_box(
+            on,
             div()
                 .size(px(18.))
                 .flex_none()
                 .rounded(px(4.))
                 .border(px(1.5))
-                .border_color(if on { t.accent } else { t.line_strong })
-                .when(on, |d| d.bg(t.accent))
                 .flex()
                 .items_center()
-                .justify_center()
-                .when(on, |d| {
-                    d.child(
-                        svg()
-                            .path("crake/check.svg")
-                            .size(px(12.))
-                            .text_color(t.accent_ink),
-                    )
-                }),
-        )
+                .justify_center(),
+            svg()
+                .path("crake/check.svg")
+                .size(px(12.))
+                .text_color(t.accent_ink),
+            t,
+        ))
         .child(text)
         .on_click(toggle)
 }
@@ -374,9 +370,8 @@ pub(super) fn copy_button(
         .border_l_1()
         .border_color(t.line)
         .font_weight(FontWeight::SEMIBOLD)
-        .text_color(if copied { t.muted } else { t.ink })
         .cursor_pointer()
-        .child(if copied { "Copied" } else { "Copy" })
+        .child(crate::controls::copy_word(copied, t))
 }
 
 /// Copied stays for a moment, then turns back into Copy.

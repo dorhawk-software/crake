@@ -37,14 +37,19 @@ impl Panel {
                                     .flex()
                                     .items_center()
                                     .gap(px(8.))
-                                    .child(
+                                    .child(crate::motion::inked(
+                                        ("tunnel-name", i),
+                                        on,
+                                        crate::motion::Inks {
+                                            off: t.muted,
+                                            on: t.ink,
+                                        },
                                         div()
                                             .text_size(px(15.))
                                             .font_weight(FontWeight::BOLD)
-                                            .text_color(if on { t.ink } else { t.muted })
                                             .child(tunnel.display.clone()),
-                                    )
-                                    .child(self.state_line(tunnel, t))
+                                    ))
+                                    .child(self.state_line(i, tunnel, t))
                                     // Stopped on its own: seen, it's plain Off
                                     // (design/proposals/dismiss-trouble.html, A).
                                     .when(tunnel.state == "trouble", |row| {
@@ -88,6 +93,7 @@ impl Panel {
                     )
                     .child(
                         switch(("switch", i), on, t)
+                            // practices-allow pop: the panel refits its window for the row's second line
                             .when(two_lines, |s| s.mt(px(9.)))
                             .keys()
                             .on_click(cx.listener(move |this, _, _, _| {
@@ -289,9 +295,18 @@ impl Panel {
     /// A tunnel's state beside its name; a tunnel that lost its gateway
     /// wears the dashed head, under way (ink, not teal: a reconnect isn't
     /// Crake's decision).
-    fn state_line(&self, tunnel: &crate::client::Tunnel, t: &Theme) -> Div {
+    fn state_line(
+        &self,
+        i: usize,
+        tunnel: &crate::client::Tunnel,
+        t: &Theme,
+    ) -> impl IntoElement + use<> {
         let alarm = tunnel.state == "trouble" || (tunnel.state == "connected" && tunnel.dns_down);
-        div()
+        let inks = crate::motion::Inks {
+            off: t.muted,
+            on: t.danger,
+        };
+        let line = div()
             .flex()
             .items_center()
             .gap(px(6.))
@@ -299,8 +314,8 @@ impl Panel {
                 d.child(crate::head::under_way(t.ink, self.motion.opened))
             })
             .text_size(px(13.))
-            .text_color(if alarm { t.danger } else { t.muted })
-            .child(tunnel_state(tunnel))
+            .child(tunnel_state(tunnel));
+        crate::motion::inked(("tunnel-state", i), alarm, inks, line)
     }
 }
 

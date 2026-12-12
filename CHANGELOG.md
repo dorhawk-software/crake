@@ -11,6 +11,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Better
+
+- **What changes in a window fades instead of jumping.** A tunnel's name and state, the dot by
+  "Crake", a ticked box, Copy turning to Copied, a sign-in's steps and what appears in New tunnel
+  ease to their new look in a fifth of a second. What you select still answers at once, and with
+  the system's animations off on GNOME, everything does.
+
 ## 0.22.4 (2026-12-10)
 
 ### Fixed

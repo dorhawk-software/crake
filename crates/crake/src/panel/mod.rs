@@ -32,6 +32,7 @@ pub(crate) use self::moments::FIRST_ROUTE;
 pub(crate) use self::question::CHOICES as QUESTION_CHOICES;
 mod no_tray;
 mod question;
+mod status_dot;
 mod staying;
 mod tunnels;
 mod version;
@@ -62,13 +63,9 @@ const CORNER: f32 = 10.;
 const MIDDLE_LEAST: f32 = 240.;
 /// No tunnel yet: the bird, a sentence and the button.
 const FIRST_RUN: f32 = 270.;
-/// Motion (CLAUDE.md, 7c): the panel opens rising RISE px over OPENS ms; a
-/// switch slides on a critically damped spring (damping = 2 * sqrt of the
-/// stiffness), settling in about 150 ms.
+/// Motion (CLAUDE.md, 7c): the panel opens rising RISE px over OPENS ms.
 const OPENS: u64 = 180;
 const RISE: f32 = 8.;
-const SPRING_STIFFNESS: f32 = 1600.;
-const SPRING_DAMPING: f32 = 80.;
 const MS_PER_SEC: f32 = 1000.;
 
 /// Transparent room around the panel (only its rounded corners need any).
@@ -376,15 +373,7 @@ fn button(
 /// The platform's rounded pill: teal when on. When it changes, the knob
 /// slides and the track turns, about 150 ms, no overshoot.
 pub(crate) fn switch(id: impl Into<gpui_kit::ElementId>, on: bool, t: &Theme) -> Stateful<Div> {
-    use gpui_kit::{AnimationExt, SpringAnimation, SpringConfig};
-    // Critically damped (damping = 2 * sqrt(stiffness)): settles in ~150 ms.
-    let slow = crate::motion::slowed() as f32;
-    let spring = SpringAnimation::new(SpringConfig::new(
-        SPRING_STIFFNESS / (slow * slow),
-        SPRING_DAMPING / slow,
-        1.,
-    ))
-    .to(on);
+    use gpui_kit::AnimationExt;
     let (off_color, on_color) = (t.track, t.accent);
     div()
         .id(id)
@@ -396,7 +385,7 @@ pub(crate) fn switch(id: impl Into<gpui_kit::ElementId>, on: bool, t: &Theme) ->
         .cursor_pointer()
         .child(div().relative().size_full().rounded_full().with_spring(
             "knob",
-            spring,
+            crate::motion::toward(on),
             move |track, phase| {
                 let p = phase.clamp(0. ..=1.);
                 track.bg(p.interpolate(off_color, on_color)).child(
@@ -532,10 +521,6 @@ impl Panel {
     }
 
     fn header(&self, model: &Model, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        let listening = model.status() == "Listening";
-        // The dot says what the bird says: red while a tunnel stopped
-        // (design/proposals/audit-2026-10-17.html, 6).
-        let trouble = matches!(model.shape().badged().1, Some(crate::tray::Badge::Trouble));
         div()
             .id("header")
             .flex()
@@ -575,13 +560,7 @@ impl Panel {
                     .ml(px(6.))
                     .text_size(px(13.))
                     .text_color(t.muted)
-                    .child(div().size(px(8.)).rounded_full().bg(if trouble {
-                        t.danger
-                    } else if listening {
-                        t.accent
-                    } else {
-                        t.line_strong
-                    }))
+                    .child(status_dot::drawn(model, t))
                     .child(model.status()),
             )
             .child(div().flex_1())

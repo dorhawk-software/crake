@@ -126,11 +126,10 @@ impl Panel {
         let text = command.to_owned();
         crate::controls::notice_box(
             ("leftover-copy", i),
-            if copied { "Copied" } else { "Copy" },
+            crate::controls::copy_word(copied, t),
             t.warning_line,
             t,
         )
-        .when(copied, |b| b.text_color(t.muted))
         .keys()
         .on_click(cx.listener(move |this, _, _, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));

@@ -627,12 +627,31 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   colours against DESIGN.md's tokens; it also reads no CSS inside the
   boards' HTML, so it compared nothing), check-scale, check-views
   (contrast, shape, action, palette), check-motion (Crake's fades and the
-  panel's motion), and check-ui's action and palette rules, which skip
+  panel's motion; since 1.36.0 it reads them in part, below), and
+  check-ui's action and palette rules, which skip
   the screens because a desktop window isn't a marked screen
   (`data-frame`, or a phone frame). Found on the way: check-ui's scale
   reader drops a quoted step name (`"8": 8px`) without a word, which
   check-design accepts; and check-unused's fix for a function only tests
   use ("move it to the tests") would move unsafe code out of crake-os.
+- **What practices 1.36.0 doesn't see of what pops (2026-12-12).** Its
+  `pop` rule found 57 places in the app and 12 on the screens, all dealt
+  with that day (no baseline kept). It reads a style or a child switched
+  by `.when` or `if`, not a part that is simply no longer drawn, so these
+  still change in one frame: a row that goes after Forget, Undo's new
+  words in the panel, New tunnel's next step after Continue, sign-in's
+  card from one stage to the next, "Copy for helpdesk" turning to Copied
+  (panel, log). A row that goes needs its height folded as well as its
+  fade; nothing in `motion.rs` folds yet. Also open:
+  - The kit's other answers for this, not built: a watcher in debug builds
+    that reports what popped (its rust/gpui.md), and cold reads
+    (`check-cold-read`: a fresh model says what a screen is about), off
+    until `COLD_READ_SHOTS` names captures of the app; there is no script
+    that makes them yet.
+  - For the kit: check-ui's `pop` calls what left "vanished" even when a
+    View Transition fades it, which its own docs recommend; and
+    check-motion took an `if` inside a scrollbar's `with_animation` for a
+    switched style.
 - **What the captures of sign-in's boxes showed (2026-11-30).** The six
   boxes match the board in both themes. Beside them: a card that asked for
   no username still says "Nordbank didn't accept that username or

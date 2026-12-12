@@ -386,7 +386,6 @@ crates/crake/src/signin_view/tests.rs	openvpns_questions_come_from_craked	Ok(_) 
 crates/crake/src/signin_view/tests.rs	openvpns_questions_come_from_craked	if let Some(t) = m.tunnels.iter_mut().find(|t| t.name == "acme") {
 crates/crake/src/signin_view/tests.rs	openvpns_questions_come_from_craked	match w.requests.try_recv() {
 crates/crake/src/signin_view/widgets.rs	asks_for	let l = label.trim().trim_end_matches(':').to_ascii_lowercase();
-crates/crake/src/signin_view/widgets.rs	steps	.when(i > at && failed.is_none(), |r| r.text_color(t.muted))
 crates/crake/src/signin_view/widgets.rs	steps	div().child(failed_row.clone().unwrap_or_default()),
 crates/crake/src/sys/linux/autostart.rs	set	if let Some(dir) = p.parent() {
 crates/crake/src/sys/linux/gnome_tray.rs	gnome	user_extensions: bool::try_from(user_extensions).unwrap_or(true),

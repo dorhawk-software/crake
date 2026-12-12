@@ -253,10 +253,11 @@ impl NewTunnel {
                 ),
             )
             .children(self.address_note(t))
-            .when(
+            .child(crate::motion::comes(
+                "browser-way",
                 matches!(&self.from_address.state, Fetching::NotTaken(n) if n.browser_helps()),
-                |d| d.child(self.browser_way(after(), t, cx)),
-            )
+                self.browser_way(after(), t, cx),
+            ))
     }
 
     /// How the import goes, under the field.

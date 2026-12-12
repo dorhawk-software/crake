@@ -1299,7 +1299,6 @@ crates/crake/src/panel/first_run.rs	number	|from: f32, to: f32| crate::motion::e
 crates/crake/src/panel/leftover.rs	number	pid: u32,
 crates/crake/src/panel/leftover.rs	text	command: &str,
 crates/crake/src/panel/mod.rs	id	let part = |id: &'static str, label: &'static str, t: &Theme| {
-crates/crake/src/panel/mod.rs	literal	let listening = model.status() == "Listening";
 crates/crake/src/panel/mod.rs	map	arrived: RefCell<HashMap<String, Instant>>,
 crates/crake/src/panel/mod.rs	pair	leftover_copied: Option<(u32, Instant)>,
 crates/crake/src/panel/mod.rs	swap	fn phase(since: Instant, delay: u64, ms: u64, window: &mut Window) -> f32 {

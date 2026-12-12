@@ -6,10 +6,11 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Animation, AnimationExt as _, App, DispatchPhase, Div, ElementId, Entity, FontWeight,
-    MouseExitEvent, MouseMoveEvent, Pixels, ScrollHandle, SharedString, Stateful,
-    TestSupportExt as _, Window, div, px,
+    MouseExitEvent, MouseMoveEvent, Pixels, ScrollHandle, SharedString, SpringAnimationElement,
+    Stateful, Svg, TestSupportExt as _, Window, div, px,
 };
 
+use crate::motion::toward;
 use crate::theme::{Theme, fonts};
 
 /// One segment of a segmented control (`count` of them, `chosen` filled
@@ -23,7 +24,7 @@ pub fn segment(
     height: Pixels,
     t: &Theme,
 ) -> Stateful<Div> {
-    let on = chosen == Some(i);
+    let selected = chosen == Some(i);
     let last = i + 1 == count;
     // The line between two segments belongs to the chosen one: it draws both
     // its sides, the one after it no left edge.
@@ -37,12 +38,12 @@ pub fn segment(
         .border_t_1()
         .border_b_1()
         .when(!after_chosen, |b| b.border_l_1())
-        .when(last || on, |b| b.border_r_1())
-        .border_color(if on { t.accent } else { t.line_strong })
+        .when(last || selected, |b| b.border_r_1())
+        .border_color(if selected { t.accent } else { t.line_strong })
         .when(i == 0, |b| b.rounded_l(px(6.)))
         .when(last, |b| b.rounded_r(px(6.)))
-        .bg(if on { t.accent } else { t.panel })
-        .text_color(if on { t.accent_ink } else { t.ink })
+        .bg(if selected { t.accent } else { t.panel })
+        .text_color(if selected { t.accent_ink } else { t.ink })
         .cursor_pointer()
 }
 
@@ -114,7 +115,7 @@ pub fn small_button(
 /// A notice's answer: a quiet box, its line the notice's.
 pub fn notice_box(
     id: impl Into<gpui_kit::ElementId>,
-    label: impl Into<gpui_kit::SharedString>,
+    label: impl IntoElement,
     line: gpui_kit::Rgba,
     t: &Theme,
 ) -> Stateful<Div> {
@@ -135,7 +136,7 @@ pub fn notice_box(
         .whitespace_nowrap()
         .hover(|b| b.border_color(t.muted))
         .cursor_pointer()
-        .child(label.into())
+        .child(label)
 }
 
 /// CRAKE_OPEN=<menu> (development): that menu is open from the start.
@@ -224,6 +225,38 @@ pub fn copied(t: &Theme) -> Div {
         .child("Copied")
 }
 
+/// A Copy button's word: "Copied" takes its place for a moment, muted. One
+/// fades out, then the other in.
+pub fn copy_word(copied: bool, t: &Theme) -> SpringAnimationElement<Div> {
+    /// Where one word gives way to the other.
+    const HALFWAY: f32 = 0.5;
+    let (ink, muted) = (t.ink, t.muted);
+    div().with_spring("copy-word", toward(copied), move |place, phase| {
+        let word = if phase.0 < HALFWAY { "Copy" } else { "Copied" };
+        let away = (phase.0 - HALFWAY).abs() / HALFWAY;
+        place
+            .text_color(phase.interpolate(ink, muted))
+            .opacity(away)
+            .child(word)
+    })
+}
+
+/// A checkbox's box, `frame` (its size, corners and border): ticked, it
+/// fills teal and its `tick` fades in.
+pub fn tick_box(on: bool, frame: Div, tick: Svg, t: &Theme) -> SpringAnimationElement<Div> {
+    let (edge, fill) = (t.line_strong, t.accent);
+    frame.with_spring("box", toward(on), move |frame, phase| {
+        let filled = phase.0;
+        frame
+            .border_color(phase.interpolate(edge, fill))
+            .bg(gpui_kit::Rgba {
+                a: fill.a * filled,
+                ..fill
+            })
+            .child(div().opacity(filled).child(tick))
+    })
+}
+
 /// A scrolling area's scroll, kept with the window under `id`: the area
 /// tracks it (`track_scroll`), and `over` lays its scrollbar over it.
 pub fn scroll_handle(id: &'static str, window: &mut Window, cx: &mut App) -> ScrollHandle {
@@ -297,11 +330,7 @@ pub fn over(
         let held = BAR_HOLD.as_secs_f32() / (BAR_HOLD + BAR_OUT).as_secs_f32();
         Some(
             bar.with_animation(turn, Animation::new(BAR_HOLD + BAR_OUT), move |el, t| {
-                el.opacity(if t < held {
-                    1.
-                } else {
-                    1. - (t - held) / (1. - held)
-                })
+                el.opacity(1. - ((t - held) / (1. - held)).max(0.))
             })
             .into_any_element(),
         )

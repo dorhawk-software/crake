@@ -236,7 +236,11 @@ impl NewTunnel {
             return part.child(say(t.muted).child(text));
         }
         part.children(self.chosen_said(t.muted))
-            .when(hidden, |d| d.child(self.show_all_line(t.muted, cx)))
+            .child(crate::motion::comes(
+                "show-all",
+                hidden,
+                self.show_all_line(t.muted, cx),
+            ))
     }
 
     /// What Crake does with the container chosen (C).
@@ -275,7 +279,7 @@ impl NewTunnel {
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let on = self.machines.chosen.as_ref() == Some(&found.name);
+        let selected = self.machines.chosen.as_ref() == Some(&found.name);
         let row = div()
             .id(gpui_kit::SharedString::from(format!(
                 "machine-{}",
@@ -286,9 +290,9 @@ impl NewTunnel {
             .flex()
             .items_center()
             .gap(px(12.))
-            .bg(if on { t.accent_soft } else { t.surface })
+            .bg(if selected { t.accent_soft } else { t.surface })
             .cursor_pointer()
-            .child(widgets::radio(on, t))
+            .child(widgets::radio(selected, t))
             .child(
                 div()
                     .flex_1()

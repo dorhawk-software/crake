@@ -80,11 +80,10 @@ fn chip(command: &str, t: &Theme) -> impl IntoElement + use<> {
     let done = copied();
     let copy = crate::controls::notice_box(
         "no-tray-copy",
-        if done { "Copied" } else { "Copy" },
+        crate::controls::copy_word(done, t),
         t.line,
         t,
     )
-    .when(done, |b| b.text_color(t.muted))
     .keys()
     .on_click(move |_, _, cx| {
         cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));

@@ -664,7 +664,10 @@
    Panel: opens rising 8 px (180 ms), new decision rows slide in (220 ms),
    a new tick grows in two beats (260 ms, second 90 ms later), switches
    slide on a critically damped spring (~150 ms). Motion state outlives a
-   panel refit (`panel::Motion`), so nothing replays. Original request: The user wants Crake to feel alive, like the
+   panel refit (`panel::Motion`), so nothing replays. Since 2026-12-12
+   (practices 1.36.0) what changes in place moves on that same spring
+   (`motion::toward`): tones, ticked boxes, Copy to Copied, and what comes
+   and goes, which stays drawn until it has faded. Original request: The user wants Crake to feel alive, like the
    dorhawk.software website: an animated tray icon (e.g. the head drawing
    itself while connecting, the two call marks pulsing when a host is
    routed), and motion in the app (panel opening, rows arriving, switches

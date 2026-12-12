@@ -423,14 +423,15 @@ impl ProfileEditor {
             .py(px(14.))
             .border_t_1()
             .border_color(t.line)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_size(px(13.))
-                    .text_color(if bad { t.danger } else { t.muted })
-                    .child(note),
-            )
+            .child(crate::motion::inked(
+                "note",
+                bad,
+                crate::motion::Inks {
+                    off: t.muted,
+                    on: t.danger,
+                },
+                div().flex_1().min_w_0().text_size(px(13.)).child(note),
+            ))
             .child(
                 small_button("cancel", self.way_out(), t.ink, None, t)
                     .h(px(36.))
@@ -449,21 +450,29 @@ impl ProfileEditor {
 
 /// "Save and reconnect", tinted until something changed.
 fn save_button(on: bool, t: &Theme) -> gpui_kit::Stateful<gpui_kit::Div> {
-    div()
-        .id("save")
-        .h(px(36.))
+    use gpui_kit::AnimationExt as _;
+    let (tint, quiet) = (t.surface, t.line_strong);
+    let (teal, ink) = (t.accent, t.accent_ink);
+    let face = div()
+        .size_full()
         .px(px(16.))
-        .flex_none()
         .flex()
         .items_center()
         .rounded(px(6.))
+        .child("Save and reconnect")
+        .with_spring("face", crate::motion::toward(on), move |face, phase| {
+            face.bg(phase.interpolate(tint, teal))
+                .text_color(phase.interpolate(quiet, ink))
+        });
+    div()
+        .id("save")
+        .h(px(36.))
+        .flex_none()
+        .rounded(px(6.))
         .font_weight(FontWeight::BOLD)
         .whitespace_nowrap()
-        .when(on, |b| {
-            b.bg(t.accent).text_color(t.accent_ink).cursor_pointer()
-        })
-        .when(!on, |b| b.bg(t.surface).text_color(t.line_strong))
-        .child("Save and reconnect")
+        .when(on, |b| b.cursor_pointer())
+        .child(face)
 }
 
 impl Render for ProfileEditor {
@@ -476,11 +485,7 @@ impl Render for ProfileEditor {
             .gap(px(12.))
             .h(px(crate::chrome::HEADER_HEIGHT))
             .flex_none()
-            .pl(px(if system {
-                crate::chrome::BUTTONS_WIDTH
-            } else {
-                SIDE
-            }))
+            .pl(crate::chrome::header_left(cx, px(SIDE)))
             .when(system, crate::chrome::on_buttons_line)
             .pr(px(12.))
             .border_b_1()
@@ -564,11 +569,14 @@ impl Render for ProfileEditor {
                 }
             }))
             .child(header)
-            .when(self.leaving, |d| d.child(self.leave_question(&t, cx)))
+            .children(
+                self.leaving
+                    .then(|| crate::motion::arrives("asked", self.leave_question(&t, cx))),
+            )
             .child(body)
-            .when(
-                matches!(self.stage, Stage::Editing | Stage::Saving) && !self.leaving,
-                |d| d.child(self.footer(&t, cx)),
+            .children(
+                (matches!(self.stage, Stage::Editing | Stage::Saving) && !self.leaving)
+                    .then(|| crate::motion::arrives("footer", self.footer(&t, cx))),
             )
     }
 }
