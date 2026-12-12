@@ -36,6 +36,16 @@ const BUTTONS_SPAN: f32 = 60.;
 /// Kept clear after the last button: as much as before the first.
 const BUTTONS_CLEAR: f32 = BUTTONS_LEFT;
 
+/// What a window header keeps clear at its left: the system's buttons where
+/// they're drawn, else the header's own side.
+pub fn header_left(cx: &App, side: Pixels) -> Pixels {
+    if system_buttons(cx) {
+        px(BUTTONS_WIDTH)
+    } else {
+        side
+    }
+}
+
 /// Where macOS draws its buttons: centred on a header `HEADER_HEIGHT` tall.
 pub fn traffic_lights() -> Option<Point<Pixels>> {
     Some(point(px(BUTTONS_LEFT), px((HEADER_HEIGHT - BUTTON) / 2.)))

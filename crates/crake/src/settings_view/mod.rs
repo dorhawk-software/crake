@@ -454,7 +454,7 @@ impl Settings {
             );
         for (i, section) in Section::ALL.into_iter().enumerate() {
             let (label, _, icon) = section.info();
-            let current = self.section == section;
+            let selected = self.section == section;
             nav = nav.child(
                 div()
                     .id(("section", i))
@@ -466,8 +466,10 @@ impl Settings {
                     .items_center()
                     .gap(px(10.))
                     .rounded(px(6.))
-                    .when(current, |b| b.bg(t.panel).font_weight(FontWeight::SEMIBOLD))
-                    .when(!current, |b| {
+                    .when(selected, |b| {
+                        b.bg(t.panel).font_weight(FontWeight::SEMIBOLD)
+                    })
+                    .when(!selected, |b| {
                         b.font_weight(FontWeight::MEDIUM)
                             .hover(|s| s.bg(t.nav_hover))
                     })

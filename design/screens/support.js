@@ -21,10 +21,43 @@
   DCLogic.prototype.setState = function (patch) {
     if (typeof patch === 'function') patch = patch(this.state, this.props);
     this.state = Object.assign({}, this.state, patch);
-    if (render) render();
+    show();
   };
   DCLogic.prototype.forceUpdate = function () { if (render) render(); };
   window.DCLogic = DCLogic;
+
+  // A press that changes what's there cross-fades, as the app does
+  // (.practices/docs/ui/behaviour.md, "A change you can see moves"). A
+  // selection, typed text and reduced motion change at once.
+  var SELECTS = '[role=tab], [role=radio], [role=option], [role=checkbox], [role=switch], [aria-pressed], [aria-current]';
+  var FADES_MS = 200;
+  var pressed = null;
+
+  function show() {
+    var selects = !pressed || pressed.closest(SELECTS);
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (selects || still) render();
+    else crossFade();
+  }
+
+  // What was there stays drawn underneath until what takes its place has
+  // faded in over it.
+  function crossFade() {
+    var host = document.querySelector('x-dc');
+    var leaving = Array.prototype.slice.call(host.children);
+    var widths = leaving.map(function (el) { return el.getBoundingClientRect().width; });
+    render();
+    var fades = Array.prototype.map.call(host.children, function (el) {
+      return el.animate({ opacity: [0, 1] }, { duration: FADES_MS, easing: 'ease-out' }).finished;
+    });
+    host.style.position = 'relative';
+    leaving.forEach(function (el, i) {
+      el.setAttribute('aria-hidden', 'true');
+      Object.assign(el.style, { position: 'absolute', top: 0, left: 0, width: widths[i] + 'px', pointerEvents: 'none' });
+    });
+    host.prepend.apply(host, leaving);
+    Promise.allSettled(fades).then(function () { leaving.forEach(function (el) { el.remove(); }); });
+  }
 
   var WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/;
 
@@ -95,7 +128,10 @@
       var m = a.value.match(WHOLE);
       if (/^on[a-z]+$/i.test(a.name) && m) {
         var fn = lookup(m[1], scopes);
-        if (typeof fn === 'function') el.addEventListener(eventName(a.name, el), fn);
+        if (typeof fn === 'function') el.addEventListener(eventName(a.name, el), function (event) {
+          pressed = event.type === 'click' ? el : null;
+          fn(event);
+        });
         return;
       }
       var v = interp(a.value, scopes);

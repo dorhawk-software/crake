@@ -174,11 +174,7 @@ impl Render for TunnelDetail {
             .gap(px(10.))
             .pt(px(10.))
             .pb(px(10.))
-            .pl(px(if system {
-                crate::chrome::BUTTONS_WIDTH
-            } else {
-                10.
-            }))
+            .pl(crate::chrome::header_left(cx, px(10.)))
             .when(system, crate::chrome::on_buttons_line)
             .pr(px(12.))
             .border_b_1()

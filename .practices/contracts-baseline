@@ -891,7 +891,6 @@ design/screens/support.js	(anonymous)	if (a.name === 'value' && (tag === 'input'
 design/screens/support.js	(anonymous)	if (a.name.indexOf('hint-') === 0) return;
 design/screens/support.js	(anonymous)	if (inst.componentDidMount) inst.componentDidMount();
 design/screens/support.js	(anonymous)	if (k.charAt(0) !== '$' && defs[k] && 'default' in defs[k]) props[k] = defs[k].default;
-design/screens/support.js	(anonymous)	if (render) render();
 design/screens/support.js	(anonymous)	if (typeof patch === 'function') patch = patch(this.state, this.props);
 design/screens/support.js	(anonymous)	if (vm && lookup(vm[1], scopes)) node.childNodes.forEach(function (c) { build(c, scopes, parent); });
 design/screens/support.js	(anonymous)	return v == null ? '' : String(v);

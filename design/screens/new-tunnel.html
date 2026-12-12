@@ -27,7 +27,7 @@ button,input,select{font:inherit}
 
 <div data-allow="gap: the three steps are one tab bar; same-look: the current step is semibold, a done one regular" style="display: flex; gap: 34px; margin: 0 28px; border-bottom: 1px solid {{c.line}}">
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
-<button type="button" onClick="{{s.go}}" style="display: flex; align-items: center; gap: 8px; padding: 13px 0; border: none; border-bottom: 2px solid {{s.bar}}; margin-bottom: -1px; background: transparent; color: {{s.fg}}; font-weight: {{s.weight}}; cursor: pointer">
+<button type="button" aria-current="{{s.current}}" onClick="{{s.go}}" style="display: flex; align-items: center; gap: 8px; padding: 13px 0; border: none; border-bottom: 2px solid {{s.bar}}; margin-bottom: -1px; background: transparent; color: {{s.fg}}; font-weight: {{s.weight}}; cursor: pointer">
 <sc-if value="{{s.done}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.2 3.2L14 6" stroke="{{c.ink}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg></sc-if><sc-if value="{{s.todo}}" hint-placeholder-val="{{true}}"><span class="mono" style="font-size: 13px; font-weight: 400; color: {{c.muted}}">{{s.mark}}</span></sc-if>{{s.label}}
 </button>
 </sc-for>

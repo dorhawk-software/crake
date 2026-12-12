@@ -360,11 +360,7 @@ impl Log {
             .items_center()
             .gap(px(8.))
             .py(px(10.))
-            .pl(px(if system {
-                crate::chrome::BUTTONS_WIDTH
-            } else {
-                20.
-            }))
+            .pl(crate::chrome::header_left(cx, px(20.)))
             .when(system, crate::chrome::on_buttons_line)
             .pr(px(12.))
             .border_b_1()
@@ -424,8 +420,8 @@ impl Log {
             .rounded(px(8.))
             .bg(t.surface);
         for (i, show) in Show::ALL.into_iter().enumerate() {
-            let on = show == self.show;
-            let ink = if on { t.accent_ink } else { t.ink };
+            let selected = show == self.show;
+            let ink = if selected { t.accent_ink } else { t.ink };
             kinds = kinds.child(
                 div()
                     .id(("show", i))
@@ -435,16 +431,17 @@ impl Log {
                     .items_center()
                     .gap(px(6.))
                     .rounded(px(6.))
-                    .when(on, |b| b.bg(t.accent))
+                    .when(selected, |b| b.bg(t.accent))
                     .text_size(px(13.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(ink)
                     .cursor_pointer()
                     .children(mark(show, t).map(|(path, color)| {
-                        svg()
-                            .path(path)
-                            .size(px(14.))
-                            .text_color(if on { ink } else { color })
+                        svg().path(path).size(px(14.)).text_color(if selected {
+                            ink
+                        } else {
+                            color
+                        })
                     }))
                     .child(show.label())
                     .keys()
@@ -510,14 +507,14 @@ impl Log {
                 .border_color(t.line_strong)
                 .rounded(px(6.));
             for (i, (name, label)) in options.into_iter().enumerate() {
-                let on = self.tunnel == name;
+                let selected = self.tunnel == name;
                 menu = menu.child(
                     div()
                         .id(("tunnel-option", i))
                         .px(px(10.))
                         .py(px(6.))
                         .cursor_pointer()
-                        .when(on, |b| b.bg(t.accent_soft))
+                        .when(selected, |b| b.bg(t.accent_soft))
                         .hover(|s| s.bg(t.surface))
                         .child(label)
                         .keys()

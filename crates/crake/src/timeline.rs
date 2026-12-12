@@ -369,6 +369,7 @@ impl Timeline {
                     .text_size(px(11.))
                     .line_height(px(12.))
                     // Undone (all of them): grey, as its tick.
+                    // practices-allow pop: it turns with its tick, which the canvas paints
                     .text_color(if m.undone { t.muted } else { t.accent })
                     .child(m.count.to_string()),
             );

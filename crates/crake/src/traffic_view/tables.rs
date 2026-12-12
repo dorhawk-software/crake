@@ -261,6 +261,7 @@ pub(super) fn way(way: Way<'_>, t: &Theme) -> Div {
         .flex()
         .items_center()
         .gap(px(6.))
+        // practices-allow pop: a live table, its rows read anew each second
         .when(quiet, |d| d.text_color(t.muted))
         .when(!quiet, |d| d.font_weight(FontWeight::SEMIBOLD))
         .child(

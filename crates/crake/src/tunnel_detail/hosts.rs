@@ -53,7 +53,7 @@ impl TunnelDetail {
         .enumerate()
         .filter(|(_, (tab, _))| *tab != Tab::Short || short)
         {
-            let on = self.tab == tab;
+            let selected = self.tab == tab;
             bar = bar.child(
                 div()
                     .id(("tab", i))
@@ -62,12 +62,12 @@ impl TunnelDetail {
                     .items_center()
                     .gap(px(4.))
                     .border_b_2()
-                    .border_color(if on {
+                    .border_color(if selected {
                         t.accent
                     } else {
                         gpui_kit::transparent_black().into()
                     })
-                    .text_color(if on { t.ink } else { t.muted })
+                    .text_color(if selected { t.ink } else { t.muted })
                     .font_weight(FontWeight::SEMIBOLD)
                     .cursor_pointer()
                     .child(label)
@@ -272,9 +272,9 @@ impl TunnelDetail {
         };
         let (target, pin_target) = (r.target.clone(), r.target.clone());
         let (danger, surface) = (t.danger, t.surface);
-        let shown = self.shown_host.as_deref() == Some(r.target.as_str());
+        let highlighted = self.shown_host.as_deref() == Some(r.target.as_str());
         row_frame()
-            .when(shown, |row| row.bg(t.nav_hover))
+            .when(highlighted, |row| row.bg(t.nav_hover))
             .child(icon(icon_path, color))
             .child(host_text(i, host, how, t, cx))
             .child(used_text(used, t))

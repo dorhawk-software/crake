@@ -79,11 +79,7 @@ impl WhatsNew {
             .flex()
             .items_center()
             .gap(px(12.))
-            .pl(px(if system {
-                crate::chrome::BUTTONS_WIDTH
-            } else {
-                20.
-            }))
+            .pl(crate::chrome::header_left(cx, px(20.)))
             .pr(px(12.))
             .border_b_1()
             .border_color(t.line)
@@ -122,9 +118,7 @@ impl WhatsNew {
 fn release(r: &Release, t: &Theme, window: &Window) -> AnyElement {
     let mut groups: Vec<_> = r.groups.iter().filter(|g| !g.changes.is_empty()).collect();
     // Kinds in their order; an early release's own headings as written.
-    if groups.iter().all(|g| KINDS.contains(&g.title.as_str())) {
-        groups.sort_by_key(|g| KINDS.iter().position(|k| *k == g.title));
-    }
+    groups.sort_by_key(|g| KINDS.iter().position(|k| *k == g.title));
     let mut el = div()
         .id(gpui_kit::ElementId::Name(
             format!("release-{}", r.version).into(),
@@ -173,6 +167,7 @@ fn release(r: &Release, t: &Theme, window: &Window) -> AnyElement {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(h)
                     }))
+                    // practices-allow pop: a release's text, the same while it's shown
                     .when(!c.body.is_empty(), |d| d.child(body(c, t, window))),
             );
         }

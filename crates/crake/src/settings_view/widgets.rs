@@ -154,7 +154,7 @@ pub(super) fn select(
             .border_color(t.line_strong)
             .rounded(px(6.));
         for (i, (value, label)) in options.iter().enumerate() {
-            let on = *value == current;
+            let selected = *value == current;
             let pick = pick.clone();
             let value = (*value).to_owned();
             menu = menu.child(
@@ -164,7 +164,7 @@ pub(super) fn select(
                     .py(px(6.))
                     .whitespace_nowrap()
                     .cursor_pointer()
-                    .when(on, |b| b.bg(t.accent_soft))
+                    .when(selected, |b| b.bg(t.accent_soft))
                     .hover(|s| s.bg(t.surface))
                     .child(*label)
                     .keys()

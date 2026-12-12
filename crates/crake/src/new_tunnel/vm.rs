@@ -363,7 +363,7 @@ impl NewTunnel {
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let on = self.machines.vm.picked == Some(Pick::Host(host.name.clone()));
+        let selected = self.machines.vm.picked == Some(Pick::Host(host.name.clone()));
         let name = host.name.clone();
         place
             .round(
@@ -377,9 +377,9 @@ impl NewTunnel {
                     .flex()
                     .items_center()
                     .gap(px(12.))
-                    .bg(if on { t.accent_soft } else { t.surface })
+                    .bg(if selected { t.accent_soft } else { t.surface })
                     .cursor_pointer()
-                    .child(widgets::radio(on, t))
+                    .child(widgets::radio(selected, t))
                     .child(host_lines(host, t.muted)),
             )
             .on_click(cx.listener(move |this, _, _, cx| {

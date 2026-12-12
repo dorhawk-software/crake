@@ -9,7 +9,7 @@ impl NewTunnel {
         let mut bar = crate::controls::tab_bar(t.line).gap(px(34.)).mx(px(28.));
         for (i, label) in ["Server", "Sign-in", "Routing"].into_iter().enumerate() {
             let n = i + 1;
-            let (cur, done) = (self.step == n, self.step > n);
+            let (selected, done) = (self.step == n, self.step > n);
             let sign = if done {
                 svg()
                     .path("crake/check.svg")
@@ -33,12 +33,12 @@ impl NewTunnel {
                     .items_center()
                     .gap(px(8.))
                     .border_b_2()
-                    .border_color(if cur {
+                    .border_color(if selected {
                         t.accent
                     } else {
                         gpui_kit::transparent_black().into()
                     })
-                    .text_color(if cur || done { t.ink } else { t.muted })
+                    .text_color(if selected || done { t.ink } else { t.muted })
                     .font_weight(if done {
                         FontWeight::NORMAL
                     } else {
@@ -77,11 +77,7 @@ impl NewTunnel {
             .items_center()
             .gap(px(12.))
             .py(px(10.))
-            .pl(px(if system {
-                crate::chrome::BUTTONS_WIDTH
-            } else {
-                20.
-            }))
+            .pl(crate::chrome::header_left(cx, px(20.)))
             .pr(px(14.))
             .when(system, crate::chrome::on_buttons_line)
             .border_b_1()

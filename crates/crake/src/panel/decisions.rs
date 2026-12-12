@@ -102,6 +102,7 @@ impl Panel {
                     svg()
                         .path("crake/help.svg")
                         .size(px(15.))
+                        // practices-allow pop: pointed at, as every control answers the pointer
                         .text_color(if open { t.accent } else { t.muted }),
                 )
                 .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
@@ -142,6 +143,7 @@ impl Panel {
                 .text_color(t.ink);
             for (i, para) in paragraphs.into_iter().enumerate() {
                 let muted = example && i + 1 == count;
+                // practices-allow pop: the card's own text, drawn once as it opens
                 card = card.child(div().when(muted, |d| d.text_color(t.muted)).child(para));
             }
             q = q.child(gpui_kit::deferred(card.occlude().test_support()).with_priority(2));
@@ -277,6 +279,7 @@ impl Panel {
             .relative()
             .mx(px(18.))
             .pl(px(GUTTER))
+            // practices-allow pop: the last row's place, as rows come and go
             .pb(px(if last { 6. } else { 14. }))
             .child(line)
             .child(mark)

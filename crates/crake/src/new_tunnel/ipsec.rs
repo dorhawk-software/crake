@@ -413,6 +413,7 @@ impl NewTunnel {
                     .mt(px(18.))
                     .flex()
                     .gap(px(14.))
+                    // practices-allow pop: the selected way's own fields, there with the selection
                     .when(method != "password", |d| d.child(self.ipsec_certificate_file(t, cx)))
                     .when(needs_password(method), |d| {
                         d.child(

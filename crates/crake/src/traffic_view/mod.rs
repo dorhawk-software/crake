@@ -107,6 +107,7 @@ impl Tab {
             Self::Now => ("tab-now", "Right now"),
             Self::Rules => ("tab-rules", "Where things go"),
         };
+        let selected = self == open;
         div()
             .id(id)
             .py(px(10.))
@@ -115,8 +116,8 @@ impl Tab {
             .gap(px(4.))
             .cursor_pointer()
             .font_weight(FontWeight::SEMIBOLD)
-            .text_color(if self == open { t.ink } else { t.muted })
-            .when(self == open, |d| d.border_b_2().border_color(t.accent))
+            .text_color(if selected { t.ink } else { t.muted })
+            .when(selected, |d| d.border_b_2().border_color(t.accent))
             .child(label)
             .children(count.map(|n| {
                 div()
@@ -329,6 +330,7 @@ impl Traffic {
                             .h(px(18.))
                             .font_family(fonts::MONO)
                             .text_size(px(HOST_SIZE))
+                            // practices-allow pop: "and N more" is a row of its own, never a host's
                             .text_color(if dest.more { t.muted } else { t.ink })
                             .overflow_hidden()
                             .text_ellipsis()
@@ -540,11 +542,7 @@ impl Render for Traffic {
             .flex_none()
             .border_b_1()
             .border_color(t.line)
-            .pl(px(if system {
-                crate::chrome::BUTTONS_WIDTH
-            } else {
-                SIDE
-            }))
+            .pl(crate::chrome::header_left(cx, px(SIDE)))
             .when(system, crate::chrome::on_buttons_line)
             .pr(px(12.))
             .on_mouse_down(gpui_kit::MouseButton::Left, |_, window, _| {
@@ -569,6 +567,7 @@ impl Render for Traffic {
                         .child(format!("{} in all", rate(total))),
                 )
             })
+            // practices-allow pop: the system draws the buttons or it doesn't
             .when(!system, |h| h.child(close_button(&t, cx)));
         let graph = self.graph(&model, &t, window, cx);
         let body_scroll = crate::controls::scroll_handle("traffic-body", window, cx);

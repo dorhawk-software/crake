@@ -20,7 +20,7 @@ crates/crake/src/gateway_tests/sso.rs 1
 crates/crake/src/journey_ipsec.rs 3
 crates/crake/src/journey_tests.rs 1
 crates/crake/src/log_view/day_chart.rs 7
-crates/crake/src/log_view/mod.rs 4
+crates/crake/src/log_view/mod.rs 3
 crates/crake/src/log_view/rows.rs 5
 crates/crake/src/macos_journey.rs 1
 crates/crake/src/main.rs 5
