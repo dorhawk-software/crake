@@ -6,5 +6,5 @@
 # macOS builds take it through rustup; Arch's and Nix's builds use their
 # own distribution's Rust and ignore it.
 [toolchain]
-channel = "1.99.1"
+channel = "1.100.1"
 components = ["clippy", "rustfmt", "llvm-tools-preview"]
