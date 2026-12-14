@@ -83,6 +83,16 @@ publish need every build, so nothing went out, and the tag was right.
 the jobs after it, on the same tag. Don't move or push the tag again,
 and don't run release.sh again: the version commit is already on main.
 
+**When packages.dorhawk.software stays on the old version (0.22.5,
+2026-12-14).** GitHub had switched off dorhawk-software/packages'
+Publish workflow (`disabled_inactivity`): it does that to a scheduled
+workflow after 60 days without activity in its repository, and the
+release's ask then starts nothing, while its `packages` job is green.
+`gh workflow list --all -R dorhawk-software/packages` shows it;
+`gh workflow enable publish.yml` and `gh workflow run publish.yml` there
+(the user's yes first), then look at versions.json. After every release,
+look at versions.json before saying it's out.
+
 ## A newer Crake (built 2026-10-14; design/proposals/new-version.html)
 `versions.rs`. (1) craked's D-Bus `Version` is newer than the app (a
 package updated it; the app reads it when it connects, and on the system

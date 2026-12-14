@@ -1107,3 +1107,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   A tunnel added just now has no domains known before its first
   connection, so its names go public until it's up (Initech's GitLab
   has a public address): nothing to hold them by.
+
+- **Two things outside Crake that held up 0.22.5 (2026-12-14), not fixed.**
+  - GitHub switches dorhawk-software/packages' hourly Publish off after 60
+    days without activity there, and the release doesn't notice (releases.md).
+    Ways: the release's `packages` job waits until versions.json has the
+    version and fails otherwise; or that repository loses its schedule, which
+    is what GitHub switches it off for.
+  - CI's `vm-test (22.04)` failed before any test: `apt-get update` on the
+    runner got a 403 from packages.microsoft.com, a source the runner's
+    image brings and Crake doesn't use. Run again, it passed. Way: take that
+    source out before `apt-get update`.
