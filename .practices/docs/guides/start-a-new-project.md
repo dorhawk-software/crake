@@ -204,6 +204,7 @@ Every project:
 - [ ] `CHANGELOG.md` with Unreleased and the five kinds
 - [ ] `docs/engineering/not-now.md`
 - [ ] A project with a UI: `DESIGN.md` declares its design (`check-design` passes)
+- [ ] The first version is `0.1.0`, three numbers in every file that writes one, `VERSION_FILES` set (`check-version` passes; [common/releases.md](../common/releases.md#every-version-is-semver))
 - [ ] The first commit goes through both hooks
 
 Then your language's checklist, on its page (step 7).

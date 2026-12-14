@@ -91,7 +91,7 @@ as a pull request the project's own workflow opens.
 | [Lints are errors](rust/lints.md) | Every rustc and clippy lint denied; deny, machete and unsafe checks; a pinned toolchain. | `.practices/bin/lint` |
 | [Coverage floors](rust/coverage.md) | A floor per crate and OS that only rises; under it, the lines no test ran. | `.practices/bin/check-coverage` |
 | [Code conventions](rust/conventions.md) | One workspace; unsafe in one crate; logs to stderr; config that refuses unknown keys; the C runtime linked in on Windows. | review, `check-unsafe` |
-| [GPUI desktop apps](rust/gpui.md) | Headless window tests, a journey kit, demo switches, frame timing, macOS window buttons, rounded corners GPUI doesn't clip, a patched GPUI kept current. | tests, CI, `check-gpui-clip` |
+| [GPUI desktop apps](rust/gpui.md) | Headless window tests, a journey kit, a pop watcher, a still check, room measured in the window, demo switches, frame timing, macOS window buttons, rounded corners GPUI doesn't clip, a patched GPUI kept current. | tests, CI, `check-gpui-clip` |
 
 ### TypeScript ([typescript/](typescript))
 
@@ -218,6 +218,8 @@ own extra checks in `.practices/lint.d/`.
 | `contrast-audit.py` | check-views' contrast: the app's colour constants resolved in both themes, each text paired with its background, WCAG 2.x ratios (python3, no packages; loaded by view-audit.py) |
 | `check-design` | a project with a UI (Swift importing SwiftUI, UIKit or AppKit, Compose, components, HTML, CSS, boards) has a `DESIGN.md` whose front matter holds `name:`, `colors:`, `typography:`, `spacing:` and `rounded:`; on every commit, with no switch and no baseline; every run says how many UI files it found, or "no UI found (…): DESIGN.md not required"; in a commit, the file must be in git (`DESIGN_FILE`, `DESIGN_EXCLUDE`); then `DESIGN.md` in Google's DESIGN.md format (front matter, the format's keys, colours, dimensions, references, a `primary`, the sections in order) with a Do and a Don't line per colour token and a Known gaps section, and every colour the Swift and CSS declare a token there (less `PALETTE_EXCLUDE`'s parts), every token drawn; those two in a ratchet per file and rule, `.practices/design-baseline` (`--write-baseline`, `--held`); marked `practices-allow format|drift: reason` |
 | `design-audit.py` | check-design's reading half (python3, no packages) |
+| `check-version` | every version the project writes is MAJOR.MINOR.PATCH (Cargo.toml, pyproject.toml, package.json, plugin.json, app.json, `MARKETING_VERSION` (an Xcode project, an .xcconfig), project.yml, `*Info.plist`, `versionName`, pubspec.yaml, the changelog's headings), and the files in `VERSION_FILES` agree (`VERSION_EXCLUDE`; marked `practices-allow version: reason`); `--list` shows each with where; each X.Y.Z, a pre-release as `X.Y.Z-rc.1`, a build only as `+N`; `--message FILE`, a release commit's subject (its changelog gains a version's section; merges, cherry-picks, reverts and rebases aren't judged, or `VERSION_PRODUCT` and a version) is `<Product> X.Y.Z`; `--tag NAME`, a tag that names a version is `vX.Y.Z`, `vX.Y.Z+N` or a major alias `vN` |
+| `version-audit.py` | check-version's reading half (python3, no packages) |
 | `check-scale` | every spacing, padding and radius in Swift and CSS a step of the scale in `DESIGN.md`'s front matter, and SwiftUI corners concentric around their padding; a ratchet per file and rule, `.practices/scale-baseline` (`--write-baseline`), whose held findings every run counts per rule and `--held` lists; a deliberate one is marked `practices-allow scale|concentric: reason` |
 | `scale-audit.py` | check-scale's reading half (python3, no packages) |
 | `design_md.py` | a `DESIGN.md` read as Google's format writes it: its tokens by dot path, the action colour, the radius per role, the sections (block scalars, flow maps, references, a BOM); check-design and check-views use it, and check-ui through `design_md.py --boards`, its JSON |
@@ -267,7 +269,7 @@ own extra checks in `.practices/lint.d/`.
 | `check-hooks` | `.claude/settings.json` still runs `claude-hook` before Bash, after edits and when a turn ends |
 | `disk-guard` | every disk the builds write to (cargo's, Xcode's DerivedData, Gradle's, `node_modules`) keeps a free-space floor |
 | `claude-hook` | Claude Code's hooks. After Bash, Edit and Write: disk-guard; the lint gate after a build or a test run in any stack (cargo, npm or npx, xcodebuild, swift, Gradle, go, pytest); check-ui on any board that changed, check-page on any proposal page that changed, check-voice and check-copy on any copy that changed, check-permission-words on copy or code, check-cold-read on a screen (its text or screenshot) or a cold-read record, check-xcode and check-ui-tests on an Xcode project, entitlements or Swift, check-english on any file that changed; check-ios-artefact after `xcodebuild archive` or `-exportArchive`. Before Bash: an upload to App Store Connect waits for check-ios-artefact on its build. On Stop: the turn can't end while a changed file fails a gate |
-| `install-hooks` | points git at `.practices/hooks` (pre-commit, commit-msg) |
+| `install-hooks` | points git at `.practices/hooks` (pre-commit, commit-msg, pre-push) |
 | `prune-caches`, `sweep-target` | keep GitHub's 10 GB cache budget for what jobs restore |
 
 In CI, one call does it:

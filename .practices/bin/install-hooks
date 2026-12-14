@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Points git at the project's hooks in .practices/hooks (pre-commit,
+# Points git at the project's hooks in .practices/hooks (pre-commit, pre-push,
 # commit-msg). A clone's git settings aren't committed, so every clone
 # runs this once; the lint gate fails until it has.
 #
