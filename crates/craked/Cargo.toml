@@ -40,7 +40,7 @@ base64 = "0.23"
 sha2 = "0.11"
 # A tunnel that is another machine: its packets, and the userspace stack
 # that turns them into connections (link/).
-etherparse = "0.20"
+etherparse = "0.21"
 # 1.0.2-dev: upstream's main, vendored (vendor/ipstack/CRAKE-VENDOR.md);
 # the 1.0.2 release satisfies it too.
 ipstack = "1.0.2-dev"

@@ -1616,7 +1616,7 @@ dependencies = [
  "crake-link",
  "crake-os",
  "crake-proto",
- "etherparse 0.20.4",
+ "etherparse",
  "futures-util",
  "hickory-proto",
  "ipstack",
@@ -2204,15 +2204,6 @@ checksum = "fc89bf99e5dc15954a60f707c1e09d7540e5cd9af85fa75caa0b510bc08c5342"
 dependencies = [
  "euclid",
  "svg_fmt",
-]
-
-[[package]]
-name = "etherparse"
-version = "0.20.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "73d959354dc058031f9944438972841ce014100e8692bbfe56d4ba7947fed59c"
-dependencies = [
- "arrayvec",
 ]
 
 [[package]]
@@ -4615,7 +4606,7 @@ dependencies = [
  "ahash",
  "atomic-waker",
  "bitflags 2.13.2",
- "etherparse 0.21.1",
+ "etherparse",
  "log",
  "rand 0.10.4",
  "thiserror 2.0.21",
