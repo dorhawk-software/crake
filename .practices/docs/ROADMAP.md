@@ -222,6 +222,47 @@ is the source of everything Rust here; its commit links are in each doc.
     with an ongoing notification), taken from the platforms' own kits.
 - **Starts when:** Rust has settled (phase 1 proven in Crake and tern).
 
+## Next, high priority: every version is semver, everywhere (the owner, 12 Dec 2026)
+
+The owner marked it high priority: it comes before the other "Next" sections.
+
+App Store Connect gives a new app's first version the name "1.0" by itself;
+an iOS app's release pipeline made the app record and left it, while the
+app, its tags and its changelog said 0.1.0. A sister app's first build was
+"1.0" too, from xcodegen's default in each Info.plist. The owner: "we use
+semver everywhere, it should be 1.0.0 … semver must be used for versioning
+(general rule for all apps, native, web, mobile,...)".
+
+- [x] The rule (common/releases.md, "Every version is semver"): a version
+  is MAJOR.MINOR.PATCH (semver.org 2.0.0), build metadata only as `+N`
+  (mobile/releases.md), in every place it is written: the tag (`vX.Y.Z`),
+  the changelog's heading, the release commit, the manifest (Cargo.toml,
+  package.json, `MARKETING_VERSION`, `versionName`, the bundle's
+  `CFBundleShortVersionString`), the store's version record (App Store
+  Connect, Google Play), the website and the about screen. Never "1.0",
+  "v1" or a date. Native, web, mobile, libraries and the kit itself. A
+  native placeholder is `0.0.0` (mobile/releases.md) (1.38.0).
+- [x] check-version, in `lint` and on every commit: every version the
+  project writes holds X.Y.Z, and `VERSION_FILES` agree; the commit-msg
+  hook refuses a release subject that isn't `<Product> X.Y.Z`; a new
+  pre-push hook refuses a tag named as a version that isn't `vX.Y.Z`,
+  `vX.Y.Z+N` or a major alias `vN`.
+  tests/run plants "1.0" in each kind of file (1.38.0).
+- [x] The store's version record says the tag's version
+  (mobile/releases.md): App Store Connect's version in preparation is
+  renamed to the tag's X.Y.Z before the upload, Play's release name set
+  in the upload; the rehearsal says it would (1.38.0, the rule and the
+  API calls).
+- [ ] The release script does it: phase 2's shared release script reads
+  the store's record and renames it; until then each app's own release
+  script does (ENFORCEMENT.md, todo).
+- [ ] check-version reads a website's and an about screen's version, and
+  knows a release that changes no changelog in a project without
+  `VERSION_PRODUCT`.
+- [x] adopt-practices lists every version the project writes, with where
+  (`check-version --list`), and fixes the two-part ones in the same
+  commit (1.38.0).
+
 ## Next: 1.30.2 (found adopting 1.30.1 in an iOS app, 4 Dec 2026)
 
 Fixes before another project adopts 1.30.1:
@@ -633,6 +674,13 @@ screen) stays as it is.
   builds", web and GPUI first): `check-ui` pop presses each control on a
   board and compares the frames; rust/gpui.md's debug-build watcher logs
   a GPUI app's.
+- [x] A change moves only what it names, and room is measured in the
+  window: rust/gpui.md's still check and room test, in the app's own
+  window tests. A GPUI app's closing row had moved the rows below by
+  4 px, and a header button stood 2 px from its edges. The owner, 14 Dec
+  2026: "Yes, after Jay's fixes".
+- [ ] The still check and the room test for SwiftUI and React Native,
+  where their pop watchers land.
 - [ ] A pop watcher for SwiftUI and React Native: a debug build that
   compares its view hierarchy frame to frame (SwiftUI through a
   preference key per part, React Native through onLayout and the

@@ -18,8 +18,10 @@ a React Native app on TestFlight and Google Play.
 
 **What.** The marketing version is the tag without its `+N`. It is passed
 to the build (`MARKETING_VERSION` for Xcode, a Gradle property for
-Android). The native project files keep a placeholder (1.0, 1). The
-release workflow refuses a tag that disagrees with `package.json`.
+Android). The native project files keep a placeholder, `0.0.0` and `1`:
+three numbers too, never Xcode's "1.0"
+([common/releases.md](../common/releases.md#every-version-is-semver)).
+The release workflow refuses a tag that disagrees with `package.json`.
 
 **Why.** Xcode and React Native upgrades rewrite native project files
 freely, and a version edited in three places drifts. Obálka checks tag,
@@ -51,6 +53,35 @@ a failed push left a local tag, and the rerun would have made `+2` and
 never published the first.
 
 **Check.** `git ls-remote --tags origin` has every tag the script made.
+
+## The store's version record says the tag's version
+
+**What.** Before the upload, the release reads the store's version in
+preparation and sets its name to the tag's X.Y.Z. A store's default
+never ships.
+
+**Why.** On 12 Dec 2026 App Store Connect named an iOS app's first
+version "1.0" by itself when the app was made. The build said 0.1.0;
+the record would have shown testers and App Review a version nobody
+wrote ([common/releases.md](../common/releases.md#every-version-is-semver)).
+
+**Apply.** With the team's API key:
+```sh
+# The version in preparation (one per platform), then its new name.
+GET   /v1/apps/{app}/appStoreVersions?filter[appVersionState]=PREPARE_FOR_SUBMISSION&filter[platform]=IOS
+PATCH /v1/appStoreVersions/{id}
+      {"data": {"type": "appStoreVersions", "id": "{id}", "attributes": {"versionString": "X.Y.Z"}}}
+```
+A record already named X.Y.Z is left alone. With no record in
+preparation, the upload makes none: TestFlight builds don't need one.
+On Google Play, the release's name is the tag's X.Y.Z: the track
+release's `name` field (`edits.tracks.update`), never the default the
+console offers. The
+rehearsal says what it would rename, and renames nothing.
+
+**Check.** The kit has no release script to hold it yet (phase 2, in
+[ROADMAP.md](../ROADMAP.md)); until then a person reads the store's
+version after the first upload.
 
 ## Release uploads are never cancelled
 

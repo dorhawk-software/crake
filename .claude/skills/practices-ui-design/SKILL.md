@@ -20,7 +20,8 @@ The practices are in `.practices/docs/`, this project's copy, pinned to its kit 
 5. When they apply: `ui/keyboard-shortcuts.md`, `ui/window-buttons.md`,
    `ui/drag-and-drop.md`, `ui/pickers.md`, `ui/consent.md`,
    `ui/feedback.md`,
-   and for GPUI apps `rust/gpui.md`.
+   and for GPUI apps `rust/gpui.md` (its still check and room test
+   measure what the window draws).
 
 Also read the project's own design source (its CLAUDE.md names it: a
 canvas, DESIGN.md, a style board) before changing anything. The owner

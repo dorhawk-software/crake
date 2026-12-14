@@ -7,7 +7,7 @@
 # the screenshots and cold-read records committed are read and clear
 # (check-cold-read); its motion keeps check-motion's
 # rules (selection, place, ease, enter, duration, press); its views keep the craft rules check-views reads; its spacings and
-# radii keep the scale (check-scale); a project with a UI has its DESIGN.md, in Google's format, holding the code's colours (check-design); an Xcode project's targets and UI
+# radii keep the scale (check-scale); a project with a UI has its DESIGN.md, in Google's format, holding the code's colours (check-design); every version is MAJOR.MINOR.PATCH (check-version); an Xcode project's targets and UI
 # tests hold (check-xcode, check-ui-tests), and what the system draws was tried (check-surface); its names, paths and keys
 # are English (check-english); its code is simple, its types say what
 # they hold, nothing in it is dead, and it trusts its contracts (check-simple, check-types, check-unused,
@@ -31,6 +31,9 @@ staged=$(git diff --cached --name-only --diff-filter=ACMR)
 # reads DESIGN.md as Google's format, holding every colour the code declares (the whole project:
 # a token is unused only if no file draws it).
 "$bin/check-design" >/dev/null || { "$bin/check-design"; exit 1; }
+# Every version the project writes is MAJOR.MINOR.PATCH, and the product's own agree
+# (check-version), on every commit: a version file is often all a release commit holds.
+"$bin/check-version" || exit 1
 
 # The design boards being committed pass the UI gate (as they are in the
 # working tree, where their fonts and images resolve).

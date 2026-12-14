@@ -20,16 +20,24 @@ change keeps the same size.
 
 **Why.** The owner strongly dislikes content that shifts. Reported on
 2026-06-16: a sync spinner changed a row's height and moved its text.
-Obálka's constitution made it a hard rule.
+Obálka's constitution made it a hard rule. On 2026-12-14 an animated
+4 px shift passed every check in a GPUI app
+([rust/gpui.md](../rust/gpui.md#a-still-check-beside-the-pop-watcher)).
 
 **Apply.**
 1. Give late elements a fixed-height slot, shown or not.
 2. Prefer a text status of constant line height ("Updating…" / "Updated
    just now") to a spinner.
 3. Keep selected and unselected, loading and loaded, the same size.
+4. A change moves only what it names. What turns into something else
+   keeps its place; what moves with it (rows sliding after a row that
+   left) is written beside the change, with the owner's reason.
 
-**Check.** Watch each screen while it loads: nothing below the first
-element moves. No script checks it; it is review.
+**Check.** In a GPUI app with window tests, the still check fails when a
+change moves a part its motion line doesn't name
+([rust/gpui.md](../rust/gpui.md#a-still-check-beside-the-pop-watcher)).
+Elsewhere, watch each screen while it loads and changes: nothing moves
+that the change doesn't name. That part is review.
 
 ## Text takes its container's width
 
