@@ -130,11 +130,11 @@ impl Manager {
                 continue; // its DNS answers everything already
             }
             let started = Instant::now();
-            let Some(reply) = ask(&device, &servers, &failure.name, failure.qtype).await else {
-                tracing::debug!(
-                    "rescue {} {}: {tunnel}'s DNS {servers:?} on {device} didn't answer in {:?}",
-                    failure.name,
-                    failure.qtype,
+            let reply = ask_within(&device, &servers, &failure.name, failure.qtype, RESCUE_WAIT);
+            let Some(reply) = reply.await else {
+                // Without the name: this log goes into reports.
+                tracing::info!(
+                    "a name public DNS doesn't know: {tunnel}'s DNS {servers:?} on {device} didn't answer in {:?}",
                     started.elapsed()
                 );
                 asked = Asked::OneDidnt;
@@ -623,6 +623,27 @@ mod name_tests {
             server.send_to(&reply, from).await.unwrap();
         });
         at
+    }
+
+    /// A tunnel's DNS that takes over a second, as one on a bad Wi-Fi may.
+    #[tokio::test]
+    async fn a_slow_dns_still_finds_a_name_public_dns_doesnt_know() {
+        const SLOW: Duration = Duration::from_millis(1200);
+        let server = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let sock = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        sock.connect(server.local_addr().unwrap()).await.unwrap();
+        tokio::spawn(async move {
+            let mut buf = vec![0u8; crate::dns::BUFFER];
+            let (n, from) = server.recv_from(&mut buf).await.unwrap();
+            tokio::time::sleep(SLOW).await;
+            server.send_to(&buf[..n], from).await.unwrap();
+        });
+        let name = "db.example.cloud";
+        let query = crate::dns::query(7, name, RecordType::A);
+        // practices-allow types: a DNS message, as it goes on the wire
+        let answer = |reply: &[u8]| Message::from_vec(reply).ok();
+        let reply = exchange(&sock, &query, answer, RESCUE_WAIT).await;
+        assert!(reply.is_some(), "given up on within {RESCUE_WAIT:?}");
     }
 
     /// One lost datagram no longer loses the name: it's asked again

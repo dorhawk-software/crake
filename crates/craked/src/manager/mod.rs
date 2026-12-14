@@ -221,6 +221,12 @@ const SEEN_NAME_FOR: Duration = Duration::from_secs(3600);
 
 /// How long to wait for one tunnel DNS server.
 const TUNNEL_DNS_WAIT: Duration = Duration::from_millis(800);
+/// The same for a name public DNS doesn't know. Given up on, the app is
+/// told there's no such name, and macOS keeps that for over a minute
+/// whatever the answer says (77 s measured where it said 30, 2026-12-14):
+/// a company's database wasn't found, though its DNS knew it. Until then
+/// 800 ms.
+const RESCUE_WAIT: Duration = Duration::from_secs(2);
 /// How long a tunnel's DNS gets to answer the check (7h; how often:
 /// `Config::dns_check_secs`), and how many silences in a row mean it stopped.
 const DNS_CHECK_WAIT: Duration = Duration::from_secs(3);
