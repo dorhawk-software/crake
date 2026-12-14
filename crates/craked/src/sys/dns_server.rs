@@ -21,6 +21,7 @@ use anyhow::Result;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpSocket, TcpStream, UdpSocket};
 
+use crate::dns_ask::Said;
 use crate::manager::Manager;
 
 /// How long a tunnel's DNS gets to answer.
@@ -266,9 +267,21 @@ static ORDER: crate::dns_ask::Order = crate::dns_ask::Order::new();
 async fn ask(query: &[u8], device: Option<&str>, servers: &[IpAddr]) -> Option<Vec<u8>> {
     let (query, device) = (Arc::<[u8]>::from(query), device.map(str::to_owned));
     crate::dns_ask::first_answer(&ORDER, servers, crate::dns_ask::NEXT_AFTER, |server| {
-        ask_one(Arc::clone(&query), device.clone(), server)
+        let question = ask_one(Arc::clone(&query), device.clone(), server);
+        async { said(question.await) }
     })
     .await
+}
+
+/// A server's reply, if it came: an answer, or a refusal another server
+/// may know better than.
+// practices-allow types: a DNS message, as it came off the wire
+fn said(reply: Option<Vec<u8>>) -> Said<Vec<u8>> {
+    match reply {
+        None => Said::Nothing,
+        Some(reply) if crate::dns::refuses(&reply) => Said::Refused(reply),
+        Some(reply) => Said::Answer(reply),
+    }
 }
 
 async fn ask_one(query: Arc<[u8]>, device: Option<String>, server: IpAddr) -> Option<Vec<u8>> {
@@ -296,7 +309,8 @@ async fn ask_one(query: Arc<[u8]>, device: Option<String>, server: IpAddr) -> Op
 async fn ask_tcp(query: &[u8], device: Option<&str>, servers: &[IpAddr]) -> Option<Vec<u8>> {
     let (query, device) = (Arc::<[u8]>::from(query), device.map(str::to_owned));
     crate::dns_ask::first_answer(&ORDER, servers, crate::dns_ask::NEXT_AFTER, |server| {
-        ask_one_tcp(Arc::clone(&query), device.clone(), server)
+        let question = ask_one_tcp(Arc::clone(&query), device.clone(), server);
+        async { said(question.await) }
     })
     .await
 }

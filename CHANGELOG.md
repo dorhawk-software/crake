@@ -20,6 +20,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **A network's own DNS server never goes through a tunnel.** When one of them didn't answer and a
+  tunnel reached it, Crake sent it that way; if it refused to answer from there, no website could be
+  found until you pressed Undo.
+- **On a Mac and Windows, a DNS server that refuses no longer stops the others.** Crake passed its
+  refusal on as the answer; it asks the network's next server now.
 - **Crake holds still when your system asks for less motion.** It followed GNOME's setting only. On
   a Mac (Reduce motion) and on Windows (Animation effects) it moved whatever you had chosen.
 - **"Say nothing" is kept for questions too.** With it chosen in Settings, a host waiting for your

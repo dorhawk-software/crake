@@ -545,7 +545,6 @@ crates/craked/src/dns.rs	tcp_dns	if tcp.len() < packet::TCP_MIN || packet::sourc
 crates/craked/src/dns.rs	udp_dns	if udp.len() < packet::UDP_HEADER || packet::source_port(udp)? != PORT {
 crates/craked/src/dns.rs	valid_domain	&& d.len() <= MAX_NAME
 crates/craked/src/dns.rs	windows_completes_a_short_name_with_the_systems_own_suffix	set_system_suffixes(vec!["Office.LAN.example.".into(), String::new()]);
-crates/craked/src/dns_ask.rs	first_answer	None if waiting.len() == 0 => return None,
 crates/craked/src/dns_tcp.rs	from_dns_server	if sport != crate::dns::PORT {
 crates/craked/src/dns_tcp.rs	segment	let next = seq.wrapping_add(u32::try_from(data.len()).unwrap_or(u32::MAX));
 crates/craked/src/hosts.rs	(top level)	#[serde(default)]

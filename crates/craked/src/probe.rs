@@ -342,6 +342,8 @@ pub struct Local {
     nets: Vec<(Ipv4Addr, u32)>,
     /// IPv6: address and prefix length.
     nets6: Vec<(Ipv6Addr, u8)>,
+    /// The DNS servers the network gave.
+    dns: Vec<IpAddr>,
 }
 
 impl Local {
@@ -356,7 +358,11 @@ impl Local {
             .filter(|(name, _, _)| !crate::sys::is_tunnel_device(name))
             .map(|(_, a, p)| (a, p))
             .collect();
-        Self { nets, nets6 }
+        Self {
+            nets,
+            nets6,
+            dns: crate::sys::system_dns(),
+        }
     }
 
     /// The IPv4 networks the machine is directly attached to (not tunnels).
@@ -395,6 +401,14 @@ impl Local {
             IpAddr::V4(ip) => self.nets.iter().any(|(a, _)| *a == ip),
             IpAddr::V6(ip) => self.nets6.iter().any(|(a, _)| *a == ip),
         }
+    }
+
+    /// The network's own business, never a tunnel's: on it, or one of the
+    /// DNS servers it gave. Such a server that didn't answer directly but
+    /// did through a tunnel was learned (2026-12-14): from there it refused
+    /// every public name, and nothing resolved.
+    pub fn is_the_networks(&self, ip: IpAddr) -> bool {
+        self.on_link(ip) || self.dns.contains(&ip)
     }
 
     /// On a network the machine is directly attached to (the LAN, a bridge).
@@ -554,6 +568,7 @@ mod tests {
                 ("2001:db8:1::42".parse().unwrap(), 64),
                 ("2001:db8:9::7".parse().unwrap(), 128),
             ],
+            dns: vec!["203.0.113.54".parse().unwrap()],
         };
         assert!(l.is_own("192.168.0.242".parse().unwrap()));
         assert!(l.on_link("192.168.0.50".parse().unwrap()));
@@ -575,5 +590,9 @@ mod tests {
             vec!["2001:db8:1::/64".parse::<Target>().unwrap()],
             "a /128 is no network"
         );
+        // The network's DNS server, elsewhere (2026-12-14).
+        assert!(l.is_the_networks("203.0.113.54".parse().unwrap()));
+        assert!(l.is_the_networks("192.168.0.50".parse().unwrap()));
+        assert!(!l.is_the_networks("203.0.113.55".parse().unwrap()));
     }
 }

@@ -177,6 +177,18 @@ pub fn public_failure(payload: &[u8]) -> Option<Failure> {
     question(&msg, &[RecordType::A, RecordType::AAAA])
 }
 
+/// A reply that says only that this server won't or can't answer (REFUSED,
+/// SERVFAIL): not that the name doesn't exist.
+// practices-allow types: a DNS message as it came
+pub fn refuses(payload: &[u8]) -> bool {
+    Message::from_vec(payload).is_ok_and(|m| {
+        matches!(
+            m.metadata.response_code,
+            ResponseCode::Refused | ResponseCode::ServFail
+        )
+    })
+}
+
 /// A public answer with addresses (A or AAAA): the question, and what it
 /// said. Names under an organisation's domain may have a private address
 /// too (split-horizon DNS), which only the tunnel's DNS knows.
@@ -586,6 +598,13 @@ pub(crate) mod tests {
         );
         let long = std::time::Duration::from_secs(u64::from(TTL * 5));
         assert_eq!(capped(&answer, long), None, "already shorter");
+    }
+
+    #[test]
+    fn a_refusal_says_nothing_about_the_name() {
+        let says = |code| refuses(&message("claude.example", RecordType::A, code, vec![]));
+        assert!(says(ResponseCode::Refused) && says(ResponseCode::ServFail));
+        assert!(!says(ResponseCode::NXDomain) && !says(ResponseCode::NoError));
     }
 
     /// A response with A records.

@@ -50,10 +50,22 @@ impl Order {
     }
 }
 
+/// What one server said.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Said<T> {
+    Answer(T),
+    /// It won't or can't say (REFUSED, SERVFAIL): another may.
+    Refused(T),
+    Nothing,
+}
+
 /// The first answer of `servers`, asked with `ask_one` in `order`'s order:
 /// the next is asked too when the ones asked so far are quiet for
-/// `next_after`, or at once when they failed. The questions still out are
-/// dropped once one answers.
+/// `next_after`, or at once when they failed or refused. A refusal is the
+/// reply only when no server answers: until 2026-12-14 the first one was,
+/// and a network's server that refused every name took the internet away
+/// while its second one worked. The questions still out are dropped once
+/// one answers.
 pub async fn first_answer<T, F, Fut>(
     order: &Order,
     servers: &[IpAddr],
@@ -63,10 +75,11 @@ pub async fn first_answer<T, F, Fut>(
 where
     T: Send + 'static,
     F: Fn(IpAddr) -> Fut,
-    Fut: Future<Output = Option<T>> + Send + 'static,
+    Fut: Future<Output = Said<T>> + Send + 'static,
 {
     let mut waiting = order.ranked(servers).into_iter();
     let mut asked = tokio::task::JoinSet::new();
+    let mut refusal = None;
     loop {
         if let Some(server) = waiting.next() {
             let question = ask_one(server);
@@ -82,14 +95,15 @@ where
             asked.join_next().await
         };
         match done {
-            Some(Ok((server, Some(reply)))) => {
+            Some(Ok((server, Said::Answer(reply)))) => {
                 order.answered(server, Instant::now());
                 return Some(reply);
             }
+            Some(Ok((_, Said::Refused(reply)))) => refusal = refusal.or(Some(reply)),
             // That one failed: the next is asked at once.
             Some(_) => {}
-            None if waiting.len() == 0 => return None,
-            None => {}
+            // Each was asked, and none answered.
+            None => return refusal,
         }
     }
 }
@@ -103,21 +117,24 @@ mod tests {
     const DEAD: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1));
     const GOOD: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 2));
     const FAILS: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 3));
+    const REFUSES: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 4));
     /// How long a server that never answers is given (`sys::dns_server`'s
     /// WAIT).
     const WAIT: Duration = Duration::from_secs(3);
     const NEXT: Duration = Duration::from_millis(50);
 
     /// A dead server stays quiet for WAIT; FAILS fails at once (a send
-    /// that fails, a refused TCP connection); GOOD answers at once.
-    async fn fake(server: IpAddr) -> Option<IpAddr> {
+    /// that fails, a refused TCP connection); REFUSES says REFUSED at
+    /// once; GOOD answers at once.
+    async fn fake(server: IpAddr) -> Said<IpAddr> {
         match server {
             DEAD => {
                 tokio::time::sleep(WAIT).await;
-                None
+                Said::Nothing
             }
-            FAILS => None,
-            _ => Some(server),
+            FAILS => Said::Nothing,
+            REFUSES => Said::Refused(server),
+            _ => Said::Answer(server),
         }
     }
 
@@ -159,6 +176,22 @@ mod tests {
         assert_eq!(order.ranked(&[DEAD, GOOD, FAILS]), vec![GOOD, FAILS, DEAD]);
         order.answered(FAILS, t0 + WAIT);
         assert_eq!(order.ranked(&[DEAD, GOOD, FAILS]), vec![FAILS, GOOD, DEAD]);
+    }
+
+    /// A network's first DNS server refused every name and its second
+    /// answered (a real Mac, 2026-12-14): the refusal was passed on as the
+    /// answer, and that server was asked first from then on.
+    #[tokio::test]
+    async fn a_refusal_isnt_the_answer_while_another_server_has_one() {
+        let order = Order::new();
+        let start = Instant::now();
+        let reply = first_answer(&order, &[REFUSES, GOOD], WAIT, fake).await;
+        assert_eq!(reply, Some(GOOD));
+        assert!(start.elapsed() < NEXT, "took {:?}", start.elapsed());
+        assert_eq!(order.ranked(&[REFUSES, GOOD]), vec![GOOD, REFUSES]);
+        // Nobody knows better: the refusal, rather than silence.
+        let reply = first_answer(&order, &[REFUSES, FAILS], WAIT, fake).await;
+        assert_eq!(reply, Some(REFUSES));
     }
 
     /// A server that fails at once hands over at once; none answering is
