@@ -11,6 +11,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+## 0.22.5 (2026-12-14)
+
 ### Better
 
 - **What changes in a window fades instead of jumping.** A tunnel's name and state, the dot by
