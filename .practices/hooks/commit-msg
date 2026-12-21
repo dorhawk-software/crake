@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
-# git's commit-msg hook: no session IDs, no private names, and a changed
-# design board names its before/after page (check-commit-msg).
+# git's commit-msg hook: no session IDs, no private names, a changed
+# design board names its before/after page, and a release commit's
+# subject is "<Product> X.Y.Z" (check-commit-msg).
 exec "$(git rev-parse --show-toplevel)/.practices/bin/check-commit-msg" "$1"

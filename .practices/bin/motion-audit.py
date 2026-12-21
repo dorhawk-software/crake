@@ -27,7 +27,7 @@ with a reason of three words or more:
 How motion moves (its curve) is read in motion_timing.py, in Swift and in
 Kotlin, TypeScript, JavaScript and CSS; the selection and place rules read
 Swift only. Whether a change you can see moves at all (pop) is read in
-motion_pop.py, in Rust with GPUI, SwiftUI, React Native and React.
+motion_pop.py, in Rust with GPUI, SwiftUI, Compose, CSS, React Native and React.
 
 Exit 0 clean, 1 findings, 2 a file it couldn't read.
 Why: on 25 Nov 2026 an iPhone app's two-week chart flickered on every tap
@@ -257,6 +257,30 @@ def report(listed):
             print(f"  - {f.file}:{f.line} {f.msg}")
 
 
+def contract(text):
+    """App-owned evidence outranks guesses from source. Never infer that a tween runs."""
+    try:
+        import tomllib
+    except ImportError as exc:
+        raise ValueError("use Python 3.11 or newer to read the motion contract") from exc
+    changes = tomllib.loads(text).get("change", [])
+    if not isinstance(changes, list) or not all(isinstance(item, dict) for item in changes):
+        raise ValueError("expected [[change]] entries")
+    headers = list(re.finditer(r"(?m)^[ \t]*\[\[\s*change\s*\]\]", text))
+    for i, change in enumerate(changes):
+        status = change.get("status")
+        if status in ("moves", "at-once"):
+            continue
+        if status != "pops":
+            raise ValueError(f"change {i + 1}: expected status moves, pops or at-once; got {status!r}")
+        start = headers[i].end() if i < len(headers) else 0
+        match = re.search(r"(?m)^[ \t]*status\s*=", text[start:])
+        ln = line_of(text, start + (match.start() if match else 0))
+        part, old, new, pattern, reduced = (change.get(k, "?") for k in ("part", "from", "to", "pattern", "reduced"))
+        yield ln, (f"{part}: {old} → {new} still pops. Fix: implement {pattern} in the view "
+                   f"(reduced: {reduced}). Prove intermediate frames in a window test before changing status to moves.")
+
+
 def main(argv):
     names, places, context, baseline, mode = NAMES, PLACES, None, "", ""
     while argv[:1] in (["--names"], ["--places"], ["--context"], ["--baseline"], ["--ratchet"]):
@@ -281,6 +305,13 @@ def main(argv):
     swift_blanked = [motion_timing.blank(t, "swift") for t in swift.values()]
     findings = []
     for path, text in texts.items():
+        if path.endswith("docs/design/motion.toml"):
+            try:
+                findings += [Finding(path, ln, "pop", msg) for ln, msg in contract(text)]
+            except ValueError as exc:
+                print(f"check-motion: unreadable contract {path}: {exc}")
+                return 2
+            continue
         if path.endswith(".swift"):
             findings += [Finding(path, ln, "motion", msg) for ln, msg in sorted(audit(path, text, names))]
             findings += [Finding(path, ln, "place", msg) for ln, msg in sorted(cuts(text, places, animated))]

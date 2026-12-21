@@ -1,0 +1,10 @@
+<script type="application/json" data-walk>
+[
+  {"hover":"#other"},
+  {"rapid":["#b","#a","#b"],"via":"keyboard","fade":["#a","#b"],"during":[
+    {"attributes":{"#b":{"aria-expanded":"true"},"#a":{"aria-expanded":"false"}}},
+    {"attributes":{"#a":{"aria-expanded":"true"},"#b":{"aria-expanded":"false"}}},
+    {"attributes":{"#b":{"aria-expanded":"true"},"#a":{"aria-expanded":"false"}}}
+  ],"focused":"#b","expect":"#b[aria-expanded=true]"}
+]
+</script>

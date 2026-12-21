@@ -114,6 +114,25 @@ gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed;
     local name=$1 list=$2 check=$3 state files out status
     [ -n "$gitdir" ] || return 0
     state=$gitdir/practices-$name
+    # A pass belongs to the checker as well as the source. An update from
+    # an older hook has no signature: run once before trusting its hashes.
+    case $name in
+    ui | motion | views | page | scale)
+        local signature
+        local parts
+        case $name in
+        ui | page) parts=("$bin"/ui-*.mjs "$bin"/page*.mjs "$bin"/ratchet.mjs) ;;
+        motion) parts=("$bin"/motion*.py "$bin"/ratchet.py) ;;
+        views | scale) parts=("$bin"/*.py) ;;
+        esac
+        signature=$(git hash-object "$bin/$check" "$bin/../VERSION" "$bin/lib.sh" "${parts[@]}" | git hash-object --stdin) ||
+            { echo "Cannot fingerprint $check. Reinstall the practices kit." >&2; return 1; }
+        if [ ! -f "$state.checker" ] || [ "$signature" != "$(cat "$state.checker")" ]; then
+            rm -f "$state.hashes" || return 1
+            printf '%s\n' "$signature" >"$state.checker" || return 1
+        fi
+        ;;
+    esac
     files=$(
         cd "$root" || exit 0
         # shellcheck source=lib.sh
@@ -121,12 +140,12 @@ gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed;
         # Files only: `git hash-object` refuses a symlink to a folder, and its hashes no longer line up with the names.
         all=$("$list" | while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done)
         [ -n "$all" ] || exit 0
-        printf '%s\n' "$all" | git hash-object --stdin-paths | paste -d ' ' - <(printf '%s\n' "$all") >"$state.now"
+        printf '%s\n' "$all" | git hash-object --stdin-paths | paste -d ' ' - <(printf '%s\n' "$all") >"$state.now.$$"
         {
             if [ -f "$state.hashes" ]; then
-                awk 'NR == FNR { seen[$0] = 1; next } !seen[$0] { sub(/^[^ ]+ /, ""); print }' "$state.hashes" "$state.now"
+                awk 'NR == FNR { seen[$0] = 1; next } !seen[$0] { sub(/^[^ ]+ /, ""); print }' "$state.hashes" "$state.now.$$"
             else
-                cut -d ' ' -f 2- "$state.now"
+                cut -d ' ' -f 2- "$state.now.$$"
             fi
             # Those that failed, while the gate still reads them: a file taken out of its list
             # (COPY_FILES narrowed) isn't checked again. Until 1.7.2 it was, on every call.
@@ -135,14 +154,20 @@ gate() { # gate NAME LIST CHECK: 0 when the changed files pass, or none changed;
             [ -f "$f" ] && printf '%s\n' "$f"
         done
     )
-    [ -f "$state.now" ] && mv "$state.now" "$state.hashes"
-    [ -n "$files" ] || return 0
+    if [ -z "$files" ]; then
+        [ ! -f "$state.now.$$" ] || mv "$state.now.$$" "$state.hashes" || return 1
+        return 0
+    fi
     out=$(cd "$root" && printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 "$bin/$check" 2>&1)
     status=$?
     if [ $status = 0 ]; then
+        # A long first scan may be interrupted. Only a completed pass
+        # can make unchanged inputs skippable on the next edit or Stop.
+        mv "$state.now.$$" "$state.hashes" || return 1
         rm -f "$state.failing" "$state.findings"
         return 0
     fi
+    rm -f "$state.now.$$"
     printf '%s\n' "$files" >"$state.failing"
     printf '%s\n' "$out" >"$state.findings"
     printf '%s failed: fix these, or mark a deliberate exception with its reason.\n%s\n' "$check" "$out" >&2

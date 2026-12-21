@@ -26,7 +26,8 @@
 # (check-motion); no joined line that wraps at its dot, no
 # alike buttons stacked loose, no menu built from data (check-views); every
 # spacing and radius a step of the scale, corners concentric (check-scale); a project with a UI
-# has a DESIGN.md in Google's format, holding every colour the code declares (check-design); an Xcode project's targets
+# has a DESIGN.md in Google's format, holding every colour the code declares (check-design); every
+# version written MAJOR.MINOR.PATCH, the product's own agreeing (check-version); an Xcode project's targets
 # with the device family and entitlements they need (check-xcode); UI
 # tests that pin the language and run on a small iPhone at a large text
 # size (check-ui-tests); names, paths and keys in English
@@ -82,6 +83,7 @@ step "cold reads" "$PRACTICES_BIN/check-cold-read"
 step "motion" "$PRACTICES_BIN/check-motion"
 step "SwiftUI views" "$PRACTICES_BIN/check-views"
 step "the design source" "$PRACTICES_BIN/check-design"
+step "versions" "$PRACTICES_BIN/check-version"
 step "the spacing scale" "$PRACTICES_BIN/check-scale"
 step "Xcode targets" "$PRACTICES_BIN/check-xcode"
 step "UI tests" "$PRACTICES_BIN/check-ui-tests"

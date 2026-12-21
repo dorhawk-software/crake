@@ -1,0 +1,11 @@
+<script type="application/json" data-walk>
+[
+  {"pointer":"#task","same":["#selected","#inspector"],"attributes":{"#selected":{"data-id":"17"}}},
+  {"pointer":"#all","inView":"#selected","expect":"#selected[aria-current=true]","same":["#selected","#inspector"],"count":{"#results button":20},"text":{"#range":"16–20 of 20"}},
+  {"pointer":"#earlier","text":{"#range":"11–15 of 20"}},
+  {"pointer":"#later","inView":"#selected","text":{"#range":"16–20 of 20"}},
+  {"fill":"#filter","value":"Project 17","inView":"#selected","count":{"#results button":1},"text":{"#range":"1 of 1"},"same":["#selected","#inspector"]},
+  {"fill":"#filter","value":"Unknown","count":{"#results button":0},"expect":"#empty","absent":"#inspector","text":{"#range":"No results"}},
+  {"fill":"#filter","value":"","same":["#selected","#inspector"],"inView":"#selected","attributes":{"#selected":{"data-id":"17"}}}
+]
+</script>

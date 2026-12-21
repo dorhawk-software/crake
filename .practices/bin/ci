@@ -6,9 +6,10 @@
 #   .practices/bin/ci
 #
 # 1. The pushed commits' messages (check-commit-msg: no session IDs or
-#    links, no private names, a changed check says how it was proven).
-#    The rules that read a staged diff (a board's Before-after) stay in the
-#    commit-msg hook: CI has nothing staged.
+#    links, no private names, a changed check says how it was proven, a
+#    release's subject is "<Product> X.Y.Z", read from the commit's own
+#    changelog diff). The rules that read a staged diff (a board's
+#    Before-after) stay in the commit-msg hook: CI has nothing staged.
 # 2. The lint gate (.practices/bin/lint).
 # 3. With .practices/coverage-floors, the tests measured against them,
 #    with a lowered floor refused against the base (check-coverage).
@@ -59,7 +60,7 @@ msg=$(mktemp)
 trap 'rm -f "$msg"' EXIT
 for c in $(git rev-list --no-merges "$range"); do
     git log -1 --format=%B "$c" >"$msg"
-    out=$("$PRACTICES_BIN/check-commit-msg" "$msg" 2>&1) || { printf 'Commit %s (%s):\n%s\n\n' "${c:0:10}" "$(git log -1 --format=%s "$c")" "$out"; fail=1; }
+    out=$(PRACTICES_VERSION_COMMIT=$c "$PRACTICES_BIN/check-commit-msg" "$msg" 2>&1) || { printf 'Commit %s (%s):\n%s\n\n' "${c:0:10}" "$(git log -1 --format=%s "$c")" "$out"; fail=1; }
 done
 
 "$PRACTICES_BIN/lint" || fail=1

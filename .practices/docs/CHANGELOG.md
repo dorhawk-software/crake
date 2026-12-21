@@ -3,6 +3,129 @@
 What changed for the projects that use the practices. Written by hand,
 newest first, in the kinds common/changelog.md describes.
 
+## 1.40.0 (2026-12-15)
+
+### New
+
+- **Try switches, checkboxes and folds beyond the press sample.**
+  `check-ui` reverses a press halfway, then goes both ways in normal
+  and reduced motion. It reports completed cycles, omissions and
+  controls that need a separate walk.
+- **Review text-only states before adding a picture.** Boards and
+  proposal pages ask what a drawing could explain or make distinctive.
+  To keep words alone, record why in at least three words on the state.
+- **Look inside GPUI folds.** The motion check now catches more
+  conditional rows and disclosure arrows that swap instead of turning.
+
+### Fixed
+
+- **Measure picker spacing on one hover frame.** A moving background
+  could make the arrow appear to overlap a correctly spaced label.
+- **Read the visible half of comparison sliders.** Automatic checks
+  group marks with identical names and bounds under a clipping layer.
+  Explicit paint checks still test individual targets.
+
+## 1.39.0 (2026-12-15)
+
+### New
+
+- **The checker tries the controls people actually use.** It checks
+  linked tabs, overlapping row highlights, label columns, search
+  outlines, picker spacing and muted icons. The agent sees relevant
+  review tasks when a proposal needs a fresh critique.
+- **Proposals can prove what happens after an interruption.** Replay
+  a switch, a draft, keyboard input or a clipboard failure with motion
+  on and off. Sixteen [installed examples](guides/how-it-works.md#installed-scenarios)
+  show how to assert the exact destination and visible result.
+- **Try the edges and reverse a fold in progress.** Boards can replay
+  pointer presses, drags and keyboard input, compare a returning picture
+  and check what gets submitted before motion ends.
+- **A drawing can fail even when its box is right.** Mark a centre,
+  axis, mask or curved gap for pixel checks at 1× and 2×. Moving SVG
+  dots get checked along their path, at crossings and after resize.
+- **Look inside the control.** The checker compares painted row fills,
+  search rings, button icons and picker arrows. Walks can catch a
+  split highlight or a stale answer before a fold finishes.
+- **An update checks existing screens again.** The next edit or Stop
+  brings new findings to the agent even when the app hasn't changed.
+- **Known jumps reach the agent.** `check-motion` reads unresolved
+  changes in `docs/design/motion.toml` and suggests the intended motion.
+  It also flags abrupt GPUI hover styles, Compose branches and CSS state changes.
+- **Boards get tried in use.** `check-ui` samples pointer hovers and flags
+  system dropdowns and details that open beneath the wrong row. Boards can declare
+  [steps to replay](guides/how-it-works.md#try-a-board-in-use) and mark
+  the path a diagram dot follows.
+- **An empty picture can fail the check.** `check-ui` compares visible
+  artwork with the pixels underneath. Mark an essential badge with
+  `data-art` to check it separately.
+
+### Fixed
+
+- **Scrolled-away rows no longer collide with the toolbar.** The gap
+  check still catches overlaps where a row remains partly visible.
+- **Mixed colours count towards contrast.** The checker now reads
+  `color-mix()` instead of measuring against the layer underneath.
+- **A closing panel can stop accepting input while still visible.**
+  Making it inert no longer counts as disappearing in a frame. A
+  replacement row that paints the same pixels can pass too.
+- **A checkbox that jumps when a row finishes opening can fail the check.**
+  The agent sees which control moved, by how much and after which press.
+  The checker also tries desktop disclosures unavailable in the phone preview.
+- **Board presses now run with the animation clock ticking.** A row’s
+  background disappearing abruptly when a fold finishes can fail the gate.
+
+## 1.38.0 (2026-12-14)
+
+### New
+
+- **Every version is semver** (`common/releases.md`). A version is
+  MAJOR.MINOR.PATCH in every place it is written: the tag, the
+  changelog, the release commit, every manifest and the store's record.
+  Never "1.0": App Store Connect named an iOS app's first version that
+  by itself, while its tags said 0.1.0.
+- **`check-version`** reads every version a project writes: Cargo.toml,
+  pyproject.toml, package.json, plugin.json, Expo's app.json,
+  `MARKETING_VERSION` (an Xcode project, an .xcconfig), XcodeGen's
+  project.yml, any `*Info.plist`, Gradle's `versionName`, pubspec.yaml
+  and the changelog's headings. Each must be X.Y.Z, a pre-release as
+  `X.Y.Z-rc.1`, a build only as `+N`, and the files in `VERSION_FILES`
+  must agree. `VERSION_EXCLUDE` and `practices-allow version:` leave out
+  what isn't the product's. It runs in lint and on every commit; `--list` shows each
+  version with where. After this update a two-part version fails every
+  commit until it has three numbers.
+- **A release commit and its tag say X.Y.Z.** A release commit is one
+  whose changelog gains one version's section, newer than the rest
+  (Unreleased turned into it, or added below a kept `## [Unreleased]`;
+  not "## 0.1" rewritten as "## 0.1.0"), or whose subject is
+  `VERSION_PRODUCT` and a version. The commit-msg hook, and CI on each
+  pushed commit, refuse its subject unless it is `<Product> X.Y.Z`;
+  "Update Node 20" isn't a release, and a merge isn't judged. A new pre-push hook refuses a tag that names a
+  version ("1.0", "v1.0", "V1.0.0") unless it is `vX.Y.Z`, `vX.Y.Z+N` or
+  a major alias `vN`.
+  It comes with the update: git already reads the kit's hooks folder.
+- **The store's version record says the tag's version**
+  (`mobile/releases.md`). Before the upload, the release renames App
+  Store Connect's version in preparation to the tag's X.Y.Z, with the
+  API call to do it.
+
+### Changed
+
+- A native project's placeholder version is `0.0.0`, not Xcode's "1.0"
+  (`mobile/releases.md`). adopt-practices lists every version and fixes
+  the two-part ones.
+
+## 1.37.0 (2026-12-14)
+
+### New
+
+- **A change moves only what it names** (`ui/behaviour.md`, "No layout
+  jumps"; `rust/gpui.md`, "A still check beside the pop watcher"). In a
+  GPUI app the window tests record every probe's bounds. They fail when
+  a change moves a part its motion line doesn't list in `also`.
+- **Room is measured in the window** (`rust/gpui.md`). A window test
+  keeps every control in the header 8 px above and below it. On macOS
+  it starts past the window buttons.
+
 ## 1.36.0 (2026-12-11)
 
 ### New

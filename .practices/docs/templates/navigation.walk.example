@@ -1,0 +1,18 @@
+<script type="application/json" data-walk>
+[
+  {"hover":"#fold","independent":"#b","text":{"#fold":"Details"}},
+  {"pointer":"#fold","edge":"right","focused":"#fold","independent":"#b","attributes":{"#fold":{"aria-expanded":"true"},"#b":{"aria-current":"false"}}},
+  {"hover":"#b","independent":"#fold","text":{"#b":"Plan B"}},
+  {"pointer":"#b","edge":"left","focused":"#b","independent":"#fold","attributes":{"#b":{"aria-current":"page"},"#fold":{"aria-expanded":"true"}}},
+  {"pointer":"#fold","edge":"right","focused":"#fold","independent":"#b","attributes":{"#fold":{"aria-expanded":"false"},"#b":{"aria-current":"page"}}},
+  {"click":"#a","attributes":{"#fold":{"aria-expanded":"false"},"#b":{"aria-current":"false"}}},
+  {"click":"#jump","inView":"#selected","attributes":{"#fold":{"aria-expanded":"true"},"#selected":{"data-id":"event-5"}},"remember":{"position":"#list","groups":"#groups"}},
+  {"fill":"#search","value":"Other"},
+  {"key":"Escape","target":"#search","inView":"#selected","restore":["position","groups"],"order":{"#groups":["a","b"]},"attributes":{"#selected":{"data-id":"event-5"}}},
+  {"click":"#jump","inView":"#selected","attributes":{"#selected":{"data-id":"event-2"}}},
+  {"click":"#jump","inView":"#selected","attributes":{"#selected":{"data-id":"event-5"}}},
+  {"click":"#b","text":{"#plan":"B"}},
+  {"click":"#weeklyB","text":{"#plan":"B weekly"},"attributes":{"#b":{"aria-current":"page"}}},
+  {"key":"Enter","target":"#weeklyA","text":{"#plan":"A weekly"},"attributes":{"#a":{"aria-current":"page"}}}
+]
+</script>

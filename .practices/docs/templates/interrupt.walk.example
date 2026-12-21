@@ -1,0 +1,14 @@
+<script type="application/json" data-walk>
+[
+  {"rapid":["#source","#later"],"via":"pointer","during":[
+    {"text":{"#evidence":"Source C"},"unclipped":"#evidence","count":{".answer:enabled":1}},
+    {"text":{"#evidence":"Deferred"},"count":{".answer:enabled":0}}
+  ],"text":{"#evidence":"Deferred"}},
+  {"pointer":"#resume","same":["#resume","#recipient"]},
+  {"fill":"#reply","value":"Check Friday"},
+  {"rapid":["#answer","#next"],"via":"pointer","during":[
+    {"text":{"#evidence":"Sent C"},"count":{".answer:enabled":0}},
+    {"same":["#next","#recipient"],"text":{"#evidence":"Source D"},"unclipped":"#evidence","count":{".answer:enabled":1}}
+  ],"same":["#next","#recipient"],"text":{"#evidence":"Source D","#receipt":"C: Check Friday"}}
+]
+</script>

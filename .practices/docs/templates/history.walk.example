@@ -1,0 +1,20 @@
+<script type="application/json" data-walk>
+[
+  {"fill":"#filter","value":"wiki","text":{"#scope":"All events"}},
+  {"pointer":"#day","text":{"#scope":"All events"},"values":{"#filter":"wiki"}},
+  {"pointer":"#ring","separate":"#marks button","count":{"#marks button":3}},
+  {"pointer":"#first","same":["#first","#entry"],"text":{"#entry":"12:59"},"expect":"#explanation"},
+  {"hover":"#day","expect":"#reveal","inView":"#explanation","absent":"#shortcut"},
+  {"pointer":"#reveal","inView":"#entry","same":["#entry","#first"]},
+  {"pointer":"#unfold","same":["#entry","#first","#attempts [aria-current=true]"]},
+  {"pointer":"#middle","focused":"#middle","same":["#middle","#entry"]},
+  {"key":"ArrowRight","target":"#middle","current":true,"focused":"#last","same":["#last","#entry"]},
+  {"key":"ArrowLeft","target":"#last","current":true,"focused":"#middle","same":["#middle","#entry"]},
+  {"pointer":"#attempts button:first-child","same":["#first","#marks [aria-current=true]","#entry"]},
+  {"pointer":"#unfold","absent":"#attempts"},
+  {"pointer":"#names","text":{"#preview":"ACME\nwiki.example\nRetry 192.0.2.1"}},
+  {"pointer":"#close","absent":"#preview"},
+  {"pointer":"#show","exclude":{"#preview":["ACME","wiki.example","192.0.2.1"]},"lines":{"#preview":"#attempts button"}},
+  {"copy":"#copy","source":"#preview","success":"Copied","outcome":"resolve"}
+]
+</script>

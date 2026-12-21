@@ -507,9 +507,133 @@ them yourself first. Give the reviewer the spec's sections the proposal
 touches, and ask it to quote the line each option follows or changes.
 Show before and after side by side.
 
+Record one thing to keep. Show it resting, pointed at, keyboard focused
+and released at the shipped size. Replay the same actions on both versions.
+Ask what got worse. Crake lost a useful graph when the tray got shorter.
+Try opening details during a connection and leaving them open through failure.
+
+Ask “Which two options are easiest to confuse? Show me the difference.”
+Predict the result before saving. For similar names, quiet their shared
+prefix. Show what distinguishes each choice, including why a hidden path
+matched. Previewing a result must leave the return journey intact.
+
+Compare drawings with their labels covered. Ask which question each answers.
+Then cover the picture. Can someone still act? At a handoff ask
+“Who acts next, and where?” Record the first answers before discussing taste.
+Put a single next action beside the event. Give equally valid answers equal
+weight. Try no notification, a dismissal and a late success.
+
 **Check.** The proposal page or message answers the six questions, and
 quotes the spec line any option changes. Each mock records its
 critique ([below](#every-mock-is-critiqued-before-its-shown-and-again-after-it-changes)).
+
+`check-ui` and `check-page` also flag illustration opportunities on
+edits, Stop and pre-commit. They recognise common English headings
+and short messages in visible regions, even without mock markers.
+They look for empty states, onboarding, handoffs, confirmations and errors.
+A small icon alone does not answer the question. A nearby picture
+at least 40 px on both axes usually does. This is a review prompt:
+it cannot tell whether the picture helps or lends the product character.
+The finding fails both gates. Compare both versions. If words alone
+work better, record why in at least three words on
+the state: `data-allow="illustration: a second picture obscures recovery"`.
+Review other languages, custom drawings and later interactions by hand.
+
+## Replay the decisions people make
+
+**What.** Start with the same data, window and task on the shipped
+screen and the proposal. Record a person's first press and first answer
+before explaining anything. Keep the results separate from preference.
+
+**Why.** Crake lost its useful history graph while shrinking the tray.
+Jay's simplified list lost the boundaries between folders. Both resting
+screens looked plausible (owner reviews, 14 Dec 2026).
+
+**Apply.** Take the relevant tasks from this list. Use the
+[proposal walk](../templates/proposal-walk.md.example) for the answers.
+
+1. **Keep one interaction.** Capture rest, pointer, keyboard focus and
+   release. On a chart, try the first and last marks. Outline the signal,
+   not the generous target. Keep the time legible without covering data
+   or moving the hosts. Open Details while connecting. Fail the connection
+   without closing Details. Compare both insets as the notice grows.
+   Ask what got worse. Keep a shallower graph when its history helps.
+2. **Detail.** Finish “I open this view to …”. Hide it. Which question,
+   decision or action gets harder? After an interruption, find the two
+   sessions sharing files and the changes. For a calendar, find who
+   hasn't replied and how to reach them. Compare zero, one and many
+   items. Retain the shapes, groups and orientation people relied on.
+3. **Routes.** List the direct destinations and returns. Count new
+   detours through menus. Ask “Show me inside without leaving your work.
+   Now open the overview without expanding it.” Try touch and keyboard.
+   A group with no overview needs only a disclosure. Try six similar
+   names without colour. How many still fit? Compare the same action's
+   sign and hover in different views. Test the switch separately.
+4. **Discovery.** Try a match, no answer and an unrecognised reply.
+   Show a detected answer once, beside its override. Keep retry close.
+   Search by app, earlier name and file type. Preview requirements.
+   Show why two matches differ. Verify what the implementation can
+   detect separately from what it supports.
+5. **Preview.** Ask “Which two options are easiest to confuse? Show me
+   the difference.” Predict before committing. A sorted list may be its
+   own preview. Ask “When would you use this, and where does the result
+   go?” Place an occasional summary beside the reason to use it. Name
+   what gets copied and where to paste it.
+6. **Drawing.** Ask “What does this line mean? What happens first?”
+   Replace an invented dependency with headings naming the relationship.
+   Cover the paragraphs on neighbouring explanations. Keep shared
+   objects recognisable but draw paths differently from recipients.
+   Compare public and internal sites, not slow and internal. Show
+   waiting and reply times on the paths. Hide the picture and repeat.
+   Separate testing, receiving a reply and choosing a route. Ask
+   “What has already left this computer?” Show redaction on the page.
+7. **Handoff.** Pause at browser, code, waiting and failure, then repeat
+   with motion off. Who acts next, where? Keep one endpoint fixed. Draw
+   the digits, not a guessed device. Don't promise trust before checking.
+   Draw directly on the surface. Keep completed, waiting and future
+   steps distinct without extra rules. Keep a failed step beside its
+   reason. Compare a smaller illustration if the action moves out of reach.
+8. **Requests.** Interrupt a sentence. Compare a quiet count with a
+   focused question. Show the requester, evidence and consequence.
+   Let the person inspect contradictory evidence. Can they identify
+   the exact project, file and request? Carry the attention sign and
+   tone from the list to its action. Check both themes without relying
+   on colour. Allow a reply or Later. Show the destination on success.
+   Keep the draft and stay on failure. Let the person request the next
+   decision, then finish the interrupted sentence.
+9. **Shared work.** Switch tasks, identify the checkout and open the
+   editor. Which controls belong together? Try one line first. Record
+   what another line buys and costs. Compare inset and flush surfaces
+   with the gutter, corners and first line visible. Name both sessions,
+   Current and Switch to. Explain shared edits separately. Use the
+   installed editor's name and icon, the reason and exact folder.
+   Identify sample data. Try Copy path beside Open with the longest
+   name and Copied. Wrap cleanly. What does the popover cover?
+10. **Limits.** Move from a plan to its Weekly row, then to the identically
+    named row under another plan. Repeat by keyboard. Ask which plan an
+    edit affects before reading the heading. Put details under their
+    owner. Try removing the last limit and opening the empty picker.
+    Separate the provider reading, estimated share and local warning.
+    Ask what the next send does after a reset with no fresh reading.
+    Unknown isn't zero. A warning isn't a ban.
+11. **History and order.** Which attempt failed and what happened next?
+    Count the rows opened. Compare refusal and timeout without the chart.
+    Filter the list, change days and pick a hidden mark. Keep an
+    explanation and reveal action. Check a decision since undone.
+    Give each destination a recognisable shape, owner and separate
+    controls for order, details and availability. Show the winner and
+    both times. Can someone predict which job prints next?
+12. **Notice.** Show it over real work at actual size. What happened?
+    Where would you press? Compare expiry with reconnection. Keep the
+    single next step beside its cause. Pair each equally valid answer
+    with its name and drawing, even when wrapping. Keep Not now distinct.
+    Which part of the picture changes the decision? Reveal the full
+    paths without moving the action. Compare how much work remains visible.
+
+**Check.** `check-page` (reviewed) returns relevant tasks for an
+unreviewed or changed mock on edit, Stop and pre-commit. `check-ui`
+replays the [observable assertions](../guides/how-it-works.md#try-a-board-in-use).
+Only a person can answer what was understood, missed or preferred.
 
 ## A review's brief holds the owner's goals, not the author's choices
 

@@ -35,6 +35,7 @@ import { resolve } from "node:path";
 import { missingText, startChrome, unsupplied } from "./ui-chrome.mjs";
 import { serve } from "./ui-serve.mjs";
 import { loadRules } from "./copy-audit.mjs";
+import { illustrationReview, reviewIllustrations } from "./ui-artwork.mjs";
 
 const opts = { chrome: "", widths: "375 390", lang: "", "copy-rules": "", root: "", supplied: "" };
 const files = [];
@@ -55,6 +56,7 @@ try { ({ langs } = await loadRules(opts["copy-rules"])); } catch (err) { die(`a 
 const tie = Object.entries(langs).filter(([, l]) => l.rules.some((r) => r.id === "one-letter-end")).map(([k]) => k);
 
 const RULE = {
+  illustration: [...illustrationReview, illustrationReview[0]],
   missing: ["a page is measured with its style, scripts and fonts",
     "link it so it loads from here: relatively (app.css), or from the site's root with UI_ROOT=<the folder the site is served from> in .practices/config."],
   sideways: ["nothing scrolls sideways on a phone",
@@ -68,7 +70,7 @@ const RULE = {
   charset: ["the page says its charset", "put <meta charset=\"utf-8\"> first in <head>: without it letters like č and ř can show garbled."],
   lang: ["the page names its language", "set <html lang=\"…\">, or COPY_LANG in .practices/config: a line's end is checked by its language's rules."],
   reviewed: ["every mock is critiqued before it's shown, and again after it changes",
-    "have the mock critiqued in its place (impeccable's critique, or an independent reviewer given the spec's sections and the six questions), fix what it finds, then mark it data-reviewed=\"<reviewer> <YYYY-MM-DD> <hash>\" with the hash the finding gives. Mark each screen mock data-mock=\"<its name>\"; a page with none says why on <body>: data-allow=\"reviewed: <the reason>\".",
+    "have the mock critiqued in its place (impeccable's critique, or an independent reviewer given the spec's sections and the six questions). Compare with the shipped size. Try the two closest choices, reverse mid-fold and repeat with reduced motion. Check the last frame and linked selection. For illustrations, cover the labels: what changed? Who acts next, and where? Hide the picture and check the words alone. Fix what the review finds, then mark it data-reviewed=\"<reviewer> <YYYY-MM-DD> <hash>\" with the hash the finding gives. Mark each screen mock data-mock=\"<its name>\"; a page with none says why on <body>: data-allow=\"reviewed: <the reason>\".",
     "Every mock is critiqued before it's shown, and again after it changes"],
 };
 
@@ -109,6 +111,23 @@ const REVIEWS = `(async () => {
     if (!record) found.push({ rule: "reviewed", text: "mock '" + name + "' has no review record (its hash now: " + now + ")" });
     else if (!r) found.push({ rule: "reviewed", text: "mock '" + name + "' has a review record that isn't '<reviewer> <YYYY-MM-DD> <hash>': '" + record + "' (its hash now: " + now + ")" });
     else if (r[3] !== now) found.push({ rule: "reviewed", text: "mock '" + name + "' changed since its review by " + r[1] + " on " + r[2] + " (reviewed as " + r[3] + ", now " + now + "): its markup or a picture it shows changed" });
+    if (!r || r[3] !== now) {
+      const tasks = [];
+      const has = selector => m.matches(selector) || m.querySelector(selector);
+      if (has("nav,[role=tree],[aria-expanded],summary"))
+        tasks.push("Watch the first press: inspect without navigating, then navigate without expanding. Return to the same selection and scroll.");
+      if (has("[role=alert],[role=status],[role=dialog],textarea"))
+        tasks.push("Interrupt a draft. Who needs to act? Defer, retry and return to the exact draft and caret.");
+      if (has("svg,img,canvas,[data-art]"))
+        tasks.push("What has already left this computer? Check that a preview or a test does not look like a send.");
+      if (has("input[type=search],[role=search],[role=listbox],select"))
+        tasks.push("Try two near-identical names. Keep the distinguishing part visible, even after filtering or reordering.");
+      if (has("[role=toolbar]"))
+        tasks.push("Try one row with the longest names. Which controls did the person expect together?");
+      if (has("[role=tablist],[role=radiogroup]"))
+        tasks.push("Reverse twice. Check the preview, explanation, selected item and submitted value agree.");
+      if (tasks.length) found[found.length-1].text += ". " + tasks.join(" ") + " Use .practices/docs/templates/proposal-walk.md.example.";
+    }
   }
   return found;
 })()`;
@@ -171,6 +190,7 @@ try {
       const r = await s("Runtime.evaluate", { expression: PROBE(W, tie, opts.lang), returnByValue: true });
       if (r.exceptionDetails) die(`${page} couldn't be measured: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
       for (const f of r.result.value) add(f.rule, f.text, W);
+      for (const f of await reviewIllustrations(s)) add(f.rule, f.text, W);
       if (W !== widths[0]) continue;
       const v = await s("Runtime.evaluate", { expression: REVIEWS, returnByValue: true, awaitPromise: true });
       if (v.exceptionDetails) die(`${page}'s mocks couldn't be read: ${v.exceptionDetails.exception?.description || v.exceptionDetails.text}`);

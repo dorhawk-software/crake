@@ -1,0 +1,17 @@
+<script type="application/json" data-walk>
+[
+  {"scroll":"#history","to":"middle","remember":{"position":"#history"}},
+  {"fill":"#draft","value":"Half a sentence","caret":4,"remember":{"draft":"#draft"},"attributes":{"#session":{"data-id":"second"}}},
+  {"click":"#notice","same":["#notice","#question","#excerpt","#recipient"],"text":{"#count":"3 waiting"}},
+  {"fill":"#reply","value":"Answer C"},
+  {"click":"#deliver","text":{"#count":"4 waiting"},"expect":"#later","values":{"#reply":"Answer C"}},
+  {"click":"#later","restore":["draft","position"],"attributes":{"#session":{"data-id":"second"}}},
+  {"click":"#next","attributes":{"#recipient":{"data-id":"A"}}},
+  {"fill":"#reply","value":"Answer A"},
+  {"click":"#later"},
+  {"click":"#reorder"},
+  {"click":"#notice","values":{"#reply":"Answer C"},"same":["#notice","#recipient"]},
+  {"click":"#answer","absent":"#notice","text":{"#count":"3 waiting"}},
+  {"click":"#next","values":{"#reply":"Answer A"}}
+]
+</script>

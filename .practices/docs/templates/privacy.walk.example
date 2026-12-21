@@ -1,0 +1,12 @@
+<script type="application/json" data-walk>
+[
+  {"fill":"#filter","value":"wiki","text":{"#scope":"All events"},"count":{"#matches > div":3}},
+  {"click":"#signal","same":["#signal","#entry"],"text":{"#entry":"12:59"},"expect":"#reveal"},
+  {"click":"#reveal","inView":"#entry"},
+  {"click":"#names","text":{"#preview":"ACME\nwiki.example\n192.0.2.1"}},
+  {"click":"#close"},
+  {"click":"#show","exclude":{"#preview":["ACME","wiki.example","192.0.2.1"]},"lines":{"#preview":3}},
+  {"copy":"#copy","source":"#preview","success":"Copied","outcome":"reject","selected":"#preview","text":{"#fallback":"Press Command-C"}},
+  {"copy":"#copy","source":"#preview","success":"Copied","outcome":"resolve","panel":"#panel","reset":"#advance"}
+]
+</script>

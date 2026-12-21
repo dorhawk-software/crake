@@ -373,6 +373,146 @@ matched the board's face; both are now drawn in one frame at one weight
 different drawings in the same frame. Walk the screen on each platform
 and look at the sign.
 
+## The illustration and its badges paint
+
+**What.** Every necessary part contributes visible pixels. Keep familiar
+objects still and change what explains the difference.
+
+**Why.** Crake’s notification and tray reserved space for two birds.
+Both were invisible on the owner’s Mac. The external masks failed.
+
+**Apply.** Show Fit and Fill with one photo and one frame. Fit leaves
+margins. Fill crops the edges. Keep the labels useful without the picture.
+Hide the drawing. Does anything get harder to understand? Does the
+product lose something people recognise or connect with? Record those
+answers separately. Leave out a drawing that does neither job.
+Keep the frame fixed; animate the photograph only. Preview the choice
+without saving it. Back keeps the draft.
+For an adjustable crop, try wheel zoom, a two-finger pinch and the
+keyboard. Hold the point under the pointer or fingers still until a
+photo edge reaches the frame. Let the person reset the crop.
+For a handoff, keep one endpoint still. Show which machine needs attention.
+Never draw a closed lock before verification or suggest a preview sent data.
+Mark a small but essential part separately, for example
+`<circle data-art="warning" cx="16" cy="8" r="4"/>`.
+
+**Check.** `check-ui` (artwork) compares screenshots with and without
+each layer in the initial viewport. It checks `data-art` and, inside
+mockups, images, CSS masks, SVG images and viewBox drawings at least
+20 px on both axes. It skips clipped, hidden and inert content.
+Automatic slider checks remove marks together when names and bounds
+match and an ancestor uses a clip path. Explicit `paint` steps check
+individual targets. Move the slider to each end to check both versions.
+Runs on edit, Stop and pre-commit. An omitted element needs a walk
+expectation. Open the delivered file in both themes. Cover the words,
+then the picture. Ask what changed and who acts next each time.
+
+## A moving mark stays on its route
+
+**What.** Keep the mark round, centred on the path and above every line.
+
+**Why.** In Crake a stretched drawing flattened dots. Later lines
+painted across them. Jay’s shifted separator pinched at the shoulders.
+
+**Apply.** Draw paths first. Measure after layout, in screen coordinates.
+For a curved gap, share one centre between the arcs. A 4 px cap and a
+6 px cutout leave 2 px of the real surface visible, even on hover.
+
+**Check.** `check-ui` (diagram) measures SVG circles marked `data-dot`
+and those with `animateMotion`. Use `data-dot="#route"` for a path.
+It checks diameter spread, distance to the route and centre hit order
+at rendered sizes. It seeks SVG `animateMotion` dots from their actual
+start through quarter, half and three-quarter time. At candidate
+crossings, it compares the centre pixel with and without the later
+line. It repeats after a live resize. The agent hook and pre-commit
+run it. Review motion between samples, unresolved event starts, masks
+and the painted gap in both themes.
+
+## Neighbouring controls explain their states together
+
+**What.** Keep a common label column and the ink of each action readable.
+Give the active row and the row under the pointer distinct edges.
+Within one row, show that the disclosure and name belong together.
+Highlight the pair quietly and make the exact target clear. Show
+children by depth or a branch line, even without colour.
+For a text-first list, align its heading with the labels. Let the
+highlight extend past both. Inspect the scrollbar at both ends: if
+the track looks cut off, try letting the list surface show through.
+Check the list again when an overlay thumb disappears. Compare both
+outer margins. Reserve clearance inside the existing padding where it
+fits, so the rows don't shift as the thumb appears or fades.
+
+**Why.** In Jay, a missing project picture moved the label. An enabled
+reply looked disabled because its arrow kept its own muted colour.
+Crake drew separators through a rounded highlight. The owner spotted
+all three in the 14 Dec 2026 proposals.
+
+**Apply.** Reserve the same space for a picture, an initial and a blank.
+Keep the distinguishing end of a shared name visible. Inset the fill
+inside the hit area. Remove both separators that touch a highlight.
+Try the first, middle and last rows. Keep the selected row while
+pointing at its neighbours. Leave room around the mark and the action.
+Crake used 10 px vertically, 8 px between fills and 12 px beside the
+scrollbar. Choose the spacing steps for the product.
+
+For a picker, compare the label's leading space with the arrow's
+trailing space. For search, surround the whole field on focus. Include
+the magnifier and Clear. Keep an enabled icon at 3:1 against its fill.
+Test the longest title with the action visible, the narrowest size and
+the dimmed state. Compare the row and its switch separately.
+
+**Check.** `check-ui` runs on edit, Stop and pre-commit. In semantic
+lists or `data-row` siblings, `column` compares three or more peers
+at the same depth and width. Name the text with `data-label` when
+the last span is not the label. `highlight` and `divider` check
+rounded fills, touching rows, scrollbar clearance and horizontal rules.
+The pixel check samples up to 24 active semantic rows. It removes
+content, then the broad fill, comparing three crops. A focus outline
+doesn't count as a separator. A fill on a pseudo-element still counts.
+Set [list-specific clearances](../guides/how-it-works.md#try-a-board-in-use)
+when the product needs more than 2 px vertically or 1 px between fills.
+`names` estimates indistinguishable ellipses in navigation, lists and
+toolbars. `picker-inset` measures listbox triggers with a trailing SVG.
+It compares painted ink too. `room` checks both ends of a toolbar
+button for a mark closer than 4 px to the edge.
+`focus-ring` clicks and Tabs into up to six search inputs. It checks
+inner outlines and new solid spread shadows inside a drawn wrapper.
+It compares the field before and after focus for horizontal strokes
+joined by sides inside the wrapper. Review other shapes and Tab order.
+`icon-tone` compares a single-colour inline SVG with its button's
+ground. It composites translucent fills over solid backgrounds and
+includes SVG group, fill and stroke opacity. For filters, menu actions
+and declared input states it compares painted pixels with the bare
+button. A strongest pixel below 2.5:1 flags a clearly faint mark beside
+readable text. The computed colour threshold remains 3:1. Multicolour
+drawings need review. `linked` checks selected tabs against their panels.
+Review complex artwork, overlay scrollbars, native arrow pixels,
+bidirectional text and whether the distinguishing detail is meaningful.
+
+## Measure the ink inside the box
+
+**What.** A mark reads centred, an axis stays continuous and the outer
+mask of a layered picture clips the whole scene once.
+
+**Why.** Crake's font × sat low. Clearance round a signal cut holes in
+the shared axis. Jay's sky leaked through a dark corner (14 Dec 2026).
+
+**Apply.** Use symmetric strokes with equal gaps. End a mark's clearance
+at the axis, then paint the axis last. Clip the complete scene instead
+of separately rounding each image layer.
+
+**Check.** `check-ui` (artwork, on edit, Stop and pre-commit) takes
+1× and 2× crops. Put `data-centred` on a symbol's intended box,
+`data-baseline` on a continuous horizontal line, or `data-mask-once`
+on the clipping parent of full-size layers. The first two compare
+against the crop without that layer. The third compares corners
+against the same composite with square direct children. Review
+antialiasing on the shipping display and optical corrections by eye.
+For a continuous part-and-total bar, use `data-cap-gap="2"` on the
+track and `data-cap` on the right segment. A 4 px cap and a 6 px
+cutout share a centre. Vary the ground under the seam. The tip and
+both shoulders must reveal the same clearance. A painted stripe fails.
+
 ## Compact, not breathy
 
 **What.** Content or the main control starts right under the window's
@@ -390,6 +530,10 @@ something done.
    content or a control needs a reason.
 2. Use the smaller of two spacing steps when unsure.
 3. Measure the content's height and size the board to it.
+4. Compare at the shipped window size. Crake’s 140 and 130 px boxes
+   grew to 266 and 400 px without explaining more. Put the space
+   towards destinations and rates. In a notice, move the action beside
+   its cause. Hide optional detail before shrinking the target.
 
 **Check.** No band of empty space above the first content, and none at
 the bottom of a board.
@@ -947,7 +1091,9 @@ worse: it turned flat chips into raised tiles, and raised tiles need air.
    again.
 
 **Check.** `check-ui` (gap) measures the edge-to-edge gap between every
-pair of targets, across and down. It flags anything under 8 px, except
+pair of targets, across and down. Against controls outside a scrolling
+list, only the visible portion of a row counts. Within the list,
+offscreen neighbours are still compared. It flags anything under 8 px, except
 the three cases above, marked `data-allow="gap: …"`. A segmented
 control that says so by its role (`role="tablist"` or
 `role="radiogroup"`) needs no mark, nor does a group of toggles that
@@ -1676,6 +1822,14 @@ was no reason.
 icon, the value of each dependent field, and that its size and style
 match its siblings'. On boards, `check-ui` (state) flags a focus, hover,
 active or pressed state that moves or resizes what's inside it.
+`check-ui` also tests `icon-tone` for a muted SVG beside readable text.
+Use a [walk](../guides/how-it-works.md#try-a-board-in-use) with
+`rapid` to return to A before B settles. Assert picture, explanation
+and submitted action separately in both motion modes.
+Save the picture with `snapshot`, then use `matchesSnapshot` on return.
+A late repaint can be wrong while the caption and receipt are right.
+The check compares dimensions and RGB channels with a tolerance of
+16 levels per channel. Keep the crop free of clocks and blinking carets.
 
 ## Show it in real context
 
@@ -2027,6 +2181,25 @@ switches at once.
 3. A highlight that slides on purpose (a capsule under the chosen tab)
    is one shape that moves. Mark that line with
    `// practices-allow motion: <the reason>`.
+
+On a board, declare `slide` with the selector matching **all** fills.
+`check-ui` requires one visible element at the sampled times and a
+position between the endpoints with motion on. It compares the
+painted fill with the pixels underneath at start, middle and end.
+It counts connected regions, ignoring tiny flecks below 2% of the ink.
+Use `steady` for the fixed button and `still` for its pixels through
+cleanup. Keep the labels outside the moving layer.
+
+For example, switch from Folder to Scratch in Jay. Submit immediately:
+the value must already be Scratch. Slide one background under fixed
+labels while the form folds below them. The switch stays under the
+pointer. Jay used 220 ms for the slide and 240 ms for the fold, both
+with `cubic-bezier(.2,.8,.2,1)`. Compare with an instant switch at
+working speed. With reduced motion, skip travel.
+
+For separate rows, switch selection instantly and ease only the hover.
+Point at the next row. Can someone tell which row is selected? Jay
+left 8 px between them. Check with the pointer still there after release.
 
 **Check.** `check-motion` reads the Swift files (`MOTION_FILES`). It
 finds a selection state set inside `withAnimation`, or followed by
