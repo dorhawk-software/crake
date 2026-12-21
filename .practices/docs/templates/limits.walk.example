@@ -1,0 +1,18 @@
+<script type="application/json" data-walk>
+[
+  {"fill":"#draft","value":"First","caret":2,"remember":{"draft":"#draft"}},
+  {"key":"Enter","target":"#draft","expect":"#decision","focused":"#schedule","text":{"#scheduled":"None"}},
+  {"key":"Escape","target":"#schedule","restore":["draft"],"values":{"#draft":"First"},"absent":"#decision"},
+  {"fill":"#draft","value":"First"},
+  {"key":"Enter","target":"#draft","expect":"#decision"},
+  {"click":"#once","text":{"#sent":"First"},"absent":"#decision"},
+  {"fill":"#draft","value":"Second"},
+  {"key":"Enter","target":"#draft","expect":"#decision","text":{"#reset":"After 17:00"}},
+  {"click":"#schedule","text":{"#scheduled":"Second"}},
+  {"click":"#other"},
+  {"fill":"#draft","value":"Third"},
+  {"key":"Enter","target":"#draft","absent":"#decision","text":{"#sent":"First, Third"}},
+  {"click":"#early","text":{"#sent":"First, Third"}},
+  {"click":"#late","text":{"#sent":"First, Third, Second","#scheduled":"None"}}
+]
+</script>

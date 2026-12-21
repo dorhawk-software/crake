@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# The version gate (common/releases.md, "Every version is semver"): every
+# version the project writes is MAJOR.MINOR.PATCH (semver.org 2.0.0): a
+# pre-release as semver writes it (1.0.0-rc.1), a build only as +N
+# (1.0.0+2), the kit's one use of build metadata; the files that carry the
+# product's own version (VERSION_FILES) agree; a release commit's subject
+# is "<Product> X.Y.Z"; a tag that names a version is vX.Y.Z or vX.Y.Z+N.
+#
+#   .practices/bin/check-version                 # the files (lint, pre-commit)
+#   .practices/bin/check-version --list          # each version found, with where (adoption)
+#   .practices/bin/check-version --message FILE  # a release commit's subject (commit-msg)
+#   .practices/bin/check-version --tag NAME      # a tag being pushed, as the remote will name it (pre-push)
+#
+# The files it reads, tracked or new, without EXCLUDE and VERSION_EXCLUDE:
+# Cargo.toml ([package], [workspace.package]), pyproject.toml ([project],
+# [tool.poetry]), package.json, plugin.json, app.json (Expo), an Xcode
+# project's and an .xcconfig's MARKETING_VERSION, XcodeGen's project.yml,
+# CFBundleShortVersionString in Info.plist (App-Info.plist too), Gradle's
+# versionName, pubspec.yaml, and
+# CHANGELOG.md's release headings. A value that names another
+# ($(MARKETING_VERSION), ${version}, the workspace's) is no version
+# written there. A dependency's version is never read: it is a range, not
+# the product's. A deliberate exception is marked on its line or the one
+# above, with a reason of three words or more:
+#   # practices-allow version: the vendored SDK's own record, never shipped
+# A JSON file can't hold a comment: leave it out with VERSION_EXCLUDE.
+#
+# VERSION_FILES lists the files that carry the product's own version; they
+# must agree (a +N build is the same release; a changelog agrees by its
+# newest section). Empty: each version is only held to the form.
+# adopt-practices fills it from --list.
+#
+# A release commit is one whose changelog gains one version's section
+# (Unreleased turned into it, or "## [1.0.0] - date" added below a kept
+# "## [Unreleased]"), newer than every other heading (a changelog added
+# whole, a section backfilled below newer ones, and "## 0.1" rewritten as
+# "## 0.1.0" are no release), or, with VERSION_PRODUCT set, whose subject is that
+# name and something like a version ("Acme 1.0"). Its subject must read
+# "<Product> X.Y.Z": the product's name (VERSION_PRODUCT, or else
+# capitalised words only; a refusal says to set VERSION_PRODUCT), then
+# the new section's version. Any other
+# subject ("Update Node 20") isn't judged; nor is a merge, cherry-pick,
+# revert or rebase, which brings a release made elsewhere. The hook reads
+# the staged diff; ci reads each pushed commit's own
+# (PRACTICES_VERSION_COMMIT). A tag is judged when it
+# names a version (a digit, or v and a digit, first): "1.0", "V1.0" and
+# "v1.0" fail, "visual-baseline" isn't a version. A major alias, v1, is a
+# pointer GitHub Actions read, not a version, and passes.
+#
+# Why: on 12 Dec 2026 App Store Connect named an iOS app's first version
+# "1.0" by itself, while its tags and changelog said 0.1.0; a sister app's
+# first build was "1.0" too, from xcodegen's default. The owner: "we use
+# semver everywhere, it should be 1.0.0".
+#
+# Needs python3; without it, it fails, never passes.
+
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+# The settings (.practices/config may set each; lib.sh has none, so the
+# checks that hash lib.sh keep their benchmarks).
+VERSION_FILES=${VERSION_FILES-}
+VERSION_PRODUCT=${VERSION_PRODUCT-}
+VERSION_EXCLUDE=${VERSION_EXCLUDE-':(exclude,glob).practices/** :(exclude,glob)**/node_modules/** :(exclude,glob)**/Pods/** :(exclude,glob)**/Carthage/** :(exclude,glob)**/vendor/** :(exclude,glob)**/build/** :(exclude,glob)**/target/**'}
+
+if ! command -v python3 >/dev/null; then
+    echo "check-version: needs python3, which isn't installed; the versions are unchecked." >&2
+    exit 2
+fi
+audit=$PRACTICES_BIN/version-audit.py
+case ${1:-} in
+--message)
+    msg=${2:?usage: check-version --message FILE}
+    diff=$(mktemp)
+    committed=$(mktemp)
+    trap 'rm -f "$diff" "$committed"' EXIT
+    # What the commit does to its changelogs (a release adds a version's section): the staged diff, or in CI the
+    # pushed commit's own (PRACTICES_VERSION_COMMIT, set by ci). A merge, a cherry-pick, a revert or a rebase
+    # brings a release someone else made; its diff isn't this commit's release, and it isn't judged.
+    commit=${PRACTICES_VERSION_COMMIT:-}
+    if [ -n "$commit" ]; then
+        [ -z "$(git rev-parse -q --verify "$commit^2" 2>/dev/null)" ] || exit 0
+        if parent=$(git rev-parse -q --verify "$commit^" 2>/dev/null); then
+            git -c core.quotePath=false diff -U0 "$parent" "$commit" -- CHANGELOG.md '**/CHANGELOG.md' >"$diff"
+        else
+            git -c core.quotePath=false show --format= -U0 "$commit" -- CHANGELOG.md '**/CHANGELOG.md' >"$diff"
+        fi || { echo "check-version: git couldn't read commit $commit's changelog; its subject is unchecked." >&2; exit 2; }
+        rev=$commit:
+    else
+        for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+            git rev-parse -q --verify "$state" >/dev/null 2>&1 && exit 0
+        done
+        for state in rebase-merge rebase-apply; do
+            [ ! -d "$(git rev-parse --git-path "$state")" ] || exit 0
+        done
+        git -c core.quotePath=false diff --cached -U0 -- CHANGELOG.md '**/CHANGELOG.md' >"$diff" 2>/dev/null || : >"$diff"
+        rev=:
+    fi
+    # The changed changelogs as committed: a gained section is a release only when it is the newest.
+    sed -n 's|^+++ b/||p' "$diff" | while IFS= read -r f; do git show "$rev$f" 2>/dev/null; done >"$committed"
+    python3 "$audit" message "$msg" "$diff" "$VERSION_PRODUCT" "$committed"
+    exit ;;
+--tag)
+    exec python3 "$audit" tag "${2:?usage: check-version --tag NAME}" ;;
+--list | "") ;;
+*)
+    echo "check-version: unknown argument $1 (--list, --message FILE, --tag NAME)" >&2
+    exit 2 ;;
+esac
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+read -r -a spec <<<"$VERSION_EXCLUDE $EXCLUDE"
+# A list git couldn't give is no clean result: the check fails.
+if ! git -c core.quotePath=false ls-files --cached --others --exclude-standard -- \
+    Cargo.toml '**/Cargo.toml' pyproject.toml '**/pyproject.toml' package.json '**/package.json' \
+    plugin.json '**/plugin.json' app.json '**/app.json' '**/project.pbxproj' '*.xcconfig' '**/*.xcconfig' \
+    project.yml '**/project.yml' project.yaml '**/project.yaml' '*Info.plist' '**/*Info.plist' \
+    build.gradle '**/build.gradle' build.gradle.kts '**/build.gradle.kts' pubspec.yaml '**/pubspec.yaml' \
+    CHANGELOG.md '**/CHANGELOG.md' ${spec[@]+"${spec[@]}"} >"$work/listed"; then
+    echo "check-version: git couldn't list the project's files; the versions are unchecked." >&2
+    exit 2
+fi
+awk 'NF && !seen[$0]++' "$work/listed" >"$work/files"
+if [ "${1:-}" = --list ]; then
+    python3 "$audit" list "$work/files"
+    exit
+fi
+python3 "$audit" files "$work/files" "$VERSION_FILES"

@@ -1,0 +1,21 @@
+<script type="application/json" data-walk>
+[
+  {"click":"#shared","text":{"#application":"Editor","#path":"/repo"},"attributes":{"#icon":{"data-app":"editor"}}},
+  {"click":"#worktree","text":{"#application":"Editor","#path":"/trees/topic"},"attributes":{"#icon":{"data-app":"editor"}}},
+  {"copy":"#copy","source":"#path","outcome":"resolve","success":"Copied"},
+  {"click":"#open","attributes":{"#launch":{"data-app":"editor","data-path":"/trees/topic"}}},
+  {"click":"#missing","text":{"#application":"Not installed"},"disabled":"#open","absent":"#icon"},
+  {"click":"#unknown","text":{"#application":"Choose editor"},"disabled":"#open","absent":"#icon"},
+  {"click":"#shared","text":{"#path":"/repo"}},
+  {"click":"#open","attributes":{"#launch":{"data-app":"editor","data-path":"/repo"}}},
+  {"fill":"#draft","value":"First","text":{"#active":"A","#others":"B, C"},"expect":"#a[aria-current=page]"},
+  {"click":"#b","text":{"#active":"B","#others":"A, C"},"expect":"#b[aria-current=page]","values":{"#draft":""}},
+  {"fill":"#draft","value":"Second"},
+  {"click":"#collapse","absent":"#c"},
+  {"click":"#switchC","text":{"#active":"C","#others":"A, B"},"expect":"#c[aria-current=page]","values":{"#draft":""}},
+  {"fill":"#draft","value":"Third"},
+  {"click":"#back","text":{"#active":"B","#others":"A, C"},"expect":"#b[aria-current=page]","values":{"#draft":"Second"}},
+  {"click":"#back","text":{"#active":"A","#others":"B, C"},"expect":"#a[aria-current=page]","values":{"#draft":"First"}},
+  {"click":"#c","text":{"#active":"C","#others":"A, B"},"expect":"#c[aria-current=page]","values":{"#draft":"Third"},"count":{"[aria-current=page]":1}}
+]
+</script>

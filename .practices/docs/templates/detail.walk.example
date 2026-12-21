@@ -1,0 +1,8 @@
+<script type="application/json" data-walk>
+[
+  {"pointer":"#actual","actualSize":"#records button"},
+  {"pointer":"#longest","count":{"#records button":30}},
+  {"pointer":"#sort","actualSize":"#records button","attributes":{"#records button:first-child":{"data-id":"30"}}},
+  {"pointer":"#records button:first-child","same":["#records button:first-child","#details"],"inView":"#details"}
+]
+</script>

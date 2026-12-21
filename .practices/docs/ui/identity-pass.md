@@ -672,6 +672,11 @@ and a designer's note inside a mock's progress card. Each one costs trust
 in the whole proposal.
 
 **Apply.**
+List the last screen of each flow, including a refusal, a limit reached
+and a session ending. Give each a mock and a critique. Compare the most
+important moment with the last one. Can someone tell what happened,
+what remains and where to go next?
+
 1. Look at the rendered page, not the source. Zoom into every mark.
 2. Count the borders and boxes. Remove each one that tone, shadow or
    spacing could replace.

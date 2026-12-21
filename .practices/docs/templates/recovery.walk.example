@@ -1,0 +1,19 @@
+<script type="application/json" data-walk>
+[
+  {"click":"#discreet","exclude":{"#notice":["ACME","wiki.example"]},"same":["#notice","#tray"]},
+  {"click":"#dismiss","absent":"#notice","expect":"#tray","count":{".pending":1}},
+  {"click":"#defer","count":{".pending":1}},
+  {"click":"#return","expect":"#tray","attributes":{"#tray":{"data-id":"C"}}},
+  {"click":"#tray","count":{".pending":0},"absent":"#notice","text":{"#status":"Refused"}},
+  {"click":"#retry","expect":"#cancel"},
+  {"click":"#cancel","focused":"#retry","text":{"#route":"Previous tunnel"}},
+  {"click":"#late","text":{"#route":"Previous tunnel","#status":"Cancelled"}},
+  {"click":"#disconnect","text":{"#reading":"Unavailable","#status":"Cannot check traffic"}},
+  {"click":"#noButtons","count":{"#notice button":0},"expect":"#notice","same":["#notice","#tray"]},
+  {"click":"#tray","absent":"#notice","count":{".pending":0}},
+  {"click":"#off","absent":"#notice","expect":"#tray","count":{".pending":1}},
+  {"click":"#tray","count":{".pending":0}},
+  {"click":"#enabled","expect":"#notice button","exclude":{"#notice":["ACME","wiki.example"]}},
+  {"click":"#notice button","absent":"#tray","count":{".pending":0},"text":{"#status":"Answered"}}
+]
+</script>

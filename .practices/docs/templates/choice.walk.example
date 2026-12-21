@@ -1,0 +1,11 @@
+<script type="application/json" data-walk>
+[
+  {"fill":"#caption","value":"Cover","remember":{"caption":"#caption"},"snapshot":"#frame"},
+  {"pointer":"#fill","steady":"#fill","focused":"#fill","inView":"#frame","text":{"#picture":"Cropped","#explanation":"Edges cropped","#receipt":"Not saved"},"attributes":{"#save":{"data-mode":"fill"}}},
+  {"key":"Enter","target":"#fit","focused":"#fit","matchesSnapshot":"#frame","text":{"#receipt":"Not saved"}},
+  {"pointer":"#back","restore":["caption"],"values":{"#caption":"Cover"}},
+  {"pointer":"#fill","focused":"#fill","inView":"#save"},
+  {"rapid":["#fit","#fill","#fit"],"matchesSnapshot":"#frame","text":{"#picture":"Margins","#explanation":"All edges visible"},"attributes":{"#fit":{"aria-pressed":"true"}}},
+  {"click":"#save","text":{"#receipt":"Saved fit"},"values":{"#caption":"Cover"}}
+]
+</script>

@@ -24,12 +24,15 @@ import { serve } from "./ui-serve.mjs";
 import { markAudit } from "./ui-mark.mjs";
 import { motionAudit } from "./ui-motion.mjs";
 import { popAudit } from "./ui-pop.mjs";
+import { lifecycle, cycleSelector } from "./ui-lifecycle.mjs";
 import { typeAudit } from "./ui-type.mjs";
 import { eachRender } from "./ui-each.mjs";
 import { flowAnchors, flowFindings } from "./ui-flow.mjs";
 import { objectAppearances, objectFindings } from "./ui-object.mjs";
 import { familyAudit } from "./ui-family.mjs";
 import { decodePng, pixelContrast } from "./ui-pixels.mjs";
+import { walkAudit } from "./ui-walk.mjs";
+import { artworkAudit, reviewIllustrations } from "./ui-artwork.mjs";
 import { fitsScreen, fixedWidth, THEMED } from "./ui-board.mjs";
 import { report } from "./ui-report.mjs";
 import { readScale, scaleAudit } from "./ui-scale.mjs";
@@ -67,7 +70,8 @@ function audit(cfg) {
   const out = [];
   const measured = { contrastMeasured: 0, contrastSkipped: 0, pending: [] };
   const RULES = ["contain", "room", "align", "gap", "clip", "text-size", "ring", "shadow", "halo", "inset", "centre", "state", "icon", "family", "outcome", "same-look", "contrast", "mark", "ink", "safe", "wrap", "join", "stack", "corner", "menu", "stripe", "load", "step", "island", "flow", "object", "concentric", "near", "lone", "sheet", "action", "palette", "shape",
-    "busy", "working", "motion", "squash", "pop", "scale", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
+    "column", "highlight", "divider", "picker-inset", "icon-tone", "linked", "focus-ring", "names", "illustration", "lifecycle",
+    "picker", "disclosure", "busy", "working", "motion", "squash", "pop", "scale", "fallback", "tabular", "copy", "fact", "reviewed"]; // copy and fact are check-copy's, reviewed check-page's, marked on the same pages
   // A page behind an open sheet is inert in the product and aria-hidden on a board: nobody reads or taps
   // it. elementFromPoint skips inert elements, so a scrim inside one no longer covered its text, and
   // Scops' boards had false contrast findings under the scrim (2026-11-16).
@@ -106,6 +110,94 @@ function audit(cfg) {
   const y = (e) => Math.round(e.getBoundingClientRect().top + scrollY);
   const add = (rule, e, text, key) => out.push({ rule, text, where: where(e), y: y(e), key: key || label(e) + "|" + words(e) });
   const px = (v) => Math.round(v * 10) / 10;
+
+  // Text runs, measured once for several checks.
+  const texts = [];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode()); ) {
+    if (!n.textContent.trim()) continue;
+    const e = n.parentElement;
+    if (!e || !visible(e) || e.closest("style, script, title")) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (r.width < 0.5 || r.height < 0.5) continue;
+    texts.push({ n, e, r, lines: [...range.getClientRects()].filter((x) => x.width > 0.5) });
+  }
+
+  // Covered things (under a sheet, behind a window) aren't seen: hit-test each line's middle.
+  // Everything else is measured at scroll 0, where page and viewport coordinates agree.
+  // Both axes: a board wider than the window has things past its right edge, where elementFromPoint
+  // finds nothing and everything read as uncovered (Obálka's 3150 px board, 1.6.4).
+  const coveredAt = (e, q) => {
+    window.scrollTo(Math.max(0, q.left + q.width / 2 - innerWidth / 2), Math.max(0, q.top + q.height / 2 - innerHeight / 2));
+    const hit = document.elementFromPoint(q.left + q.width / 2 - scrollX, q.top + q.height / 2 - scrollY);
+    return !!hit && !(hit === e || e.contains(hit) || hit.contains(e));
+  };
+  for (const t of texts) t.covered = t.lines.length > 0 && (t.e.closest("[inert]") !== null || coveredAt(t.e, t.lines[0]));
+  window.scrollTo(0, 0);
+
+  // contrast: 4.5:1 (3:1 for large text) on solid ground; text over images or gradients is counted as not measured.
+  // color-mix(), lab() and wide-gamut values are not transparent. Let
+  // Chrome convert those to the same sRGB space as our screenshot.
+  const converted = new Map();
+  let pixel;
+  const rgba = c => {
+    const m = c.match(/^rgba?\(([^)]+)\)$/);
+    if (m) {
+      const p = m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat);
+      return [p[0],p[1],p[2],p[3] ?? 1];
+    }
+    if (!CSS.supports("color",c)) return null;
+    if (!converted.has(c)) {
+      pixel ??= new OffscreenCanvas(1,1).getContext("2d",{willReadFrequently:true});
+      pixel.clearRect(0,0,1,1);
+      pixel.fillStyle=c;
+      pixel.fillRect(0,0,1,1);
+      const [r,g,b,a]=pixel.getImageData(0,0,1,1).data;
+      converted.set(c,[r,g,b,a/255]);
+    }
+    return converted.get(c);
+  };
+  const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  for (const { e, lines, covered } of texts) {
+    if (covered || e instanceof SVGElement || e.closest("[disabled], [aria-disabled=true]") || allowNode(e, "contrast")) continue;
+    const layers = [];
+    let ground = null, opacity = 1, image = false;
+    for (let a = e; a; a = a.parentElement) {
+      const s = cs(a);
+      opacity *= +s.opacity;
+      if (s.backgroundImage !== "none") { image = true; break; }
+      const c = rgba(s.backgroundColor);
+      if (c && c[3] > 0) { if (c[3] >= 1) { ground = c; break; } layers.push(c); }
+    }
+    if (!ground && !image) ground = [255, 255, 255, 1]; // nothing painted under it: the canvas's white
+    const fgRaw = rgba(cs(e).color);
+    if (!ground) { // a gradient or an image: measured against the pixels behind it, after this
+      if (!fgRaw) { measured.contrastSkipped++; continue; }
+      const st = cs(e), sz = parseFloat(st.fontSize);
+      measured.pending.push({ fg: [fgRaw[0], fgRaw[1], fgRaw[2], fgRaw[3] * opacity], large: sz >= 24 || (sz >= 18.66 && +st.fontWeight >= 700),
+        lines: lines.map((q) => [q.left, q.top, q.width, q.height]), label: label(e), words: words(e), where: where(e), y: y(e) });
+      continue;
+    }
+    let bg = ground;
+    for (let i = layers.length - 1; i >= 0; i--) bg = over(layers[i], bg);
+    const fg0 = rgba(cs(e).color);
+    if (!fg0) { measured.contrastSkipped++; continue; }
+    const fg = over([fg0[0], fg0[1], fg0[2], fg0[3] * opacity], bg);
+    const [l1, l2] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+    const ratio = (l1 + 0.05) / (l2 + 0.05);
+    const s = cs(e), size = parseFloat(s.fontSize), large = size >= 24 || (size >= 18.66 && +s.fontWeight >= 700);
+    const need = large ? 3 : 4.5;
+    measured.contrastMeasured++;
+    const hex = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+    if (ratio < need - 0.005) add("contrast", e, `"${words(e)}" (${label(e)}) is ${Math.round(ratio * 100) / 100}:1, ${hex(fg)} on ${hex(bg)}; ${large ? "large " : ""}text needs ${need}:1.`, label(e) + "|" + words(e));
+  }
+
+  // Hover, focus and press probes only consume contrast findings.
+  // Avoid rechecking every pair of targets on every sampled frame.
+  if (cfg.contrastOnly) return { findings: out, measured };
 
   // The allow marks themselves: a known rule and a reason, always.
   for (const e of document.querySelectorAll("[data-allow]")) {
@@ -162,32 +254,6 @@ function audit(cfg) {
     if (!(cutX || cutY) || allowNode(e, "clip")) continue;
     add("clip", e, `${label(e)} "${words(e)}" cuts off ${[cutX ? `${dx} px across` : null, cutY ? `${dy} px down` : null].filter(Boolean).join(" and ")} of its content.`);
   }
-
-  // Text runs, measured once for several checks.
-  const texts = [];
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let n; (n = walk.nextNode()); ) {
-    if (!n.textContent.trim()) continue;
-    const e = n.parentElement;
-    if (!e || !visible(e) || e.closest("style, script, title")) continue;
-    const range = document.createRange();
-    range.selectNodeContents(n);
-    const r = range.getBoundingClientRect();
-    if (r.width < 0.5 || r.height < 0.5) continue;
-    texts.push({ n, e, r, lines: [...range.getClientRects()].filter((x) => x.width > 0.5) });
-  }
-
-  // Covered things (under a sheet, behind a window) aren't seen: hit-test each line's middle.
-  // Everything else is measured at scroll 0, where page and viewport coordinates agree.
-  // Both axes: a board wider than the window has things past its right edge, where elementFromPoint
-  // finds nothing and everything read as uncovered (Obálka's 3150 px board, 1.6.4).
-  const coveredAt = (e, q) => {
-    window.scrollTo(Math.max(0, q.left + q.width / 2 - innerWidth / 2), Math.max(0, q.top + q.height / 2 - innerHeight / 2));
-    const hit = document.elementFromPoint(q.left + q.width / 2 - scrollX, q.top + q.height / 2 - scrollY);
-    return !!hit && !(hit === e || e.contains(hit) || hit.contains(e));
-  };
-  for (const t of texts) t.covered = t.lines.length > 0 && (t.e.closest("[inert]") !== null || coveredAt(t.e, t.lines[0]));
-  window.scrollTo(0, 0);
 
   // How much transforms shrink an element on the screen: the scales of it and its ancestors, from
   // `transform` and `scale`. Not its drawn box over offsetWidth/Height: those round to whole pixels,
@@ -293,12 +359,38 @@ function audit(cfg) {
   }
 
   // gap: 8 px between separate targets, edge to edge, across and down.
+  // Rows above a scrollport still have layout boxes. They can't collide
+  // with a toolbar outside it. Within the list check even offscreen peers.
+  const ports = new Map();
+  const reach = (e, peer, {left, top, right, bottom}) => {
+    if (!ports.has(e)) {
+      const list = [];
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+        if (cs(e).position === "fixed") break;
+        if (scrolls(a)) list.push(a);
+      }
+      ports.set(e, list);
+    }
+    for (const a of ports.get(e)) {
+      if (a.contains(peer)) break;
+      const box = a.getBoundingClientRect();
+      const sx = box.width / (a.offsetWidth || box.width || 1), sy = box.height / (a.offsetHeight || box.height || 1);
+      const x = box.left + a.clientLeft * sx, y = box.top + a.clientTop * sy;
+      left = Math.max(left, x); right = Math.min(right, x + a.clientWidth * sx);
+      top = Math.max(top, y); bottom = Math.min(bottom, y + a.clientHeight * sy);
+      if (right <= left || bottom <= top) return null;
+    }
+    return {left, top, right, bottom};
+  };
+  const distance = (p, q) => Math.max(q.left - p.right, p.left - q.right, q.top - p.bottom, p.top - q.bottom);
   const rects = outer.map((e) => [e, e.getBoundingClientRect()]);
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
     const [a, p] = rects[i], [b, q] = rects[j];
     if (Math.abs(p.top - q.top) > 400) continue;
-    const dx = Math.max(q.left - p.right, p.left - q.right), dy = Math.max(q.top - p.bottom, p.top - q.bottom);
-    const d = Math.max(dx, dy);
+    if (distance(p, q) >= cfg.gap - 0.05) continue;
+    const first = reach(a, b, p), second = reach(b, a, q);
+    if (!first || !second) continue;
+    const d = distance(first, second);
     if (d >= cfg.gap - 0.05) continue;
     if (segment(a) && segment(a) === segment(b)) continue; // options of one segmented control
     const na = allowNode(a, "gap"), nb = allowNode(b, "gap");
@@ -552,6 +644,21 @@ function audit(cfg) {
     if (live.length) add("sheet", d, `the dialog "${words(d)}" is open, and ${live.length} target${live.length > 1 ? "s" : ""} behind it ${live.length > 1 ? "are" : "is"} live ("${words(live[0])}").`);
   }
 
+  // Sibling disclosures, not tabs, toolbars, popovers or a tree's children.
+  for (const row of document.querySelectorAll('[aria-expanded=true][aria-controls]:not([aria-haspopup])')) {
+    if (!visible(row) || asleep(row) || allowNode(row, "disclosure") || row.closest("[role=tablist],[role=toolbar],[role=tree]")) continue;
+    const panel = document.getElementById(row.getAttribute("aria-controls"));
+    if (!panel || panel.parentElement !== row.parentElement || !visible(panel) ||
+        ["fixed", "absolute"].includes(cs(panel).position) || panel.matches("[role=dialog],[role=menu],[role=listbox]")) continue;
+    for (let peer = row.nextElementSibling; peer && peer !== panel; peer = peer.nextElementSibling) {
+      if (!peer.matches("[aria-expanded][aria-controls]:not([aria-haspopup])") || !visible(peer)) continue;
+      if (peer.getBoundingClientRect().top < row.getBoundingClientRect().bottom - 1 ||
+          peer.getBoundingClientRect().bottom > panel.getBoundingClientRect().top + 1) continue;
+      add("disclosure", row, `${label(row)} opens ${label(panel)} below another row, "${words(peer)}".`);
+      break;
+    }
+  }
+
   // state: a focus or hover state never moves its content.
   for (const cls of cfg.states.split(/\s+/).filter(Boolean)) {
     for (const e of document.querySelectorAll("." + CSS.escape(cls))) {
@@ -565,44 +672,6 @@ function audit(cfg) {
       before.forEach((b, i) => { moved = Math.max(moved, Math.abs(b.left - after[i].left), Math.abs(b.top - after[i].top), Math.abs(b.width - after[i].width), Math.abs(b.height - after[i].height)); });
       if (moved > 0.5) add("state", e, `${label(e)} "${words(e)}" moves or resizes its content by ${px(moved)} px in its .${cls} state.`);
     }
-  }
-
-  // contrast: 4.5:1 (3:1 for large text) on solid ground; text over images or gradients is counted as not measured.
-  const rgba = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
-  const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
-  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-  for (const { e, lines, covered } of texts) {
-    if (covered || e instanceof SVGElement || e.closest("[disabled], [aria-disabled=true]") || allowNode(e, "contrast")) continue;
-    const layers = [];
-    let ground = null, opacity = 1, image = false;
-    for (let a = e; a; a = a.parentElement) {
-      const s = cs(a);
-      opacity *= +s.opacity;
-      if (s.backgroundImage !== "none") { image = true; break; }
-      const c = rgba(s.backgroundColor);
-      if (c && c[3] > 0) { if (c[3] >= 1) { ground = c; break; } layers.push(c); }
-    }
-    if (!ground && !image) ground = [255, 255, 255, 1]; // nothing painted under it: the canvas's white
-    const fgRaw = rgba(cs(e).color);
-    if (!ground) { // a gradient or an image: measured against the pixels behind it, after this
-      if (!fgRaw) { measured.contrastSkipped++; continue; }
-      const st = cs(e), sz = parseFloat(st.fontSize);
-      measured.pending.push({ fg: [fgRaw[0], fgRaw[1], fgRaw[2], fgRaw[3] * opacity], large: sz >= 24 || (sz >= 18.66 && +st.fontWeight >= 700),
-        lines: lines.map((q) => [q.left, q.top, q.width, q.height]), label: label(e), words: words(e), where: where(e), y: y(e) });
-      continue;
-    }
-    let bg = ground;
-    for (let i = layers.length - 1; i >= 0; i--) bg = over(layers[i], bg);
-    const fg0 = rgba(cs(e).color);
-    if (!fg0) { measured.contrastSkipped++; continue; }
-    const fg = over([fg0[0], fg0[1], fg0[2], fg0[3] * opacity], bg);
-    const [l1, l2] = [lum(fg), lum(bg)].sort((a, b) => b - a);
-    const ratio = (l1 + 0.05) / (l2 + 0.05);
-    const s = cs(e), size = parseFloat(s.fontSize), large = size >= 24 || (size >= 18.66 && +s.fontWeight >= 700);
-    const need = large ? 3 : 4.5;
-    measured.contrastMeasured++;
-    const hex = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
-    if (ratio < need - 0.005) add("contrast", e, `"${words(e)}" (${label(e)}) is ${Math.round(ratio * 100) / 100}:1, ${hex(fg)} on ${hex(bg)}; ${large ? "large " : ""}text needs ${need}:1.`, label(e) + "|" + words(e));
   }
 
   // ink: a glyph keeps one ink. Its fills (an offset plane) take the stroke's hue, or none (1.6.3:
@@ -661,11 +730,15 @@ function audit(cfg) {
 // --- Run every board at every width and theme.
 const { urlOf } = await serve(opts.root, die);
 const without = new Set(); // boards measured without a file the design tool supplies
-const runs = [], flows = new Map(), objects = new Map(), marks = new Map(), types = new Map(), motions = new Map(), pops = new Map(), families = new Map(), rendersOf = new Map();
+const runs = [], flows = new Map(), objects = new Map(), marks = new Map(), types = new Map(), motions = new Map(), families = new Map(), rendersOf = new Map();
 const { vague, load: loadWords, retry: retryWords, step: stepWords, back: backWords } = await loadRules(opts["copy-rules"]);
 try {
   const sessionId = await openPage(["Page", "Runtime", "Animation"]);
   const s = (m, p) => send(m, p, sessionId);
+  await s("Emulation.setFocusEmulationEnabled", { enabled: true });
+  // Keep the host clipboard out of every pass, including automatic presses.
+  await s("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(navigator, "clipboard",
+    {configurable:true,value:{writeText:async()=>{},readText:async()=>""}})` });
   for (const file of files) {
     const url = urlOf(file);
     const own = fixedWidth(file);
@@ -675,6 +748,8 @@ try {
     const widths = own ? [own] : fitsScreen(file) ? [...new Set([...nums(opts["phone-widths"]), ...nums(opts.widths)])] : nums(opts.widths);
     const themes = opts.themes.split(/\s+/).filter(Boolean);
     let themed = true;
+    let firstFolds = 0;
+    const familiesTried = new Set();
     rendersOf.set(file, 0);
     let missing = [];
     for (const theme of themes) for (const width of widths) {
@@ -700,6 +775,17 @@ try {
       const r = await s("Runtime.evaluate", { expression: `(${audit.toString()})(${JSON.stringify(cfg)})`, returnByValue: true, awaitPromise: true });
       if (r.exceptionDetails) throw new Error(`${file}: the audit failed in the page: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
       const result = r.result.value;
+      result.hasCycles = (await s("Runtime.evaluate", {expression:`!!document.querySelector('${cycleSelector}')`})).result.value;
+      // Some responsive proposals show only demo controls at phone
+      // widths. Exercise the wide layout too if it exposes more folds.
+      let tryControls = width === widths[0];
+      if (widths[0] < 600 && (tryControls || width === Math.max(...widths))) {
+        const folds = await s("Runtime.evaluate", { expression: `[...document.querySelectorAll('summary,[aria-expanded]:not([aria-haspopup])')]
+          .filter(e => !e.closest('[inert],:disabled') && e.checkVisibility({visibilityProperty:true}) && e.getClientRects().length).length` });
+        if (folds.exceptionDetails) throw Error(`${file}: could not count disclosures`);
+        if (tryControls) firstFolds = folds.result.value;
+        else tryControls = folds.result.value > firstFolds;
+      }
       // The marks once per board, on the first render, before contrast hides the text's colour.
       if (!marks.has(file)) marks.set(file, await markAudit(s, width, opts, decodePng));
       result.findings.push(...marks.get(file));
@@ -717,13 +803,33 @@ try {
       flows.get(file).push({ render: `${theme} ${width}`, entries: await flowAnchors(s, { step: stepWords }) });
       // Every appearance of a marked object, once per board, compared across boards once all are measured (ui-object.mjs).
       if (!objects.has(file)) objects.set(file, { render: `${theme} ${width}`, appearances: await objectAppearances(s) });
+      result.findings.push(...(await artworkAudit(s)));
+      result.findings.push(...(await reviewIllustrations(s)));
       if (result.measured.pending.length) await pixelContrast(s, result, width);
+      const stateAudit = async (contrastOnly = false) => {
+        const state = await s("Runtime.evaluate", { expression: `(${audit.toString()})(${JSON.stringify({...cfg, contrastOnly})})`, returnByValue: true });
+        if (state.exceptionDetails) throw new Error(`${file}: ${state.exceptionDetails.exception?.description || state.exceptionDetails.text}`);
+        const next = state.result.value;
+        if (next.measured.pending.length) await pixelContrast(s, next, width);
+        return next;
+      };
       // Busy controls and loops once per board, last: it may load the board again with motion allowed.
-      if (!motions.has(file)) motions.set(file, await motionAudit(s, { targets: opts.targets }, () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file)));
+      const reload = async motion => {
+        const resources = await load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": motion }, file);
+        if (unsupplied(resources, opts.supplied).missing.length) throw Error(`${file}: missing resources while replaying interactions`);
+      };
+      await walkAudit(s, result, stateAudit, reload);
+      if (!motions.has(file)) motions.set(file, await motionAudit(s, { targets: opts.targets }, () => reload("no-preference")));
       result.findings.push(...motions.get(file));
-      // Each control pressed once per board, with motion allowed: what pops (ui-pop.mjs).
-      if (!pops.has(file)) pops.set(file, await popAudit(s, { targets: opts.targets }, () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file)));
-      result.findings.push(...pops.get(file));
+      const menus = !tryControls && await s("Runtime.evaluate", { expression:
+        `Array.from(document.querySelectorAll('[aria-haspopup]:not([aria-haspopup=false])')).some(e=>e.getClientRects().length && !e.closest('[inert],:disabled'))` });
+      if (tryControls || menus.result.value) result.findings.push(...await popAudit(s,
+        { targets: opts.targets, foldsOnly: width !== widths[0], pointerOnly: theme !== themes[0], menusOnly: !tryControls },
+        () => load(sessionId, url, { "prefers-color-scheme": theme, "prefers-reduced-motion": "no-preference" }, file), stateAudit, result));
+      if (result.hasCycles) {
+        await reload("reduce");
+        await lifecycle(s, result, reload, familiesTried);
+      }
       runs.push({ file, theme, width, ...result });
     }
   }

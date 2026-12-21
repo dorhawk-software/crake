@@ -1,0 +1,107 @@
+# Proposal walk
+
+Task and starting data:
+Shipped size and one interaction to keep:
+Two choices someone could confuse:
+For example, ask what Fit and Fill will do before showing a preview.
+Then use the actual photo. Who would be cropped out? Can the reviewer
+move the crop to keep everyone? Record what changed their choice.
+If the labels are familiar, what would a separate illustration explain
+that the actual preview doesn't already show?
+
+For a handoff, ask “What would you do next, and where?” For example,
+show a shared print queue waiting for paper. Can the reviewer identify
+the printer and find it without guessing? Record the first answer.
+Prediction before saving, then actual result:
+What changed with labels covered? With the drawing covered?
+What did the drawing help you understand? What would you miss about it?
+For an empty state, first use, handoff, confirmation or error, compare
+words alone with a small drawing. Record clarity and identity separately.
+Which version did you keep, and why?
+
+Native switch: press the row, then the switch. What fired each time?
+Open, close and reverse the fold. Where did the knob and arrow land?
+Check the last two frames and repeat with reduced motion.
+Who acts next, where, and what does the final screen say?
+
+Choose tasks from the proposal's own work. Record the first press and
+the first answer before offering directions.
+For a mailbox, reveal folders without leaving the message. Then open
+the parent without expanding it. Record the clicks, including recovery.
+Hover each target. Which items belong to the parent? What tells you?
+Now look at the whole window. Which part gets too much or too little
+space? What, if anything, makes this mailbox feel distinctive?
+
+| Task | Before | Proposal | What must survive? |
+|---|---|---|---|
+| Inspect a group without leaving the current page. Open it without unfolding it. | | | |
+| Find the right one of six similar names with colour hidden. | | | |
+| Resume a draft after answering the third of three requests. | | | |
+| Explain a line and say what has already left this computer. | | | |
+| Show where an edit goes and who else sees it. | | | |
+| Find an earlier failure and its outcome. Count the rows opened. | | | |
+
+Keep example: on a chart, record the first and last signals at rest,
+pointed at, keyboard focused and released. Keep the axis uninterrupted,
+the strokes the same height and the time readable without moving hosts.
+What got worse? Open Details during connection. Fail the connection
+while Details stays open. Compare both insets as the notice grows.
+
+For a handoff, pause at the browser, code, wait and failure. Try each
+with motion off. For a notice, try no buttons and notifications off.
+For a new detail, hide it. Which question gets harder? Compare one item,
+none and a crowded list. Record the shipped routes and the way back.
+Compare the summary alone with the summary plus grouped details.
+For a calendar, keep the totals. Show each reply under Required or
+Optional. Who needs a reminder? Whose decline might change the date?
+Can you read a reason, if given, and reschedule without leaving the event?
+
+Open the delivered file as the recipient does. Capture the notice and
+tray separately in both themes. Is each drawing visible in that viewer?
+Compare the icon with its badge hidden. A space reserved for an image
+doesn't establish that it loaded. Check paths, masks and embedded assets
+in the delivered copy. Reopen that copy after fixing it.
+
+Try a menu near the bottom edge. Hover every action. Use arrows, Return,
+Escape and an outside click. Where does focus land? Check that a disabled
+choice never fires. Repeat with the widest name and both themes.
+
+For diagrams, stop on a crossing. Trace a signal with one finger. Resize
+and try again. Does it stay round and above each line? Can someone tell
+a reply from a request, or an example from an actual change? Try a
+different priority without changing the speed. Turn off one route, then
+both. Predict the result before looking at the explanation.
+
+Replay on both versions at the same size:
+
+1. Capture rest, hover, keyboard focus and release. Open each menu.
+2. Expand one row and check the matching sidebar selection. Switch
+   groups, then switch back before the fold finishes. Inspect the
+   last frame for a lingering fill or a moving button.
+3. Keep a draft. Deliver a third request while two wait. Inspect the
+   named request. Defer, return, then answer once. Check both surfaces.
+4. Repeat with motion off. Record first answers, regressions and fixes.
+
+For a frequent switch, try two live versions with identical end frames.
+One switches instantly. The other moves a single highlight. Reverse
+twice mid-fold and submit immediately. Which value was submitted?
+What stayed put? Did the next action feel delayed? Which feels like
+the product? Keep the instant version if motion adds nothing.
+
+Replace the example selectors with those in the mock:
+
+For a longer sequence, adapt one installed `*.walk.example` here:
+choice, handoff, requests, navigation, privacy, editor, limits, recovery,
+priority, picker, finder, history, reversal, highlight, interrupt or detail.
+Run `.practices/bin/check-ui path/to/board.html`. Check the expected
+failure by breaking the destination once. Restore it and run again.
+
+```html
+<script type="application/json" data-walk>
+[
+  {"click":"#weekly","expect":"#sidebar .weekly[aria-current=page]","steady":"#weekly"},
+  {"hover":"#open","expect":"#details"},
+  {"focus":"#open","absent":"#spinner"}
+]
+</script>
+```

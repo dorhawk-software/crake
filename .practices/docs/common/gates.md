@@ -380,6 +380,12 @@ board's text alone is caught in 37 s.
 3. Hash what was built, not the sources. A comment or a touched file
    then costs nothing, and a changed resource can't be missed.
 4. While no key changed, nothing boots: no simulator, no browser.
+5. Include the checker. A kit update once left an unchanged app’s old
+   passing hashes in place. `claude-hook` now fingerprints the kit
+   version, checker and helpers for boards, pages, motion, views and scale.
+   The next edit or Stop rechecks their inputs. Existing baselines stay.
+   `tests/run 'upgrade:'` installs over a checker that accepted a broken
+   app, then requires the new findings without touching the app.
 5. The cache lives outside the repository, on the build disk. An entry
    no run used for 14 days goes; `--fresh` redoes everything.
 

@@ -88,7 +88,7 @@ The kit's language-neutral part guards every commit, in any language:
 
 ```sh
 git clone https://github.com/dorhawk-software/practices ~/src/practices
-~/src/practices/bin/install .
+~/src/practices/bin/install --templates .
 .practices/bin/install-hooks
 ```
 
@@ -98,8 +98,8 @@ git clone https://github.com/dorhawk-software/practices ~/src/practices
 - **commit-msg:** no session IDs or session links, and no private names, in
   the message (`check-commit-msg`;
   [common/commits.md](../common/commits.md)).
-- Neither runs a compiler or needs more than git and bash. Pre-commit
-  also runs the checks of the files committed (boards, copy, code), and
+- Install the project’s language toolchain, Python 3 for source checks,
+  and Node and Chrome for boards. Pre-commit runs the checks of the files committed (boards, copy, code), and
   the lint gate when code is: the Rust gate for Rust files, the JS/TS gate
   and the tests for JavaScript or TypeScript (step 7), and the gate for
   Swift, Kotlin, Java, Go, Python or Dart.
@@ -204,6 +204,7 @@ Every project:
 - [ ] `CHANGELOG.md` with Unreleased and the five kinds
 - [ ] `docs/engineering/not-now.md`
 - [ ] A project with a UI: `DESIGN.md` declares its design (`check-design` passes)
+- [ ] The first version is `0.1.0`, three numbers in every file that writes one, `VERSION_FILES` set (`check-version` passes; [common/releases.md](../common/releases.md#every-version-is-semver))
 - [ ] The first commit goes through both hooks
 
 Then your language's checklist, on its page (step 7).

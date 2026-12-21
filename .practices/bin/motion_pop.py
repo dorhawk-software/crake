@@ -1,8 +1,9 @@
 """check-motion's pop rule: a change you can see moves (ui/behaviour.md).
 
 What appears, leaves or changes its look when a state flips takes a short
-animation; nothing swaps in one frame. It reads three stacks:
+animation; nothing swaps in one frame. It reads these stacks:
 
+  - Compose visibility and background branches, CSS state selectors.
   - Rust with GPUI (a .rs file with a gpui:: path): a style switched on a
     condition, `.bg(if lifted { a } else { b })`, `.h(px(match ...))`, or
     set in `.when(cond, |el| el.bg(...))`, and a child shown by
@@ -50,7 +51,8 @@ GPUI_STYLE = (r"bg|background|opacity|text_color|border_color|h|w|min_h|max_h|mi
               r"|top|left|right|bottom|mt|mb|ml|mr|mx|my|pt|pb|pl|pr|px|py|p|m|gap|shadow")
 GPUI_SWITCH = re.compile(r"\.(" + GPUI_STYLE + r")\(\s*(?:(?:px|relative|rems)\(\s*)?(if|match)\b")
 GPUI_WHEN = re.compile(r"\.when\(")
-GPUI_TWEEN = re.compile(r"\.value\(|\.progress\(|with_animation|\bTween\b")
+DISCLOSURE = re.compile(r"(?<![a-z0-9])(?:open(?:ed)?|expand(?:ed)?|(?:un)?fold(?:ed)?|reveal(?:ed)?|collapsed|advanced)(?![a-z0-9])", re.I)
+GPUI_TWEEN = re.compile(r"\.value\(|\.progress\(|with_animation|with_spring|\bTween\b")
 GPUI_FILE = re.compile(r"\bgpui\w*::")
 
 SWIFT_FLAG = re.compile(r"@(?:State|Binding)\s+(?:private\s+|fileprivate\s+)?var\s+(\w+)\s*(?::\s*Bool\s*)?(?:=\s*(?:true|false)\b|:\s*Bool\b)")
@@ -65,6 +67,8 @@ JS_FILE_ANIMATES = re.compile(r"LayoutAnimation\.configureNext|AnimatePresence")
 JS_DRIVES = re.compile(r"\b(?:withTiming|withSpring|useAnimatedStyle|Animated\.timing|Animated\.spring)\s*\(")
 
 FIX = {
+    "kotlin": "use AnimatedVisibility(visible = open) for content or animateColorAsState for the background. Keep the outgoing row until the fold ends.",
+    "css": "transition the changed property on the resting selector (background-color 160ms ease-out, height 200ms ease-out). For display, fade opacity and defer hiding until exit. Respect prefers-reduced-motion.",
     "rust": "drive it from a tween over 150 to 300 ms, eased out: keep a Tween (or GPUI's with_animation) that heads for the new value when the state flips, read it in the frame (.opacity(t.value(now))), and keep drawing while it moves.",
     "swift": "animate the change: set the flag inside withAnimation(.snappy) (or put .animation(.snappy, value: flag) on the view), and give a view that comes and goes a .transition(.opacity) or a move from its edge.",
     "js": "animate it: Reanimated's entering={FadeIn.duration(200)} and exiting={FadeOut.duration(150)} on what comes and goes, withTiming or withSpring in a useAnimatedStyle for a look, or LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut) before the state changes; on the web, a CSS transition or AnimatePresence.",
@@ -73,6 +77,10 @@ FIX = {
 
 def language(path):
     ext = os.path.splitext(path)[1].lower()
+    if ext in (".css", ".scss"):
+        return "css"
+    if ext == ".kt":
+        return "kotlin"
     if ext == ".rs":
         return "rust"
     if ext == ".swift":
@@ -101,14 +109,20 @@ def line_of(code, offset):
 
 def blanked(text, lang):
     """Comments and strings blanked; Rust's are read as Swift's (// and /* */, "...")."""
-    return motion_timing.blank(text, "swift" if lang == "rust" else lang)
+    return motion_timing.blank(text, "swift" if lang == "rust" else lang, line_comments=lang != "css")
 
 
-def rust(code):
+def rust(code, source):
     """GPUI: (offset, what) for each style switched on a state, and each child shown on one."""
     if not GPUI_FILE.search(code):
         return []
     hits = []
+    for m in re.finditer(r"\.(group_hover|hover)\s*\(", code):
+        start = m.end() - 1
+        args = code[start:matching(code, start, "(", ")")]
+        style = re.search(r"\|\s*\w+\s*\|[\s{]*\w+\s*\.\s*(" + GPUI_STYLE + r")\s*\(", args)
+        if style and not GPUI_TWEEN.search(args):
+            hits.append((m.start(), f".{m[1]} switches .{style[1]}() in one frame; drive the tone from hover entry and exit"))
     for m in GPUI_SWITCH.finditer(code):
         arg_start = code.find("(", m.start() + 1)
         arg = code[arg_start:matching(code, arg_start, "(", ")")]
@@ -119,11 +133,33 @@ def rust(code):
     for m in GPUI_WHEN.finditer(code):
         args = code[m.end() - 1:matching(code, m.end() - 1, "(", ")")]
         cond, _, then = args[1:].partition(",")
-        what = re.search(r"\|\s*(\w+)\s*\|\s*\1\s*\.\s*(" + GPUI_STYLE + r"|child|children)\s*\(", then)
+        # A block often builds static platform chrome or a table separator.
+        # Only infer interactive blocks from a disclosure or switch state.
+        block = r"(?:\{\s*)?" if DISCLOSURE.search(cond) or re.fullmatch(
+            r"\s*!?(?:self\.)?(?:on|checked|enabled|toggled)\s*", cond) else ""
+        what = re.search(r"\|\s*(\w+)\s*\|\s*" + block + r"\1\s*\.\s*(" + GPUI_STYLE + r"|child|children)\s*\(", then)
         if not what or GPUI_TWEEN.search(args) or INSTANT.search(cond):
             continue
         kind = "shows a child" if what.group(2) in ("child", "children") else f"sets .{what.group(2)}()"
-        hits.append((m.start(), f".when({' '.join(cond.split())[:60]}) {kind} in one frame"))
+        detail = ""
+        if kind == "shows a child" and DISCLOSURE.search(cond):
+            detail = "; keep the row mounted through collapse, animate its height and reverse mid-fold from the current height"
+        hits.append((m.start(), f".when({' '.join(cond.split())[:60]}) {kind} in one frame{detail}"))
+    # Check only actual path expressions or a local fed to .path() in
+    # this block. Read literals from source, never from comments.
+    for m in re.finditer(r"(?:\.path\(\s*|\blet\s+(\w+)\s*=\s*)if\s+([^{};]+)\{", code):
+        if INSTANT.search(m[2]) or not DISCLOSURE.search(m[2]):
+            continue
+        end = re.match(r'\s*"(\s*)"\s*\}\s*else\s*\{\s*"(\s*)"\s*\}', code[m.end():])
+        if not end:
+            continue
+        stop = m.end() + end.end()
+        if m[1] and not re.search(r"\.path\(\s*" + re.escape(m[1]) + r"\s*\)", code[stop:].split("}", 1)[0]):
+            continue
+        paths = [source[m.end()+end.start(i):m.end()+end.end(i)] for i in (1, 2)]
+        signs = [re.search(r'(?:chevron|arrow)[-_](up|down|right|left)\.svg$', path) for path in paths]
+        if all(signs) and signs[0][1] != signs[1][1]:
+            hits.append((m.start(), "swaps the disclosure arrow in one frame; rotate one sign with the fold and reverse from its current angle"))
     return hits
 
 
@@ -202,22 +238,94 @@ def js(code):
     return hits
 
 
+def kotlin(code):
+    """Only direct UI branches in a composable, not arbitrary business logic."""
+    hits = []
+    for fn in re.finditer(r"@Composable\s+(?:(?:private|internal|public|override|inline)\s+)*fun\s+[\w.]+\s*\(", code):
+        end = matching(code, fn.end() - 1, "(", ")")
+        start = re.match(r"\s*(?::\s*Unit\s*)?\{", code[end:])
+        if not start:
+            continue
+        a = end + start.end()
+        body = code[a:matching(code, a - 1, "{", "}") - 1]
+        branch = r"\bif\s*\(\s*!?\s*(\w+(?:\.\w+)*)\s*\)"
+        for m in re.finditer(branch + r"\s*\{?\s*([A-Z]\w*)\s*[(\{]", body):
+            if INSTANT.search(m[1]) or m[2] in ("AnimatedVisibility", "AnimatedContent", "Crossfade"):
+                continue
+            prefix = body[:m.start()].rstrip()
+            if prefix.endswith(("=", "(", ",", "return")):
+                continue
+            hits.append((a + m.start(), f"shows {m[2]} on {m[1]} in one frame"))
+        for m in re.finditer(r"\.background\s*\(\s*(?:color\s*=\s*)?" + branch, body):
+            if not INSTANT.search(m[1]):
+                hits.append((a + m.start(), f"switches background on {m[1]} in one frame"))
+    return hits
+
+
+def css(code):
+    """Pair a state with its resting selector. Leave media overrides and keyframes alone."""
+    state = re.compile(r":hover\b|\.(?:is-)?(?:open|expanded|collapsed|visible|hidden|shown|revealed|lifted|busy|loading)\b|\[aria-expanded(?:=[^\]]*)?\]")
+    blocks, motion = [], {}
+    for name, around, start, own in motion_timing.css_blocks(code):
+        if name.startswith("@") or any("keyframes" in p or re.search(r"prefers-reduced-motion\s*:\s*reduce", p) for p in around):
+            continue
+        decls = list(motion_timing.declarations(own, start))
+        for selector in motion_timing.args_of(name):
+            selector = selector.strip()
+            if not selector or "(" in selector or ":active" in selector:
+                continue
+            blocks.append((selector, decls))
+            props = motion.setdefault(selector, set())
+            for prop, value, _ in decls:
+                if prop not in ("transition", "transition-property", "animation", "animation-name") or value == "none":
+                    continue
+                if prop.startswith("animation") or value.startswith("var("):
+                    props.add("all")
+                else:
+                    for part in motion_timing.args_of(value):
+                        first = part.strip().split()
+                        if first:
+                            props.add("all" if re.match(r"[\d.]", first[0]) else first[0])
+    hits = {}
+    for selector, decls in blocks:
+        base = state.sub("", selector)
+        # A component sheet can inherit the resting transition from the
+        # app shell. Require the resting rule here; the browser sees both.
+        if not base or base == selector or base not in motion:
+            continue
+        animated = motion[selector] | motion.get(base, set())
+        for prop, _, pos in decls:
+            if prop not in ("display", "height", "max-height", "background", "background-color", "opacity"):
+                continue
+            matches = {"all", prop}
+            if prop.startswith("background"):
+                matches.update(("background", "background-color"))
+            if prop == "display":
+                matches.update(("opacity", "height", "max-height", "transform"))
+            if not matches & animated:
+                hits[pos] = f"{selector} switches {prop} in one frame"
+    return list(hits.items())
+
+
 def audit(path, text, context):
     """The pop findings in one file: (line, "pop", message). context: the other Swift files, blanked."""
     lang = language(path)
     if lang is None:
         return []
     code = blanked(text, lang)
-    hits = {"rust": lambda: rust(code), "swift": lambda: swift(code, context), "js": lambda: js(code)}[lang]()
+    if lang == "rust":
+        hits = rust(code, text)
+    else:
+        hits = swift(code, context) if lang == "swift" else {"js": js, "css": css, "kotlin": kotlin}[lang](code)
     lines = text.split("\n")
     out = []
     for offset, what in sorted(hits):
         ln = line_of(code, offset)
         here = ALLOW.search(lines[ln - 1])
-        above = ALLOW.search(lines[ln - 2]) if ln >= 2 and lines[ln - 2].lstrip().startswith("//") else None
+        above = ALLOW.search(lines[ln - 2]) if ln >= 2 and lines[ln - 2].lstrip().startswith(("//", "/*")) else None
         mark = here or above
         if mark is None:
             out.append((ln, "pop", f"{what}: it pops. Fix: {FIX[lang]}"))
-        elif len(mark.group(1).split()) < 3:
+        elif len(mark.group(1).split("*/")[0].split()) < 3:
             out.append((ln, "pop", f"marks an exception without its reason (\"practices-allow pop: {mark.group(1).strip()}\"): say why in three words or more."))
     return out

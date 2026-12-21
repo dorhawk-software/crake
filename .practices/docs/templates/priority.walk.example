@@ -1,0 +1,15 @@
+<script type="application/json" data-walk>
+[
+  {"pointer":"#first","text":{"#winner":"ACME 54 ms","#reason":"First in order"},"attributes":{"#path":{"data-route":"a"}}},
+  {"pointer":"#expand","expect":"#details"},
+  {"drag":"#move","to":"#slow","order":{"#routes":["b","a"]},"focused":"#move","expect":"#details","text":{"#winner":"Globex 31 ms"},"attributes":{"#path":{"data-route":"b"}}},
+  {"pointer":"#move","order":{"#routes":["a","b"]},"focused":"#move","text":{"#winner":"ACME 54 ms"}},
+  {"pointer":"#faster","text":{"#winner":"Globex 31 ms","#reason":"Faster"},"attributes":{"#path":{"data-route":"b"}}},
+  {"key":"ArrowUp","target":"#move","order":{"#routes":["b","a"]},"focused":"#move","expect":"#details","text":{"#winner":"Globex 31 ms"}},
+  {"key":"ArrowDown","target":"#move","current":true,"order":{"#routes":["a","b"]},"text":{"#winner":"Globex 31 ms"}},
+  {"pointer":"#explain","steady":"#explain","expect":"#details","inView":"#info"},
+  {"pointer":"#example","attributes":{"#live":{"aria-pressed":"true"},"#example":{"aria-pressed":"false"}}},
+  {"pointer":"#fast","text":{"#winner":"ACME 54 ms","#reason":"Only available"},"attributes":{"#path":{"data-route":"a"}}},
+  {"pointer":"#slow","text":{"#winner":"None","#reason":"Both off"},"attributes":{"#path":{"data-route":null}}}
+]
+</script>

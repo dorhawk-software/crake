@@ -6,6 +6,55 @@ practice has two users before it's called shared. Crake (public,
 [github.com/dorhawk-software/crake](https://github.com/dorhawk-software/crake))
 is the source of everything Rust here; its commit links are in each doc.
 
+## Target 1.41.0: close interaction review gaps (owner, 15 Dec 2026)
+
+- [ ] Share a native GPUI interaction harness. Let each app open its
+  windows with sample data. Discover testable controls, drive a clock
+  and compare bounds, clipping, opacity and colour through reversal.
+  Prove it against Jay's Done fold and Crake's tunnel switch.
+- [ ] Explore browser controls as they appear. Record pointer, keyboard,
+  disabled and interrupted states. Show why samples are equivalent.
+  Fail on lost coverage. Run changed journeys in hooks and a full sweep
+  before release. Start with Jay's 43 incomplete samples.
+- [ ] Try visual critique on screenshots and motion sequences. Compare
+  hierarchy, proportions, identity, illustrations and motion across
+  related controls. Cache by rendered content and measure model costs.
+  Return concrete observations to the agent. Leave taste to the owner.
+- [ ] Turn owner findings into regressions. Record why each escaped,
+  choose a source check, journey, visual critique or owner review,
+  and demonstrate the gap with a failing example where measurable.
+
+## 1.40.0: what the 1.39.0 upgrade missed (15 Dec 2026)
+
+- [x] Surface text-only states for illustration review on existing
+  boards and pages. `tests/run illustration-review` checks five prompts,
+  a hidden state, an existing picture and a reason to keep words alone.
+- [x] Recognise GPUI disclosure blocks and arrow swaps. `tests/run
+  native-fold` checks both arrow forms, a jumping knob and a spring.
+  Crake went from 25 hover findings to 29 motion candidates, including
+  Traffic's address rows and IPsec's Advanced section.
+- [x] Prove one native case in each project. Crake's `switch_frames`
+  tests check a press beside the switch, one request, knob bounds and
+  track fill. Jay's `pops::reversal` tests measure Done's height.
+  Both exercise reversal, resting frames and reduced motion.
+- [x] Sample switch, checkbox and disclosure families outside the press
+  budget. `tests/run lifecycle` plants a stuck checkbox, coupled row,
+  snapping track and knob, and a fold that cannot reverse.
+- [x] Count completed cycles, reduced-only cycles and row presses.
+  Report skipped and incomplete samples even on a passing audit.
+- [x] Wait for the paused hover to paint before taking paired crops.
+  `tests/run control-ink` checks both the moving ground and a bad inset.
+- [x] Recheck Crake's boards. Its tray mock jumps the knob and track,
+  despite the native panel passing. The sign-in error merits an
+  illustration review. Seven system pickers remain in the proposals.
+- [x] Confirm a swallowed second press during a document transition.
+  At 375 px in Crake's tray proposal, the first press reaches the
+  switch. The second hits the document root. Reduced motion works.
+  `tests/run lifecycle` plants this. Other incomplete cycles need walks.
+- [x] Check the visible composite in a comparison slider. The ten
+  artwork warnings on Jay's round 21 came from matching copies.
+  `tests/run artwork:` keeps the masked bird and missing badge failing.
+
 ## Phase 1: the gate (built)
 
 - [x] Common docs: [commits](common/commits.md), [privacy](common/privacy-public-repos.md),
@@ -221,6 +270,47 @@ is the source of everything Rust here; its commit links are in each doc.
     Island, the lock screen with a Live Activity, Android's status bar
     with an ongoing notification), taken from the platforms' own kits.
 - **Starts when:** Rust has settled (phase 1 proven in Crake and tern).
+
+## Next, high priority: every version is semver, everywhere (the owner, 12 Dec 2026)
+
+The owner marked it high priority: it comes before the other "Next" sections.
+
+App Store Connect gives a new app's first version the name "1.0" by itself;
+an iOS app's release pipeline made the app record and left it, while the
+app, its tags and its changelog said 0.1.0. A sister app's first build was
+"1.0" too, from xcodegen's default in each Info.plist. The owner: "we use
+semver everywhere, it should be 1.0.0 … semver must be used for versioning
+(general rule for all apps, native, web, mobile,...)".
+
+- [x] The rule (common/releases.md, "Every version is semver"): a version
+  is MAJOR.MINOR.PATCH (semver.org 2.0.0), build metadata only as `+N`
+  (mobile/releases.md), in every place it is written: the tag (`vX.Y.Z`),
+  the changelog's heading, the release commit, the manifest (Cargo.toml,
+  package.json, `MARKETING_VERSION`, `versionName`, the bundle's
+  `CFBundleShortVersionString`), the store's version record (App Store
+  Connect, Google Play), the website and the about screen. Never "1.0",
+  "v1" or a date. Native, web, mobile, libraries and the kit itself. A
+  native placeholder is `0.0.0` (mobile/releases.md) (1.38.0).
+- [x] check-version, in `lint` and on every commit: every version the
+  project writes holds X.Y.Z, and `VERSION_FILES` agree; the commit-msg
+  hook refuses a release subject that isn't `<Product> X.Y.Z`; a new
+  pre-push hook refuses a tag named as a version that isn't `vX.Y.Z`,
+  `vX.Y.Z+N` or a major alias `vN`.
+  tests/run plants "1.0" in each kind of file (1.38.0).
+- [x] The store's version record says the tag's version
+  (mobile/releases.md): App Store Connect's version in preparation is
+  renamed to the tag's X.Y.Z before the upload, Play's release name set
+  in the upload; the rehearsal says it would (1.38.0, the rule and the
+  API calls).
+- [ ] The release script does it: phase 2's shared release script reads
+  the store's record and renames it; until then each app's own release
+  script does (ENFORCEMENT.md, todo).
+- [ ] check-version reads a website's and an about screen's version, and
+  knows a release that changes no changelog in a project without
+  `VERSION_PRODUCT`.
+- [x] adopt-practices lists every version the project writes, with where
+  (`check-version --list`), and fixes the two-part ones in the same
+  commit (1.38.0).
 
 ## Next: 1.30.2 (found adopting 1.30.1 in an iOS app, 4 Dec 2026)
 
@@ -445,9 +535,21 @@ conventions.
 
 - [ ] An inventory of tern's search behaviours, each with its file and
   line, made before Jay's search is proposed.
-- [ ] Once the owner agrees Jay's search: ui/search.md (What, Why,
-  Apply, Check) from the union of both projects' rules and findings,
-  each with its incident.
+- [ ] Write ui/search.md (What, Why, Apply, Check) from both projects’
+  rules and findings, each with its incident. Include Jay’s round 35
+  finder, accepted by the owner on 14 Dec 2026.
+- [ ] Search for `reconcile` among three terminals in the same folder.
+  Keep the match visible, but give payments, statements and refunds
+  more emphasis than their shared prefix. Show the common folder once.
+  Ask which session ran the refund tests before anyone opens it.
+- [ ] Separate preview from switching. Visit A then B, preview C and
+  press Esc. Check B’s draft, focus and scroll, then reopen search.
+  Return should still take you to A. Plant a preview that promotes C
+  in recent history. Only switching should change that order.
+- [ ] Match words across task, project, folder and branch in any order.
+  Show why a result matched even when the hit is inside a hidden path.
+  Try a middle fragment, mixed case, missing accents and no results.
+  Press Return with no match: nothing should open or reach the terminal.
 - [ ] The checks a script can run (on boards and in the code), each
   with a planted fault in tests/run and a row in ENFORCEMENT.md; the
   rest named as review.
@@ -625,21 +727,36 @@ screen) stays as it is.
   they should be added and why"): `check-motion` (pop) reads Rust with
   GPUI, SwiftUI, React Native and React for a style or a view switched on
   a state that nothing animates.
-- [ ] check-motion pop reads Compose (`if (open)` in a composable with no
+- [x] check-motion pop reads direct branches in Compose (`if (open)` in a composable with no
   `AnimatedVisibility`, a `Modifier.background(if …)` with no
   `animateColorAsState`) and CSS (a class that changes `display`,
-  `height` or `background` with no `transition`).
+  `height` or `background` with no `transition` and a matching resting
+  rule in the same file). `tests/run 'upgrade:'` proves the agent sees
+  the findings after an update without changing those files.
+- [x] Report recorded jumps from `docs/design/motion.toml` alongside
+  source findings. Give the agent the intended pattern and reduced form.
+  `tests/run recorded-jump` distinguishes deliberate instant changes.
 - [x] Pops in the frames (the owner, 11 Dec 2026: "Pop watcher in dev
-  builds", web and GPUI first): `check-ui` pop presses each control on a
+  builds", web and GPUI first): `check-ui` pop presses sampled controls on a
   board and compares the frames; rust/gpui.md's debug-build watcher logs
   a GPUI app's.
+- [x] A change moves only what it names, and room is measured in the
+  window: rust/gpui.md's still check and room test, in the app's own
+  window tests. A GPUI app's closing row had moved the rows below by
+  4 px, and a header button stood 2 px from its edges. The owner, 14 Dec
+  2026: "Yes, after Jay's fixes".
+- [ ] The still check and the room test for SwiftUI and React Native,
+  where their pop watchers land.
 - [ ] A pop watcher for SwiftUI and React Native: a debug build that
   compares its view hierarchy frame to frame (SwiftUI through a
   preference key per part, React Native through onLayout and the
   animated values), logging what appears, vanishes or changes in one
   frame. A journey test fails on a logged pop.
-- [ ] check-ui pop on hover: a tone that changes under the pointer in one
-  frame, where the product's design fades it.
+- [x] check-ui pop on hover: a background that changes under the pointer
+  in one frame. Sample six visible styles on the first render. Check
+  movement, contrast and an outgoing fill lost on cleanup (`tests/run walkthrough`).
+- [ ] Sample foreground and child icon tones, both themes, keyboard focus
+  and transitions interrupted by a second action.
 - [ ] Motion can be changed mid-way (behaviour.md): a press, a sheet or a
   drawer reverses from where it is when the person changes their mind,
   never plays out first. SwiftUI springs and interactive dismissal do
@@ -658,6 +775,834 @@ screen) stays as it is.
   limit reached, a purchase done, a task finished) is listed and gets its
   own mock and critique, never the default. For Shrike: the block screen
   and the end of a session. A review question, not a check.
+
+## Next: what the Crake tray and Traffic review found (the owner, 14 Dec 2026)
+
+**15 Dec 2026, coverage of the following fourteen design sections.**
+A tick on a review question means it is in the installed
+[review](ui/design-before-build.md#replay-the-decisions-people-make)
+and [walk](templates/proposal-walk.md.example), not that a person
+has tried it. A tick on a measurement means a planted fault and
+a passing case exist. The [guide](guides/how-it-works.md#try-a-board-in-use)
+separates automatic checks from assertions needing selectors.
+`tests/run contextual-review upgraded-board` covers delivery.
+`tests/run context-board row-states midway open-menu coupled` covers
+automatic interaction checks. `tests/run reply-tones` checks enabled
+and disabled arrows, mixed fills, opacity and multicolour exceptions.
+`tests/run ink-probes painted-fold
+slide-board journeys workflow-matrix` covers declared measurements
+and sequences. `tests/run practice-examples` pairs the
+[installed scenarios](guides/how-it-works.md#installed-scenarios) with
+working and broken boards. `tests/run input-walk chart-walk finder-walk
+late-frame reverse-fold clipped-gap` checks browser input, linked views,
+rendered previews and interrupted folds.
+The [interactive review](https://github.com/dorhawk-software/practices/tree/main/examples) pairs a square
+photo print, a shared printer and a mailbox with the first answers below.
+Keep `outing.jpg` beside it when opening the page locally. Record the
+reviewer's actual choices separately from the automated walkthrough.
+`tests/run row-ink drawn-ring control-ink menu-ink reply-press split-ink
+crossing-ink rebuilt-fold` compares painted layers. `tests/run switching-tone
+interrupt-work` plants faults that disappear before the final screenshot.
+
+The owner spotted these in four crops of Crake's interactive proposal
+(`design/proposals/tray-redesign.html`, A3.1 and C). The resting screens
+had passed `check-ui`. The hover timing task above covers *when* a tone
+changes. These tasks cover *what it looks like* once it has changed.
+The measurements below are Crake's examples, not new spacing tokens for
+every app.
+
+- [x] One edge per row. Grey separators still touched the top and bottom
+  of a rounded, tinted hover. The owner: “looks cheap”. Crake dropped
+  the row separators and kept the section divider. Where separators are
+  needed at rest, hide both that meet the highlight, including the next
+  row's top border. Check first, middle and last rows on hover and focus.
+  Compare the painted edges, including neighbours and pseudo-elements.
+- [x] Extend `check-ui` room and inset to the highlight itself. The
+  timeline's text, mark and Undo fitted their row but crowded the tint.
+  Measure from the visible fill to the first and last ink and the action,
+  even when another view triggers the highlight. Crake gave the decision
+  10 px above and below. Moving between the graph and its row must
+  leave the text and controls in place.
+- [x] Two highlights at once. Select a row, then point at its neighbour
+  above and below. Crake's fills touched each other and the scrollbar.
+  Leave daylight between separate fills and reserve room beside the
+  visible scrollbar (8 px and 12 px respectively in Traffic). Measure
+  painted bounds, not just hit targets. Try a scrolling list with both
+  overlay and space-taking scrollbars. Keep joined controls distinct
+  from this case.
+  `row-ink` compares painted gaps above and below the selection, with
+  hidden scrollbars and a reserved gutter.
+  Owner review, 15 Dec 2026, Crake Traffic: neighbouring highlights
+  were distinct, with enough space between them and beside the scrollbar.
+  The scrollbar was permanently visible. Its dark track ended abruptly
+  beside the rounded thumb. After checking the revised proposal, the
+  owner preferred “Right now” aligned with the host names, 12 px inside
+  the highlight, and approved the transparent track in light and dark.
+  With the overlay scrollbar, the owner found the closer spacing
+  acceptable and saw no overlap. With the thumb hidden, the right
+  margin was 12 px wider than the left. Compare both states: the
+  overlay can use the outer padding without adding a second inset.
+  After the change, the owner confirmed the list looked balanced
+  both while scrolling and at rest.
+- [x] Check both ends of a picker. In Crake's New tunnel proposal the
+  value had room, but the browser's down arrow hugged the right edge.
+  Match the visible arrow's outer clearance to the text's leading inset.
+  Reserve space between the longest value and the arrow too. Compare
+  the rendered control with the app at narrow widths, in both themes.
+  CSS padding alone doesn't tell us where a native arrow paints.
+  `control-ink` measures the displayed SVG arrow and its label. Compare
+  a shipping native picker separately on its platform.
+  Owner review, 15 Dec 2026: the Crake Group picker had enough room
+  even at narrow widths. The custom menu felt consistent but repeated
+  “Employees” in the trigger and the checked row. The owner preferred
+  expansion in place, confirmed the closing motion and verified that
+  the top corners stopped thickening after the field and menu stopped
+  drawing overlapping borders.
+  Native comparison, 15 Dec 2026: rendered Crake v0.22.5's Group
+  picker in a macOS demo build, capturing GPUI frames at 2×.
+  New tunnel is fixed at 720 px. With “Contractors” selected, the
+  240 px field left 13.5 px before the label and 15.5 px after the
+  arrow in both themes. The 242 px proposal field at 571 px left
+  13 and 15 px respectively. Both left 133.5 px between label and
+  arrow. Spacing passed. The native menu still opens below the field
+  and repeats the selection, unlike the approved in-place proposal.
+- [x] Open every dropdown in the product mock, even a two-choice one.
+  Reuse the product’s picker for the trigger **and** the open menu.
+  Jay’s New terminal used a custom project picker, but round 36’s
+  “Add a limit” fell back to the system menu (owner, 14 Dec 2026).
+  Check both themes, hover, disabled choices, arrow keys, Return,
+  Escape with focus restored, outside click and placement near an edge.
+  `late-picker` reaches a desktop-only trigger after 17 ordinary actions
+  and a thirteenth menu item in dark mode. `picker.walk.example` covers
+  the keyboard, disabled choice, edge, dismissal and focus checks.
+  Declare nested menus and scroll-hidden actions in the walk.
+- [x] In `check-ui`, flag native `<select>` controls inside product
+  mockups that use custom menus, regardless of option count. Inspect
+  templates and controls revealed in declared walks. Plant Jay’s two-option
+  select behind a collapsed row, with a styled trigger. It must fail;
+  the custom menu and the board’s own theme selector must pass. Record
+  deliberate platform picker exceptions and the check in
+  [ENFORCEMENT.md](ENFORCEMENT.md).
+- [x] Measure SVG circles with `data-dot` or `animateMotion` at rest,
+  including route distance and centre hit order. `tests/run walkthrough`
+  plants all three faults below.
+- [x] Check animated diagrams in screen pixels. A stretched SVG turned
+  circles into ellipses. Dots drifted off their lines, and later lines
+  painted over earlier dots. Crake now measures the nodes after layout,
+  draws each path once, then moves round dots along those same paths
+  above **all** the lines. Sample several frames at narrow and wide
+  sizes, including after resize. Compare diameters, centre to curve,
+  and pixels at crossings. Plant a stretched dot, an offset path and
+  a line drawn on top as separate faults.
+- [x] Review at the original window size beside the shipped design.
+  Traffic's 140 and 130 px boxes grew to 266 and 400 px without
+  carrying more information. Restore the compact nodes. Use the space
+  for destinations and their rates. Extend
+  [Compact, not breathy](ui/visual-craft.md#compact-not-breathy) with
+  this case. Whether the extra width earns its place is a review call.
+
+What to keep when simplifying (review questions for
+[design before build](ui/design-before-build.md)):
+
+- [x] What would people miss? Moving history out of the tray lost a
+  graph the owner liked seeing there. A3 kept a shallower graph beside
+  the summary. A3.1 links each mark to its decision in both directions.
+  Compare what remains recognisable and useful, not just the height saved.
+- [x] Does the same action feel related across views? The owner liked
+  the footer's quiet teal hover. The tunnel rows picked it up, with a
+  separate response for the switch. Try the row and switch independently,
+  with keyboard and touch too. Keep the product's own colours and signs.
+- [x] Does a successful check retire a question? Crake's New tunnel
+  reported the detected protocol twice and still offered automatic
+  detection as a choice. The D proposals show the answer once beside
+  a manual override. Try success, no answer and an unrecognised reply
+  separately. A retry shouldn't require scrolling past every alternative.
+- [x] Can people choose using words they already know? Compacting ten
+  protocol names still left a bland list (the owner, 14 Dec 2026).
+  Crake's D2 proposal lets people search by app, former name or file
+  type. Preview what each choice needs before applying it. Try a name
+  that fits two choices: show what distinguishes them. Check detection
+  claims against the implementation. Supporting a protocol doesn't
+  mean the app can recognise it automatically.
+
+## Next: check the drawing in motion and in context (Crake, 14 Dec 2026)
+
+The owner sent four crops of `design/proposals/tunnel-detail-e.html`.
+The original window already got the chart right. A redesign lost that
+detail even though the resting screen passed the checks.
+
+- [x] Centre the visible mark on its line. A font’s × sat low despite
+  its box being centred. Use symmetric strokes with equal gaps on both
+  sides. Measure the painted centre against the line at both sizes.
+- [x] Compare hover and keyboard focus with the working product, not
+  just the resting picture. Crake outlined the signal itself and read
+  the time beneath it. The proposal tinted the whole hit area and put
+  a browser tooltip over the data. Keep the generous target independent
+  of the shape that answers. Check the first and last marks too.
+- [x] Keep a shared baseline continuous. A signal’s clearance cut holes
+  in the chart axis. End the clearance at the line and paint the line
+  last. Sample pixels across it at rest and with the mark outlined.
+- [x] Open the optional parts together. Connection details touched both
+  window edges while the notice above kept its inset. Compare both
+  edges of expanded peers in each layout, including while work runs.
+
+How to catch these before the owner does:
+
+- [x] Add a **keep** example to the proposal brief. Pick one interaction
+  the shipped product already does well. Capture it at rest, pointed at,
+  focused and released. Say what must survive in the redesign. In Crake,
+  the two strokes kept their height, the chart stayed readable and
+  the time row changed without moving the hosts. Ask the reviewer what
+  got worse, even if the new resting picture looks better.
+- [x] Give the existing `before-after` task a repeatable sequence of
+  actions. Replay it on both versions with the same data and window.
+  Include one pair of states that can coexist: open Details while
+  connecting, then let the connection fail with Details still open.
+  Check what stays aligned as the message grows. Compare like edges,
+  not every gap against one number: a taller neighbouring chart can
+  set the height of a shared row.
+- [x] Prove the capture reached the requested state. Crake's browser
+  helper paused animations. The page reported Details open, but the
+  picture still showed the closed window. Let the transition finish
+  before freezing continuous motion. Check a visible sign in the crop
+  (the extra row, the contour) against the state the test requested.
+  Plant a frozen first frame: the test must reject it even when the
+  new controls already exist in the page.
+
+## Next: show what changes before people commit (Crake, 14 Dec 2026)
+
+The owner called the compact protocol list “kinda bland”. Seeing D2,
+they singled out “the images, the switches”. In Crake's
+`design/proposals/new-tunnel-d.html#protocols`, the laptop and office
+stay put. Between them, a gateway gives way to a file or another machine.
+The person can see what to have ready before starting setup.
+
+- [x] Add a question to the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+  “Which two options are easiest to confuse? Show me the difference.”
+  Ask the reviewer to switch between them and predict the result before
+  pressing anything final. For a familiar choice like sort order, let
+  the list itself show the result.
+- [x] Add a worked pair to [visual craft](ui/visual-craft.md#one-object-one-drawing).
+  Draw the same scene twice in the product's own style. Keep shared
+  objects in place. Change the part that explains the decision.
+  For example, show **Fit** and **Fill** with the same photograph and
+  frame. One leaves margins, the other crops the edges. Hide the picture:
+  if nothing gets harder to understand, leave it out. Say the difference
+  in words too, so nobody has to see the picture to choose.
+- [x] Show the switch in the [interactive example](tests/scenarios/choice.html). [Move the highlight immediately](ui/visual-craft.md#a-selection-switches-at-once).
+  Ease only the part of the preview that changes. Keep the choices
+  under the pointer and keyboard focus where the person left it.
+  Distinguish the preview from the saved choice. Going back keeps
+  what the person typed. On a phone, keep the preview beside its action.
+- [x] Extend [the choice check](ui/visual-craft.md#a-choice-changes-everything-it-owns)
+  with a rapid A → B → A and a reduced-motion run. Check the picture,
+  explanation and action all end on A. Plant a late B picture and an
+  action still wired to B as separate faults. Whether the picture
+  explains the difference stays a review question.
+- [x] Try the review in a second project before making it shared.
+  Record the confusing pair, what someone predicted with each version,
+  and which detail helped. Put the example in the proposal template
+  and the review prompt in the UI skill if it helps there too.
+  Owner review, 15 Dec 2026, photo printing, labels alone: predicted
+  top and bottom margins for Fit and cropped sides for Fill. Chose
+  Fit to guarantee everyone stays visible. Fill could also work for
+  a centred group. The confidence question was unclear; ask what
+  the owner would need to see before ordering instead.
+  With a live preview described, the owner said seeing the actual
+  photo would influence the choice and wanted to reposition the crop.
+  The owner expected a separate illustration to add little here
+  because Fit and Fill were already familiar. In the interactive
+  preview the owner chose Fill at 52% horizontal position and missed
+  wheel zoom beyond Fill. With zoom, the owner chose Fill at 121%,
+  54% horizontal and 84% vertical. The red bag drew the eye, the
+  background towers formed a line and about four people fit without
+  cutting through a head. The goal here was composition, unlike the
+  earlier question about keeping everyone in frame.
+
+## Next: whose turn is it? An illustrated handoff (Crake, 14 Dec 2026)
+
+The owner on F1: “that looks gorgeous”. Compare Current, F1 and F2
+in Crake’s `design/proposals/sign-in-f.html`, all at the window’s
+340 px width. D2 above helps someone choose. Here the choice is made.
+Someone waiting to start work needs to know where to look and when to act.
+
+What changed in F1, and why it’s worth trying elsewhere:
+
+- [x] Give the picture a place of its own. F1 draws directly on the
+  paper above the heading. A fine ground line, reeds and a few clouds
+  make the browser and gateway feel part of Crake’s landscape. The
+  scenery is quieter than the objects. No extra frame competes with
+  the checks below. Try the picture without the logo: what still
+  makes it this product? Borrow the idea, not Crake’s reeds.
+- [x] Keep one end still. The gateway stays on the right. On the left,
+  a browser gives way to a code prompt or a computer. The eye can
+  follow the change without learning a new picture at each step.
+  The heading now names Firefox. The exact host still gets its own
+  line. Cover the picture: the words alone should direct the next action.
+- [x] Give the picture room by quieting its neighbours. F1 removed
+  the rules between checks, keeping their shared tint and aligned marks.
+  A check means done, waiting dots mark the current step, later steps
+  have no mark. The failed step stays visible beside the explanation.
+  Compare F2’s smaller drawing at the same width. Prefer it if the
+  larger scene pushes the action out of reach.
+- [x] Draw only what’s known. A phone would guess where the code came
+  from. F1 shows the requested digits instead. A seal and closed lock
+  suggested trust before the certificate was checked. A question mark
+  leaves that question open. Ask what the picture promises before
+  revealing the text. Keep both trust answers equally quiet.
+
+How to review and test it:
+
+- [x] In the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes),
+  pause at the browser, code, waiting and failure screens. Ask “Who acts
+  next, and where?” Try again with motion off. Record the first answers,
+  separately from which version people like looking at.
+- [x] Replay a rejected code with and without motion. In F1’s first
+  draft, reduced motion left the old digits visible and Continue enabled.
+  Check both clear before the next attempt. Press Enter twice across
+  the handoff: the second press mustn’t cancel or approve anything.
+  Check the moving dot stops at failure and the break appears on the line.
+- [x] Try a second product before sharing the pattern. For example,
+  a print queue could keep the printer fixed while the page moves from
+  preview to waiting for paper. Can someone tell when to go to the
+  printer? Take the example and review question into the UI skill and
+  proposal template if they help there too.
+  Owner review, 15 Dec 2026, text-only print queue: “Waiting for paper”
+  suggested the owner should go to the printer and check for paper.
+  Asked what else would help, the owner suggested its location. The
+  status conveyed who acts next; the destination was missing. This
+  baseline did not test whether an illustration helps. In the interactive
+  queue the owner identified all four handoffs: bring paper, wait while
+  printing, clear the jam and collect the pages. The owner liked the
+  drawing more for personal identification than for information.
+  Record that separately from understanding who acts next.
+
+## Next: what earns a detail view its space (Jay, 14 Dec 2026)
+
+Jay's project page listed the terminals, folders and states already in
+the sidebar. The owner called the cleaner Activity proposal “like a copy
+paste of the same”. The checkout proposal kept the folder cards. It showed
+which terminals could edit the same files, what had changed and where to
+resume after an interruption. The owner preferred it. Both were prototypes.
+
+Questions for the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+
+- [x] Before drawing, finish this sentence: “I open this view to …”.
+  Show the starting view beside the detail with the same data. Cover the
+  detail. Which question gets harder to answer, decision harder to make
+  or action harder to take? If none does, try leaving it out. Repeat what
+  keeps people oriented, especially when navigation disappears on a phone.
+- [x] Give the reviewer a task after an interruption. In Jay, ask which
+  two terminals share files and which files changed. In a calendar, ask
+  which invitees haven't replied and how to reach them. Look for useful
+  relationships, history or actions before adding more numbers.
+- [x] Compare the original and the simpler proposal at the same window
+  size. What could people recognise by shape, position or grouping before?
+  Jay's uniform rows lost the boundaries between folders. Keep details
+  that help people read the work. Try one item, a crowded project and
+  one with nothing open. Neither a card count nor a text overlap score
+  can judge usefulness. Keep this a review call.
+
+Checks to build and carry into the kit:
+
+- [x] Extend `check-ui` to compare where labels start in the same list
+  column. Mix drawn icons, single-letter fallbacks and missing marks.
+  In Jay, an automatic margin pushed one fallback and its label across
+  the row. Plant that fault. Check rest, hover and keyboard focus in
+  both themes. A deliberately nested row must pass at its own depth.
+- [x] Exercise the proposal's alternate views and sample data, including
+  the longest list. Check the result of a press is visible at the tested
+  window size. Plant an offscreen response and a history entry opening
+  the wrong item. Check the destination by identity, even after sorting.
+  Measure controls at actual size, separately from the scaled overview.
+  `detail-size` opens 30 records, sorts them and checks the response
+  by identity and viewport. `actualSize` compares drawn and layout sizes.
+- [x] Try the review in a second app. Record what the reviewer could
+  answer before and after. Add the prompts to the proposal template and
+  UI design skill. Classify judgement and measured checks separately in
+  [ENFORCEMENT.md](ENFORCEMENT.md). Test a fresh adoption and a kit update:
+  both must bring the prompts and catch the planted faults.
+  Owner review, 15 Dec 2026, calendar before: totals alone did not say
+  whether key people would attend. The owner expected required and
+  optional invitees to be distinguished using the organiser's choices,
+  with each person's response visible within their group.
+  After: keep totals alongside the groups. The owner identified James
+  Wilson and Noah Martin for reminders, wanted Sarah Mitchell's decline
+  reason on hover if supplied, and would consider rescheduling because
+  she was required. These were requested actions, not tested controls.
+  `tests/run contextual-review upgraded-board detail-size` passed 13
+  checks for prompt installation, upgrade findings and detail faults.
+
+## Next: open the project or show its terminals? (Jay, 14 Dec 2026)
+
+Jay's redesigned sidebar made projects easier to recognise. But pressing
+anywhere on a heading folded its list. The prototype had lost the direct
+way into the project page. The owner asked how someone would tell the
+two actions apart. With the chevron on the left and the picture and name
+opening the page, the owner said “so clear and much better already”.
+
+For the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+
+- [x] Check the routes as well as the pictures. Before a redesign, name
+  the places people can reach from this screen and how they get back.
+  Replay those journeys on the proposal. Flag a direct action that now
+  needs a menu, a second click or a shortcut nobody can see.
+- [x] Ask without giving directions: “Show me what's inside this group
+  without leaving your work. Now open its overview without expanding
+  it.” Watch the first press. Try keyboard and touch too. Hover can
+  confirm the choice, but shouldn't be the only clue. A group with no
+  page, like Other, only needs one target.
+- [x] Try a crowded list with similar names. Can someone find their
+  project by its familiar mark, then tell its neighbours apart without
+  colour? Keep the distinguishing part of long names visible. Compare
+  how many groups stay in sight at the same window size. Jay's small
+  landscapes kept all six in view. The larger ones pushed three below.
+
+Checks to add to [the state audit](ui/behaviour.md#every-screen-state-is-audited-before-its-built):
+
+- [x] For rows with both actions, test all four combinations of current
+  page or not, expanded or folded. Opening the page keeps the folds.
+  Folding keeps the page and its selection. Check each target's name,
+  focus, hover and response separately. Press near their shared edge.
+  Plant a click that also fires the parent action, and a fold that
+  clears selection. A disclosure-only row must still pass.
+- [x] Test the return journey in a list taller than the window. Jump to
+  a waiting item in a folded group, search for something else, then
+  dismiss search. Jay kept the selection but scrolled it out of sight.
+  Check the item's identity **and** its visible bounds between pinned
+  controls. Cycle through waiting items and back to the first. Keep
+  the user's group order. Plant a reset to the top after search.
+- [x] Extend the [edge check](ui/visual-craft.md#no-background-leaks-at-a-rings-edge)
+  to layered artwork. Jay's pale sky showed through the dark lower
+  corners when each layer was rounded separately. Mask the finished
+  picture once. Compare the corner pixels with a single-mask reference
+  on light and dark grounds at 1× and 2×. Plant the pale fringe and
+  keep a clean antialiased edge as the passing case.
+- [x] Try the two actions in a second app, such as a mailbox with
+  subfolders. Add the first-press tasks to the UI skill and proposal
+  template. Record judgement and automated checks separately in
+  [ENFORCEMENT.md](ENFORCEMENT.md). Verify both a new adoption and an
+  update deliver the review prompts and run the fault cases.
+  Owner review, 15 Dec 2026, text mailbox mock: the first choice was
+  “Clients” for both tasks. To reveal folders without leaving Inbox,
+  the owner would try the arrow if the label opened the overview, then
+  use the arrow from then on. In the interactive mailbox the actual
+  sequence was Clients → Arrow → Arrow → Arrow → Inbox. Opening the
+  overview took one press on Clients. The owner missed a shared hover
+  surface and a visible relationship between parent and children.
+  With the shared row and indented folder branches the owner used
+  Arrow once, then Clients once for the second task. The hierarchy
+  was clearer; the owner still missed visual character and questioned
+  the proportions. Review the whole window after fixing the row.
+  This was a repeat visit, not a fresh first impression.
+
+## Next: a switch can give an app its character (Jay, 14 Dec 2026)
+
+Jay's New terminal prototype passed the visual checks. The owner still
+wanted more life in the switches. In round 31, one highlight travelled
+between choices. The sheet folded under the switch. The branch drawing
+showed whether two terminals would share files. The owner: “subtle and
+yet so much more gorgeous and so much more personality!”
+
+What to try in the [motion review](ui/visual-craft.md#motion-with-a-reason):
+
+- [x] Try the control people use most, at working speed. Compare an
+  instant switch with one moving highlight, keeping both end frames
+  identical. Ask what changed, what stayed put and whether the next
+  action felt delayed. Keep the simpler version if motion adds nothing.
+- [x] Give [the sliding exception](ui/visual-craft.md#a-selection-switches-at-once)
+  a worked example. Commit the choice immediately. In a segmented
+  control, move one background between fixed labels. For separate rows,
+  switch selection instantly and ease only the hover. Show a selected
+  row beside a hovered one. Jay used an 8 px gap to keep them distinct.
+- [x] Keep the switch under the pointer. In Jay, Folder → Scratch
+  removes most of the form. Fold the space beneath the header so the
+  person can switch back without chasing the button. Show the consequence
+  beside the choice: a branch forks or rejoins while the path updates.
+  Leave unrelated controls still.
+- [x] Share a curve across related controls. Jay used
+  `cubic-bezier(.2,.8,.2,1)`, 220 ms for the highlight and 240 ms for
+  the fold. Crake’s G1 tried the same timings on a log (below). Keep
+  them as examples until people have tried both at working speed.
+
+Checks to add to [the motion walk](ui/behaviour.md#a-change-you-can-see-moves):
+
+- [x] Sample the start, middle and end in `check-ui`. For a declared
+  sliding highlight, expect one connected shape travelling between the
+  choices. Plant two crossfading fills and a sheet that recentres its
+  switch. Keep an instant row selection as a passing case.
+- [x] Reverse twice before the fold finishes, by pointer and keyboard.
+  Check continuity from the current frame, focus, clipping and the value
+  submitted immediately after the last press. Plant a stale completion
+  that restores the first choice. With reduced motion, check the same
+  result without travel.
+  `tests/run reverse-fold` covers pointer and keyboard reversals,
+  continuity, focus and early submission. `interrupt-work` plants a
+  clipped line that only appears midway through an interruption.
+- [x] Add the live comparison to the UI skill and proposal template.
+  Record what the frame checks prove in [ENFORCEMENT.md](ENFORCEMENT.md).
+  Leave “does this feel like our app?” to the person trying it.
+
+## Next: answer one request without losing your place (Jay, 14 Dec 2026)
+
+The owner had terminals spread across tabs and an IDE. One project,
+MYIO, spans about 20 repositories. The owner wanted decisions “one by
+one, to reduce cognitive load”, with enough context to answer in place.
+Jay’s round 32 prototype used sample requests and project files. The
+owner spotted a pale arrow on the blue Reply button, then asked for
+the subtle motion from the previous round.
+
+For the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+
+- [x] Start with someone halfway through a draft. Announce new work
+  quietly, keep a count after the notice leaves and let them choose
+  when to look. Compare a question beside their work with one in focus.
+  Ask them to answer, then finish the sentence they were typing.
+- [x] Give one decision enough context to stand alone. Show who asked,
+  what changes and the relevant evidence. Let people inspect the source
+  or open the full conversation. Try a case where the evidence disagrees.
+  Can they tell which project, file and request their answer belongs to?
+- [x] Let people write their own answer or come back later. After a
+  reply, show what went where. Let them ask for the next question.
+  Show a failed send too: keep the draft and never advance on failure.
+
+Checks to add to the [state audit](ui/behaviour.md#every-screen-state-is-audited-before-its-built):
+
+- [x] Deliver C while A and B wait. Jay’s notice named C but opened A.
+  Assert the request ID at the notice, question, excerpt and recipient.
+  Deliver another while the last question is open. Jay updated the count
+  but left Later hidden. Check both without replacing the current draft.
+- [x] Start somewhere other than the first terminal. Inspect the request,
+  go back and check the exact session, draft, caret, focus and scroll.
+  Jay first returned to the first terminal. Park two different replies
+  and prove each follows its question through reordering.
+- [x] Extend `check-ui` to sample the painted icon and label together.
+  Type into an empty reply, hover, press, then clear it in both themes.
+  Jay’s SVG carried its own muted colour, so `currentColor` still drew
+  a disabled arrow beside enabled text. Plant that fault. Check sibling
+  actions too: Next had the same bug. Allow intentional multicolour art.
+- [x] Walk the handoff in motion. Reveal the source, press Later before
+  it settles, reply and open the next question. Check intermediate frames
+  for stale evidence, clipped text and two active answers. With reduced
+  motion, require the same final state. Record the checks separately from
+  the judgement about interruption in [ENFORCEMENT.md](ENFORCEMENT.md).
+
+## Next: what does the line mean, and when would I use this? (Jay, 14 Dec 2026)
+
+In round 33, Jay connected six repositories involved in one task. The
+owner saw a timeline and asked how to read it. There was no sequence.
+The owner also asked when “Prepare handoff” would be useful. Grouping
+the repositories by role and naming the occasion for a summary made
+the page “much better and clearer”. A second walk caught cramped text
+at both ends of the preview and a copy button that barely responded.
+
+For the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+
+- [x] Ask “What does this line mean? What happens first?” before
+  explaining a diagram. If the answer suggests time or dependency where
+  there is none, remove the line. Compare with headings that name the
+  relationship. Jay used “Application code” and “Requirements and tests”.
+- [x] Ask “When would you use this, and where does the result go?”
+  Move occasional work out of the main action row. Jay paired “Starting
+  a new agent session?” with “Preview summary”. The next step names
+  what gets copied and where to paste it. Check that nobody expects
+  the preview to send anything.
+- [x] Follow a state from the list to its action. Jay’s amber “Needs
+  you” led to a generic blue “Review question”. Carry the attention
+  colour and sign to the button that opens the question. Keep the
+  words clear without colour. Check both themes and the resolved state.
+
+Checks to add to the [state audit](ui/behaviour.md#every-screen-state-is-audited-before-its-built):
+
+- [x] Focus a search field by click and Tab. Compare the painted ring
+  with the whole field, including the magnifier and clear control.
+  Plant Jay’s fault: a second, smaller field appears around just the text.
+  `tests/run search-ring` exercises actual pointer and Tab input,
+  inner outlines and spread shadows. `drawn-ring` compares a custom
+  painted inner ring with one surrounding the whole control.
+- [x] Switch from a task to all 20 repositories. Keep the inspected
+  item visible and selected. Jay showed details for a row below the
+  fold. Hide system scrollbars and check that the range and controls
+  still reveal more results. Repeat with one match and no matches.
+- [x] Scroll a long preview to the start, middle and end. Measure the
+  first and last visible ink against the panel, not the text box.
+  Jay put 16 px of padding outside the scrolling text. Plant padding
+  that scrolls away. Check a short preview too, and make the end clear.
+- [x] Test [copy feedback](ui/feedback.md) with a fake clipboard. Compare
+  its contents with the preview after changing the included sources.
+  Hold the write open, press twice, then resolve or reject it. Expect
+  one write and “Copied” only on success. On failure, select the text
+  and show the platform’s copy shortcut.
+- [x] Sample the button and panel bounds through press, confirmation
+  and reset. Jay drew the checkmark in place and restored the label
+  after 1.8 seconds. Change the preview mid-write: an old result must
+  never confirm new text. Repeat with reduced motion. Record the fault
+  cases and human review prompts separately in [ENFORCEMENT.md](ENFORCEMENT.md).
+
+## Next: which controls belong together? (Jay, 14 Dec 2026)
+
+In round 34, the first review favoured a second strip. It kept the
+branch in the same place when switching terminals. The owner preferred
+One line: “the important control buttons are within a single context,
+at the top”. The strip separated the checkout and IDE from the terminal
+they acted on. Both layouts had passed the resting checks.
+
+For the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+
+- [x] Compare layouts by asking someone to switch tasks, identify the
+  active checkout and open it in the editor. Which controls did they
+  expect to find together? Try one row before adding another. Record
+  what a second row buys, the space it costs and the owner’s reason
+  for choosing. A fixed position alone didn’t win in Jay.
+- [x] Inspect where the work surface ends. Jay’s terminal met the
+  window in a sharp corner that looked like a rendering bug. Compare
+  an inset surface with a flush one in the whole window. Check the
+  sidebar gutter, outer corners and first line of content together.
+  Ask about edges even if nobody mentioned them in earlier rounds.
+- [x] Read a shared resource from both sides. Ask “Which session am I
+  in? Who else shares these files? What will pressing that name do?”
+  Jay’s “this terminal” was ambiguous. Show both names, mark one
+  Current and give the other an explicit “Switch to” action. Keep the
+  consequence of editing shared files separate from the navigation.
+- [x] Use the [real app’s identity](ui/identity-pass.md) at the point
+  of choice. Jay read JetBrains icons from installed Mac app bundles.
+  Show the editor’s name, why it fits the stack and the exact folder
+  it will open. Distinguish sample stack data from local discovery.
+
+Checks to add to the [state audit](ui/behaviour.md#every-screen-state-is-audited-before-its-built):
+
+- [x] Measure both sides of toolbar buttons and the gaps between
+  neighbours. Try the longest names with Back, Done and Reopen present
+  in turn. Keep the distinguishing part of similar names visible.
+  Plant two names that truncate to the same text.
+- [x] Open the popover and hover every action. A generic hover rule
+  left dark text on a dark fill over “Open in WebStorm”. Have `check-ui`
+  measure the rendered label and icon against the actual fill at rest,
+  mid-transition and on hover, focus and press in both themes. Plant
+  that override beside a secondary action whose hover should still work.
+- [x] Try related actions side by side before stacking them. Jay’s
+  Copy path and Open in IDE fit on one line with an 8 px gap. Test
+  the longest editor name, Copied and a narrow window. Allow a clean
+  wrap when needed. Check what the open panel covers in the work area.
+- [x] Use fixtures for installed, missing and unrecognised editors.
+  Switch between a shared checkout and a separate worktree of the same
+  repository. Assert the suggested app, icon, copied path and launch
+  destination agree. Plant a launch that silently uses the main folder.
+- [x] Switch among three sessions sharing a folder, including one hidden
+  by search or a fold. Check the active name, Current marker, other
+  destinations and return path after each switch. Preserve each draft.
+  Record the automated cases and judgement calls in [ENFORCEMENT.md](ENFORCEMENT.md).
+
+## Next: which limit am I changing? (Jay, 14 Dec 2026)
+
+The owner accepted round 36, Usage & limits, calling out the connection
+between panes: “when switching to limit settings in the right large section
+the left sidebar also changes the highlight”. The sidebar names a plan;
+the main view names the exact window within it. Both show the same choice.
+
+For the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+
+- [x] Try navigation in both directions. Open Claude from the sidebar,
+  switch from 5-hour to Weekly in the main view, then choose ChatGPT’s
+  Weekly row. Claude should stay lit for the first switch and give way
+  to ChatGPT on the second. Check by keyboard too. Plant a sidebar that
+  only follows its own clicks. Include two plans with identical row names.
+- [x] Ask which plan an edit will affect before reading the panel title.
+  Jay’s Claude settings appeared below ChatGPT. Changing the title didn’t
+  overcome the placement. A down chevron should open the settings directly
+  under its row, sharing its surface and pushing the next row down. Try
+  closing it, switching rows and removing the last limit. Open the empty
+  state’s “Add a limit” menu too (see the dropdown check above).
+- [x] Ask what the numbers measure and what will happen on the next send.
+  Separate the provider’s reading from the project’s estimated share and
+  the user’s warning threshold. Try a reset with no fresh reading. An
+  unknown value mustn’t read as zero or a local warning as a provider ban.
+
+Cases for `check-ui` and the [motion walk](ui/behaviour.md#a-change-you-can-see-moves):
+
+- [x] Draw a part and its total as one continuous bar. Jay’s two rounded
+  ends made the project share look detached. For a curved gap, give the
+  two arcs one centre (4 px and 6 px radii for a 2 px gap). Compare the
+  gap at the tip and shoulders along the radius. Plant a shifted shadow
+  that narrows at the sides and a painted separator that gives itself
+  away on hover. The real surface should show through in both themes.
+- [x] Sample the outgoing and incoming highlights throughout a fold.
+  Jay kept the old row lit until the folding class came off, then dropped
+  the colour in one frame. Change the selection on press. Check the old
+  fill starts fading then, with no snap on cleanup. Reverse mid-fold,
+  leave the pointer over a different row and try reduced motion.
+- [x] Watch the controls as well as the text. Jay’s checkboxes and ±
+  buttons appeared to settle after opening. `check-ui` compares stable
+  bounds relative to the expanding row before cleanup, on release and
+  once settled. `tests/run walkthrough` plants a final one-pixel shift
+  while the labels stay still. The edit and Stop hooks both catch it.
+- [x] Compare the rendered pixels of the controls at 1× and 2× once
+  fully revealed, just before cleanup and one frame after. Plant a
+  mark that shifts inside a stationary box.
+- [x] Distinguish an inert panel from an invisible one in `check-ui`
+  pop. Jay’s round 36 disables the panel while it folds, then hides it.
+  Compare the painted content before reporting a disappearance. Try
+  replacing the row nodes while the panel moves between two plans too.
+  `rebuilt-fold` keeps an identical replacement and flags the missing
+  line, even when the press changes the trigger's class.
+- [x] Exercise the prompt decision with a sample clock. Return that
+  submits a draft mustn’t also activate the newly focused schedule button.
+  Check Escape restores the draft, sending once asks again next time,
+  and two exceeded limits wait for the later reset. Switch plans and
+  confirm the other plan’s prompts still go through. Record automated
+  cases and human review tasks separately in [ENFORCEMENT.md](ENFORCEMENT.md).
+
+## Next: keep the exact event in view (Crake, 14 Dec 2026)
+
+The owner preferred G1 after trying the motion pass in Crake’s
+`design/proposals/decision-log-g.html`. G2 fit more rows by moving the
+reason into an inspector. G1 left a short reason under each decision.
+Open one and the reason gives way to a drawing and the two response
+times. You can still read the decisions on either side.
+
+- [x] Compare the layouts with a question: “Which attempt failed,
+  and what happened next?” Count the rows people must open to answer.
+  Try a refusal and a timeout. Can they tell the difference without
+  reading a diagram? Keep the illustration where it explains the path.
+- [x] Add a long list to the [motion walk](ui/behaviour.md#a-change-you-can-see-moves).
+  Switch from 15 entries to one and back before the window settles.
+  The filter takes effect on press. One highlight travels between fixed
+  labels while the lower edge follows the list. Sample the switch’s
+  position and the text height mid-fold. Neither should move or stretch.
+  Repeat on a phone where the choices occupy two lines. Keep typing
+  and chart inspection immediate, even during a fold.
+  `reverse-fold` samples horizontal travel and checks an input result
+  and chart identity while the animation clock is held at mid-fold.
+- [x] Fold three attempts into one row. Start the fold at their combined
+  height, then reverse midway. Watch the row below: it should follow
+  the space as it closes, without a jump. With reduced motion, check
+  the same final row, focus and entry count.
+- [x] Follow one event both ways between the chart and the list. In G1,
+  pick the ring marked 3, then the earliest attempt. One zoom should
+  separate all three marks even at 375 px. The open group must point to
+  12:59, not its heading’s 13:02. Unfold it and check the same attempt.
+  Step through nearby bars by keyboard: pointer snapping once trapped
+  the arrow keys on a mark.
+- [x] Keep the chart’s scope clear when only the list is filtered.
+  Search for `wiki`, change days, then pick a mark the search hides.
+  Keep the explanation and a way to reveal that entry after the pointer
+  leaves. Check that an old decision since undone offers no shortcut
+  to a route that no longer exists.
+- [x] Check what leaves the app. A helpdesk copy includes matching
+  attempts even when folded. Compare its count with the entries, not
+  the visible rows. Reveal names, close the preview and open it again.
+  G1 first remembered that choice. Start each new copy with names and
+  addresses hidden, including addresses inside explanations.
+
+## Next: can you tell what the picture explains? (Crake, 14 Dec 2026)
+
+In the first Settings proposal the owner found it “difficult to grasp
+what is the internal and what is the external traffic”. The Tunnels
+section “seems cheap”. Both versions had illustrations in Learning and
+Names. What changed in `design/proposals/settings-h.html` was what
+someone could read from them. After the redraw: “icons and illustrations
+are much more descriptive, the texts too”, and “the ui for tunnels,
+great job”.
+
+For the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+
+- [x] Put neighbouring explanations side by side. Cover the paragraphs
+  and ask what question each picture answers. Crake drew a laptop, a
+  gate and a destination twice. Now “Which way does my traffic go?”
+  shows two paths to one site. “Who sees the name I look up?” shows
+  two recipients, each labelled with what they saw. Keep the same
+  drawing for the same object. Change the composition when the
+  relationship changes.
+- [x] Name the difference on the drawing. “Slow site” and “Internal
+  site” mixed speed with access. A public site can be slow. Compare
+  “Public site” with “Internal site”, draw a web page and a company
+  building, and put the wait and reply times on the paths. Now cover
+  the drawing. Can the words alone tell someone why waiting longer
+  helps with one site and only costs time with the other?
+- [x] Check the story told by every mark. A moving dot on a solid
+  path made a test look like traffic already taking that route.
+  Show a test, a reply and the chosen route separately. In a privacy
+  preview, a dot travelling to a document suggested a send. Show the
+  names disappearing on the page itself. Ask “What has already left
+  this computer?” before explaining the controls.
+- [x] When a list feels unfinished, ask what someone needs to recognise,
+  change and predict. Tunnels first offered two names and Move buttons.
+  The redraw gives each place a recognisable silhouette, shows who
+  manages it, and separates the grip, details and on/off switch.
+  Below the list, both paths show their times and which one wins.
+  Try the same idea with a print queue: can someone identify their
+  job, move it and tell whether it will actually print next?
+
+Checks to add to the [state audit](ui/behaviour.md#every-screen-state-is-audited-before-its-built):
+
+- [x] Use a case where priority and speed disagree. Put the 54 ms
+  tunnel before the 31 ms one. Swap them by drag, press and keyboard.
+  “First in order” must change the winner. “Faster” must keep it.
+  Switch the winner off, then both off. Check the names, times, path
+  and sentence together. Focus and expanded details follow the tunnel,
+  not its old position. Repeat with reduced motion.
+- [x] Open a second explanation on a narrow screen. The first draft
+  closed the first one and moved the control just pressed. Keep both
+  available for comparison. Check that the example’s “ACME off” changes
+  the illustrated lookup only, never the tunnel switch. Record what
+  people understood separately from the geometry and state checks.
+
+## Next: keep the action beside the news (Crake, 14 Dec 2026)
+
+In Crake’s `design/proposals/notifications-i.html`, the owner saw two
+missing birds, a notification that felt “way too big” and a Sign in
+button “tucked away as if it was scared in the bottom left corner”.
+After the second pass: “much much better now that its more compact!!!”
+
+The desktop preview went from 402 to 352 px wide. In the tray, the
+expired sign-in notice went from about 258 to 92 px tall. The button
+stayed 30 px high. The saving came from moving the diagram behind
+“What’s affected?” and putting Sign in beside the two lines it answers.
+These are measurements of one example, not sizes for other products.
+
+For [Compact, not breathy](ui/visual-craft.md#compact-not-breathy) and
+the [proposal review](ui/design-before-build.md#review-a-proposal-in-its-place-with-fresh-eyes):
+
+- [x] Show the notice in its usual surroundings, at actual size. Ask
+  “What happened? Do you need to do anything? Where would you press?”
+  Try a session that expired beside a gateway already reconnecting.
+  One needs a person, the other needs time. Check how much of the
+  underlying work is still visible, including on a narrow screen.
+- [x] Compare one action with two equally valid answers. Give the
+  single next step a place beside its cause. For two companies that
+  know the same short name, pair each drawing, full name and button
+  in one row. Give the answers equal weight. Keep “Not now” distinct.
+  On a phone, wrap each answer with its own name.
+- [x] Ask which part of the picture changes the decision. Keep that
+  part visible: a lock on the office, a retry loop, the two distinct
+  places. Show the full paths on request. Open and close them without
+  moving the action. Compare the first glance and the expanded view
+  with the same event, text size and button targets.
+
+Checks to add to the [state audit](ui/behaviour.md#every-screen-state-is-audited-before-its-built):
+
+- [x] Check painted pixels, not just an icon’s box. `tests/run 'artwork:'`
+  plants an empty mask and a badge indistinguishable from its ground.
+  `check-ui` compares visible layers in the viewport. Mark individual
+  details with `data-art`. Assert an omitted layer with `expect`.
+- [x] Verify delivered illustrations in the owner's viewer. The owner’s preview
+  reserved space for both birds but showed neither. The review captures
+  had shown both. Crake replaced external CSS masks with inline SVG.
+  Open the delivered page the way the owner does, in both themes. Crop
+  the notification and tray separately.
+  Owner review, 15 Dec 2026, `notifications-i.html`: the birds were
+  visible and recognisable in both the notification and the tray in
+  light and dark themes. No other visual issues reported.
+- [x] Dismiss the notification without answering. Find the same choice
+  in the tray, defer it and return. Repeat with no notification buttons,
+  notifications off and a discreet preview. Check titles, bodies and
+  action labels for private names. Answer once from either surface:
+  the other must retire the question, not report a dismissal.
+- [x] Walk the recovery through refusal, retry, cancellation and a late
+  success. Keep focus useful when a button disappears. A switch back
+  restores the previous tunnel, not a direct route. If the service
+  stops answering, clear stale readings and say what can’t be checked.
+  An unavailable reading is no evidence that traffic stopped.
 
 ## Next: the backend's production schema matches the app (the owner, 11 Dec 2026)
 
@@ -1175,7 +2120,8 @@ rows are this list's source; the most valuable first.
     page (`check-commit-msg`, 1.6.2).
   - [ ] A `before-after` script: renders a board's object (a selector) at
     HEAD and in the working tree, both themes, at the device's pixel
-    ratio, and writes the page the trailer names.
+    ratio, and writes the page the trailer names. Include
+    [the same interaction on both sides](#next-check-the-drawing-in-motion-and-in-context-crake-14-dec-2026).
   - [ ] Every control on a board records an event or only navigates: a
     check matches each button's label to the spec's event table or a
     `data-nav` mark.

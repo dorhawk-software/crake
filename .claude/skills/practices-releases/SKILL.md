@@ -1,6 +1,6 @@
 ---
 name: practices-releases
-description: Cut, rehearse or fix a release the dorhawk practices way - only a green main is released, one command from Unreleased to the tag, the workflow re-checks then publishes in a safe order, a rehearsal that publishes nothing, honest timeouts for slow external steps. Use when the person asks to release, tag, publish, ship a version or write release notes.
+description: Cut, rehearse or fix a release the dorhawk practices way - every version semver (X.Y.Z in every file, tag and store record), only a green main is released, one command from Unreleased to the tag, the workflow re-checks then publishes in a safe order, a rehearsal that publishes nothing, honest timeouts for slow external steps. Use when the person asks to release, tag, publish, ship a version or write release notes.
 ---
 
 # Releases
@@ -18,6 +18,12 @@ the release notes), then the project's own release notes in
 - Rehearse first when the project has a rehearsal.
 - The Unreleased section becomes the version's section; the release
   commit's subject is just the version.
+- Every version is MAJOR.MINOR.PATCH, everywhere: the tag (`vX.Y.Z`,
+  `vX.Y.Z+N` for another build), the commit (`<Product> X.Y.Z`), every
+  manifest and the store's record. A pre-release is `X.Y.Z-rc.1`; build
+  metadata is only `+N`. A store that named its record "1.0"
+  by itself is renamed to the tag's version before the upload
+  (`common/releases.md`, "Every version is semver"; `check-version`).
 - Tags and publishing are outward-facing: confirm with the person before
   pushing a tag.
 - Store notes come from the changelog; check each store's limit on the

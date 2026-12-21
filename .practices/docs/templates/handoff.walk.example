@@ -1,0 +1,7 @@
+<script type="application/json" data-walk>
+[
+  {"fill":"#code","value":"123456","expect":"#submit:enabled"},
+  {"key":"Enter","target":"#code","values":{"#code":""},"disabled":"#submit","stopped":"#signal","expect":"#break","focused":"#code"},
+  {"key":"Enter","target":"#code","count":{".approval":0},"disabled":"#submit","expect":"#retry"}
+]
+</script>
