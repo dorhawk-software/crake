@@ -86,7 +86,7 @@ fn end_dot(ink: gpui_kit::Rgba) -> Div {
 }
 
 /// "38 ms", "3 s", "1.5 s"; an answer within a millisecond took one.
-fn spelled(took: Duration) -> String {
+pub(crate) fn spelled(took: Duration) -> String {
     let ms = (took.as_millis() as u64).max(1);
     if ms < MILLIS_PER_SEC {
         return format!("{ms}\u{a0}ms");

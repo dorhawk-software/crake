@@ -123,14 +123,22 @@ pub fn demo() -> Model {
                 "No answer directly or through ACME.",
                 &["10.62.0.77"],
             ),
-            entry(
-                3,
-                LogKind::Routed,
-                "acme",
-                "Sent git.acme.internal through ACME.",
-                "No direct answer. ACME answered in 38\u{a0}ms.",
-                &["10.40.1.20"],
-            ),
+            LogEntry {
+                race: Some(crake_proto::line::Race {
+                    direct: crake_proto::line::Direct::NoAnswer {
+                        waited: std::time::Duration::from_secs(3),
+                    },
+                    through: std::time::Duration::from_millis(38),
+                }),
+                ..entry(
+                    3,
+                    LogKind::Routed,
+                    "acme",
+                    "Sent git.acme.internal through ACME.",
+                    "No direct answer. ACME answered in 38\u{a0}ms.",
+                    &["10.40.1.10"],
+                )
+            },
         ]
         .into_iter()
         // CRAKE_DEMO=busy: two more right next to it, to see a merged tick.

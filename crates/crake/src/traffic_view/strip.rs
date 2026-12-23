@@ -11,14 +11,14 @@ use gpui_kit::{Bounds, Pixels, Rgba, Window};
 
 pub const BARS: usize = 60;
 const BAR_SECS: f32 = 5.;
-pub const HEIGHT: f32 = 73.;
+pub const HEIGHT: f32 = 62.;
 const BAR_WIDTH: f32 = 9.;
 /// The tallest bar leaves this much above it.
 const HEADROOM: f32 = 2.;
 /// A tick's two strokes (the panel chart's): their width, heights and the
 /// space between them; the gap in the panel's colour around it.
 const TICK: f32 = 2.4;
-const TICK_HEIGHTS: [f32; 2] = [64., 50.];
+const TICK_HEIGHTS: [f32; 2] = [54., 42.];
 const TICK_APART: f32 = 3.1;
 const TICK_GAP: f32 = 1.5;
 /// The baseline's weight.
@@ -55,6 +55,26 @@ pub fn ticks(marks: &[crate::model::Mark]) -> Vec<Option<bool>> {
 /// The marks to ask the model for: the strip's five minutes, merged per bar.
 pub const SPAN_MINUTES: f32 = BARS as f32 * BAR_SECS / SECS_PER_MINUTE;
 pub const MERGE_MINUTES: f32 = BAR_SECS / SECS_PER_MINUTE;
+
+pub fn slot(elapsed: std::time::Duration) -> usize {
+    (BARS - 1).saturating_sub((elapsed.as_secs_f32() / BAR_SECS) as usize)
+}
+
+pub fn ago(index: usize) -> f32 {
+    (BARS - 1 - index) as f32 * MERGE_MINUTES
+}
+
+pub fn highlight(index: usize, bounds: Bounds<Pixels>, mut color: Rgba, window: &mut Window) {
+    use gpui_kit::{point, px, size};
+    let step = (f32::from(bounds.size.width) - 2. * crate::chart::INSET) / BARS as f32;
+    let x = bounds.left() + px(crate::chart::INSET + step * index as f32);
+    const WASH: f32 = 0.15;
+    color.a = WASH;
+    window.paint_quad(gpui_kit::fill(
+        Bounds::new(point(x, bounds.top()), size(px(step), px(HEIGHT))),
+        color,
+    ));
+}
 
 /// Each bar's average (direct, through tunnels) bytes/s, oldest first,
 /// the last one ending now.

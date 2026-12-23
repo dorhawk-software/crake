@@ -319,6 +319,15 @@ pub(crate) fn first_route_got_it(cx: &mut TestAppContext, host: &str) {
     );
 }
 
+/// The rules stay available even when the OS cannot list open connections.
+pub(crate) fn traffic_details(cx: &mut TestAppContext, traffic: AnyWindowHandle) {
+    click(cx, traffic, "traffic-details");
+    click(cx, traffic, "tab-rules");
+    cx.update_window(traffic, |_, window, cx| window.press("escape", cx))
+        .unwrap();
+    cx.run_until_parked();
+}
+
 /// Follow a decision into the log with the same press on every platform.
 pub(crate) fn linked_log(cx: &mut TestAppContext) {
     let tray = panel(cx);

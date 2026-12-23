@@ -588,7 +588,7 @@ fn a_question_stays_under_its_route(cx: &mut TestAppContext) {
     match w.click(("use", i * 8), cx) {
         Request::Move(from, to, hosts) => {
             assert_eq!((from.as_str(), to.as_str()), ("acme", "nord"));
-            assert_eq!(hosts, ["10.40.1.20"]);
+            assert_eq!(hosts, ["10.40.1.10"]);
         }
         other => panic!("{other:?}"),
     }

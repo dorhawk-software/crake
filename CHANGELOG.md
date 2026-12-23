@@ -13,6 +13,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Better
 
+- **Check a host in Traffic.** Choose a tunnel or Direct to see its
+  connections. Pick a host to see how Crake chose its route. Details
+  still shows the addresses, connection times and rules.
+
 - **Follow a decision from the tray.** Point at the last hour to see which
   decision goes with a mark, or use the arrow keys and press Enter to open
   the log there. Click a tunnel’s name to see its details.

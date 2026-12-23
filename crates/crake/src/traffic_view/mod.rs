@@ -21,9 +21,12 @@ use crate::model::Model;
 use crate::theme::{Theme, fonts};
 
 mod graph;
+mod history;
+mod inspect;
 mod now;
 mod strip;
 mod tables;
+mod wires;
 
 /// The machine a way's tunnel goes through, as a frame its box stands
 /// in, named above it, a long name cut and shown whole when pointed at
@@ -71,19 +74,20 @@ use self::graph::{
     rate,
 };
 use crate::focus::Keys as _;
+use crate::motion::HoverExt as _;
 
 pub const WIDTH: f32 = 920.;
 /// The window's height, at most the screen's.
-pub const HEIGHT: f32 = 860.;
+pub const HEIGHT: f32 = 905.;
 /// craked is asked this often while the window is open.
 const POLL: Duration = Duration::from_secs(1);
 /// Each tunnel's hosts ("Where things go"), every this many looks.
 const HOSTS_EVERY: u32 = 5;
 /// Where a destination's rate ends (right-aligned).
-const RATE_RIGHT: f32 = 892.;
+const RATE_RIGHT: f32 = 894.;
 const RATE_W: f32 = 68.;
 /// A destination's name in the graph (px).
-const HOST_SIZE: f32 = 13.;
+const HOST_SIZE: f32 = 12.;
 /// The window's inset: the title row and its columns start where every
 /// other window's do (design/proposals/audit-2026-10-17.html, 10).
 const SIDE: f32 = 20.;
@@ -131,6 +135,12 @@ impl Tab {
 }
 
 pub struct Traffic {
+    wires: wires::Wires,
+    chart_hover: crate::timeline::Hover,
+    inspection: inspect::Inspection,
+    requests: async_channel::Sender<Request>,
+    paused: bool,
+    details: bool,
     model: Entity<Model>,
     tab: Tab,
     flows: Flows,
@@ -165,6 +175,7 @@ impl Traffic {
         // The counters every second, and each tunnel's hosts every few,
         // for as long as the window is there.
         let tunnels = model.clone();
+        let actions = requests.clone();
         cx.spawn(async move |this, cx| {
             let mut n = 0u32;
             loop {
@@ -188,6 +199,12 @@ impl Traffic {
         })
         .detach();
         Self {
+            wires: Default::default(),
+            chart_hover: Default::default(),
+            requests: actions,
+            inspection: inspect::Inspection::default(),
+            paused: false,
+            details: at_start() == Tab::Rules,
             model,
             tab: at_start(),
             flows: Flows::default(),
@@ -204,39 +221,66 @@ impl Traffic {
         }
     }
 
+    fn moving(&self, cx: &gpui_kit::App) -> bool {
+        crate::motion::enabled(cx) && !self.paused
+    }
+
+    fn graph_key(
+        &self,
+        muted: gpui_kit::Rgba,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let (id, legend) = if self.moving(cx) {
+            ("packet-key", "Faster dots mean more traffic.")
+        } else {
+            ("width-key", "Thicker lines mean more traffic.")
+        };
+        crate::motion::turns(
+            id,
+            div().text_size(px(13.)).text_color(muted).child(legend),
+            window,
+            cx,
+        )
+    }
+
     /// The graph: boxes and names over the paths and their dots.
     fn graph(
         &mut self,
         model: &Model,
         t: &Theme,
         window: &mut Window,
-        cx: &gpui_kit::App,
-    ) -> Stateful<Div> {
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let ways = graph::ways(model);
         let l = graph::layout(&ways);
         // Every path one grey: a way is told by its name, a decision by the
         // tick (design/proposals/audit-2026-10-17.html, 1).
         let paths = graph::paths(&ways, &l, t.muted);
-        let moving = crate::motion::enabled(cx);
+        let moving = self.moving(cx);
         let now = Instant::now();
         self.flows.step(&paths, now, moving);
         if !self.settled && model.live.rates.is_some() {
             self.flows.settle(now);
             self.settled = true;
         }
-        let painted = self.flows.painted(paths, now);
+        let mut painted = self.flows.painted(paths, now);
+        self.wires
+            .update(&ways, &mut painted, self.inspection.filter.as_ref());
         if moving && (self.flows.any_moving() || painted.iter().any(|p| p.drawn < 1.)) {
             window.request_animation_frame();
         }
         let (line, accent) = (t.line_strong, t.accent);
-        let mut g = div()
-            .id("graph")
+        let origin = self.wires.origin.clone();
+        let mut g = self
+            .wires
+            .area(cx)
             .relative()
-            .w(px(WIDTH))
+            .w_full()
             .h(px(l.height))
             .child(
                 canvas(
-                    |_, _, _| {},
+                    move |bounds, _, _| origin.set(bounds.origin),
                     move |bounds, _, window, _| {
                         graph::paint(&painted, line, accent, bounds.origin, !moving, window);
                     },
@@ -260,6 +304,8 @@ impl Traffic {
                     .child("This computer"),
             );
         for (way, (cy, hosts)) in ways.iter().zip(&l.ways) {
+            let route = way.tunnel.clone();
+            let selected = self.inspection.filter.as_ref() == Some(&route);
             if let Some(machine) = &way.machine {
                 g = g.child(frame(machine, *cy, t, cx));
             }
@@ -275,15 +321,27 @@ impl Traffic {
                     .top(px(cy - WAY_H / 2.))
                     .w(px(WAY_W))
                     .h(px(WAY_H))
-                    .rounded(px(8.))
-                    .bg(t.surface)
+                    .rounded(px(6.))
+                    .cursor_pointer()
+                    .keys()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.filter(route.clone(), cx);
+                    }))
+                    .feedback()
+                    .fill(
+                        if selected { t.accent_soft } else { t.surface },
+                        t.accent_soft,
+                    )
                     .flex()
                     .flex_col()
                     .items_center()
                     .justify_center()
                     .child(
                         div()
-                            .font_weight(FontWeight::BOLD)
+                            .text_color(if selected { t.accent } else { t.ink })
+                            .max_w(px(122.))
+                            .truncate()
+                            .font_weight(FontWeight::SEMIBOLD)
                             .line_height(px(18.))
                             .child(way.label.clone()),
                     )
@@ -324,7 +382,12 @@ impl Traffic {
                                 format!("dest:{}:{}", way.label, dest.label).into(),
                             ))
                             .absolute()
-                            .left(px(HOST_X))
+                            // practices-allow pop: each live endpoint reserves space for its own tick
+                            .left(px(if dest.learned {
+                                HOST_X
+                            } else {
+                                HOST_X - TICK_W - TICK_GAP
+                            }))
                             .top(px(hy - 9.))
                             .w(px(RATE_RIGHT - RATE_W - HOST_X - 8.))
                             .h(px(18.))
@@ -370,85 +433,7 @@ impl Traffic {
                     );
             }
         }
-        g
-    }
-
-    fn strip(&self, model: &Model, t: &Theme) -> Div {
-        let bars = strip::bars(&model.live.history, Instant::now());
-        let ticks =
-            strip::ticks(&model.marks_within(strip::SPAN_MINUTES, None, strip::MERGE_MINUTES));
-        let colours = strip::Colours {
-            tunnels: t.muted,
-            direct: t.bars,
-            baseline: t.line_strong,
-            accent: t.accent,
-            undone: t.muted,
-            panel: t.panel,
-        };
-        let legend = |color, label: &'static str| {
-            div()
-                .flex()
-                .items_center()
-                .gap(px(6.))
-                .child(div().size(px(10.)).bg(color))
-                .child(label)
-        };
-        div()
-            .px(px(BODY))
-            .mt(px(12.))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .font_weight(FontWeight::BOLD)
-                    .child("Last 5 minutes")
-                    .child(
-                        div()
-                            .flex()
-                            .gap(px(14.))
-                            .text_size(px(12.))
-                            .font_weight(FontWeight::NORMAL)
-                            .text_color(t.muted)
-                            .child(legend(t.muted, "through tunnels"))
-                            .child(legend(t.bars, "direct"))
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(6.))
-                                    .child(
-                                        gpui_kit::svg()
-                                            .path("crake/mark-routed.svg")
-                                            .size(px(12.))
-                                            .text_color(t.accent),
-                                    )
-                                    .child("routed"),
-                            ),
-                    ),
-            )
-            .child(
-                div().mt(px(8.)).h(px(strip::HEIGHT)).w_full().child(
-                    canvas(
-                        |_, _, _| {},
-                        move |bounds, _, window, _| {
-                            strip::paint(&bars, &ticks, bounds, colours, window);
-                        },
-                    )
-                    .size_full(),
-                ),
-            )
-            .child(
-                div()
-                    .mt(px(3.))
-                    .flex()
-                    .justify_between()
-                    .font_family(fonts::MONO)
-                    .text_size(px(12.))
-                    .text_color(t.muted)
-                    .child("5 min ago")
-                    .child("now"),
-            )
+        g.test_support()
     }
 
     fn tabs(
@@ -525,7 +510,8 @@ impl Render for Traffic {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Theme::current(cx);
         let model = self.model.read(cx).clone();
-        let now_rows = now::right_now(&model, Instant::now());
+        let mut now_rows = now::right_now(&model, Instant::now());
+        self.inspection.hold_order(&mut now_rows);
         let listed = (model.live.lists_connections() == Some(true)).then_some(now_rows.as_slice());
         let rule_rows = tables::where_things_go(&model);
         let total = model
@@ -534,11 +520,12 @@ impl Render for Traffic {
             .as_ref()
             .map(|r| r.direct + r.tunnels.values().sum::<f64>());
         let system = crate::chrome::system_buttons(cx);
+        let key = self.graph_key(t.muted, window, cx);
         let header = div()
             .flex()
             .items_center()
             .gap(px(12.))
-            .h(px(56.))
+            .h(px(57.))
             .flex_none()
             .border_b_1()
             .border_color(t.line)
@@ -556,7 +543,7 @@ impl Render for Traffic {
                     .child("Traffic")
                     .test_support(),
             )
-            .child(div().text_size(px(13.)).text_color(t.muted).child("Live"))
+            .child(key)
             .child(div().flex_1())
             .when_some(total, |h, total| {
                 h.child(
@@ -569,18 +556,67 @@ impl Render for Traffic {
             })
             // practices-allow pop: the system draws the buttons or it doesn't
             .when(!system, |h| h.child(close_button(&t, cx)));
+        let header = header.when(crate::motion::enabled(cx), |h| {
+            h.child(
+                crate::controls::small_button(
+                    "pause-flow",
+                    if self.paused {
+                        "Show motion"
+                    } else {
+                        "Pause motion"
+                    },
+                    t.ink,
+                    None,
+                    &t,
+                )
+                .keys()
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.paused = !this.paused;
+                    cx.notify();
+                }))
+                .test_support(),
+            )
+        });
+        let header = header.child(
+            crate::controls::small_button(
+                "traffic-details",
+                if self.details { "Overview" } else { "Details" },
+                t.ink,
+                None,
+                &t,
+            )
+            .keys()
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.details = !this.details;
+                this.inspection.picker = None;
+                cx.notify();
+            }))
+            .test_support(),
+        );
+        let lower = if self.details || now_rows.is_empty() {
+            div()
+                .child(self.tabs(listed, &rule_rows, &t, cx))
+                .child(self.detail(&model, &now_rows, &rule_rows, &t, cx))
+        } else {
+            self.inspect(&now_rows, window, cx)
+        };
+        let lower = crate::motion::turns(
+            if self.details { "tables" } else { "inspection" },
+            lower,
+            window,
+            cx,
+        );
         let graph = self.graph(&model, &t, window, cx);
         let body_scroll = crate::controls::scroll_handle("traffic-body", window, cx);
         let body = div()
             .id("body")
             .flex_none()
-            .max_h(px(self.max_height - 60.))
+            .max_h(px(self.max_height - 58.))
             .overflow_y_scroll()
             .track_scroll(&body_scroll)
-            .child(div().pt(px(16.)).child(graph))
-            .child(self.strip(&model, &t))
-            .child(self.tabs(listed, &rule_rows, &t, cx))
-            .child(self.detail(&model, &now_rows, &rule_rows, &t, cx));
+            .child(div().pt(px(1.)).child(graph))
+            .child(self.strip(&model, &t, cx))
+            .child(lower);
         let body = crate::controls::over("body", body, &body_scroll, window, cx);
         div()
             .id("traffic")
@@ -595,6 +631,9 @@ impl Render for Traffic {
             .font_family(fonts::UI)
             .text_size(px(14.))
             .line_height(px(20.))
+            .capture_key_down(cx.listener(|this, e: &gpui_kit::KeyDownEvent, _, cx| {
+                this.picker_key(&e.keystroke.key, cx);
+            }))
             .on_key_down(crate::focus::tab_moves)
             .on_key_down(cx.listener(|_, e: &gpui_kit::KeyDownEvent, _, cx| {
                 if e.keystroke.key == "escape" || crate::focus::closes_window(e) {

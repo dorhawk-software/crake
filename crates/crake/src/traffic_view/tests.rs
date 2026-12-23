@@ -81,6 +81,148 @@ fn name(s: &str) -> ElementId {
     ElementId::Name(s.to_owned().into())
 }
 
+#[gpui_kit::test]
+fn filtering_a_way_and_picking_another_host(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    assert!(w.shows("traffic-host", cx));
+    assert!(w.shows("traffic-undo", cx));
+    w.click(name("way:ACME"), cx);
+    assert!(w.shows("show-all", cx));
+    w.click("traffic-host", cx);
+    w.click(("pick-host", 1_usize), cx);
+    assert!(!w.shows("show-all", cx));
+    assert!(!w.shows("traffic-undo", cx));
+    w.click(("inspect", 0_usize), cx);
+    w.click("traffic-undo", cx);
+    let (tunnel, hosts) = std::iter::from_fn(|| w.requests.try_recv().ok())
+        .find_map(|r| match r {
+            Request::Undo(t, hosts) => Some((t, hosts)),
+            _ => None,
+        })
+        .expect("Undo for the inspected route");
+    assert_eq!(tunnel, "acme");
+    assert_eq!(hosts, ["10.40.1.10"]);
+}
+
+#[gpui_kit::test]
+fn a_disconnected_tunnel_cannot_undo_a_stale_live_row(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    assert!(w.shows("traffic-undo", cx));
+    w.model.update(cx, |m, cx| {
+        m.tunnels
+            .iter_mut()
+            // practices-allow types: name of the tunnel in the demo data
+            .find(|t| t.name == "acme")
+            .unwrap()
+            .state = "off".into();
+        cx.notify();
+    });
+    assert!(!w.shows("traffic-undo", cx));
+}
+
+#[gpui_kit::test]
+fn picking_the_last_host_reveals_its_row(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    cx.update(|cx| cx.set_reduce_motion(true));
+    w.click("traffic-host", cx);
+    cx.update_window(w.window, |_, window, cx| {
+        window.press("end", cx);
+        window.press("enter", cx);
+        window.render_frame(cx);
+        let list = window.find("destinations").bounds();
+        let row = window.find(("inspect", 9_usize)).bounds();
+        assert!(
+            row.bottom() <= list.bottom() && row.top() >= list.top(),
+            "last destination {row:?} outside {list:?}"
+        );
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
+fn an_open_picker_stays_in_order_while_rates_change(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    w.click("traffic-host", cx);
+    w.model.update(cx, |m, cx| {
+        let live = std::sync::Arc::make_mut(&mut m.live);
+        let mut sample = crate::model::live::demo(150);
+        sample
+            .connections
+            .as_mut()
+            .unwrap()
+            .last_mut()
+            .unwrap()
+            .bytes += 1_000_000_000;
+        live.add(sample, Instant::now() + Duration::from_secs(50));
+        assert_ne!(
+            now::right_now(m, Instant::now())[0].to.label(),
+            "git.acme.internal:443"
+        );
+        cx.notify();
+    });
+    w.click(("pick-host", 0_usize), cx);
+    assert!(
+        w.shows("traffic-undo", cx),
+        "the first option must still be Git"
+    );
+}
+
+#[gpui_kit::test]
+fn trigger_closes_an_open_picker(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    w.click("traffic-host", cx);
+    w.click("traffic-host", cx);
+    assert!(w.view.read_with(cx, |v, _| v.inspection.picker.is_none()));
+}
+
+#[gpui_kit::test]
+fn keyboard_picks_and_cancels_without_closing_traffic(cx: &mut TestAppContext) {
+    let w = open(cx);
+    cx.update(|cx| cx.set_reduce_motion(true));
+    w.feed(cx);
+    w.click("traffic-host", cx);
+    cx.update_window(w.window, |_, window, cx| {
+        window.press("down", cx);
+        window.press("enter", cx);
+    })
+    .unwrap();
+    assert!(!w.shows("traffic-undo", cx));
+    assert!(!w.shows(("pick-host", 0_usize), cx));
+    w.click("traffic-host", cx);
+    cx.update_window(w.window, |_, window, cx| {
+        window.press("home", cx);
+        window.press("escape", cx);
+    })
+    .unwrap();
+    assert!(!w.shows("traffic-undo", cx));
+    assert!(!w.shows(("pick-host", 0_usize), cx));
+}
+
+#[gpui_kit::test]
+fn wire_and_history_hit_areas_follow_the_drawing(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    cx.update_window(w.window, |_, window, cx| {
+        window.render_frame(cx);
+        let graph = window.find("graph").bounds();
+        let at = graph.origin + gpui_kit::point(px(240.5), px(110.));
+        window.simulate_mouse_move(at, cx);
+        window.click_at("graph", at - graph.origin, cx);
+        window.render_frame(cx);
+        let strip = window.find("flow-strip").bounds();
+        window.simulate_mouse_move(strip.center(), cx);
+    })
+    .unwrap();
+    assert!(w.shows("show-all", cx));
+    let ago = w.view.read_with(cx, |v, _| v.chart_hover.at.unwrap());
+    assert!((ago - 2.5).abs() < 0.01);
+}
+
 /// While it's open, craked is asked for the counters, and each tunnel for
 /// its hosts ("Where things go").
 #[gpui_kit::test]
@@ -160,6 +302,7 @@ fn the_tick_follows_the_address_not_the_name(cx: &mut TestAppContext) {
 fn the_tabs_list_connections_and_rules(cx: &mut TestAppContext) {
     let w = open(cx);
     w.feed(cx);
+    w.click("traffic-details", cx);
     let rows = w
         .model
         .read_with(cx, |m, _| now::right_now(m, Instant::now()));
@@ -193,6 +336,7 @@ fn a_count_nobody_has_isnt_0(cx: &mut TestAppContext) {
     });
     assert!(!w.shows(("tab-now", 0_usize), cx), "they can't be listed");
     w.feed(cx);
+    w.click("traffic-details", cx);
     assert!(w.shows(("tab-now", 10_usize), cx));
 }
 
@@ -202,6 +346,7 @@ fn a_count_nobody_has_isnt_0(cx: &mut TestAppContext) {
 fn an_arrow_opens_a_destinations_addresses(cx: &mut TestAppContext) {
     let w = open(cx);
     w.feed(cx);
+    w.click("traffic-details", cx);
     let rows = w
         .model
         .read_with(cx, |m, _| now::right_now(m, Instant::now()));
@@ -242,6 +387,7 @@ fn an_arrow_opens_a_destinations_addresses(cx: &mut TestAppContext) {
 fn a_destination_is_copied_whole(cx: &mut TestAppContext) {
     let w = open(cx);
     w.feed(cx);
+    w.click("traffic-details", cx);
     let rows = w
         .model
         .read_with(cx, |m, _| now::right_now(m, Instant::now()));

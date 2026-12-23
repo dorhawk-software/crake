@@ -24,8 +24,8 @@ use crate::theme::fonts;
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Destination {
     host: Host,
-    port: u16,
-    tunnel_name: Option<String>,
+    pub(super) port: u16,
+    pub(super) tunnel_name: Option<String>,
 }
 
 /// A host, by the name it was looked up by, else by its address.
@@ -44,7 +44,7 @@ impl Destination {
         }
     }
 
-    fn host(&self) -> String {
+    pub(super) fn host(&self) -> String {
         match &self.host {
             Host::Named(name) => name.clone(),
             Host::Address(address) => address.to_string(),
@@ -78,6 +78,8 @@ impl Destination {
 /// which rows are ordered by, and how long the longest has been open.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Tally {
+    pub tcp: bool,
+    pub udp: bool,
     pub connections: usize,
     pub speed_bytes: f64,
     pub standing_bytes: f64,
@@ -88,6 +90,8 @@ impl Tally {
     /// This one and `other` counted together.
     fn and(self, other: Self) -> Self {
         Self {
+            tcp: self.tcp || other.tcp,
+            udp: self.udp || other.udp,
             connections: self.connections + other.connections,
             speed_bytes: self.speed_bytes + other.speed_bytes,
             standing_bytes: self.standing_bytes + other.standing_bytes,
@@ -151,6 +155,8 @@ pub fn right_now(model: &Model, now: Instant) -> Vec<Row> {
     let mut tallies: HashMap<Destination, HashMap<IpAddr, Tally>> = HashMap::new();
     for (c, shown_bytes) in &rates.connections {
         let one = Tally {
+            tcp: !c.udp,
+            udp: c.udp,
             connections: 1,
             speed_bytes: *shown_bytes,
             standing_bytes: model.live.standing(c),

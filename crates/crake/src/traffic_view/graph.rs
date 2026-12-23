@@ -21,15 +21,15 @@ pub const HOSTS_PER_WAY: usize = 4;
 pub const ROW: f32 = 22.;
 /// The least room a way takes, and the gap between ways.
 const MIN_BLOCK: f32 = 88.;
-const WAY_GAP: f32 = 22.;
+const WAY_GAP: f32 = 20.;
 /// Above the first way and below the last.
-const MARGIN: f32 = 11.;
+const MARGIN: f32 = 12.;
 /// This computer's box, centred on ME_X.
-pub const ME_X: f32 = 98.;
+pub const ME_X: f32 = 94.;
 pub const ME_W: f32 = 140.;
 pub const ME_H: f32 = 44.;
 /// A way's box, centred on WAY_X.
-pub const WAY_X: f32 = 393.;
+pub const WAY_X: f32 = 382.;
 pub const WAY_W: f32 = 130.;
 pub const WAY_H: f32 = 48.;
 /// A machine's frame around a way's box (through-a-machine.html, O): this
@@ -38,8 +38,8 @@ pub const FRAME_SIDE: f32 = 6.;
 pub const FRAME_TOP: f32 = 22.;
 /// Where destinations' names start, and the paths to them end (a gap
 /// before the text).
-pub const HOST_X: f32 = 618.;
-const HOST_GAP: f32 = 4.;
+pub const HOST_X: f32 = 620.;
+const HOST_GAP: f32 = 8.;
 /// The two-stroke tick before a learned destination, and its gap.
 pub const TICK_W: f32 = 14.;
 pub const TICK_GAP: f32 = 6.;
@@ -253,6 +253,20 @@ pub struct Curve {
 }
 
 impl Curve {
+    /// Distance to the same segments the canvas strokes, in logical pixels.
+    pub fn distance(&self, position: Point<Pixels>) -> f32 {
+        let (x, y) = (f32::from(position.x), f32::from(position.y));
+        let mut a = self.from;
+        let mut nearest = f32::INFINITY;
+        for i in 1..=STEPS {
+            let b = self.at_t(i as f32 / STEPS as f32);
+            let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+            let u = (((x - a.0) * dx + (y - a.1) * dy) / (dx * dx + dy * dy)).clamp(0., 1.);
+            nearest = nearest.min((x - a.0 - u * dx).hypot(y - a.1 - u * dy));
+            a = b;
+        }
+        nearest
+    }
     pub fn new(from: (f32, f32), to: (f32, f32)) -> Self {
         Self { from, to }
     }
@@ -408,6 +422,7 @@ impl Flows {
 
 /// A path as this frame paints it: its dots, and how much of it is drawn.
 pub struct Painted {
+    pub highlighted: bool,
     pub path: Path,
     pub dots: Vec<f32>,
     pub drawn: f32,
@@ -420,6 +435,7 @@ impl Flows {
         paths
             .into_iter()
             .map(|path| Painted {
+                highlighted: false,
                 dots: self.dots(&path.key).to_vec(),
                 drawn: self.drawn(&path.key, now),
                 path,
@@ -444,12 +460,19 @@ pub fn paint(
         .max(1.);
     // Every line first, then every dot: a path drawn later crosses the
     // ones before it, and its line went over their dots.
-    for Painted { path: p, drawn, .. } in painted {
+    for Painted {
+        path: p,
+        drawn,
+        highlighted,
+        ..
+    } in painted
+    {
+        let line = if *highlighted { accent } else { line };
         let drawn = *drawn;
         if still {
             let w = LINE + STILL_EXTRA * (p.rate / busiest) as f32;
             if let Some(path) = p.curve.stroke(origin, w, 1.) {
-                window.paint_path(path, if p.rate > 0. { p.color } else { line });
+                window.paint_path(path, line);
             }
             continue;
         }

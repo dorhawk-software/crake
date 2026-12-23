@@ -17,6 +17,7 @@ use crate::theme::{Theme, fonts};
 mod day_chart;
 mod line;
 mod race;
+pub(crate) use race::spelled as race_time;
 mod rows;
 
 #[cfg(test)]
