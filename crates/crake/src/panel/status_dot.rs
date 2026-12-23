@@ -22,6 +22,9 @@ impl Dot {
     const ALL: [Self; 3] = [Self::Off, Self::Listening, Self::Trouble];
 
     fn of(model: &Model) -> Self {
+        if model.tunnels.iter().any(crate::model::reconnecting) {
+            return Self::Trouble;
+        }
         match model.shape().badged() {
             (_, Some(Badge::Trouble)) => Self::Trouble,
             (Shape::Listening | Shape::Routed, _) => Self::Listening,

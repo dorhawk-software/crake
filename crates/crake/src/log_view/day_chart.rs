@@ -1,6 +1,7 @@
 //! The log's day chart: traffic and decisions through the day, zoomable.
 
 use super::*;
+use gpui_kit::AnimationExt as _;
 
 use crate::chart::{CLEARANCE, CONTOUR, On, Pointed, Pointing};
 use crate::units::{HOURS_PER_DAY, MINUTES_PER_HOUR, minutes_today as now_minutes};
@@ -128,7 +129,7 @@ impl Log {
         let bin = bin_minutes(span, width);
 
         let bins = day_bins(model, a, b, bin);
-        let max = bins.iter().map(|b| b.1).max().unwrap_or(0).max(1) as f32;
+        let max = bins.iter().map(|b| b.1).max().unwrap_or(0) as f32;
 
         let marks = day_marks(model, a, b, span, width);
 
@@ -226,7 +227,6 @@ impl Log {
 
         div()
             .mt(px(10.))
-            .group("day-chart")
             .child(
                 div()
                     .id("day-chart")
@@ -323,9 +323,12 @@ impl Log {
                     .text_size(px(12.))
                     .line_height(px(16.))
                     .text_color(t.muted)
-                    .opacity(0.)
-                    .group_hover("day-chart", |s| s.opacity(1.))
-                    .child("Scroll to zoom \u{b7} drag to move"),
+                    .child("Scroll to zoom \u{b7} drag to move")
+                    .with_spring(
+                        "zoom-hint",
+                        crate::motion::toward(self.hover.is_some()),
+                        |hint, phase| hint.opacity(phase.0),
+                    ),
             )
     }
 }

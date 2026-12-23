@@ -190,7 +190,7 @@ fn coffee(t: &Theme) -> impl IntoElement {
                 .text_color(t.ink)
                 .font_weight(FontWeight::SEMIBOLD)
                 .cursor_pointer()
-                .hover(|s| s.border_color(t.muted))
+                .feedback().edge(t.line,t.muted)
                 .child("Buy me a coffee")
                 .keys()
                 .on_click(|_, _, cx| cx.open_url(COFFEE))

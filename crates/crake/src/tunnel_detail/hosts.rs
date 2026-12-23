@@ -3,6 +3,7 @@
 //! Add a host.
 
 use super::*;
+use crate::motion::HoverExt as _;
 use crate::units::{SECS_PER_DAY as DAY, SECS_PER_HOUR as HOUR, SECS_PER_MINUTE as MINUTE};
 
 /// A host's name in a row (px).
@@ -284,14 +285,17 @@ impl TunnelDetail {
                     .justify_end()
                     .children((!added).then(|| {
                         row_button(("pin", i), if pinned { "Unpin" } else { "Pin" }, t)
-                            .hover(move |s| s.bg(surface))
+                            .feedback()
+                            .fill(t.panel, surface)
                             .keys()
                             .on_click(cx.listener(move |this, _, _, _| this.pin(i, &row)))
                             .test_support()
                     }))
                     .child(
                         row_button(("forget", i), "Forget", t)
-                            .hover(move |s| s.bg(surface).text_color(danger))
+                            .feedback()
+                            .fill(t.panel, surface)
+                            .ink(t.ink, danger)
                             .keys()
                             .on_click(cx.listener(move |this, _, _, _| {
                                 this.forget(i, &forgotten);

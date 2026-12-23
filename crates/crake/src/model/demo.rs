@@ -38,17 +38,17 @@ pub fn demo() -> Model {
         address: String::new(),
         ..Default::default()
     };
-    // Steady traffic with two busier stretches, like the design's.
+    // A3.1's minute series, in steps of 0.4 MB.
     let minute = now.as_second() as u64 / 60;
-    let mut walk = Walk(5);
-    let traffic = (0..=60u64)
-        .map(|i| {
-            let seed = walk.next();
-            let busy = (8..22).contains(&i) || (40..52).contains(&i);
-            let bytes = 200_000 + seed * if busy { 40 } else { 8 };
-            (minute - 60 + i, bytes)
-        })
-        .collect();
+    let traffic = [
+        3u64, 5, 4, 7, 5, 4, 6, 3, 7, 11, 15, 9, 13, 22, 17, 12, 24, 16, 19, 10, 7, 12, 6, 5, 3, 6,
+        4, 5, 9, 6, 3, 7, 13, 8, 6, 4, 7, 5, 4, 6, 12, 19, 13, 26, 17, 10, 18, 24, 12, 16, 8, 12,
+        6, 5, 4, 8, 13, 17, 7, 5, 4,
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, volume)| (minute - 60 + i as u64, volume * 400_000))
+    .collect();
     Model {
         reachable: Some(true),
         tunnels: vec![
@@ -116,19 +116,11 @@ pub fn demo() -> Model {
         ],
         log: vec![
             entry(
-                140,
-                LogKind::Routed,
-                "nord",
-                "Sent sftp.nordbank.example through Nordbank.",
-                "Refused directly. Through Nordbank it answered in 61\u{a0}ms.",
-                &["10.20.0.4"],
-            ),
-            entry(
                 22,
                 LogKind::LeftAlone,
                 "acme",
                 "Left 10.62.0.77 alone.",
-                "No answer just then, directly or through ACME. Nothing was changed.",
+                "No answer directly or through ACME.",
                 &["10.62.0.77"],
             ),
             entry(
@@ -136,7 +128,7 @@ pub fn demo() -> Model {
                 LogKind::Routed,
                 "acme",
                 "Sent git.acme.internal through ACME.",
-                "It didn\u{2019}t answer directly. Through ACME it answered in 38\u{a0}ms.",
+                "No direct answer. ACME answered in 38\u{a0}ms.",
                 &["10.40.1.20"],
             ),
         ]

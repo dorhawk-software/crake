@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClipboardItem, TestSupportExt, div, px};
+use gpui_kit::{AnyElement, ClipboardItem, div, px};
 
 use crate::Request;
 use crate::focus::Keys as _;

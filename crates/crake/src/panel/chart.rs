@@ -16,13 +16,18 @@ impl Panel {
     /// shared with tunnel detail). A new tick grows from the baseline, one
     /// stroke after the other.
     pub(super) fn chart(
-        &self,
+        &mut self,
         model: &Model,
         t: &Theme,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+    ) -> impl IntoElement + use<> {
         let marks = model.marks();
+        let mut shape = crate::timeline::LAST_HOUR;
+        if marks.iter().any(|m| m.routed && m.count > 1) {
+            const COUNTED_STROKES: [f32; 2] = [29., 21.];
+            shape.tick_heights = COUNTED_STROKES;
+        }
         let now_minute = crate::units::epoch_minute();
         let bars: Vec<(f32, u64)> = model
             .traffic
@@ -53,52 +58,91 @@ impl Panel {
                 (HALFWAY, crate::timeline::clock(HOUR / 2.)),
                 (1., "now".into()),
             ],
-            shape: crate::timeline::LAST_HOUR,
+            shape,
+        };
+        let hover = self.history.reading(model, window, &self.chart_hover);
+        self.history.linked = match hover.decision.as_ref().and_then(Decision::at) {
+            Some(at) => vec![at],
+            None => timeline
+                .inspected_mark(&hover)
+                .map(|m| m.entries.clone())
+                .unwrap_or_default(),
         };
         div()
-            .px(px(18.))
+            .flex_none()
+            .px(px(16.))
             .child(
                 div()
-                    .flex()
-                    .justify_between()
-                    .items_center()
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child("Last hour"),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .text_size(px(12.))
-                            .text_color(t.muted)
-                            .gap(px(5.))
-                            .child(bar(px(10.), t.bars))
-                            .child("direct")
-                            .child(
-                                div()
-                                    .ml(px(8.))
-                                    .flex()
-                                    .items_end()
-                                    .gap(px(2.))
-                                    .child(bar(px(11.), t.accent))
-                                    .child(bar(px(8.), t.accent)),
-                            )
-                            .child("routed")
-                            .child(
-                                div()
-                                    .ml(px(8.))
-                                    .size(px(9.))
-                                    .rounded_full()
-                                    .border_1()
-                                    .border_color(t.muted),
-                            )
-                            .child("left alone"),
-                    ),
+                    .pt(px(2.))
+                    .pb(px(8.))
+                    .text_size(px(16.))
+                    .line_height(px(22.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(history::summary(model)),
             )
-            .child(timeline.element(&self.chart_hover, t, cx, |p| &mut p.chart_hover))
+            .child(
+                crate::timeline::Hover::track(
+                    div().id("hour"),
+                    Duration::from_secs(crate::units::SECS_PER_HOUR),
+                    cx,
+                    |panel| &mut panel.chart_hover,
+                )
+                .track_focus(&self.history.focus)
+                .keys()
+                .cursor_crosshair()
+                .on_key_down(
+                    cx.listener(|this, event: &gpui_kit::KeyDownEvent, window, cx| {
+                        this.inspect_key(&event.keystroke, window, cx)
+                    }),
+                )
+                .on_click(cx.listener(|this, _, _, _| this.open_minute()))
+                .child(
+                    div()
+                        .flex()
+                        .line_height(px(18.))
+                        .justify_between()
+                        .items_center()
+                        .child(
+                            div()
+                                .text_size(px(12.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child("Last hour"),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .text_size(px(12.))
+                                .text_color(t.muted)
+                                .gap(px(4.))
+                                .child(div().w(px(4.)).h(px(10.)).bg(t.bars))
+                                .child("direct")
+                                .child(
+                                    div()
+                                        .ml(px(8.))
+                                        .flex()
+                                        .items_end()
+                                        .gap(px(2.))
+                                        .child(bar(px(10.), t.accent))
+                                        .child(
+                                            bar(px(9.), t.accent).w(px(2.)).relative().top(px(2.5)),
+                                        ),
+                                )
+                                .child("routed")
+                                .child(
+                                    div()
+                                        .ml(px(8.))
+                                        .size(px(9.))
+                                        .rounded_full()
+                                        .border_1()
+                                        .border_color(t.muted),
+                                )
+                                .child("left alone"),
+                        ),
+                )
+                .child(timeline.element(&hover, t, cx, |p| &mut p.chart_hover))
+                .test_support(),
+            )
     }
 }
 

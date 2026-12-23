@@ -54,7 +54,7 @@ crates/crake/src/ovpn_file.rs 1
 crates/crake/src/panel/chart.rs 1
 crates/crake/src/panel/decisions.rs 5
 crates/crake/src/panel/leftover.rs 3
-crates/crake/src/panel/mod.rs 8
+crates/crake/src/panel/mod.rs 7
 crates/crake/src/panel/moments.rs 2
 crates/crake/src/panel/question.rs 2
 crates/crake/src/panel/staying.rs 2

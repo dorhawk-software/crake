@@ -1,0 +1,24 @@
+hour
+A31 cursor Point { x: 226px, y: 120.5px } Crosshair
+settings
+A31 cursor Point { x: 419px, y: 21.5px } PointingHand
+traffic
+A31 cursor Point { x: 71px, y: 685.5px } PointingHand
+full-log
+A31 cursor Point { x: 212px, y: 685.5px } PointingHand
+helpdesk
+A31 cursor Point { x: 367px, y: 685.5px } PointingHand
+panel-detail
+A31 cursor Point { x: 198px, y: 208.5px } PointingHand
+switch
+A31 cursor Point { x: 412px, y: 208.5px } PointingHand
+decision
+A31 cursor Point { x: 226px, y: 547.5px } PointingHand
+A31 cursor Point { x: 24px, y: 511.5px } PointingHand
+decision-time
+A31 cursor Point { x: 411.5px, y: 524.5px } PointingHand
+act
+A31 cursor Point { x: 404px, y: 561.5px } PointingHand
+A31 cursor Point { x: 410px, y: 80px } Crosshair
+A31 cursor Point { x: 410px, y: 121px } Crosshair
+A31 cursor Point { x: 410px, y: 160px } Crosshair

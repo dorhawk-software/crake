@@ -794,8 +794,6 @@ crates/crake/src/model/mod.rs	number	pub fn marks_within(&self, span: f32, tunne
 crates/crake/src/model/mod.rs	number	pub pid: u32,
 crates/crake/src/model/mod.rs	number	pub started: u64,
 crates/crake/src/model/mod.rs	number	pub used_ago: Option<u64>,
-crates/crake/src/model/mod.rs	pair	let events: Vec<(f32, &LogEntry, bool)> = standing::decisions(&self.log)
-crates/crake/src/model/mod.rs	pair	let mut groups: Vec<(f32, bool, Vec<standing::Decision>)> = Vec::new();
 crates/crake/src/model/mod.rs	pair	let parts: Vec<(String, String)> = entries
 crates/crake/src/model/mod.rs	pair	pub days: Vec<(u64, u64)>,
 crates/crake/src/model/mod.rs	pair	pub failed: Option<(String, Instant)>,
@@ -1409,7 +1407,6 @@ crates/crake/src/requests.rs	key	.get("display_name")
 crates/crake/src/requests.rs	key	assert_eq!(sessions["initech"].0, "/s/1");
 crates/crake/src/requests.rs	key	assert_eq!(sessions["initech"].0, "/s/2");
 crates/crake/src/requests.rs	list	bytes: Vec<u8>,
-crates/crake/src/requests.rs	list	fn undo(tunnel: String, hosts: Vec<String>, cx: &mut App) {
 crates/crake/src/requests.rs	list	let off: Vec<String> = model
 crates/crake/src/requests.rs	literal	.any(|x| x.name == t && x.protocol == "openvpn3");
 crates/crake/src/requests.rs	literal	.filter(|t| t.state == "off" && left_on.contains(&t.name))
@@ -1421,7 +1418,6 @@ crates/crake/src/requests.rs	text	fn dismiss(key: String, cx: &mut App) {
 crates/crake/src/requests.rs	text	fn dismiss_trouble(tunnel: String, cx: &mut App) {
 crates/crake/src/requests.rs	text	fn reconnect(tunnel: String, cx: &mut App) {
 crates/crake/src/requests.rs	text	fn session_ended(sessions: &mut Sessions, tunnel: &str, path: &str) -> bool {
-crates/crake/src/requests.rs	text	fn undo(tunnel: String, hosts: Vec<String>, cx: &mut App) {
 crates/crake/src/requests.rs	text	pub(super) fn remember_on(tunnel: &str, on: bool, cx: &mut App) {
 crates/crake/src/requests.rs	text	tunnel: &str,
 crates/crake/src/requests.rs	text	tunnel: &str,

@@ -53,6 +53,8 @@ impl Opened {
     }
 }
 
+mod linked;
+
 #[gpui_kit::test]
 fn each_switch_turns_its_own_tunnel(cx: &mut TestAppContext) {
     let w = open(cx, Prefs::default());
@@ -301,13 +303,13 @@ fn a_service_windows_wouldnt_start_says_why(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let (title, _) = crate::service::said(&crate::service::Stopped::Denied, "");
     assert!(w.shows_element(gpui_kit::ElementId::Name(title.into()), cx));
-    // Without a reason: as before.
+    // Without a reason, only reachability is known.
     w.model.update(cx, |m, cx| {
         m.stopped = None;
         cx.notify();
     });
     cx.run_until_parked();
-    let plain = gpui_kit::ElementId::Name("Crake\u{2019}s service isn\u{2019}t running.".into());
+    let plain = gpui_kit::ElementId::Name("Crake can\u{2019}t reach its service.".into());
     assert!(w.shows_element(plain, cx));
 }
 
@@ -650,8 +652,7 @@ fn a_short_name_waits_for_you_at_the_top(cx: &mut TestAppContext) {
     }
 }
 
-/// A tunnel that lost its gateway says so, with the dashed head
-/// (tray-panel.html?moment=back).
+/// A lost gateway keeps its switch on while Crake reconnects.
 #[gpui_kit::test]
 fn a_tunnel_that_lost_its_gateway_says_so(cx: &mut TestAppContext) {
     let w = open(cx, Prefs::default());

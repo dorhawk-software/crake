@@ -2,6 +2,7 @@
 //! tunnels, OpenVPN 3 sessions.
 
 use super::*;
+mod demo;
 
 /// How long after the user switches a tunnel on its sign-in may open by
 /// itself, should the sign-in kept from before have run out: they're
@@ -190,6 +191,13 @@ pub(super) fn sign_in_to_open(
 
 pub(super) fn on_request(request: Request, cx: &mut App) {
     debug(&format!("request: {request:?}"));
+    if cx.global::<Shell>().demo && demo::handles(&request) {
+        cx.global::<Shell>().model.clone().update(cx, |model, cx| {
+            demo::apply(model, &request);
+            cx.notify();
+        });
+        return;
+    }
     let commands = cx.global::<Shell>().commands.clone();
     let send = |c: Command| {
         commands.send_blocking(c).ok();
@@ -239,12 +247,14 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
             }
         }
         Request::Answer(t, id, text) => send(Command::Answer(t, id, text)),
-        Request::Undo(t, hosts) => undo(t, hosts, cx),
+        Request::Undo(t, hosts) => send(Command::Undo(t, hosts)),
         Request::Redo(t, hosts) => send(Command::Redo(t, hosts)),
         Request::Log => open_log(cx),
+        Request::LogAt(at) => log_view::open_at(at, cx),
         Request::Traffic => open_traffic(cx),
         Request::EditProfile(t) => open_profile_editor(t, cx),
         Request::Reconnect(t) => reconnect(t, cx),
+        Request::RetryLost(t) => retry_lost(t, cx),
         Request::Machine(t, event) => crate::link::restarts::heard(t, event, cx),
         Request::StartMachine(t) => crate::link::start::start_client(t, cx),
         Request::Live => {
@@ -474,49 +484,6 @@ fn session_ended(sessions: &mut Sessions, tunnel: &str, path: &str) -> bool {
     true
 }
 
-/// Send hosts direct and keep them so (the panel's Undo).
-fn undo(tunnel: String, hosts: Vec<String>, cx: &mut App) {
-    if !cx.global::<Shell>().demo {
-        let _ = cx
-            .global::<Shell>()
-            .commands
-            .send_blocking(Command::Undo(tunnel, hosts));
-        return;
-    }
-    // No craked in demo mode: the decision it would log, as it says it.
-    let model = cx.global::<Shell>().model.clone();
-    model.update(cx, |m, cx| {
-        let name = m
-            .log
-            .iter()
-            .rev()
-            .find(|e| e.hosts == hosts)
-            .and_then(|e| {
-                e.message
-                    .strip_prefix("Sent ")?
-                    .split(" through ")
-                    .next()
-                    .map(str::to_owned)
-            })
-            .unwrap_or_else(|| hosts.join(", "));
-        m.apply(crate::client::Update::Appended(crake_proto::LogEntry {
-            ts: jiff::Timestamp::now().to_string(),
-            kind: crake_proto::LogKind::Undone,
-            tunnel: Some(tunnel),
-            message: format!("{name} goes direct again."),
-            reason: Some(
-                "You undid the route. Crake won\u{2019}t learn this host again on its own.".into(),
-            ),
-            hosts,
-            others: Vec::new(),
-            short: None,
-            race: None,
-            outage: None,
-        }));
-        cx.notify();
-    });
-}
-
 /// A notice seen ("Got it", "Not now"): remembered, and a leftover OpenVPN 3
 /// process's amber badge goes from the tray at once.
 fn dismiss(key: String, cx: &mut App) {
@@ -549,6 +516,27 @@ fn dismiss_trouble(tunnel: String, cx: &mut App) {
             .commands
             .send_blocking(Command::DismissTrouble(tunnel));
     }
+}
+
+fn retry_lost(prefs::TunnelName(tunnel): prefs::TunnelName, cx: &mut App) {
+    let shell = cx.global::<Shell>();
+    let model = shell.model.clone();
+    if !model
+        .read(cx)
+        .tunnels
+        .iter()
+        .any(|t| t.name == tunnel && crate::model::reconnecting(t))
+    {
+        return;
+    }
+    if shell.demo {
+        model.update(cx, |m, cx| {
+            demo::apply(m, &Request::Switch(tunnel, true));
+            cx.notify();
+        });
+        return;
+    }
+    reconnect(tunnel, cx);
 }
 
 /// Off, then on again once craked says it's off: a tunnel whose profile
@@ -590,7 +578,7 @@ fn reconnect(tunnel: String, cx: &mut App) {
 }
 
 /// How long a reconnect waits for the tunnel to go off, and how often it looks.
-const RECONNECT_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+pub(crate) const RECONNECT_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
 const RECONNECT_POLL: std::time::Duration = std::time::Duration::from_millis(200);
 
 /// The demo's counters, in the state CRAKE_DEMO names.

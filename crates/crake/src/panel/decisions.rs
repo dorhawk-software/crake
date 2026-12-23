@@ -16,7 +16,12 @@ impl Panel {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let rows = model.decisions(DECISIONS);
-        let mut list = div().pb(px(2.)).child(self.decisions_heading(model, t, cx));
+        let mut list = div()
+            .flex_none()
+            .border_t_1()
+            .border_color(t.line)
+            .pb(px(14.))
+            .child(self.decisions_heading(model, t, cx));
         let last = rows.len().saturating_sub(1);
         if rows.is_empty() {
             list = list.child(
@@ -28,7 +33,8 @@ impl Panel {
                     .child("Nothing yet. Crake routes nothing until something needs a tunnel."),
             );
         }
-        for (i, d) in rows.into_iter().enumerate() {
+        for (i, mut d) in rows.into_iter().enumerate() {
+            prepare_history(&mut d, &model.tunnels);
             // A decision made while the panel is open slides in from above.
             let arrived = self.motion.arrival(&d.entry.ts);
             // Crake's first route says so, once; a route another tunnel
@@ -50,7 +56,7 @@ impl Panel {
                     .child(
                         div()
                             .relative()
-                            .mx(px(18.))
+                            .mx(px(16.))
                             .pl(px(GUTTER))
                             .pb(px(14.))
                             .when(i != last, |d| {
@@ -85,26 +91,20 @@ impl Panel {
         list
     }
 
-    /// "What Crake did", and its "?": a host shows up there once, and how
+    /// The heading opens the existing explanation: a host shows up there once, and how
     /// long it is kept (hover or click it; Settings' pattern).
     fn decisions_heading(&self, model: &Model, t: &Theme, cx: &mut Context<Self>) -> Div {
         let open = self.help_open;
         let mut q = div().relative().flex_none().child(
             div()
                 .id("what-crake-did-help")
-                .size(px(18.))
+                .h(px(20.))
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded_full()
+                .rounded(px(4.))
                 .cursor_pointer()
-                .child(
-                    svg()
-                        .path("crake/help.svg")
-                        .size(px(15.))
-                        // practices-allow pop: pointed at, as every control answers the pointer
-                        .text_color(if open { t.accent } else { t.muted }),
-                )
+                .child("What Crake did")
                 .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
                     this.help_open = *hovered;
                     cx.notify();
@@ -126,7 +126,7 @@ impl Panel {
                 .id("what-crake-did-card")
                 .absolute()
                 .top(px(24.))
-                .left(px(-96.))
+                .left_0()
                 .w(px(340.))
                 .py(px(10.))
                 .px(px(12.))
@@ -150,14 +150,13 @@ impl Panel {
         }
         div()
             .pt(px(14.))
-            .pb(px(10.))
-            .px(px(18.))
+            .pb(px(8.))
+            .px(px(16.))
             .flex()
             .items_center()
             .gap(px(6.))
-            .text_size(px(13.))
+            .text_size(px(14.))
             .font_weight(FontWeight::SEMIBOLD)
-            .child("What Crake did")
             .child(q)
     }
 
@@ -183,37 +182,58 @@ impl Panel {
                 ("crake/mark-pinned.svg", t.ink, false)
             }
             _ if step == Some(crake_proto::ShortStep::Forgotten) => {
-                ("crake/line-undone.svg", t.muted, true)
+                ("crake/tray-undone.svg", t.muted, true)
             }
             LogKind::Routed if d.entry.message.starts_with("Pinned") => {
                 ("crake/mark-pinned.svg", t.ink, false)
             }
-            LogKind::Routed => ("crake/line-routed.svg", t.accent, true),
-            LogKind::Undone => ("crake/line-undone.svg", t.muted, true),
+            LogKind::Routed => ("crake/tray-routed.svg", t.accent, true),
+            LogKind::Undone => ("crake/tray-undone.svg", t.muted, true),
             LogKind::Asked => ("crake/help.svg", t.accent, false),
-            _ => ("crake/line-left-alone.svg", t.muted, true),
+            _ => ("crake/tray-left.svg", t.muted, true),
         };
+        let at = d.at();
+        let selected = at.is_some_and(|stamp| self.history.linked.contains(&stamp));
         let time = div()
+            .id(("decision-time", i))
+            .track_focus(&self.history.times[i])
+            .keys()
+            .cursor_pointer()
+            .on_click(cx.listener(move |this, _, _, cx| {
+                cx.stop_propagation();
+                this.send(at.map_or(Request::Log, Request::LogAt))
+            }))
             .flex_none()
             .font_family(fonts::MONO)
             .text_size(px(13.))
             // On the sentence's first line, however many it takes.
             .line_height(px(20.))
-            .text_color(t.muted)
-            .child(d.time.clone());
+            .text_color(if selected { t.accent } else { t.muted })
+            .when(selected, |time| time.underline())
+            .child(d.time.clone())
+            .test_support();
         // A short name two tunnels know: which one, under the reason.
-        let choices = d.entry.short.as_ref().map_or(0, |s| s.full.len());
-        let choose = (d.action == Some(Action::Use) && choices > 1)
-            .then(|| self.short_choices(i, &d.entry, t, cx));
+        let choose = d
+            .entry
+            .short
+            .as_ref()
+            .filter(|s| d.action == Some(Action::Use) && s.full.len() > 1)
+            .map(|_| self.short_choices(i, &d.entry, t, cx));
         let act = if choose.is_none() {
             self.act(i, &d, t, cx)
         } else {
             None
         };
         // The day's line runs down the rows; the last one lets it fade.
-        let line = div().absolute().left(px(LINE_X)).top_0().w(px(LINE));
+        let line = div()
+            .absolute()
+            .left(px(LINE_X))
+            .top_0()
+            // practices-allow pop: the line starts at the first glyph, fixed for each position
+            .when(i == 0, |d| d.top(px(10.)))
+            .w(px(LINE));
         let line = if last {
-            line.h(px(LINE_FADES)).bg(gpui_kit::linear_gradient(
+            line.bottom_0().bg(gpui_kit::linear_gradient(
                 DOWN,
                 gpui_kit::linear_color_stop(t.line_strong, 0.),
                 // To the line's own colour, clear: to clear black it
@@ -234,7 +254,7 @@ impl Panel {
                 .path(mark)
                 .absolute()
                 .left_0()
-                .top_0()
+                .top(px(10.))
                 .w(px(GUTTER))
                 .h(px(MARK))
                 .text_color(color)
@@ -243,65 +263,95 @@ impl Panel {
                 .path(mark)
                 .absolute()
                 .left(px(SIGN_X))
-                .top(px(1.))
+                .top(px(11.))
                 .size(px(18.))
                 .text_color(color)
         };
         div()
+            .id(("decision", i))
+            .cursor_pointer()
+            .on_click(
+                cx.listener(move |this, _, _, _| {
+                    this.send(at.map_or(Request::Log, Request::LogAt))
+                }),
+            )
+            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                if *over {
+                    this.history.row = at;
+                } else if this.history.row == at {
+                    this.history.row = None;
+                }
+                cx.notify();
+            }))
             .relative()
-            .mx(px(18.))
+            .mx(px(16.))
             .pl(px(GUTTER))
-            // practices-allow pop: the last row's place, as rows come and go
-            .pb(px(if last { 6. } else { 14. }))
+            .pr(px(4.))
+            .py(px(10.))
+            .when(selected, |row| {
+                row.child(
+                    div()
+                        .id(("linked-history", i))
+                        .absolute()
+                        .left(px(-8.))
+                        .right(px(-8.))
+                        .top_0()
+                        .bottom_0()
+                        .rounded(px(6.))
+                        .bg(t.accent_soft)
+                        .test_support(),
+                )
+            })
             .child(line)
             .child(mark)
             .child(
                 div()
+                    .id(("decision-message", i))
                     .flex()
                     .items_start()
-                    .gap(px(12.))
+                    .gap(px(8.))
                     .child(
                         div()
                             .flex_1()
                             .min_w_0()
                             .text_size(px(14.))
                             .line_height(px(20.))
-                            .child(crate::said::said(&d.entry.message)),
+                            .child(crate::said::said(&d.entry.message).tray_message()),
                     )
-                    .child(time),
+                    .child(time)
+                    .test_support(),
             )
-            .child(
+            .children(d.entry.reason.as_deref().map(|reason| {
                 div()
                     .flex()
-                    .items_start()
-                    .mt(px(2.))
+                    .items_center()
+                    // practices-allow pop: action rows reserve the gap through the button's fade
+                    .when(act.is_some(), |line| line.mt(px(8.)))
                     .child(
                         div()
+                            .id(("decision-reason", i))
                             .flex_1()
                             .min_w_0()
                             .text_size(px(13.))
                             .line_height(px(19.))
                             .text_color(t.muted)
-                            .child(crate::said::said(
-                                d.entry.reason.as_deref().unwrap_or_default(),
-                            )),
+                            .child(crate::said::said(reason)),
                     )
-                    .children(act),
-            )
+                    .children(act)
+            }))
             .children(asked)
             .children(choose)
+            .test_support()
             .into_any_element()
     }
 }
 
 /// The row's gutter, where the line and what leaves it are drawn.
-const GUTTER: f32 = 46.;
+const GUTTER: f32 = 40.;
 /// The line: its left edge in the gutter and its weight (the identity's
-/// 1.5 px, centred on 12.75).
-const LINE_X: f32 = 12.;
+/// 1.5 px, centred on 8.75).
+const LINE_X: f32 = 8.;
 const LINE: f32 = 1.5;
-/// How far the line runs under the last row before it has faded.
-const LINE_FADES: f32 = 56.;
 /// A gradient's angle that runs top to bottom.
 const DOWN: f32 = 180.;
 /// The height of a drawing on the line.
@@ -318,9 +368,10 @@ impl Panel {
         d: &Decision,
         t: &Theme,
         cx: &mut Context<Self>,
-    ) -> Option<impl IntoElement> {
+    ) -> Option<impl IntoElement + use<>> {
         let offered = d.action.is_some();
-        let was = (d.entry.kind == crake_proto::LogKind::Routed).then_some(Action::Undo);
+        let was = (d.entry.kind == crake_proto::LogKind::Routed && d.entry.reason.is_some())
+            .then_some(Action::Undo);
         let action = d.action.clone().or(was)?;
         let display = self.model.read(cx).display_of(d.entry.tunnel.as_deref());
         let label = match action {
@@ -330,11 +381,13 @@ impl Panel {
             Action::Use => format!("Use {}", crate::model::waiting::possessive(&display)),
         };
         let entry = d.entry.clone();
-        let button = button(("act", i), label, t)
-            .px(px(11.))
+        let target = if offered { "act" } else { "leaving-action" };
+        let button = button((target, i), label, t)
+            .px(px(10.))
             .h(px(30.))
             .when(offered, |b| {
-                b.keys().on_click(cx.listener(move |this, _, _, _| {
+                b.keys().on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
                     if let Some(r) = request(&action, &entry, 0) {
                         this.send(r);
                     }
@@ -354,12 +407,8 @@ impl Panel {
     /// short name, as moment C offers "Use Nordbank".
     fn short_choices(&self, i: usize, entry: &LogEntry, t: &Theme, cx: &mut Context<Self>) -> Div {
         let mut actions = div().flex().items_center().gap(px(16.)).mt(px(6.));
-        let full = entry
-            .short
-            .as_ref()
-            .map(|s| s.full.clone())
-            .unwrap_or_default();
-        for (j, (tunnel, _)) in full.iter().enumerate() {
+        let short = entry.short.as_ref().expect("a choice of short names");
+        for (j, (tunnel, _)) in short.full.iter().enumerate() {
             let display = self.model.read(cx).display_of(Some(tunnel));
             let entry = entry.clone();
             actions = actions.child(
@@ -369,7 +418,8 @@ impl Panel {
                     t,
                 )
                 .keys()
-                .on_click(cx.listener(move |this, _, _, _| {
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
                     if let Some(r) = request(&Action::Use, &entry, j) {
                         this.send(r);
                     }
@@ -383,6 +433,25 @@ impl Panel {
 
 /// Room for this many tunnels' "Use …" per row in their ids.
 const CHOICES: usize = 8;
+
+/// Only connected tunnels have a current route to undo.
+fn prepare_history(d: &mut Decision, tunnels: &[crate::client::Tunnel]) {
+    if d.entry.kind != crake_proto::LogKind::Routed {
+        return;
+    }
+    // Keep an earlier, superseded route as a single link to the full record.
+    if d.superseded {
+        d.entry.reason = None;
+    }
+    if d.action == Some(Action::Undo)
+        && !tunnels.iter().any(|t| {
+            Some(&t.name) == d.entry.tunnel.as_ref()
+                && t.is() == crake_proto::TunnelState::Connected
+        })
+    {
+        d.action = None;
+    }
+}
 
 /// What a decision's button asks of craked: about its hosts, or about its
 /// short name (`choice`: which tunnel's full name, for Use; Redo uses the

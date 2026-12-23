@@ -83,6 +83,7 @@ impl Model {
                 continue;
             }
             let row = Row {
+                at: ts,
                 time: at.strftime("%H:%M").to_string(),
                 kind: e.kind,
                 text: e.message.clone(),
@@ -210,6 +211,7 @@ pub enum Show {
 /// One row of the log.
 #[derive(Clone, Debug)]
 pub struct Row {
+    pub at: jiff::Timestamp,
     /// "13:21", local time.
     pub time: String,
     pub kind: LogKind,

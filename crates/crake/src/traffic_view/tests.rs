@@ -220,8 +220,19 @@ fn an_arrow_opens_a_destinations_addresses(cx: &mut TestAppContext) {
         .unwrap()
     };
     let closed = height(cx);
+    cx.update(|cx| cx.set_reduce_motion(false));
     w.click(("unfold", teams), cx);
-    assert!(height(cx) > closed, "its addresses show");
+    height(cx);
+    cx.executor().advance_clock(Duration::from_millis(32));
+    let opening = height(cx);
+    assert!(opening > closed, "its addresses begin to show");
+    w.click(("unfold", teams), cx);
+    assert!(height(cx) > closed, "reversing must not snap shut");
+    cx.executor().advance_clock(Duration::from_secs(1));
+    assert_eq!(height(cx), closed);
+    cx.update(|cx| cx.set_reduce_motion(true));
+    w.click(("unfold", teams), cx);
+    assert!(height(cx) > opening, "reduced motion opens fully at once");
     w.click(("unfold", teams), cx);
     assert_eq!(height(cx), closed);
 }

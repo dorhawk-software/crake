@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · Tray and Traffic</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--wash:#e2f1ef;--warn:#fcf4e4;--red:#b42318;--on:#fff;--desk:#e9e9e5}
+:root.dark{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--wash:#17332f;--warn:#2c2618;--red:#f97066;--on:#0b1514;--desk:#121314}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Next,sans-serif}
+a{color:var(--accent)}
+main{max-width:976px;margin:auto;padding:24px}
+header,.row,.tools,.heading,.bar,.actions,.options{display:flex;align-items:center;gap:10px}
+header,.heading,.bar,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:16px}
+.brand{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
+.brand svg{width:24px;height:24px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.12;letter-spacing:-.025em;margin:24px 0 8px}
+.intro{max-width:68ch;color:var(--muted)}
+button,select{color:inherit;font:600 14px/20px Next,sans-serif;border:1px solid var(--edge);border-radius:6px;padding:6px 12px;background:var(--paper);cursor:pointer;white-space:nowrap;transition:background .16s,color .16s}
+button:hover,select:hover{background:var(--soft)}
+button:active{background:var(--wash)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tools{margin:20px 0 24px;flex-wrap:wrap;font-size:14px}
+.tools span{color:var(--muted);margin-left:auto}
+.options{align-items:flex-start;justify-content:space-between;gap:24px}
+figure{width:min(100%,452px);min-width:0}
+figcaption{margin-bottom:12px}
+h2{font-size:20px;line-height:28px}
+figcaption p{color:var(--muted);font-size:15px;margin-top:4px;text-wrap:pretty}
+.pick{color:var(--accent);font-size:14px;font-weight:600;margin-left:8px}
+.panel,dialog{background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 36px -20px #0005,0 2px 6px #0000000a;font-size:14px;line-height:20px;overflow:hidden}
+.panel{--pad:16px;position:relative;transition:background-color .18s,color .18s}
+.bar{padding:12px var(--pad) 8px}
+.bar button{border:0;padding:6px;display:grid;place-items:center}
+.bar svg{display:block}
+.bar .brand{margin-right:auto}
+.status,.sub,small{font-size:13px;line-height:19px;color:var(--muted)}
+.status{display:flex;align-items:center;gap:6px}
+.status:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.idle:before{background:var(--edge)}
+.lost:before{background:var(--red)}
+.summary{padding:2px var(--pad) 0;font-size:16px;line-height:22px;font-weight:600}
+.hour{margin:8px var(--pad) 6px;cursor:crosshair;touch-action:pan-y;--bars:#d8d9d5}
+.dark .hour{--bars:#3e4246}
+.hour svg{width:100%;height:46px;display:block;overflow:visible}
+.hour .volume{fill:var(--bars)}
+.hour .pointed{fill:var(--muted)}
+.hour .guide{stroke:var(--edge);stroke-dasharray:2 3;visibility:hidden}
+.hour .mark{stroke:var(--paper);stroke-width:3px;paint-order:stroke fill}
+.hour .miss.selected{stroke:var(--ink)}
+.hour .outline{stroke:var(--edge);stroke-width:7;stroke-linejoin:round;visibility:hidden}
+.hour svg:has(.mark.selected) .outline{visibility:visible}
+.axis,.legend{display:flex;align-items:center;color:var(--muted);font-size:12px;line-height:18px}
+.axis{justify-content:space-between;font:11px/18px Machine,monospace;margin-top:2px;height:20px}
+.axis span{flex:1}
+.axis span:nth-child(2){text-align:center}
+.axis span:nth-child(3){text-align:right}
+.axis output{display:none}
+.reading .axis span{display:none}
+.reading .axis output{display:block;font:12px/18px Next,sans-serif;white-space:nowrap}
+.reading .axis time{float:none;font:11px/18px Machine,monospace;margin:0 8px 0 0}
+.legend{gap:12px}
+.legend b{font-weight:600;margin-right:auto;color:var(--ink)}
+.legend i{display:inline-block;width:4px;height:10px;background:var(--bars);margin-right:4px}
+.legend .routed{background:var(--accent);width:3px;border-radius:4px 4px 0 0;box-shadow:5px 3px 0 -0.5px var(--accent);margin-right:10px}
+.legend .left{border:1px solid currentColor;width:9px;height:9px;border-radius:50%;background:none}
+.rows,.section{padding:0 var(--pad)}
+.rows{padding-bottom:8px}
+.row{padding:8px 0;min-height:58px}
+.row+.row{margin-top:4px}
+.row strong{font-size:15px;margin-right:8px}
+.tag{font-size:12px;line-height:18px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:4px;padding:2px 6px;display:inline-flex;align-items:center;gap:4px}
+.policy{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+.policy svg{flex:none;align-self:flex-start;margin-top:2px}
+code,time,button.host,.host-menu button{font:13px/19px Machine,monospace;overflow-wrap:anywhere}
+.switch{padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center;min-height:36px}
+.switch:hover{background:transparent}
+.switch span{width:46px;height:26px;border-radius:9999px;background:var(--edge);padding:4px;transition:background-color .18s cubic-bezier(.2,.8,.2,1)}
+.switch span:before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white;transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .18s cubic-bezier(.2,.8,.2,1)}
+.switch[aria-checked=true] span{background:var(--accent)}
+.switch[aria-checked=true] span:before{transform:translateX(20px);background:var(--on)}
+.switch:hover span{outline:2px solid var(--accent);outline-offset:2px}
+.row{position:relative;isolation:isolate}
+.row:before,.event:after{content:"";position:absolute;inset:0 -8px;z-index:-1;border-radius:6px;transition:background .16s}
+.row:has(.details:hover,.details:focus-visible):before,.event.linked:after{background:var(--wash);transition-duration:0s}
+.row .details{flex:1;display:flex;flex-direction:column;align-items:flex-start;background:none;border:none;text-align:left;white-space:normal;padding:0 16px 0 0;position:relative;font-weight:400}
+.details:after{content:"";width:6px;height:6px;border:solid var(--accent);border-width:2px 2px 0 0;position:absolute;right:2px;top:calc(50% - 4px);opacity:0;transform:translateX(-4px) rotate(45deg);transition:opacity .16s,transform .16s}
+.details:is(:hover,:focus-visible):after{opacity:1;transform:rotate(45deg)}
+@media(hover:none){.details:after{opacity:1;transform:rotate(45deg)}}
+button:active:not(:disabled){filter:brightness(.91)}
+.details:active{transform:translateY(1px)}
+.event{isolation:isolate}
+.event[data-minute]{cursor:pointer}
+.event .jump{background:none;border:none;color:var(--muted);float:right;font:13px/20px Machine,monospace;padding:0;margin-left:8px}
+.event .reason{margin-top:8px}
+.jump:hover,.linked .jump{color:var(--accent);text-decoration:underline}
+.section{border-top:1px solid var(--line);padding-block:14px}
+h3{font-size:14px;font-weight:600}
+.event{position:relative;padding:10px 4px 10px 40px;margin-top:8px}
+.event+.event{margin-top:0}
+.event:before{content:"";position:absolute;top:0;bottom:0;left:8px;width:1.5px;background:var(--edge)}
+.event:last-child:before{background:linear-gradient(var(--edge),transparent)}
+.event svg{position:absolute;left:0;top:10px;color:var(--muted)}
+.event:first-of-type:before{top:10px}
+.event[data-minute="57"] svg{color:var(--accent)}
+time{color:var(--muted);float:right;margin-left:8px}
+.reason{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px}
+.reason button,.notice button,.section button{font-size:13px;padding:4px 10px}
+.foot{display:grid;grid-template-columns:1fr 1fr 1.2fr;background:var(--soft)}
+.foot button{background:transparent;border:0;border-radius:0;padding:12px 0;position:relative}
+.foot button:hover{background:var(--wash)}
+.foot button+button:before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:1px solid var(--edge)}
+.foot button:focus-visible{outline-offset:-3px}
+.notice{margin:4px var(--pad) 12px;border-radius:8px;background:var(--warn);padding:12px}
+.notice button{margin-top:8px}
+.map{margin:2px var(--pad) 6px;background:var(--soft);border-radius:8px;padding:14px;min-height:148px}
+.map h3{margin-bottom:10px}
+.path{display:flex;align-items:center;gap:10px;min-height:30px}
+.path b{font-weight:600}
+.path i{flex:1;background:repeating-linear-gradient(to right,var(--edge) 0 2px,transparent 2px 5px);height:2px}
+.path span{font-size:13px}
+.path svg{color:var(--accent)}
+.compact .row{padding:8px 0;min-height:50px}
+.compact .row .policy{display:block}
+.section button.host{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:8px 0 10px;padding:8px 10px 8px 12px;text-align:left;white-space:normal}
+button.host:after{content:"";flex:none;width:16px;height:16px;background:var(--caret) center/contain no-repeat}
+.host-menu{position:fixed;inset:auto;margin:0;padding:4px;border:1px solid var(--edge);border-radius:8px;background:var(--paper);color:var(--ink);box-shadow:0 12px 24px -8px #0003;overflow:auto}
+.host-menu button{display:block;width:100%;padding:6px 8px;border:0;text-align:left;white-space:normal}
+.host-menu button+button{margin-top:4px}
+.host-menu [aria-selected=true]{background:var(--wash);color:var(--accent)}
+.host-menu button:focus-visible{outline-offset:-2px}
+@media(forced-colors:active){button.host:after{content:"⌄";float:right}}
+@media(prefers-reduced-motion:no-preference){
+  .host-menu{transition:opacity .16s ease-out,display .16s allow-discrete,overlay .16s allow-discrete;opacity:0}
+  .host-menu:popover-open{opacity:1}
+  @starting-style{.host-menu:popover-open{opacity:0}}
+}
+.lane{display:grid;grid-template-columns:72px 1fr 105px;align-items:center;gap:12px;font-size:13px;line-height:24px}
+.lane i{position:relative;border-top:2px dotted var(--muted);margin-right:8px}
+.lane i:after{content:"×";background:var(--paper);position:absolute;top:-13px;right:-8px;text-align:right;width:14px}
+.lane.ok i{width:30%;border-top:2px solid var(--muted)}
+.lane.ok i:after{content:"";width:7px;height:7px;background:var(--ink);border-radius:50%;top:-4.5px;right:-3px}
+.result{margin-top:6px}
+.result b{font-weight:600}
+dialog{color:inherit;max-width:min(94vw,480px);padding:16px;width:100%;max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#10171880}
+dialog h2{font-size:18px}
+#content{margin-top:14px}
+#content p+p{margin-top:10px}
+textarea{resize:vertical;width:100%;font:13px/20px Machine,monospace;border:1px solid var(--edge);background:var(--soft);color:inherit;border-radius:6px;padding:10px;margin-bottom:8px}
+.frame{overflow:hidden;margin:auto;width:100%;position:relative}
+iframe{border:0;position:absolute;transform-origin:top left;width:760px;height:1000px;left:0;top:0}
+#traffic{width:100%;margin-top:24px;padding-top:20px;border-top:1px solid var(--edge);scroll-margin-top:12px}
+#traffic .bar{border-bottom:1px solid var(--line);padding:14px 20px}
+#traffic .bar h2{margin-right:auto}
+#traffic .bar button{border:1px solid var(--edge);padding:6px 12px}
+.flow{position:relative;display:grid;grid-template-columns:140px 1fr 130px 1fr 294px;align-items:center;padding:12px 24px;background:var(--paper);row-gap:20px;isolation:isolate}
+.source,.route{background:var(--soft);border-radius:8px;display:grid;place-content:center;text-align:center;z-index:1}
+.source{grid-column:1;grid-row:1/span var(--ways);height:44px;font-weight:600}
+.route{grid-column:3;height:48px;border:0;border-radius:6px;font-weight:400;padding:4px}
+.route .rate{font-size:12px;line-height:16px}
+.endpoints{grid-column:5;min-height:88px;display:grid;align-content:center;z-index:1}
+.endpoint{display:flex;align-items:center;gap:6px;font-size:13px;min-height:22px}
+.endpoint .rate{margin-left:auto;font-size:12px}
+.endpoint svg{color:var(--accent);flex:none}
+.endpoint code{font-size:12px}
+.route:is(:hover,[aria-pressed=true]),.destination:hover{background:var(--wash)}
+.route[aria-pressed=true] strong{color:var(--accent)}
+.rate{font:13px/20px Machine,monospace;white-space:nowrap;color:var(--muted)}
+.wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wires path{stroke:var(--edge);stroke-width:1.5;fill:none}
+.wires circle{fill:var(--muted)}
+.wires .chosen,.wires g:hover .wire{stroke:var(--accent)}
+.wires .hit{stroke:transparent;stroke-width:16;cursor:pointer;pointer-events:stroke}
+.wires circle{pointer-events:none}
+.strip{padding:12px 20px;border-block:1px solid var(--line);--bars:#d8d9d5}
+.dark .strip{--bars:#3e4246}
+.strip svg{display:block;width:100%;height:62px}
+.strip .legend{flex-wrap:wrap;gap:8px}
+.strip .legend b{font-size:14px}
+.strip .legend i{background:#d8d9d5}
+:where(.dark) .strip .legend i{background:#3e4246}
+.strip .legend .via{background:var(--muted)}
+.strip .legend .routed{background:var(--accent)}
+.strip .axis span:last-child{text-align:right}
+.traffic-body{display:grid;grid-template-columns:1.45fr 1fr}
+.destinations{--host-inset:12px;padding:16px 20px;min-width:0}
+.hostlist{--scroll-clearance:12px;max-height:316px;overflow:auto;scrollbar-gutter:stable;scrollbar-color:var(--muted) transparent;padding-inline-end:var(--scroll-clearance);display:flex;flex-direction:column;gap:8px}
+/* An overlay thumb fits in the panel padding. Don't reserve that space twice. */
+.hostlist.overlay{margin-inline-end:calc(-1 * var(--scroll-clearance))}
+.hostlist button:focus-visible{outline-offset:-2px}
+.destinations .heading{margin-bottom:8px;min-height:34px}
+.destinations .heading h3{padding-inline-start:var(--host-inset)}
+.destination{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 80px 84px;border:0;width:100%;border-radius:6px;text-align:left;align-items:center;white-space:normal;padding:10px var(--host-inset);gap:8px;font-weight:400}
+.destination .rate{text-align:right}
+.destination small{display:block}
+.destination[aria-pressed=true]{background:var(--soft)}
+.traffic-body .section{border:0;border-left:1px solid var(--line);padding:20px;min-width:0}
+.traffic-body .lane{grid-template-columns:64px 1fr 92px;gap:8px}
+.traffic-body .host{max-width:100%}
+.traffic-body .result{margin-top:8px}
+.traffic-body .reason{flex-wrap:wrap}
+.paused circle{display:none}
+@media(prefers-reduced-motion:reduce){.wires circle{display:none}}
+@media(max-width:850px){
+  .flow{padding:16px 12px;grid-template-columns:min(38%,140px) 1fr min(36%,130px)}
+  .endpoints{display:none}
+  .source{height:auto;min-height:44px;padding:4px}
+  .strip,.destinations,.traffic-body .section{padding:12px}
+  .strip .legend b{width:100%}
+  .traffic-body{display:flex;flex-direction:column-reverse}
+  .traffic-body .section{border-left:0;border-bottom:1px solid var(--line)}
+  .destination{grid-template-columns:auto 1fr auto;row-gap:4px}
+  .destination>span:first-child{display:contents}
+  .destination code{grid-column:1/-1}
+  .destination .way{grid-row:2;grid-column:2}
+  .destination .rate{grid-column:3;grid-row:2}
+  #traffic .bar{padding:12px}
+  .options{flex-direction:column;align-items:center;gap:24px}
+  main{max-width:484px;padding:16px 12px 24px}
+  .tools span{width:100%;margin:0}
+  .panel{--pad:14px}
+  .foot button{font-size:13px}
+  header .sub{display:none}
+  .event{padding-left:34px}
+  .bar{gap:8px}
+}
+@media(max-width:380px){.panel{--pad:10px}.bar .brand{gap:4px}.foot{grid-template-columns:.75fr .8fr 1.35fr}.lane{grid-template-columns:64px 1fr 100px}}
+@media(prefers-reduced-motion:no-preference){dialog[open],.notice{animation:appear .18s ease-out}@keyframes appear{from{opacity:0}}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+<link rel="stylesheet" href="crake-picker.css">
+</head>
+<body data-allow="icon: Crake uses words alone on action buttons per DESIGN.md">
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#bird"/></svg>Crake <span class="sub">Tray panel proposal</span></div>
+  <div class="actions"><button id="today">Current panel</button><button id="theme">Dark</button></div>
+</header>
+<h1>From the tray to Traffic</h1>
+<p class="intro">Try the graph and tunnel names in A3.1, then open <a href="#traffic">C · Traffic</a> to follow a connection. These examples use made-up traffic. Nothing connects to a real gateway.</p>
+<div class="tools">
+  <label for="scenario">Try a state</label>
+  <select id="scenario" data-allow="scale: reserve the trailing chevron and its two clearances">
+    <option value="normal">Two tunnels on</option>
+    <option value="lost">ACME lost its connection</option>
+    <option value="full">Full tunnel</option>
+    <option value="off">All tunnels off</option>
+  </select>
+  <button id="reset">Reset</button><span>Changes appear in both panels.</span>
+</div>
+<div class="options">
+  <figure data-mock="history" data-reviewed="two-independent-reviewers 2026-12-23 cefbd8fc">
+    <figcaption><h2>A3.1 · Linked history <span class="pick">My pick</span></h2>
+    <p>Point at a mark to find its decision, or the other way round. Click to open the log at that minute.</p></figcaption>
+    <div class="panel" id="a"></div>
+  </figure>
+  <figure data-mock="routes" data-reviewed="two-independent-reviewers 2026-12-23 08220234">
+    <figcaption><h2>B · Routes first</h2>
+    <p>See the split, then check a particular host. The history moves to Full log to make room for the check.</p></figcaption>
+    <div class="panel compact" id="b"></div>
+  </figure>
+</div>
+<figure id="traffic" data-mock="traffic" data-reviewed="two-independent-reviewers 2026-12-23 6a5c1306">
+  <figcaption><div class="heading"><h2>C · Traffic</h2><button id="back">Back to the tray</button></div><p>Choose a path to filter the destinations. Select a host to see why it goes that way.</p></figcaption>
+  <div class="panel" id="live"></div>
+</figure>
+</main>
+<div id="host-menu" class="host-menu" popover role="listbox" aria-label="Check a host"></div>
+<dialog aria-labelledby="title"><div class="heading"><h2 id="title"></h2><button id="close">Close</button></div><div id="content"></div></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <mask id="cut"><rect width="24" height="24" fill="white"/><path d="M10 4h2v2h-2zM5.25 15h1.5l4.5 9h-1.5z" fill="black"/></mask>
+  <g id="bird"><path mask="url(#cut)" fill="currentColor" d="M4.82 15.30L3.09 12.73C1.16 7.45 2.73 4.08 6.61 2.67L9.78 1.52C11.19 1.00 12.77 1.63 13.52 3.03L19.35 2.58L15.00 4.89L15.25 5.59L19.81 4.73L15.32 7.96L14.81 9.42L14.94 12.41L14.62 16.88C14.62 19.88 19.50 21.38 21.75 24.00L1.50 24.00L3.38 16.50Z"/>
+  <path stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" d="M20.85 3.3l1.95-1.95M21.15 6.3l1.65-.49"/></g>
+</defs>
+</svg>
+<script>
+const $ = s => document.querySelector(s);
+const dialog = $('dialog');
+const names = ['ACME','Nordbank','Globex','Home lab'];
+const hosts = ['git.acme.internal','sftp.nordbank.example','www.example.org','docs.example.org','radio.example.org','wiki.acme.internal','jira.acme.internal','builds.acme.internal','mail.acme.internal','reports.nordbank.example'];
+const routes=[0,1,-1,-1,-1,0,0,0,0,1];
+const speeds=[278,96,684,213,38,72,18,125,35,62];
+const way=i=>active[2]?2:routes[i]===-1?-1:up(routes[i])&&!undone[i]?routes[i]:null;
+const routeName=i=>i===-1?'Direct':names[i];
+let active, lost, undone, host, history, retry, filter, paused=false;
+const svg = (paths,w=16,h=w) => `<svg aria-hidden="true" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${paths}"/></svg>`;
+const shield = svg('M7 1.5l5 2v3c0 3-2.5 5-5 6-2.5-1-5-3-5-6v-3z',14);
+const person = svg('M9.5 4a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M2 12.5c0-5.5 10-5.5 10 0',14);
+const lock = svg('M2 5h8v6H2zM3.5 5V3.5a2.5 2.5 0 0 1 5 0V5',12);
+function reset(){
+  filter=null;
+  clearTimeout(retry);
+  retry=null;
+  const choice = $('#scenario').value;
+  lost = choice==='lost';
+  active = [choice==='normal'||lost,choice==='normal'||lost,choice==='full',false];
+  undone = hosts.map(()=>false);
+  history = [];
+  host = 0;
+  render();
+}
+const up = i => active[i] && !(i===0 && lost);
+const count = i => routes.filter((route,index)=>route===i&&!undone[index]).length;
+const hostsLabel = n => `${n} host${n===1?'':'s'}`;
+const total = () => names.reduce((n,_,i)=>n+(up(i)?count(i):0),0);
+function summary(){
+  if(active[2]) return 'All traffic goes through Globex. Learning is off.';
+  if(lost) return up(1)?`${hostsLabel(count(1))} through Nordbank. ACME is unavailable.`:'ACME is unavailable. No hosts use a tunnel.';
+  if(!total()) return 'Everything goes direct.';
+  return `${hostsLabel(total())} ${total()===1?'uses a tunnel':'use tunnels'}. The rest goes direct.`;
+}
+function bar(){
+  const n = names.filter((_,i)=>up(i)).length;
+  const state = lost ? 'ACME disconnected' : n===0 ? 'All tunnels off' : `${n} tunnel${n===1?'':'s'} connected`;
+  return `<div class="bar"><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#bird"/></svg>Crake</div>
+    <span role="status" class="status ${lost?'lost':n?'':'idle'}">${state}</span>
+    <button data-act="settings" aria-label="Settings">${svg('M6 2v16M14 7v11M3.6 7.5h4.8M11.6 13h4.8',20)}</button></div>
+    ${lost?`<div class="notice"><b>ACME lost its connection.</b><p>Its ${count(0)} hosts are unreachable. Crake is trying again.</p><button data-act="retry" ${retry?'disabled aria-busy="true"':''}>${retry?'Reconnecting…':'Try now'}</button></div>`:''}`;
+}
+// One fixed hour of example traffic, independent of changes made now.
+const volumes = [3,5,4,7,5,4,6,3,7,11,15,9,13,22,17,12,24,16,19,10,7,12,6,5,3,6,4,5,9,6,3,7,13,8,6,4,7,5,4,6,12,19,13,26,17,10,18,24,12,16,8,12,6,5,4,8,13,17,7,5,4];
+// Leave the tick its own slot without losing the two bars under it.
+const barX=volumes.map((_,i)=>({56:380.5,57:384.5,58:399.5,59:404.5})[i]??2+i*6.8);
+function hour(){
+  const bars=volumes.map((height,i)=>`<rect class="volume" x="${barX[i]}" y="${45-height}" width="${i>=56&&i<=59?3:3.6}" height="${height}"/>`).join('');
+  return `<div class="hour" role="slider" tabindex="0" aria-label="Last hour, minute by minute" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60" aria-valuetext="${minute(60)}">
+    <div class="legend" data-allow="near: the right aligned legend and the time axis beneath are independent scales"><b>Last hour</b><span><i></i>direct</span><span><i class="routed"></i>routed</span><span><i class="left"></i>left alone</span></div>
+    <svg viewBox="0 0 416 46" preserveAspectRatio="none" aria-hidden="true">
+      ${bars}
+      <path class="guide" d="M0 1V45"/>
+      <defs><path id="tick" d="M389 45V6a1.6 1.6 0 0 1 3.2 0v39ZM394 45V16a1.6 1.6 0 0 1 3.2 0v29Z"/></defs>
+      <use class="outline" href="#tick"/>
+      <use class="mark" href="#tick" fill="var(--accent)"/>
+      <circle cx="262.2" cy="33" r="5" stroke="var(--paper)" stroke-width="4" fill="var(--paper)"/>
+      <circle class="miss" cx="262.2" cy="33" r="4.5" stroke="var(--muted)" stroke-width="1.6" fill="none"/>
+      <path d="M0 45.5H416" stroke="var(--edge)"/>
+    </svg>
+    <div class="axis"><span>12:24</span><span>12:54</span><span>now</span><output></output></div>
+  </div>`;
+}
+function minute(i){
+  const time = i<36 ? `12:${24+i}` : `13:${String(i-36).padStart(2,'0')}`;
+  const text = i===60&&undone[0]?'Undid the route for git.acme.internal.':i===57?'Sent git.acme.internal through ACME.':i===38?'Left 10.62.0.77 alone.':`${(volumes[i]*0.4).toFixed(1)} MB went direct.`;
+  return `${time} ${text}`;
+}
+function inspect(chart,i){
+  document.querySelectorAll('#a .section:not([inert]) .event[data-minute]').forEach(row=>row.classList.toggle('linked',Number(row.dataset.minute)===i));
+  const line=chart.querySelector('.guide');
+  chart.querySelectorAll('.pointed,.selected').forEach(el=>el.classList.remove('pointed','selected'));
+  chart.classList.toggle('reading',i!==null);
+  line.style.visibility=i===null?'hidden':'visible';
+  if(i===null) return;
+  const label=minute(i);
+  chart.setAttribute('aria-valuenow',i);
+  chart.setAttribute('aria-valuetext',label);
+  chart.querySelector('output').innerHTML=`<time>${label.slice(0,5)}</time>${label.slice(6)}`;
+  chart.querySelectorAll('.volume')[i].classList.add('pointed');
+  line.setAttribute('transform',`translate(${i===57?393.1:barX[i]+1.8} 0)`);
+  line.setAttribute('d',`M0 0V${i===57?1:i===38?25:42-volumes[i]}`);
+  if(i===38||i===57) chart.querySelector(i===38?'.miss':'.mark').classList.add('selected');
+}
+function bindHour(){
+  const chart=$('.hour');
+  chart.setAttribute('aria-description','Use the arrow keys to read each minute. Press Enter to open the log.');
+  chart.onclick=()=>openMinute(Number(chart.getAttribute('aria-valuenow')));
+  for(const row of document.querySelectorAll('#a .section:not([inert]) .event[data-minute]')){
+    const index=Number(row.dataset.minute);
+    row.onpointerenter=row.onfocusin=()=>inspect(chart,index);
+    row.onpointerleave=row.onfocusout=()=>inspect(chart,null);
+    row.onclick=e=>{if(!e.target.closest('[data-act]')) openMinute(index);};
+  }
+  chart.onpointerdown=chart.onpointermove=e=>{
+    const box=chart.getBoundingClientRect();
+    const x=(e.clientX-box.left)*416/box.width;
+    const nearest=barX.reduce((best,left,i)=>Math.abs(x-left-1.8)<Math.abs(x-barX[best]-1.8)?i:best,0);
+    inspect(chart,x>=388&&x<=398?57:Math.abs(x-262.2)<=6?38:nearest);
+  };
+  chart.onpointerleave=e=>{if(e.pointerType!=='touch') inspect(chart,null);};
+  chart.onblur=()=>inspect(chart,null);
+  chart.onfocus=()=>inspect(chart,Number(chart.getAttribute('aria-valuenow')));
+  chart.onkeydown=e=>{
+    const i=Number(chart.getAttribute('aria-valuenow'));
+    if(e.key==='Enter'){e.preventDefault();return openMinute(i);}
+    const next={Home:0,End:60,ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i+1,ArrowDown:i-1}[e.key];
+    if(e.key==='Escape') chart.blur();
+    if(next===undefined) return;
+    e.preventDefault();
+    inspect(chart,Math.max(0,Math.min(60,next)));
+  };
+}
+function openMinute(index){
+  const label=minute(index);
+  show(`Full log · ${label.slice(0,5)}`,`<p>${label.slice(6)}</p>${log(true)}`);
+  const target=dialog.querySelector(`[data-minute="${index}"]`);
+  target?.classList.add('linked');
+  target?.scrollIntoView({block:'nearest'});
+}
+function rows(compact){
+  const policies = ['ACME IT allows learning for <code>**.acme.internal</code>','Your profile · Learn as it goes','Globex IT requires a full tunnel. No learning.','Your profile · Learn as it goes'];
+  return `<div class="rows">${names.map((name,i)=>{
+    const managed = i===0||i===2;
+    const info = up(i) ? compact?'Connected':i===2?'All traffic':hostsLabel(count(i)) : i===0&&lost?'Reconnecting':'Off';
+    const brief = ['ACME IT · <code>**.acme.internal</code>','Learns as it goes',policies[2],'Learns as it goes'][i];
+    return `<div class="row"><button class="details" data-allow="same-look: tunnel rows grow with their policy text on narrow screens" aria-label="Open ${name} details" data-act="detail${i}"><span><strong>${name}</strong><span class="sub">${info}</span>
+      ${managed?`<span class="tag">${lock}Managed</span>`:''}</span>
+      <span class="sub policy">${compact?brief:`${managed?shield:person}<span>${policies[i]}</span>`}</span></button>
+      <button class="switch" role="switch" aria-label="${name}" aria-checked="${active[i]}" data-act="switch${i}"><span></span></button></div>`;
+  }).join('')}</div>`;
+}
+function log(full=false){
+  const action = undone[0]?'Allow learning':up(0)?'Undo':'';
+  const stamp=(index,text)=>full?`<time>${text}</time>`:`<button class="jump" aria-label="Open the log at ${text}">${text}</button>`;
+  return `<div class="section" data-allow="scale: the timeline reserves the width of its branching mark plus the text gap"><h3>What Crake did</h3>
+    ${history.slice(0,full?history.length:1).map(text=>`<div class="event" data-minute="60">${svg('M6 10h5',30,20)}${stamp(60,'13:24')}${text}</div>`).join('')}
+    <div class="event" data-minute="${undone[0]?60:57}">${svg(undone[0]?'M9 2q0 10 15 10m-4-4 4 4-4 4':'M9 1q0 11 12 11M24 5v10M29 9v6',32,20)}
+    ${stamp(undone[0]?60:57,undone[0]?'13:24':'13:21')}${undone[0]?'Undid the route for':'Sent'} <code>git.acme.internal</code>${undone[0]?'.':' through ACME.'}
+    <div class="reason sub"><span>${undone[0]?'Crake won’t learn this host again on its own.':'No direct answer. ACME answered in 38 ms.'}</span>
+    ${action?`<button class="inline" data-act="undo0">${action}</button>`:''}</div></div>
+    ${undone[0]?`<div class="event" data-minute="57">${svg('M9 1q0 11 12 11M24 5v10M29 9v6',32,20)}${stamp(57,'13:21')}Sent <code>git.acme.internal</code> through ACME.</div>`:''}
+    <div class="event" data-minute="38">${svg('M2 10h13',30,20)}${stamp(38,'13:02')}Left <code>10.62.0.77</code> alone.
+    <div class="sub">No answer directly or through ACME.</div></div></div>`;
+}
+function map(){
+  const path = (label,value,direct=false)=>`<div class="path"><b>${label}</b><i></i><span>${value}</span>${direct?'':svg('M4 2v11M10 6v7',14)}</div>`;
+  return `<div class="map"><h3>Where traffic goes</h3>${active[2]?path('Globex','All traffic'):
+    path('Direct',lost?'Other reachable hosts':total()?'Everything else':'All traffic',true)+names.map((name,i)=>i===2||i===3&&!up(i)?'':path(name,up(i)?hostsLabel(count(i)):lost&&!i?`${count(i)} unreachable`:'Off',!up(i))).join('')}</div>`;
+}
+function result(){
+  if(active[2]) return 'Globex takes all traffic, including this host.';
+  const route=routes[host];
+  if(route===-1) return 'This site answers directly. It doesn’t need a tunnel.';
+  if(undone[host]) return `<div class="reason">You undid this route. Crake won’t learn it again.<button class="inline" data-act="undo${host}">Allow learning</button></div>`;
+  if(!up(route)) return `${names[route]} ${lost&&route===0?'lost its connection':'is off'}. This host didn’t answer directly.`;
+  if(host>2) return `<div class="reason">Only ${names[route]} knows this name. Crake uses that tunnel.<button class="inline" data-act="undo${host}">Undo</button></div>`;
+  return `<div class="lane">Direct<i></i>No reply in 3 s</div><div class="lane ok">${names[route]}<i style="width:${host?48:30}%"></i>${host?61:38} ms</div><div class="reason"><b>This host goes through ${names[route]}.</b><button class="inline" data-act="undo${host}">Undo</button></div>`;
+}
+function check(id='host'){
+  return `<div class="section"><h3><label for="${id}">Check a host</label></h3>
+    <button class="host" id="${id}" aria-haspopup="listbox" aria-controls="host-menu" aria-expanded="false">${hosts[host]}</button>
+    <div class="result" aria-live="polite">${result()}</div></div>`;
+}
+function trafficStrip(){
+  const bars=Array.from({length:60},(_,i)=>{
+    const direct=volumes[(i*7)%60]*1.3;
+    const tunnel=volumes[(i+21)%60]*.7;
+    return `<rect x="${i*10}" y="${60-tunnel-direct}" width="6" height="${direct}" fill="var(--bars)"/><rect x="${i*10}" y="${60-tunnel}" width="6" height="${tunnel}" fill="var(--muted)"/>`;
+  }).join('');
+  return `<div class="strip"><div class="legend"><b>Last 5 minutes</b><span><i></i>direct</span><span><i class="via"></i>through tunnels</span><span><i class="routed"></i>routed</span></div>
+    <svg viewBox="0 0 600 62" preserveAspectRatio="none" aria-label="Traffic since 13:19. One host routed at 13:21." role="img">
+    ${bars}<path d="M237 60V7a1 1 0 0 1 2 0V60ZM240 60V19a1 1 0 0 1 2 0V60Z" fill="var(--accent)" stroke="var(--paper)" stroke-width="2" paint-order="stroke fill"/>
+    <path d="M0 60.5H600" stroke="var(--edge)"/></svg>
+    <div class="axis"><span>13:19</span><span>now</span></div></div>`;
+}
+function traffic(){
+  const connected=hosts.map((_,i)=>i).filter(i=>way(i)!==null);
+  const paths=[0,1,2,-1].filter(r=>connected.some(i=>way(i)===r));
+  if(!paths.includes(filter)) filter=null;
+  const visible=connected.filter(i=>filter===null||way(i)===filter);
+  const speed=list=>list.reduce((sum,i)=>sum+speeds[i],0);
+  const branches=paths.map((r,j)=>{
+    const list=connected.filter(i=>way(i)===r).sort((a,b)=>speeds[b]-speeds[a]);
+    const groups=list.length>4?[[list[0]],[list[1]],[list[2]],list.slice(3)]:list.map(i=>[i]);
+    const endpoints=groups.map(group=>{
+      const label=group.length>1?`and ${group.length} more`:`${r===0||r===1?svg('M4 2v10M10 6v6',14):''}<code>${hosts[group[0]]}</code>`;
+      return `<div class="endpoint" data-speed="${speed(group)}">${label}<span class="rate">${speed(group)} KB/s</span></div>`;
+    }).join('');
+    return `<button class="route" style="grid-row:${j+1}" data-speed="${speed(list)}" data-act="path${r}" aria-pressed="${r===filter}"><strong>${routeName(r)}</strong><span class="rate">${speed(list)} KB/s</span></button>
+      <div class="endpoints" style="grid-row:${j+1}">${endpoints}</div>`;
+  }).join('');
+  const destinations=visible.sort((a,b)=>speeds[b]-speeds[a]).map(i=>`<button class="destination" data-act="host${i}" aria-pressed="${host===i}">
+    <span><code>${hosts[i]}</code><small>TCP · ${i===1?22:443}</small></span><span class="way">${routeName(way(i))}</span><span class="rate">${speeds[i]} KB/s</span></button>`).join('');
+  return `<div class="bar"><h2 tabindex="-1">Traffic</h2><span class="sub">Example</span>${matchMedia('(prefers-reduced-motion: reduce)').matches?'':`<button data-act="motion">${paused?'Show motion':'Pause motion'}</button>`}</div>
+    <div class="flow" style="--ways:${paths.length}"><div class="source">This computer</div>${branches}
+    <svg class="wires" aria-hidden="true"></svg></div>
+    ${trafficStrip()}<div class="traffic-body"><div class="destinations"><div class="heading"><h3>Right now · ${filter===null?hostsLabel(connected.length):routeName(filter)}</h3>${filter===null?'':'<button data-act="all">Show all</button>'}</div><div class="hostlist">${destinations}</div></div>${check('trafficHost')}</div>`;
+}
+// No viewBox scaling: each SVG unit is one CSS pixel, including a dot's radius.
+function paintWires(){
+  const layer=$('.wires');
+  const origin=layer.getBoundingClientRect();
+  const lines=[], dots=[];
+  function connect(from,to,route,gap){
+    const a=from.getBoundingClientRect(), b=to.getBoundingClientRect();
+    if(!b.width) return;
+    const x=a.right-origin.left, end=b.left-origin.left-gap;
+    const y=a.top+a.height/2-origin.top, target=b.top+b.height/2-origin.top;
+    const mid=(x+end)/2;
+    const d=`M${x} ${y} C${mid} ${y} ${mid} ${target} ${end} ${target}`;
+    const id=`wire-${lines.length}`;
+    const selected=route.getAttribute('aria-pressed')==='true';
+    const speed=Number(to.dataset.speed);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lines.push(`<g data-act="${route.dataset.act}"><path id="${id}" d="${d}" class="wire ${selected?'chosen':''}" style="stroke-width:${still?1.5+speed/300:1.5}"/><path d="${d}" class="hit"/></g>`);
+    if(!still&&!paused){
+      const duration=3.6-Math.log10(speed+1)*.55;
+      dots.push(`<circle r="2.6"><animateMotion begin="-${(lines.length*.87)%duration}s" dur="${duration}s" repeatCount="indefinite"><mpath href="#${id}"/></animateMotion></circle>`);
+    }
+  }
+  for(const route of $('#live .flow').querySelectorAll('.route')){
+    connect($('.source'),route,route,0);
+    for(const host of route.nextElementSibling.children) connect(route,host,route,8);
+  }
+  // Even where paths meet, no line can paint over a packet.
+  layer.innerHTML=lines.join('')+dots.join('');
+}
+const wireSize=new ResizeObserver(paintWires);
+function alignHostList(list){
+  list.classList.toggle('overlay',list.offsetWidth===list.clientWidth);
+}
+const hostSize=new ResizeObserver(([entry])=>alignHostList(entry.target));
+function drawTraffic(){
+  const scroll=$('.hostlist')?.scrollTop||0;
+  wireSize.disconnect();
+  hostSize.disconnect();
+  updatePanel($('#live'),traffic());
+  wireSize.observe($('.flow'));
+  const list=$('.hostlist');
+  alignHostList(list);
+  hostSize.observe(list);
+  list.scrollTop=scroll;
+}
+function openTraffic(route=null){
+  filter=route;
+  if(route!==null&&way(host)!==route) host=hosts.findIndex((_,i)=>way(i)===route);
+  drawTraffic();
+  $('#live h2').focus({preventScroll:true});
+  $('#traffic').scrollIntoView({block:'start'});
+}
+const foot = `<div class="foot" data-allow="gap: the three parts of one continuous footer as specified in DESIGN.md"><button class="part" data-act="traffic">Traffic</button><button class="part" data-act="log">Full log</button><button class="part" data-act="copy">Copy for helpdesk</button></div>`;
+// Keep the live controls under the pointer. A second press can reverse
+// the same knob, even before its first transition has finished.
+function updateRows(rows,incoming){
+  for(const button of rows.querySelectorAll('.switch')){
+    const fresh=incoming.querySelector(`[data-act="${button.dataset.act}"]`);
+    button.setAttribute('aria-checked',fresh.getAttribute('aria-checked'));
+    button.previousElementSibling.querySelector('.sub').textContent=
+      fresh.previousElementSibling.querySelector('.sub').textContent;
+  }
+}
+// Compare the source, ignoring live inspection, scrollbars and painted wires.
+const sources=new WeakMap();
+function updatePanel(panel,html){
+  const next=document.createElement('template');
+  next.innerHTML=html;
+  const moving=panel.childElementCount && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timing={duration:180,easing:'cubic-bezier(.2,.8,.2,1)'};
+  const current=new Map([...panel.children].filter(el=>!el.inert).map(el=>[el.classList[0],el]));
+  for(const incoming of [...next.content.children]){
+    const key=incoming.classList[0];
+    const old=current.get(key);
+    current.delete(key);
+    const source=incoming.outerHTML;
+    if(old && sources.get(old)===source) continue;
+    if(old && key==='rows'){
+      updateRows(old,incoming);
+      sources.set(old,source);
+      continue;
+    }
+    if(old && key==='hour'){
+      const i=Number(old.getAttribute('aria-valuenow'));
+      old.setAttribute('aria-valuetext',minute(i));
+      sources.set(old,source);
+      continue;
+    }
+    sources.set(incoming,source);
+    const height=old?.getBoundingClientRect().height;
+    if(old && moving){
+      const top=old.offsetTop;
+      const opacity=getComputedStyle(old).opacity;
+      old.inert=true;
+      old.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+      old.querySelectorAll('[data-act]').forEach(node=>node.removeAttribute('data-act'));
+      Object.assign(old.style,{position:'absolute',top:`${top}px`,left:`${old.offsetLeft}px`,width:`${old.offsetWidth}px`,margin:0});
+      panel.append(old);
+      old.animate([{opacity},{opacity:0}],timing).onfinish=()=>old.remove();
+    }else old?.remove();
+    const anchor=current.values().next().value||panel.querySelector(':scope > [inert]');
+    panel.insertBefore(incoming,key==='notice'?panel.querySelector('.bar').nextSibling:anchor);
+    if(!moving) continue;
+    incoming.animate([{opacity:0},{opacity:1}],timing);
+    const end=incoming.getBoundingClientRect().height;
+    if(height && height!==end)
+      incoming.animate([{height:`${height}px`,overflow:'hidden'},{height:`${end}px`,overflow:'hidden'}],{...timing,duration:240});
+  }
+  for(const removed of current.values()) removed.remove();
+}
+function render(){
+  const focus = document.activeElement;
+  const id = focus.closest('.panel')?.id;
+  const action = focus.dataset.act;
+  updatePanel($('#a'),bar()+`<p class="summary">${summary()}</p>`+hour()+rows(false)+log()+foot);
+  bindHour();
+  updatePanel($('#b'),bar()+map()+rows(true)+check()+foot);
+  drawTraffic();
+  if(id && action) $(`#${id} button[data-act="${action}"]`)?.focus({preventScroll:true});
+}
+function show(title,html){
+  $('#title').textContent = title;
+  $('#content').innerHTML = html;
+  dialog.showModal();
+}
+function toggle(i){
+  const next = !active[i];
+  if(next && (active[2] || (i===2 && active.some(Boolean)))){
+    const others = names.filter((_,j)=>active[j]).join(' and ');
+    show(`Switch to ${names[i]}?`,`<p>Globex requires a full tunnel. In this example, switching on ${names[i]} turns off ${others}.</p>
+      <div class="actions" style="margin-top:14px"><button data-act="keep">Keep current</button><button data-act="confirm${i}">Switch to ${names[i]}</button></div>`);
+    return;
+  }
+  if(i===0){lost=false;clearTimeout(retry);retry=null;}
+  active[i]=next;
+  history.unshift(`Switched ${names[i]} ${next?'on':'off'}.`);
+  render();
+}
+document.addEventListener('click',async e=>{
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if(!act) return;
+  if(act.startsWith('switch')) return toggle(Number(act.at(-1)));
+  if(act.startsWith('confirm')){
+    dialog.close();
+    active.fill(false);
+    clearTimeout(retry);
+    retry=null;
+    lost=false;
+    return toggle(Number(act.at(-1)));
+  }
+  if(act==='keep') return dialog.close();
+  if(act==='settings') return show('Settings · Preview','<p>Learning is on for Nordbank and Home lab. Learned hosts expire after 7 days without use.</p><p>ACME and Globex follow their IT policies.</p>');
+  if(act==='traffic') return openTraffic();
+  if(act.startsWith('detail')){
+    const i=Number(act.at(-1));
+    const list=hosts.filter((_,index)=>way(index)===i);
+    return show(names[i],`<p>${up(i)?'Connected':lost&&i===0?'Reconnecting':'Off'} · ${['Managed by ACME IT','Your profile','Managed by Globex IT','Your profile'][i]}</p>
+      <p>${['Only names matching <code>**.acme.internal</code> can be learned.','Learns hosts that don’t answer directly.','All traffic uses Globex when it’s on. Learning is off.','Learns hosts that don’t answer directly.'][i]}</p>
+      <p>${list.length?list.map(h=>`<code>${h}</code>`).join('<br>'):'No traffic through this tunnel.'}</p>
+      ${list.length?`<button style="margin-top:12px" data-act="view${i}">Show in Traffic</button>`:''}`);
+  }
+  if(act.startsWith('view')){dialog.close();return openTraffic(Number(act.at(-1)));}
+  if(act==='motion') paused=!paused;
+  if(act==='all') filter=null;
+  if(act.startsWith('path')){
+    const r=Number(act.slice(4));
+    filter=filter===r?null:r;
+    if(filter!==null&&way(host)!==r) host=hosts.findIndex((_,i)=>way(i)===r);
+  }
+  if(act.startsWith('host')) host=Number(act.slice(4));
+  if(act==='log') return show('Full log · Example entries',log(true)+'<p class="sub">12:41 · ACME came back after 42 seconds.</p>');
+  if(act==='copy') {
+    show('Copy for helpdesk',`<textarea readonly rows="6" aria-label="Summary">Crake · Example only, names hidden\n${active[2]?'Full tunnel':hostsLabel(total())+' routed'}\n${names.map((_,i)=>'Tunnel '+(i+1)+': '+(up(i)?'connected':lost&&!i?'reconnecting':'off')).join('\n')}</textarea><button data-act="clipboard">Copy summary</button>`);
+    return;
+  }
+  if(act==='clipboard'){
+    const text = $('textarea');
+    text.select();
+    try { await navigator.clipboard.writeText(text.value); e.target.textContent='Copied'; }
+    catch { e.target.textContent='Select and copy manually'; }
+    return;
+  }
+  if(act==='retry'&&!retry){
+    retry=setTimeout(()=>{retry=null;lost=false;history.unshift('ACME is back.');render();},900);
+  }
+  if(act.startsWith('undo')){
+    host=Number(act.at(-1));
+    undone[host]=!undone[host];
+    if(host) history.unshift(`${undone[host]?'Undid the route':'Allowed learning'} for <code>${hosts[host]}</code>.`);
+    if(dialog.open) dialog.close();
+  }
+  render();
+});
+$('#scenario').onchange=reset;
+$('#reset').onclick=()=>{$('#scenario').value='normal';reset();};
+const menu=$('#host-menu');
+let trigger;
+menu.innerHTML=hosts.map((name,i)=>`<button role="option" tabindex="-1" data-index="${i}">${name}</button>`).join('');
+function placeMenu(){
+  const box=trigger.getBoundingClientRect();
+  const below=innerHeight-box.bottom;
+  const above=box.top>below && below<menu.scrollHeight+16;
+  Object.assign(menu.style,{left:`${box.left}px`,width:`${box.width}px`,
+    maxHeight:`${Math.max(0,(above?box.top:below)-16)}px`,
+    top:above?'auto':`${box.bottom+4}px`,bottom:above?`${innerHeight-box.top+4}px`:'auto'});
+}
+function chooseHost(button){
+  trigger=button;
+  const box=button.getBoundingClientRect();
+  if(box.top<0||box.bottom>innerHeight) button.scrollIntoView({block:'center',behavior:'instant'});
+  for(const item of menu.children) item.ariaSelected=String(Number(item.dataset.index)===host);
+  trigger.ariaExpanded='true';
+  menu.showPopover({source:trigger});
+  placeMenu();
+  menu.children[host].focus({preventScroll:true});
+  menu.children[host].scrollIntoView({block:'nearest'});
+}
+document.addEventListener('click',e=>{
+  if(e.target.matches('button.host')) chooseHost(e.target);
+});
+menu.onbeforetoggle=e=>{
+  if(e.newState==='closed') trigger.ariaExpanded='false';
+};
+menu.onclick=e=>{
+  const item=e.target.closest('[role=option]');
+  if(!item) return;
+  const id=trigger.id;
+  menu.hidePopover();
+  host=Number(item.dataset.index);
+  if(filter!==null&&way(host)!==filter) filter=null;
+  render();
+  document.getElementById(id).focus({preventScroll:true});
+};
+menu.onkeydown=e=>{
+  if(e.key==='Tab'||e.key==='Escape'){
+    menu.hidePopover();
+    trigger.focus({preventScroll:true});
+    return;
+  }
+  const index=Number(e.target.dataset.index);
+  const next={ArrowDown:index+1,ArrowUp:index-1,Home:0,End:hosts.length-1}[e.key];
+  if(next===undefined) return;
+  e.preventDefault();
+  menu.children[Math.max(0,Math.min(hosts.length-1,next))].focus();
+};
+for(const event of ['scroll','resize']) window.addEventListener(event,()=>{
+  if(menu.matches(':popover-open')) placeMenu();
+});
+$('#back').onclick=()=>{$('#a .hour').focus({preventScroll:true});$('header').scrollIntoView();};
+$('#close').onclick=()=>dialog.close();
+$('#today').onclick=()=>{
+  const dark=document.documentElement.classList.contains('dark');
+  show('Current panel · Original example',`<div class="frame"><iframe inert title="Original tray panel" src="../screens/tray-panel.html?dark=${dark}"></iframe></div>`);
+  fit();
+};
+function fit(){
+  if(!$('.frame')) return;
+  const scale=Math.min(1,$('.frame').clientWidth/452);
+  $('.frame').style.height=`${804*scale}px`;
+  $('iframe').style.transform=`scale(${scale}) translate(-284px,-40px)`;
+}
+window.addEventListener('resize',fit);
+function theme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  $('#theme').textContent=dark?'Light':'Dark';
+}
+$('#theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+theme(new URLSearchParams(location.search).get('dark')==='true');
+reset();
+</script>
+</body>
+</html>

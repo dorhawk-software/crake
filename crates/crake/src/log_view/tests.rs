@@ -97,6 +97,36 @@ impl Opened {
 }
 
 #[gpui_kit::test]
+fn a_tray_time_reveals_the_row_even_after_a_search(cx: &mut TestAppContext) {
+    let w = open(cx);
+    let at = w.model.read_with(cx, |model, _| {
+        model.log.first().unwrap().ts.parse().unwrap()
+    });
+    cx.update_window(w.window, |_, window, cx| {
+        w.view.update(cx, |view, cx| {
+            view.search.update(cx, |search, cx| {
+                search.set_value("unmatched.example", window, cx)
+            });
+            view.go_to(at, window, cx);
+        });
+        window.render_frame(cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(w.window, |_, window, cx| {
+        window.simulate_next_frame(cx);
+        window.render_frame(cx);
+        let row = window.find("log-destination").bounds();
+        let list = window.find("days").bounds();
+        assert!(
+            row.top() >= list.top() - px(1.) && row.bottom() <= list.bottom() + px(1.),
+            "target {row:?} outside log {list:?}"
+        );
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
 fn each_filter_shows_its_kind(cx: &mut TestAppContext) {
     let w = open(cx);
     let everything = w.expected(cx, Show::Everything, None, "");

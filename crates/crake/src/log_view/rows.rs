@@ -18,10 +18,10 @@ impl Log {
         cx: &mut Context<Self>,
     ) -> Div {
         let mut list = div().px(px(LIST_INSET));
-        if rows.is_empty() && !empty.is_empty() {
+        if rows.is_empty() {
             return list.child(nothing(empty, t));
         }
-        let last = rows.len().saturating_sub(1);
+        let last = rows.len() - 1;
         for (i, r) in rows.into_iter().enumerate() {
             let last = i == last;
             let routed = r.show_in.clone().map(|(tunnel, host)| {
@@ -47,7 +47,8 @@ impl Log {
                 .as_ref()
                 .filter(|q| !q.choices.is_empty())
                 .map(|q| uses(&RowKey::of(day, &r), q, t, cx));
-            list = list.child(match routed {
+            let selected = self.destination == Some(r.at);
+            let content = match routed {
                 Some(routed) => self.routed_row(r, routed, last, t, cx),
                 None => row(
                     r,
@@ -58,9 +59,44 @@ impl Log {
                     t,
                 )
                 .into_any_element(),
-            });
+            };
+            list = list.child(self.destination_row(content, selected, t.accent_soft));
         }
         list
+    }
+
+    fn destination_row(
+        &mut self,
+        content: AnyElement,
+        selected: bool,
+        tint: gpui_kit::Rgba,
+    ) -> AnyElement {
+        if !selected {
+            return content;
+        }
+        let scroll = self.days_scroll.clone();
+        let jump = std::mem::take(&mut self.jump);
+        div()
+            .id("log-destination")
+            .bg(tint)
+            .child(
+                div()
+                    .on_children_prepainted(move |children, window, _| {
+                        if jump {
+                            let top = children[0].top();
+                            let scroll = scroll.clone();
+                            window.on_next_frame(move |window, _| {
+                                let mut offset = scroll.offset();
+                                offset.y += scroll.bounds().top() - top;
+                                scroll.set_offset(offset);
+                                window.refresh();
+                            });
+                        }
+                    })
+                    .child(content),
+            )
+            .test_support()
+            .into_any_element()
     }
 
     /// The pointer came over a routed row, or left it.

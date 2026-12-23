@@ -30,6 +30,37 @@ pub fn said(text: &str) -> Said {
 }
 
 impl Said {
+    /// GPUI text runs share a font size. The tray uses smaller mono type
+    /// inside the sentence, so wrap the words together on their baseline.
+    pub fn tray_message(self) -> impl IntoElement {
+        use gpui_kit::{div, px};
+        let hosts = self.hosts();
+        let mut line = div().flex().flex_wrap().items_baseline().gap_x(px(4.));
+        for word in self.text.split_whitespace() {
+            let start = word.as_ptr() as usize - self.text.as_ptr() as usize;
+            let end = start + word.len();
+            let Some(host) = hosts.iter().find(|h| h.start >= start && h.end <= end) else {
+                line = line.child(div().child(word.to_owned()));
+                continue;
+            };
+            let item = div()
+                .flex()
+                .min_w_0()
+                .items_baseline()
+                .child(self.text[start..host.start].to_owned())
+                .child(
+                    div()
+                        .min_w_0()
+                        .font_family(fonts::MONO)
+                        .text_size(px(13.))
+                        .child(self.text[host.clone()].to_owned()),
+                )
+                .child(self.text[host.end..end].to_owned());
+            line = line.child(item);
+        }
+        line
+    }
+
     /// Its first words, semibold (they are none of its hosts).
     pub fn lead(mut self, lead: &'static str) -> Self {
         self.lead = lead;

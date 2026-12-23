@@ -3,6 +3,7 @@
 //! the app's own (appearance, notifications, the bird, start at login,
 //! helpdesk copies) live in `prefs`.
 
+use crate::motion::HoverExt;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -469,9 +470,10 @@ impl Settings {
                     .when(selected, |b| {
                         b.bg(t.panel).font_weight(FontWeight::SEMIBOLD)
                     })
+                    .feedback()
                     .when(!selected, |b| {
                         b.font_weight(FontWeight::MEDIUM)
-                            .hover(|s| s.bg(t.nav_hover))
+                            .fill(t.surface, t.nav_hover)
                     })
                     .cursor_pointer()
                     .child(svg().path(icon).size(px(18.)).text_color(t.ink))

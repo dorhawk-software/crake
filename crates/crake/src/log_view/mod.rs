@@ -6,7 +6,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, ClipboardItem, Context, Div, Entity, FocusHandle, FontWeight, PathBuilder,
-    Pixels, Stateful, Subscription, TestSupportExt, Window, canvas, div, point, px, svg,
+    Pixels, Subscription, TestSupportExt, Window, canvas, div, point, px, svg,
 };
 
 use crake_proto::{LogEntry, LogKind};
@@ -23,6 +23,18 @@ mod rows;
 mod tests;
 
 use crate::focus::Keys as _;
+use crate::motion::HoverExt as _;
+
+pub(super) fn open_at(at: jiff::Timestamp, cx: &mut App) {
+    crate::windows::open_log(cx);
+    if let Some(log) = cx
+        .global::<crate::Shell>()
+        .log
+        .and_then(|w| w.downcast::<Log>())
+    {
+        let _ = log.update(cx, |view, window, cx| view.go_to(at, window, cx));
+    }
+}
 
 pub const WIDTH: f32 = 980.;
 
@@ -42,6 +54,9 @@ pub struct Log {
     tunnel: Option<String>,
     picking_tunnel: bool,
     earlier_days: bool,
+    destination: Option<jiff::Timestamp>,
+    jump: bool,
+    days_scroll: gpui_kit::ScrollHandle,
     copied: bool,
     /// The day chart's zoom: (from, to) in minutes since midnight.
     view: Option<(f32, f32)>,
@@ -104,7 +119,7 @@ impl gpui_kit::EventEmitter<Asks> for Log {}
 
 impl Render for Log {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let days_scroll = crate::controls::scroll_handle("days", window, cx);
+        let days_scroll = self.days_scroll.clone();
         let t = Theme::current(cx);
         let model = self.model.read(cx).clone();
         let days = self.days(cx);
@@ -232,7 +247,7 @@ fn outline_button(
     label: impl IntoElement,
     height: Pixels,
     t: &Theme,
-) -> Stateful<Div> {
+) -> crate::motion::Hover {
     div()
         .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
             cx.stop_propagation()
@@ -249,7 +264,8 @@ fn outline_button(
         .text_color(t.ink)
         .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer()
-        .hover(|s| s.bg(t.surface))
+        .feedback()
+        .fill(t.panel, t.surface)
         .child(label)
 }
 
@@ -282,6 +298,9 @@ impl Log {
             tunnel: None,
             picking_tunnel: crate::controls::opened() == Some("tunnel"),
             earlier_days: false,
+            destination: None,
+            jump: false,
+            days_scroll: gpui_kit::ScrollHandle::new(),
             copied: false,
             view: std::env::var("CRAKE_SHOW").ok().and_then(|v| {
                 let (a, b) = v.strip_prefix("log@")?.split_once('-')?;
@@ -296,6 +315,39 @@ impl Log {
             row_focus: std::collections::HashMap::new(),
             _subscriptions: subscriptions,
         }
+    }
+
+    /// Reveal the decision even when a previous search or filter hid it.
+    pub fn go_to(&mut self, at: jiff::Timestamp, window: &mut Window, cx: &mut Context<Self>) {
+        self.search
+            .update(cx, |input, cx| input.set_value("", window, cx));
+        self.show = Show::Everything;
+        self.tunnel = None;
+        self.picking_tunnel = false;
+        let local = at.to_zoned(jiff::tz::TimeZone::system());
+        let today = local.date() == jiff::Zoned::now().date();
+        self.earlier_days = !today;
+        let log = &self.model.read(cx).log;
+        let minute = |stamp: jiff::Timestamp| {
+            stamp
+                .as_second()
+                .div_euclid(crate::units::SECS_PER_MINUTE as i64)
+        };
+        self.destination = log
+            .iter()
+            .filter_map(|e| e.ts.parse::<jiff::Timestamp>().ok())
+            .filter(|&stamp| minute(stamp) == minute(at))
+            .min_by_key(|stamp| stamp.as_nanosecond().abs_diff(at.as_nanosecond()));
+        self.jump = self.destination.is_some();
+        self.view = None;
+        self.hover = today.then(|| {
+            f32::from(local.hour()) * crate::units::MINUTES_PER_HOUR_F + f32::from(local.minute())
+        });
+        if !self.jump {
+            self.days_scroll.set_offset(Default::default());
+        }
+        window.focus(&self.focus, cx);
+        cx.notify();
     }
 
     fn days(&self, cx: &Context<Self>) -> Vec<Day> {
@@ -511,7 +563,8 @@ impl Log {
                         .py(px(6.))
                         .cursor_pointer()
                         .when(selected, |b| b.bg(t.accent_soft))
-                        .hover(|s| s.bg(t.surface))
+                        .feedback()
+                        .fill(t.panel, t.surface)
                         .child(label)
                         .keys()
                         .on_click(cx.listener(move |this, _, _, cx| {

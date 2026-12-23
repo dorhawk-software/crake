@@ -221,6 +221,7 @@ fn a_day_with_crake_on_macos(cx: &mut TestAppContext) {
     );
 
     // 5. The log, and Copy for helpdesk; a report from Settings.
+    crate::journey_kit::linked_log(cx);
     request(cx, Request::Log);
     let (l, _) = wait_window::<crate::log_view::Log>(cx, "the log opens");
     click(cx, l, "helpdesk");

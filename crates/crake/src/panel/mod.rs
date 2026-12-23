@@ -1,5 +1,5 @@
-//! The main surface (design/screens/tray-panel.html): what Crake is doing,
-//! the last hour, what it did with Undo, the tunnels with their switches,
+//! The main surface (design/proposals/tray-redesign.html, A3.1): the
+//! last hour, tunnels with their switches, linked decisions with Undo,
 //! and Copy for helpdesk. Opened from the tray; closes when it loses focus.
 
 use std::cell::RefCell;
@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use crate::motion::HoverExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, ClipboardItem, Context, Div, Entity, FontWeight, MouseButton, Stateful,
@@ -22,6 +23,7 @@ use crate::theme::{Theme, fonts};
 mod chart;
 mod decisions;
 mod first_run;
+mod history;
 mod leftover;
 pub(crate) use leftover::sized_warning_icon;
 mod moments;
@@ -33,6 +35,7 @@ pub(crate) use self::moments::FIRST_ROUTE;
 pub(crate) use self::question::CHOICES as QUESTION_CHOICES;
 mod no_tray;
 mod question;
+mod retry;
 mod status_dot;
 mod staying;
 mod tunnels;
@@ -47,15 +50,13 @@ mod tests_update;
 
 pub const WIDTH: f32 = 452.;
 
-/// The panel's rows, as tall as in design/screens/tray-panel.html: the
-/// header, the chart, each section's heading, a decision, a tunnel, the
-/// footer.
-const HEADER: f32 = 62.;
-const CHART: f32 = 128.;
+/// Initial estimate before the measured fit, including the routing summary.
+const HEADER: f32 = 52.;
+const CHART: f32 = 124.;
 const SECTION: f32 = 44.;
 const DECISION: f32 = 66.;
-const TUNNEL: f32 = 62.;
-const FOOTER: f32 = 48.;
+const TUNNEL: f32 = 64.;
+const FOOTER: f32 = 44.;
 /// Room for what was refused, on two lines, over the footer.
 const FAILED: f32 = 52.;
 /// The panel's corner (not on Windows, which rounds the window itself).
@@ -122,7 +123,9 @@ pub struct Panel {
     upward: bool,
     /// Where the pointer is on the chart (`crate::timeline`).
     chart_hover: crate::timeline::Hover,
-    /// The "?" card after "What Crake did" is open.
+    history: history::Inspection,
+    retrying: std::collections::BTreeMap<crate::prefs::TunnelName, gpui_kit::Task<()>>,
+    /// The explanation on the "What Crake did" heading is open.
     help_open: bool,
     /// No tunnel yet: the bird peeking out of the grass (`first_run`).
     peek: first_run::Peek,
@@ -215,9 +218,10 @@ impl Render for Panel {
                         .children(self.version_notice(model, &t, cx))
                         .children(self.leftover_notices(model, &t, cx))
                         .children(self.staying_notices(model, &t, cx))
+                        .children(self.lost_notices(&model.tunnels, &t, cx))
                         .child(self.chart(model, &t, window, cx))
-                        .child(self.decisions(model, &t, window, cx))
                         .child(self.tunnels(model, &t, cx))
+                        .child(self.decisions(model, &t, window, cx))
                         .track_scroll(&panel_middle_scroll),
                     &panel_middle_scroll,
                     window,
@@ -268,8 +272,8 @@ fn not_running(model: &Model, t: &Theme, cx: &mut Context<Panel>) -> impl IntoEl
             crate::service::said(stopped, &program.unwrap_or_default())
         }
         _ => said((
-            "Crake\u{2019}s service isn\u{2019}t running.",
-            "Nothing is routed. This panel fills in by itself once it\u{2019}s back.",
+            "Crake can\u{2019}t reach its service.",
+            "Crake can\u{2019}t check how traffic is routed. This panel fills in when the service answers.",
         )),
     };
     let ask = model.reachable.is_some() && model.service.is_some();
@@ -321,38 +325,26 @@ fn not_running(model: &Model, t: &Theme, cx: &mut Context<Panel>) -> impl IntoEl
         })
 }
 
-/// A titled group under a hairline.
-fn section(title: &'static str, t: &Theme) -> Div {
-    div().border_t_1().border_color(t.line).child(
-        div()
-            .pt(px(12.))
-            .pb(px(4.))
-            .px(px(18.))
-            .text_size(px(13.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(title),
-    )
-}
-
 fn button(
     id: impl Into<gpui_kit::ElementId>,
     label: impl Into<gpui_kit::SharedString>,
     t: &Theme,
-) -> Stateful<Div> {
+) -> crate::motion::Hover {
     div()
         .id(id)
         .flex()
         .items_center()
         .justify_center()
         .border_1()
-        .border_color(t.line)
+        .border_color(t.line_strong)
         .rounded(px(6.))
         .bg(t.panel)
-        .text_color(t.ink)
+        .text_color(t.muted)
         .text_size(px(13.))
         .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer()
-        .hover(|s| s.bg(t.surface))
+        .feedback()
+        .fill(t.panel, t.surface)
         .child(label.into())
 }
 
@@ -360,7 +352,7 @@ fn button(
 /// slides and the track turns, about 150 ms, no overshoot.
 pub(crate) fn switch(id: impl Into<gpui_kit::ElementId>, on: bool, t: &Theme) -> Stateful<Div> {
     use gpui_kit::AnimationExt;
-    let (off_color, on_color) = (t.track, t.accent);
+    let (off_color, on_color, knob) = (t.track, t.accent, t.accent_ink);
     div()
         .id(id)
         .flex_none()
@@ -377,12 +369,11 @@ pub(crate) fn switch(id: impl Into<gpui_kit::ElementId>, on: bool, t: &Theme) ->
                 track.bg(p.interpolate(off_color, on_color)).child(
                     div()
                         .absolute()
-                        .top(px(3.))
-                        .left(px(3. + 20. * p.0))
-                        .size(px(20.))
+                        .top(px(4.))
+                        .left(px(4. + 20. * p.0))
+                        .size(px(18.))
                         .rounded_full()
-                        .bg(gpui_kit::rgb(0xFFFFFF))
-                        .shadow_sm(),
+                        .bg(p.interpolate(gpui_kit::rgb(0xFFFFFF), knob)),
                 )
             },
         ))
@@ -447,7 +438,16 @@ impl Panel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let history = history::Inspection::new(cx);
         let subscriptions = vec![
+            cx.on_focus(&history.focus, window, |this, _, cx| {
+                this.chart_hover.at.get_or_insert(0.);
+                cx.notify();
+            }),
+            cx.on_blur(&history.focus, window, |this, _, cx| {
+                this.chart_hover.at = None;
+                cx.notify();
+            }),
             cx.observe(&model, |_, _, cx| cx.notify()),
             cx.observe_window_activation(window, |this: &mut Self, window, cx| {
                 crate::debug(&format!(
@@ -471,6 +471,8 @@ impl Panel {
             requests,
             been_active: window.is_window_active(),
             upward,
+            history,
+            retrying: Default::default(),
             // CRAKE_SHOW=hover:<minutes ago> (development): as if pointing there.
             chart_hover: crate::timeline::Hover {
                 at: std::env::var("CRAKE_SHOW")
@@ -497,7 +499,7 @@ impl Panel {
         }
         let decisions = model.decisions(DECISIONS).len().max(1) as f32;
         let tunnels = model.tunnels.len().max(1) as f32;
-        let middle = CHART + SECTION + decisions * DECISION + SECTION + tunnels * TUNNEL;
+        let middle = CHART + SECTION + decisions * DECISION + tunnels * TUNNEL;
         let room = (crate::place::max_window_height() - HEADER - FOOTER).max(MIDDLE_LEAST);
         HEADER + middle.min(room) + FOOTER
     }
@@ -511,11 +513,10 @@ impl Panel {
             .id("header")
             .flex()
             .items_center()
-            .gap(px(10.))
-            .pt(px(14.))
-            .pb(px(12.))
-            .pl(px(18.))
-            .pr(px(14.))
+            .gap(px(8.))
+            .pt(px(12.))
+            .pb(px(8.))
+            .px(px(16.))
             // The panel has no title bar: drag it by its header.
             .on_mouse_down(MouseButton::Left, |_, window, _| window.start_window_move())
             .child(
@@ -538,33 +539,34 @@ impl Panel {
                     .font_weight(FontWeight::BOLD)
                     .child("Crake"),
             )
+            .child(div().flex_1())
             .child(
                 div()
                     .flex()
                     .items_center()
                     .gap(px(6.))
-                    .ml(px(6.))
+                    .mr(px(2.))
                     .text_size(px(13.))
                     .text_color(t.muted)
                     .child(status_dot::drawn(model, t))
-                    .child(model.status()),
+                    .child(history::connection_words(model)),
             )
-            .child(div().flex_1())
             .child(
                 div()
                     .id("settings")
-                    .size(px(36.))
+                    .size(px(32.))
                     .flex()
                     .items_center()
                     .justify_center()
                     .rounded(px(6.))
                     .cursor_pointer()
-                    .hover(|s| s.bg(t.surface))
+                    .feedback()
+                    .fill(t.panel, t.surface)
                     .child(
                         svg()
-                            .path("crake/section-general.svg")
+                            .path("crake/tray-settings.svg")
                             .size(px(20.))
-                            .text_color(t.muted),
+                            .text_color(t.ink),
                     )
                     // Stop the header's window drag from taking the click.
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -581,11 +583,12 @@ impl Panel {
         let model = self.model.clone();
         // One tinted bar in three parts, a short hairline between (the
         // identity pass, 2026-11-27): Traffic, Full log, Copy for helpdesk.
-        // The part pointed at takes navHover to the bar's own edges, so
+        // The part pointed at takes the accent wash to the bar's own edges, so
         // the outer two round the panel's corner themselves (GPUI clips
         // square).
-        let part = |label: AnyElement, t: &Theme| {
+        let part = |id: gpui_kit::ElementId, label: AnyElement, t: &Theme| {
             div()
+                .id(id)
                 .flex_1()
                 .h(px(FOOTER))
                 .flex()
@@ -595,18 +598,18 @@ impl Panel {
                 .text_size(px(14.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .cursor_pointer()
-                .hover(|s| s.bg(t.nav_hover))
+                .feedback()
+                .fill(t.surface, t.accent_soft)
                 .child(label)
         };
-        let between = |t: &Theme| div().flex_none().w(px(1.)).my(px(12.)).bg(t.line);
+        let between = |t: &Theme| div().flex_none().w(px(1.)).my(px(12.)).bg(t.line_strong);
         let corner = px(if cfg!(windows) { 0. } else { CORNER - 1. });
         div()
             .flex()
             .bg(t.surface)
             .rounded_b(corner)
             .child(
-                part("Traffic".into_any_element(), t)
-                    .id("traffic")
+                part("traffic".into(), "Traffic".into_any_element(), t)
                     .rounded_bl(corner)
                     .keys()
                     .on_click(cx.listener(|this, _, _, _| this.send(Request::Traffic)))
@@ -614,34 +617,37 @@ impl Panel {
             )
             .child(between(t))
             .child(
-                part("Full log".into_any_element(), t)
-                    .id("full-log")
+                part("full-log".into(), "Full log".into_any_element(), t)
                     .keys()
                     .on_click(cx.listener(|this, _, _, _| this.send(Request::Log)))
                     .test_support(),
             )
             .child(between(t))
             .child(
-                part(crate::controls::helpdesk_word(copied).into_any_element(), t)
-                    .id("helpdesk")
-                    .rounded_br(corner)
-                    .keys()
-                    .on_click(cx.listener(move |_, _, _, cx| {
-                        let hide = cx.global::<crate::prefs::Prefs>().hide_hosts;
-                        let text = model.read(cx).helpdesk(hide);
-                        cx.write_to_clipboard(ClipboardItem::new_string(text));
-                        model.update(cx, |m, cx| {
-                            m.copied_at = Some(std::time::Instant::now());
-                            cx.notify();
-                        });
-                        let model = model.clone();
-                        cx.spawn(async move |_, cx| {
-                            cx.background_executor().timer(Duration::from_secs(2)).await;
-                            model.update(cx, |_, cx| cx.notify());
-                        })
-                        .detach();
-                    }))
-                    .test_support(),
+                part(
+                    "helpdesk".into(),
+                    crate::controls::helpdesk_word(copied).into_any_element(),
+                    t,
+                )
+                .flex_grow(1.2) // literal: A3.1 footer columns are 1fr 1fr 1.2fr
+                .rounded_br(corner)
+                .keys()
+                .on_click(cx.listener(move |_, _, _, cx| {
+                    let hide = cx.global::<crate::prefs::Prefs>().hide_hosts;
+                    let text = model.read(cx).helpdesk(hide);
+                    cx.write_to_clipboard(ClipboardItem::new_string(text));
+                    model.update(cx, |m, cx| {
+                        m.copied_at = Some(std::time::Instant::now());
+                        cx.notify();
+                    });
+                    let model = model.clone();
+                    cx.spawn(async move |_, cx| {
+                        cx.background_executor().timer(Duration::from_secs(2)).await;
+                        model.update(cx, |_, cx| cx.notify());
+                    })
+                    .detach();
+                }))
+                .test_support(),
             )
     }
 }

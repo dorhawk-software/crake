@@ -11,6 +11,17 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### Better
+
+- **Follow a decision from the tray.** Point at the last hour to see which
+  decision goes with a mark, or use the arrow keys and press Enter to open
+  the log there. Click a tunnel’s name to see its details.
+- **Retry a lost connection from the tray.** Choose “Try now” beside
+  the notice while Crake is trying to reconnect.
+- **Buttons change colour gently as you point at them.** In Traffic and New
+  tunnel, you can close a list or setting while it’s still opening. With
+  reduced motion, changes appear at once.
+
 ## 0.22.5 (2026-12-14)
 
 ### Better

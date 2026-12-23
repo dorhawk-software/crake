@@ -181,6 +181,7 @@ mod tests {
     #[test]
     fn a_tick_stands_where_crake_routed() {
         let mark = |ago: f32, routed: bool, undone: bool| crate::model::Mark {
+            entries: Vec::new(),
             ago,
             routed,
             count: 1,

@@ -3,6 +3,7 @@
 
 use super::hosts::{ACTIONS, host_text, icon, row_button, row_frame, used_text};
 use super::*;
+use crate::motion::HoverExt as _;
 
 impl TunnelDetail {
     /// `expert` over "expert.corp.acme.internal · chosen at 13:21".
@@ -39,7 +40,9 @@ impl TunnelDetail {
             .child(
                 div().w(px(ACTIONS)).flex_none().flex().justify_end().child(
                     row_button(("forget", i), "Forget", t)
-                        .hover(move |s| s.bg(surface).text_color(danger))
+                        .feedback()
+                        .fill(t.panel, surface)
+                        .ink(t.ink, danger)
                         .keys()
                         .on_click(cx.listener(move |this, _, _, _| {
                             this.forget(i, &forgotten);

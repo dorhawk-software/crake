@@ -99,7 +99,8 @@ impl Panel {
             actions = actions.child(
                 crate::controls::action(("use", i * MOVE_ROWS + j), format!("Use {display}"), t)
                     .keys()
-                    .on_click(cx.listener(move |this, _, _, _| {
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
                         this.send(Request::Move(from.clone(), name.clone(), hosts.clone()));
                     }))
                     .test_support(),
@@ -118,7 +119,8 @@ impl Panel {
                         .cursor_pointer()
                         .child(format!("Keep {display}"))
                         .keys()
-                        .on_click(cx.listener(move |this, _, _, _| {
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            cx.stop_propagation();
                             this.send(Request::Dismiss(keep.clone()));
                         }))
                         .test_support(),

@@ -6,9 +6,10 @@ use std::collections::HashMap;
 use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
+use crate::motion::HoverExt as _;
 use crake_proto::live::Connection;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, Rgba, TestSupportExt, div, px, svg};
+use gpui_kit::{AnyElement, Context, Div, Rgba, TestSupportExt, div, px};
 
 use super::Traffic;
 use super::graph::rate;
@@ -217,7 +218,7 @@ impl Traffic {
     }
 
     fn now_row(&self, i: usize, row: &Row, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        let open = row.unfolds() && self.unfolded.contains(&row.to);
+        let open = self.unfolded.contains(&row.to);
         let way = Way {
             label: &row.way_label,
             learned: row.learned,
@@ -248,15 +249,17 @@ impl Traffic {
                     .child(tables::cell(WAY_COL).child(tables::way(way, t)))
                     .children(numbers(row.total, t.muted)),
             )
-            .when(open, |d| {
-                d.children(row.addresses.iter().map(|at| {
+            .children(row.unfolds().then(|| crate::motion::Disclosure {
+                id: row.to.label().into(),
+                open,
+                body: div().children(row.addresses.iter().map(|at| {
                     line()
                         .pb(px(10.))
                         .child(address_line(at, t.muted))
                         .child(tables::cell(WAY_COL))
                         .children(numbers(at.tally, t.muted))
-                }))
-            })
+                })),
+            }))
     }
 
     /// The count after the name, and the arrow, where there is one.
@@ -271,18 +274,18 @@ impl Traffic {
         if !row.unfolds() {
             return words.into_any_element();
         }
-        let icon = if self.unfolded.contains(&row.to) {
-            "crake/chevron-down.svg"
-        } else {
-            "crake/chevron-right.svg"
-        };
         let to = row.to.clone();
         words
             .id(("unfold", i))
             .gap(px(6.))
             .cursor_pointer()
-            .hover(|s| s.text_color(t.ink))
-            .child(svg().path(icon).size(px(14.)).text_color(t.muted))
+            .feedback()
+            .ink(t.muted, t.ink)
+            .child(crate::motion::chevron(
+                self.unfolded.contains(&to),
+                crate::motion::Closed::Right,
+                t.muted,
+            ))
             .keys()
             .on_click(cx.listener(move |this, _, _, cx| {
                 if !this.unfolded.remove(&to) {

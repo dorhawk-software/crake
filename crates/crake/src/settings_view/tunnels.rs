@@ -270,7 +270,7 @@ impl Settings {
                     .justify_center()
                     .rounded(px(6.))
                     .cursor_pointer()
-                    .hover(|s| s.bg(t.surface))
+                    .feedback().fill(t.panel,t.surface)
                     .child(
                         svg()
                             .path("crake/chevron-right.svg")

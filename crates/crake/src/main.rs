@@ -182,6 +182,8 @@ pub enum Request {
     Redo(String, Vec<String>),
     /// Open the full log (or bring it to the front).
     Log,
+    /// From the tray's last hour or a decision's time.
+    LogAt(jiff::Timestamp),
     /// Open the Traffic window (or bring it to the front).
     Traffic,
     /// The Traffic window: ask craked for the counters right now.
@@ -250,6 +252,8 @@ pub enum Request {
     EditProfile(String),
     /// Off and on again if it's on (its profile changed).
     Reconnect(String),
+    /// Only while the gateway is still lost.
+    RetryLost(prefs::TunnelName),
     /// What Docker said of a tunnel's client container (`link::restarts`).
     Machine(String, model::machine::Event),
     /// The panel's Start it: a tunnel's stopped client container started.

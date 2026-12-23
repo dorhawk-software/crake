@@ -46,9 +46,10 @@ enum Shape {
     WayOut,
 }
 
-fn button(label: &'static str, shape: Shape, t: &Theme) -> Stateful<Div> {
+fn button(label: &'static str, shape: Shape, t: &Theme) -> crate::motion::Hover {
+    use crate::motion::HoverExt as _;
     match shape {
-        Shape::WayOut => crate::controls::not_now(label, t),
+        Shape::WayOut => crate::controls::not_now(label, t).feedback(),
         Shape::Box => crate::controls::notice_box(label, label, t.line, t),
     }
 }

@@ -1,6 +1,7 @@
 //! The panel's tunnels: each with its switch, state and who decides.
 
 use super::*;
+mod row;
 
 impl Panel {
     pub(super) fn tunnels(
@@ -10,98 +11,94 @@ impl Panel {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         // Never empty: with no tunnel the panel shows `first_run` instead.
-        let mut list = section("Tunnels", t).mt(px(6.));
+        let mut list = div().flex_none().pt(px(6.)).pb(px(8.));
         let browsers = browser_notice(model, &cx.global::<crate::prefs::Prefs>().dismissed);
         for (i, tunnel) in model.tunnels.iter().enumerate() {
             let on = matches!(tunnel.state.as_str(), "connected" | "connecting");
             let name = tunnel.name.clone();
+            let detail = name.clone();
             // With a line under it, the row keeps to its top
             // (another-machine/prototype.html, `.tun.two-line`).
             let two_lines = crate::model::machine::need(tunnel).is_some();
             let waits = crate::model::machine::waits(tunnel);
             let stopped = waits == Some(crate::model::machine::Waits::Stopped);
-            list = list.child(
-                div()
-                    .flex()
-                    .when(two_lines, |d| d.items_start())
-                    .when(!two_lines, |d| d.items_center())
-                    .gap(px(12.))
-                    .py(px(9.))
-                    .px(px(18.))
+            list = list.child(row::TunnelRow {
+                index: i,
+                two_lines,
+                on,
+                detail: div()
+                    .id(("panel-detail", i))
+                    .flex_1()
+                    .min_w_0()
+                    .relative()
+                    .pr(px(16.))
+                    .rounded(px(6.))
+                    .cursor_pointer()
+                    .tab_index(0)
+                    .on_click(cx.listener(move |this, _, _, _| {
+                        this.send(Request::OpenDetail(detail.clone(), None))
+                    }))
                     .child(
                         div()
-                            .flex_1()
-                            .min_w_0()
+                            .flex()
+                            .flex_wrap()
+                            .items_center()
+                            .gap(px(4.))
                             .child(
                                 div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(8.))
-                                    .child(crate::motion::inked(
-                                        ("tunnel-name", i),
-                                        on,
-                                        crate::motion::Inks {
-                                            off: t.muted,
-                                            on: t.ink,
-                                        },
-                                        div()
-                                            .text_size(px(15.))
-                                            .font_weight(FontWeight::BOLD)
-                                            .child(tunnel.display.clone()),
-                                    ))
-                                    .child(self.state_line(i, tunnel, t))
-                                    // Stopped on its own: seen, it's plain Off
-                                    // (design/proposals/dismiss-trouble.html, A).
-                                    .when(tunnel.state == "trouble", |row| {
-                                        let seen = Request::DismissTrouble(tunnel.name.clone());
-                                        row.child(dismiss(i, seen, t, cx))
-                                    })
-                                    // Its container stopped: seen, it's off
-                                    // (another-machine/prototype.html).
-                                    .when(stopped, |row| {
-                                        let seen = Request::Switch(tunnel.name.clone(), false);
-                                        row.child(dismiss(i, seen, t, cx))
-                                    })
-                                    .when(tunnel.managed, |row| {
-                                        row.child(
-                                            div()
-                                                .flex()
-                                                .items_center()
-                                                .gap(px(4.))
-                                                .px(px(7.))
-                                                .py(px(1.))
-                                                .rounded(px(4.))
-                                                .bg(t.surface)
-                                                .text_size(px(12.))
-                                                .line_height(px(16.))
-                                                .text_color(t.muted)
-                                                .child(
-                                                    svg()
-                                                        .path("crake/lock.svg")
-                                                        .size(px(12.))
-                                                        .text_color(t.muted),
-                                                )
-                                                .child("Managed"),
-                                        )
-                                    }),
+                                    .mr(px(4.))
+                                    .text_size(px(15.))
+                                    .font_weight(FontWeight::BOLD)
+                                    .child(tunnel.display.clone()),
                             )
-                            .child(profile_line(tunnel, t))
-                            .children(need_line(tunnel, t.ink))
-                            .when(stopped, |d| {
-                                d.child(start_it(i, tunnel.name.clone(), t, cx))
+                            .child(self.state_line(i, tunnel, t))
+                            // Stopped on its own: seen, it's plain Off
+                            // (design/proposals/dismiss-trouble.html, A).
+                            .when(tunnel.state == "trouble", |row| {
+                                let seen = Request::DismissTrouble(tunnel.name.clone());
+                                row.child(dismiss(i, seen, t, cx))
+                            })
+                            // Its container stopped: seen, it's off
+                            // (another-machine/prototype.html).
+                            .when(stopped, |row| {
+                                let seen = Request::Switch(tunnel.name.clone(), false);
+                                row.child(dismiss(i, seen, t, cx))
+                            })
+                            .when(tunnel.managed, |row| {
+                                row.child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(4.))
+                                        .px(px(6.))
+                                        .py(px(2.))
+                                        .rounded(px(4.))
+                                        .bg(t.surface)
+                                        .text_size(px(12.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .line_height(px(18.))
+                                        .text_color(t.muted)
+                                        .child(
+                                            svg()
+                                                .path("crake/tray-lock.svg")
+                                                .size(px(12.))
+                                                .text_color(t.muted),
+                                        )
+                                        .child("Managed"),
+                                )
                             }),
                     )
-                    .child(
-                        switch(("switch", i), on, t)
-                            // practices-allow pop: the panel refits its window for the row's second line
-                            .when(two_lines, |s| s.mt(px(9.)))
-                            .keys()
-                            .on_click(cx.listener(move |this, _, _, _| {
-                                this.send(Request::Switch(name.clone(), !on));
-                            }))
-                            .test_support(),
-                    ),
-            );
+                    .child(profile_line(tunnel, t.muted))
+                    .children(need_line(tunnel, t.ink))
+                    .when(stopped, |d| {
+                        d.child(start_it(i, tunnel.name.clone(), t, cx))
+                    }),
+                toggle: div().id(("switch", i)).keys().on_click(cx.listener(
+                    move |this, _, _, _| {
+                        this.send(Request::Switch(name.clone(), !on));
+                    },
+                )),
+            });
             // Said openly, under the tunnel, until the user has read it
             // (design/proposals/anyconnect-notice.html).
             if cx
@@ -191,10 +188,12 @@ fn dismiss(i: usize, seen: Request, t: &Theme, cx: &mut Context<Panel>) -> impl 
         .line_height(px(16.))
         .text_color(t.ink)
         .cursor_pointer()
-        .hover(|d| d.border_color(t.muted))
+        .feedback()
+        .edge(t.line, t.muted)
         .child("Dismiss")
         .keys()
-        .on_click(cx.listener(move |this, _, _, _| {
+        .on_click(cx.listener(move |this, _, _, cx| {
+            cx.stop_propagation();
             this.send(seen.clone());
         }))
         .test_support()
@@ -221,37 +220,39 @@ fn start_it(i: usize, name: String, t: &Theme, cx: &mut Context<Panel>) -> impl 
             .font_weight(FontWeight::SEMIBOLD)
             .whitespace_nowrap()
             .cursor_pointer()
-            .hover(|b| b.border_color(t.muted))
+            .feedback()
+            .edge(t.line, t.muted)
             .child("Start it")
             .keys()
-            .on_click(cx.listener(move |this, _, _, _| {
+            .on_click(cx.listener(move |this, _, _, cx| {
+                cx.stop_propagation();
                 this.send(Request::StartMachine(name.clone()));
             }))
             .test_support(),
     )
 }
 
-/// Who decides, and what's allowed (DESIGN.md: policy is visible); a full
-/// tunnel says it in ink. A tunnel through another machine ends it with
+/// Who decides, and what's allowed. A tunnel through another machine ends it with
 /// the machine, unless the line under it names it
 /// (design/proposals/through-a-machine.html, M).
-fn profile_line(tunnel: &crate::client::Tunnel, t: &Theme) -> Div {
-    let (icon, mut text, color) = if tunnel.managed {
-        let icon = if tunnel.full_tunnel {
-            "crake/block.svg"
+fn profile_line(tunnel: &crate::client::Tunnel, muted: gpui_kit::Rgba) -> Div {
+    let (icon, mut text) = if tunnel.managed {
+        let policy = if tunnel.full_tunnel && !tunnel.organisation.is_empty() {
+            format!(
+                "{} requires a full tunnel. No learning.",
+                tunnel.organisation
+            )
         } else {
-            "crake/shield-small.svg"
+            tunnel.policy.clone()
         };
-        let color = if tunnel.full_tunnel { t.ink } else { t.muted };
-        (icon, tunnel.policy.clone(), color)
+        ("crake/tray-shield.svg", policy)
     } else {
         // The mode as New tunnel names it.
         // practices-allow types: the tunnel's own settings, as craked's API carries them
         let mode = tunnel.own.get("mode").map_or("learn", String::as_str);
         (
-            "crake/person.svg",
+            "crake/tray-person.svg",
             format!("Your profile · {}", crate::new_tunnel::mode_name(mode)),
-            t.muted,
         )
     };
     let said = match crate::model::machine::named_in_profile(tunnel) {
@@ -263,13 +264,21 @@ fn profile_line(tunnel: &crate::client::Tunnel, t: &Theme) -> Div {
     };
     div()
         .flex()
-        .items_center()
+        .items_start()
         .gap(px(6.))
         .mt(px(2.))
         .text_size(px(13.))
-        .text_color(color)
-        .child(svg().path(icon).size(px(15.)).flex_none().text_color(color))
-        .child(div().min_w_0().truncate().child(said))
+        .line_height(px(19.))
+        .text_color(muted)
+        .child(
+            svg()
+                .path(icon)
+                .mt(px(2.))
+                .size(px(14.))
+                .flex_none()
+                .text_color(muted),
+        )
+        .child(div().flex_1().min_w_0().child(said))
 }
 
 /// What the person can do about a tunnel through another machine that
@@ -292,9 +301,8 @@ fn need_line(tunnel: &crate::client::Tunnel, ink: gpui_kit::Rgba) -> Option<impl
 }
 
 impl Panel {
-    /// A tunnel's state beside its name; a tunnel that lost its gateway
-    /// wears the dashed head, under way (ink, not teal: a reconnect isn't
-    /// Crake's decision).
+    /// A lost gateway has its own notice. A starting container still
+    /// carries the dashed head beside its name.
     fn state_line(
         &self,
         i: usize,
@@ -314,7 +322,7 @@ impl Panel {
                 d.child(crate::head::under_way(t.ink, self.motion.opened))
             })
             .text_size(px(13.))
-            .child(tunnel_state(tunnel));
+            .child(history::tunnel_words(tunnel));
         crate::motion::inked(("tunnel-state", i), alarm, inks, line)
     }
 }
@@ -355,9 +363,6 @@ pub(super) fn browser_notice(
     Some((at, names, text))
 }
 
-/// Under way, though not Crake's doing: reconnecting, or a container
-/// starting (the dashed head).
 fn under_way(tunnel: &crate::client::Tunnel) -> bool {
-    crate::model::reconnecting(tunnel)
-        || crate::model::machine::waits(tunnel) == Some(crate::model::machine::Waits::Starting)
+    crate::model::machine::waits(tunnel) == Some(crate::model::machine::Waits::Starting)
 }

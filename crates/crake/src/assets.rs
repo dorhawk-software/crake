@@ -18,6 +18,14 @@ macro_rules! icons {
 fn icon(path: &str) -> Option<&'static [u8]> {
     icons!(path;
         "bird.svg",
+        "tray-lock.svg",
+        "tray-shield.svg",
+        "tray-person.svg",
+        "tray-chevron.svg",
+        "tray-settings.svg",
+        "tray-routed.svg",
+        "tray-left.svg",
+        "tray-undone.svg",
         "bird-grass.svg",
         "bird-alone.svg",
         "call.svg",

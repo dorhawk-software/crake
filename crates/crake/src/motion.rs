@@ -4,6 +4,9 @@
 
 use std::time::{Duration, Instant};
 
+mod hover;
+pub use hover::{Hover, HoverExt};
+
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnimationExt as _, App, Div, ElementId, Pixels, Rgba, SpringAnimation, SpringAnimationElement,
@@ -184,6 +187,64 @@ pub fn turns(
     div()
         .child(what)
         .with_spring(shows, here, |place, phase| place.opacity(phase.0))
+}
+
+pub enum Closed {
+    Down,
+    Right,
+}
+
+/// A disclosure turns a single sign in place.
+pub fn chevron(open: bool, closed: Closed, ink: Rgba) -> impl IntoElement {
+    use gpui_kit::{Transformation, px, radians, svg};
+    use std::f32::consts::{FRAC_PI_2, PI};
+    let (path, size, angle) = match closed {
+        Closed::Down => ("crake/chevron-down.svg", px(12.), PI),
+        Closed::Right => ("crake/chevron-right.svg", px(14.), FRAC_PI_2),
+    };
+    svg().path(path).size(size).text_color(ink).with_spring(
+        "chevron",
+        toward(open),
+        move |sign, phase| {
+            sign.with_transformation(Transformation::rotate(radians(angle * phase.0)))
+        },
+    )
+}
+
+/// Measure the unconstrained content under the clip. This also accommodates
+/// wrapped gateway names and a changing number of addresses.
+#[derive(IntoElement)]
+pub struct Disclosure {
+    pub id: ElementId,
+    pub open: bool,
+    pub body: Div,
+}
+
+impl RenderOnce for Disclosure {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let height = window.use_keyed_state(self.id.clone(), cx, |_, _| {
+            std::cell::Cell::new(Pixels::ZERO)
+        });
+        let full = height.read(cx).get();
+        let frame = div()
+            .overflow_hidden()
+            .on_children_prepainted(move |children, _, cx| {
+                if let Some(first) = children.first() {
+                    height.read(cx).set(first.size.height);
+                }
+            });
+        frame.with_spring(self.id, toward(self.open), move |frame, phase| {
+            if !self.open && phase.0 == 0. {
+                return frame;
+            }
+            let frame = frame.child(self.body.flex_none()).opacity(phase.0);
+            if phase.0 == 1. {
+                frame
+            } else {
+                frame.h(full * phase.0)
+            }
+        })
+    }
 }
 
 /// A row that has gone from its list, still drawn: it fades as its `height`

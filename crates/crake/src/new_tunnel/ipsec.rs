@@ -448,10 +448,11 @@ impl NewTunnel {
                                 }))
                                 .test_support(),
                         )
-                        .when(self.advanced, |d| {
-                            d.child(
-                                div()
-                                    .mt(px(12.))
+                        .child(crate::motion::Disclosure {
+                            id: "identity-body".into(),
+                            open: self.advanced,
+                            body: div()
+                                    .pt(px(12.))
                                     .max_w(px(420.))
                                     .child(
                                         div()
@@ -473,9 +474,8 @@ impl NewTunnel {
                                             .text_size(px(13.))
                                             .line_height(px(19.))
                                             .text_color(t.muted)
-                                            .child(identity_help.clone()),
+                                            .child(identity_help),
                                     ),
-                            )
                         }),
                 )
             })

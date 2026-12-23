@@ -319,6 +319,22 @@ pub(crate) fn first_route_got_it(cx: &mut TestAppContext, host: &str) {
     );
 }
 
+/// Follow a decision into the log with the same press on every platform.
+pub(crate) fn linked_log(cx: &mut TestAppContext) {
+    let tray = panel(cx);
+    click(cx, tray, ("decision-time", 0_usize));
+    let (log, _) = wait_window::<crate::log_view::Log>(cx, "decision time opens the log");
+    settle(cx, log);
+    cx.update_window(log, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(
+            window.find("log-destination").visible(),
+            "the selected decision is in view"
+        );
+    })
+    .unwrap();
+}
+
 /// The log's "Show in ACME" on a routed host's row: tunnel detail opens on
 /// that host (log.html?pointed=13:21).
 pub(crate) fn show_in(cx: &mut TestAppContext, log: AnyWindowHandle, host: &str) {

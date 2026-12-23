@@ -9,6 +9,7 @@
 use std::time::Instant;
 
 use super::*;
+use crate::motion::HoverExt as _;
 use crate::ovpn_fetch::{self, Address, Host, NotTaken};
 
 /// Import .ovpn…'s list, wherever it opens (the window's one open list).
@@ -104,7 +105,8 @@ impl NewTunnel {
                     .py(px(6.))
                     .whitespace_nowrap()
                     .cursor_pointer()
-                    .hover(|s| s.bg(t.surface))
+                    .feedback()
+                    .fill(t.panel, t.surface)
                     .child(text)
             };
             let menu = div()

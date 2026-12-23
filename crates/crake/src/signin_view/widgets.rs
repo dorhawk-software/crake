@@ -214,9 +214,11 @@ pub(super) fn button(
     label: &'static str,
     look: Look,
     t: &Theme,
-) -> Stateful<Div> {
+) -> crate::motion::Hover {
+    use crate::motion::HoverExt as _;
     div()
         .id(id)
+        .feedback()
         .flex()
         .flex_none()
         .items_center()
@@ -241,7 +243,7 @@ pub(super) fn button(
                 .border_color(t.line)
                 .bg(t.panel)
                 .text_color(t.ink)
-                .hover(|s| s.bg(t.surface))
+                .fill(t.panel, t.surface)
         })
         .child(label)
         .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)

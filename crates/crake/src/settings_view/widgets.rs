@@ -164,8 +164,8 @@ pub(super) fn select(
                     .py(px(6.))
                     .whitespace_nowrap()
                     .cursor_pointer()
-                    .when(selected, |b| b.bg(t.accent_soft))
-                    .hover(|s| s.bg(t.surface))
+                    .feedback()
+                    .fill(if selected { t.accent_soft } else { t.panel }, t.surface)
                     .child(*label)
                     .keys()
                     .on_click(cx.listener(move |this, _, _, cx| {

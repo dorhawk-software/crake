@@ -1,6 +1,7 @@
 //! The What's new window: every window's title row, then each version's
 //! number and date and its changes under their kinds, newest first.
 
+use crate::motion::HoverExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Context, Div, FocusHandle, FontWeight, ScrollHandle, StyledText, Subscription,
@@ -225,7 +226,8 @@ impl Render for WhatsNew {
                         .rounded(px(6.))
                         .text_size(px(13.))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .hover(|b| b.bg(t.surface))
+                        .feedback()
+                        .fill(t.panel, t.surface)
                         .cursor_pointer()
                         .child("Show earlier versions")
                         .keys()

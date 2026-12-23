@@ -217,6 +217,7 @@ fn a_day_with_crake_on_windows(cx: &mut TestAppContext) {
     );
 
     // 5. The log, and Copy for helpdesk.
+    crate::journey_kit::linked_log(cx);
     request(cx, Request::Log);
     let (l, _) = wait_window::<crate::log_view::Log>(cx, "the log opens");
     click(cx, l, "helpdesk");

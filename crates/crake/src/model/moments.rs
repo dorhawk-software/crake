@@ -69,6 +69,7 @@ pub(super) fn short_decision(e: &LogEntry, later: &[&LogEntry]) -> Option<Decisi
         .iter()
         .any(|l| l.short.as_ref().is_some_and(|s| s.name == short.name));
     Some(Decision {
+        superseded,
         entry: e.clone(),
         time: local_time(&e.ts),
         action: (!superseded).then_some(match short.step {

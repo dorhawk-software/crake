@@ -213,6 +213,7 @@ pub enum Action {
 
 #[derive(Clone, Debug)]
 pub struct Decision {
+    pub superseded: bool,
     pub entry: LogEntry,
     /// "13:21", local time.
     pub time: String,
@@ -221,7 +222,7 @@ pub struct Decision {
 
 impl Decision {
     /// When it was made.
-    fn at(&self) -> Option<jiff::Timestamp> {
+    pub(crate) fn at(&self) -> Option<jiff::Timestamp> {
         self.entry.ts.parse().ok()
     }
 }
@@ -232,6 +233,8 @@ const MERGE_MINUTES: f32 = 1.5;
 /// One mark on the Last hour chart.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mark {
+    /// Decision times represented by this mark, including merged ticks.
+    pub entries: Vec<jiff::Timestamp>,
     /// Minutes ago (of the latest decision it stands for).
     pub ago: f32,
     /// A two-stroke tick (routed) or a circle (left alone).
@@ -336,6 +339,9 @@ pub fn human_bytes(bytes: u64) -> String {
         format!("{:.0} KB", (b / KB).ceil())
     }
 }
+
+mod marks;
+use marks::Group;
 
 impl Model {
     /// A sign-in in this app started or ended. `handed_over`: the session
@@ -622,6 +628,7 @@ impl Model {
                 _ => None,
             };
             out.push(Decision {
+                superseded,
                 entry: (*e).clone(),
                 time: local_time(&e.ts),
                 action,
@@ -641,55 +648,37 @@ impl Model {
     /// all), decisions at most `merge` minutes apart sharing one.
     pub fn marks_within(&self, span: f32, tunnel: Option<&str>, merge: f32) -> Vec<Mark> {
         let now = jiff::Timestamp::now();
-        let events: Vec<(f32, &LogEntry, bool)> = standing::decisions(&self.log)
+        let events = standing::decisions(&self.log)
             .into_iter()
             .filter(|(e, _)| tunnel.is_none_or(|t| e.tunnel.as_deref() == Some(t)))
             .filter_map(|(e, stands)| {
                 let t: jiff::Timestamp = e.ts.parse().ok()?;
                 let ago =
                     (now.as_second() - t.as_second()) as f32 / crate::units::SECS_PER_MINUTE_F;
-                (0. ..=span).contains(&ago).then_some((ago, e, stands))
-            })
-            .collect();
+                (0. ..=span).contains(&ago).then_some((e, stands, t))
+            });
         // Oldest first (`decisions` is).
-        let mut groups: Vec<(f32, bool, Vec<standing::Decision>)> = Vec::new();
-        for (ago, e, stands) in events {
+        let mut groups: Vec<Group> = Vec::new();
+        for (e, stands, t) in events {
             let routed = e.kind == LogKind::Routed;
-            match groups.iter_mut().rev().find(|g| g.1 == routed) {
-                Some(g) if g.0 - ago <= merge => {
-                    g.0 = ago; // the mark stands where the latest of them is
-                    g.2.push((e, stands));
+            match groups.iter_mut().rev().find(|g| g.routed == routed) {
+                Some(g)
+                    if (t.as_second() - g.latest.as_second()) as f32
+                        <= merge * crate::units::SECS_PER_MINUTE_F =>
+                {
+                    g.latest = t;
+                    g.entries.push((e, stands));
+                    g.times.push(t);
                 }
-                _ => groups.push((ago, routed, vec![(e, stands)])),
+                _ => groups.push(Group {
+                    latest: t,
+                    routed,
+                    entries: vec![(e, stands)],
+                    times: vec![t],
+                }),
             }
         }
-        groups
-            .into_iter()
-            .map(|(ago, routed, entries)| {
-                let standing: Vec<&LogEntry> = entries
-                    .iter()
-                    .filter(|(_, s)| *s)
-                    .map(|(e, _)| *e)
-                    .collect();
-                let all: Vec<&LogEntry> = entries.iter().map(|(e, _)| *e).collect();
-                // The latest of them, undone or not: undo and redo don't
-                // make the tick grow in again.
-                let last = all.last().copied();
-                Mark {
-                    ago,
-                    routed,
-                    count: if standing.is_empty() {
-                        all.len()
-                    } else {
-                        standing.len()
-                    },
-                    undone: routed && standing.is_empty(),
-                    ts: last.map(|e| e.ts.clone()).unwrap_or_default(),
-                    time: last.map(|e| local_time(&e.ts)).unwrap_or_default(),
-                    text: mark_text(if standing.is_empty() { &all } else { &standing }),
-                }
-            })
-            .collect()
+        groups.into_iter().map(|g| g.mark(now)).collect()
     }
 }
 

@@ -95,7 +95,8 @@ impl Settings {
                             .items_center()
                             .justify_center()
                             .cursor_pointer()
-                            .hover(|s| s.bg(t.line))
+                            .feedback()
+                            .fill(t.surface, t.line)
                             .child(
                                 svg()
                                     .path("crake/close.svg")

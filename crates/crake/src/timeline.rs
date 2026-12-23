@@ -19,15 +19,52 @@ use crate::theme::{Theme, fonts};
 
 /// Where the pointer is (minutes ago), and the chart's left edge and width
 /// on screen as last painted: kept by the view that shows the chart.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Hover {
     pub at: Option<f32>,
+    pub decision: Option<crate::model::Decision>,
     pub geometry: Rc<Cell<(f32, f32)>>,
+}
+
+impl Hover {
+    /// The hour includes the legend and clock. The day only tracks the plot.
+    pub fn track<V: 'static>(
+        target: gpui_kit::Stateful<Div>,
+        span: std::time::Duration,
+        cx: &mut Context<V>,
+        get: fn(&mut V) -> &mut Hover,
+    ) -> gpui_kit::Stateful<Div> {
+        let minutes = span.as_secs_f32() / crate::units::SECS_PER_MINUTE_F;
+        target
+            .on_mouse_move(
+                cx.listener(move |this, e: &gpui_kit::MouseMoveEvent, _, cx| {
+                    let hover = get(this);
+                    let (left, width) = hover.geometry.get();
+                    if width <= 2. * INSET {
+                        return;
+                    }
+                    let x = f32::from(e.position.x) - left;
+                    let plot = width - 2. * INSET;
+                    let ago = (minutes * (1. - (x - INSET) / plot)).clamp(0., minutes);
+                    if hover.at != Some(ago) {
+                        hover.at = Some(ago);
+                        cx.notify();
+                    }
+                }),
+            )
+            .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
+                if !*hovered {
+                    get(this).at = None;
+                    cx.notify();
+                }
+            }))
+    }
 }
 
 /// A chart's drawing, in px from its top.
 #[derive(Clone, Copy)]
 pub struct Shape {
+    pub hour: bool,
     /// Where the baseline is; the chart is a pixel taller.
     pub baseline: f32,
     /// A bar's width, and its height with the least and the most traffic.
@@ -41,20 +78,22 @@ pub struct Shape {
     pub count_top: f32,
 }
 
-/// The panel's: tray-panel.html's 416 × 72.
+/// A3.1's shallow hour. Merged ticks reserve room for their count.
 pub const LAST_HOUR: Shape = Shape {
-    baseline: 72.,
+    hour: true,
+    baseline: 45.,
     bar: 3.6,
     bar_min: 3.,
-    bar_max: 25.,
+    bar_max: 26.,
     tick: 3.2,
-    tick_heights: [42., 32.],
-    count_top: 12.,
+    tick_heights: [40., 30.],
+    count_top: 0.,
 };
 
 /// Tunnel detail's: tunnel-detail.html's 840 × 44, with room above the
 /// ticks for a count.
 pub const TODAY: Shape = Shape {
+    hour: false,
     baseline: 58.,
     bar: 3.,
     bar_min: 2.,
@@ -100,8 +139,24 @@ use crate::chart::INSET;
 /// What the pointer readout and the painting agree on: a "left alone" ring
 /// (its centre above the baseline, its radius), and how far short of what
 /// it points at the hairline stops.
-const RING_LIFT: f32 = 10.;
 const RING_R: f32 = 4.5;
+const HOUR_LIFT: f32 = 12.;
+const DAY_LIFT: f32 = 10.;
+
+impl Shape {
+    fn ring_lift(self) -> f32 {
+        if self.hour { HOUR_LIFT } else { DAY_LIFT }
+    }
+
+    fn readout(self, t: &Theme) -> Div {
+        let line = div().min_w_0().truncate().line_height(px(18.));
+        if self.hour {
+            line.text_size(px(12.)).text_color(t.muted)
+        } else {
+            line.text_size(px(13.)).text_color(t.ink)
+        }
+    }
+}
 const HAIRLINE_GAP: f32 = 3.;
 /// Between a tick's two strokes.
 const STROKE_GAP: f32 = 1.8;
@@ -127,6 +182,9 @@ impl Plot {
 impl Timeline {
     fn bar_height(&self, bytes: u64, max: f32) -> f32 {
         let s = self.shape;
+        if s.hour {
+            return (s.bar_max * bytes as f32 / max).max(s.bar_min);
+        }
         s.bar_min + (s.bar_max - s.bar_min) * (bytes as f32 / max).sqrt()
     }
 
@@ -149,14 +207,16 @@ impl Timeline {
 
     /// What the pointer at `m` minutes ago is on: a mark close by, else
     /// that moment's bar.
-    fn pointed(&self, m: f32, plot: Plot) -> Pointed {
+    fn pointed(&self, m: f32, plot: Plot, decision: Option<jiff::Timestamp>) -> Pointed {
         let x = plot.x(m);
         let off = |mark: &Mark| (self.mark_x(mark, plot) - x).abs();
         let near = self
             .marks
             .iter()
             .enumerate()
-            .filter(|(_, mark)| off(mark) <= NEAR_PX)
+            .filter(|(_, mark)| {
+                decision.map_or_else(|| off(mark) <= NEAR_PX, |at| mark.entries.contains(&at))
+            })
             .min_by(|(_, a), (_, b)| off(a).total_cmp(&off(b)));
         match near {
             Some((i, mark)) => Pointed {
@@ -172,6 +232,29 @@ impl Timeline {
         }
     }
 
+    fn inspection(&self, hover: &Hover) -> Option<Pointed> {
+        let (_, width) = hover.geometry.get();
+        let at = hover.at?;
+        let decision = hover.decision.as_ref();
+        let mut pointed = self.pointed(
+            at,
+            self.plot(width),
+            decision.and_then(crate::model::Decision::at),
+        );
+        if let Some(row) = decision {
+            pointed.time_text.clone_from(&row.time);
+            pointed.text.clone_from(&row.entry.message);
+        }
+        Some(pointed)
+    }
+
+    pub fn inspected_mark(&self, hover: &Hover) -> Option<&Mark> {
+        match self.inspection(hover)?.place.on {
+            On::Mark(i) => self.marks.get(i),
+            _ => None,
+        }
+    }
+
     /// What the hairline stops above: a mark's count or the line around it,
     /// or the tick a ring stands under.
     fn top_of(&self, mark: &Mark, plot: Plot) -> f32 {
@@ -184,7 +267,7 @@ impl Timeline {
         if mark.routed {
             return tick(mark).min(s.baseline - tall - CLEARANCE - CONTOUR);
         }
-        let ring = s.baseline - RING_LIFT - RING_R - crate::chart::LINE / 2.;
+        let ring = s.baseline - s.ring_lift() - RING_R - crate::chart::LINE / 2.;
         let x = plot.x(mark.ago);
         self.marks
             .iter()
@@ -233,14 +316,14 @@ impl Timeline {
         get: fn(&mut V) -> &mut Hover,
     ) -> Div {
         let shape = self.shape;
-        let span = self.span;
-        let (_, width) = hover.geometry.get();
-        let pointed = hover.at.map(|at| self.pointed(at, self.plot(width)));
+        let span = std::time::Duration::from_secs_f32(self.span * crate::units::SECS_PER_MINUTE_F);
+        let pointed = self.inspection(hover);
         let mono = |s: String| {
             div()
                 .font_family(fonts::MONO)
                 .text_size(px(11.))
                 .line_height(px(14.))
+                .when(shape.hour, |d| d.line_height(px(18.)))
                 .text_color(t.muted)
                 .whitespace_nowrap()
                 .child(s)
@@ -255,15 +338,7 @@ impl Timeline {
                 .min_w_0()
                 // One line's height for both: on one baseline.
                 .child(mono(time_text.clone()).line_height(px(18.)))
-                .child(
-                    div()
-                        .min_w_0()
-                        .truncate()
-                        .text_size(px(13.))
-                        .line_height(px(18.))
-                        .text_color(t.ink)
-                        .child(text.clone()),
-                ),
+                .child(shape.readout(t).child(text.clone())),
             None => {
                 let mut row = div().relative().w_full().h_full();
                 for (at, text) in &self.axis {
@@ -306,29 +381,9 @@ impl Timeline {
                     .relative()
                     .w_full()
                     .h(px(shape.baseline + 1.))
-                    .mt(px(8.))
-                    .on_mouse_move(
-                        cx.listener(move |this, e: &gpui_kit::MouseMoveEvent, _, cx| {
-                            let hover = get(this);
-                            let (left, width) = hover.geometry.get();
-                            if width <= 2. * INSET {
-                                return;
-                            }
-                            let x = f32::from(e.position.x) - left;
-                            let plot = width - 2. * INSET;
-                            let ago = (span * (1. - (x - INSET) / plot)).clamp(0., span);
-                            if hover.at != Some(ago) {
-                                hover.at = Some(ago);
-                                cx.notify();
-                            }
-                        }),
-                    )
-                    .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-                        if !*hovered {
-                            get(this).at = None;
-                            cx.notify();
-                        }
-                    }))
+                    // practices-allow pop: each chart has a fixed layout throughout its lifetime
+                    .when(!shape.hour, |plot| plot.mt(px(8.)))
+                    .when(!shape.hour, |plot| Hover::track(plot, span, cx, get))
                     .child(
                         canvas(
                             move |bounds, _, _| {
@@ -392,6 +447,15 @@ struct Paint {
 }
 
 impl Paint {
+    fn pointed_bar(&self, index: usize) -> bool {
+        self.pointing.is_some_and(|p| match p.on {
+            On::Mark(i) if self.timeline.shape.hour => {
+                self.timeline.marks[i].ago.round() == self.timeline.bars[index].0
+            }
+            _ => p.on == On::Bar(index),
+        })
+    }
+
     // literal: the chart's drawing (DESIGN.md, Charts)
     fn paint(&self, bounds: gpui_kit::Bounds<gpui_kit::Pixels>, window: &mut Window) {
         let tl = &self.timeline;
@@ -408,7 +472,7 @@ impl Paint {
             if let Some(p) =
                 crate::chart::bar(x_of(*ago), s.bar, baseline, h, window.scale_factor())
             {
-                let on = self.pointing.is_some_and(|p| p.on == On::Bar(i));
+                let on = self.pointed_bar(i);
                 window.paint_path(p, if on { self.muted } else { self.grey });
             }
         }
@@ -441,7 +505,15 @@ impl Paint {
                     line: self.base,
                     panel: self.panel,
                 };
-                crate::chart::around_ring(point(x, baseline - RING_LIFT), RING_R, tones, window);
+                if s.hour {
+                    continue;
+                }
+                crate::chart::around_ring(
+                    point(x, baseline - s.ring_lift()),
+                    RING_R,
+                    tones,
+                    window,
+                );
                 continue;
             }
             let edge = CLEARANCE + CONTOUR;
@@ -497,11 +569,12 @@ impl Paint {
                     }
                 }
             } else {
-                if let Some(p) = crate::chart::circle(x, baseline - RING_LIFT, RING_R, None) {
+                let radius = if s.hour { RING_R + 2. } else { RING_R };
+                if let Some(p) = crate::chart::circle(x, baseline - s.ring_lift(), radius, None) {
                     window.paint_path(p, self.panel);
                 }
                 let ring = Some(crate::chart::LINE);
-                if let Some(p) = crate::chart::circle(x, baseline - RING_LIFT, RING_R, ring) {
+                if let Some(p) = crate::chart::circle(x, baseline - s.ring_lift(), RING_R, ring) {
                     window.paint_path(p, if on(i) { self.ink } else { self.muted });
                 }
             }

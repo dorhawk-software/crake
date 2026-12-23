@@ -10,6 +10,7 @@ use gpui_kit::{
     Stateful, Svg, TestSupportExt as _, Window, div, px,
 };
 
+use crate::motion::HoverExt as _;
 use crate::motion::toward;
 use crate::theme::{Theme, fonts};
 
@@ -87,12 +88,11 @@ pub fn small_button(
     ink: gpui_kit::Rgba,
     armed: Option<gpui_kit::Rgba>,
     t: &Theme,
-) -> Stateful<Div> {
+) -> crate::motion::Hover {
     div()
         .id(id)
-        .when_some(armed, |b, c| {
-            b.hover(move |b| b.border_color(c).text_color(c))
-        })
+        .feedback()
+        .when_some(armed, |b, c| b.edge(t.line, c).ink(ink, c))
         .h(px(34.))
         .px(px(12.))
         .flex()
@@ -118,7 +118,7 @@ pub fn notice_box(
     label: impl IntoElement,
     line: gpui_kit::Rgba,
     t: &Theme,
-) -> Stateful<Div> {
+) -> crate::motion::Hover {
     div()
         .id(id)
         .h(px(30.))
@@ -134,7 +134,8 @@ pub fn notice_box(
         .text_size(px(13.))
         .font_weight(FontWeight::SEMIBOLD)
         .whitespace_nowrap()
-        .hover(|b| b.border_color(t.muted))
+        .feedback()
+        .edge(line, t.muted)
         .cursor_pointer()
         .child(label)
 }

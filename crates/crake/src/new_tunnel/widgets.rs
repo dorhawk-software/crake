@@ -1,6 +1,7 @@
 //! The controls New tunnel's steps share.
 
 use super::*;
+use crate::motion::HoverExt as _;
 
 impl NewTunnel {
     /// A drop-down like the design's `<select>`.
@@ -69,8 +70,8 @@ impl NewTunnel {
                         .py(px(6.))
                         .whitespace_nowrap()
                         .cursor_pointer()
-                        .when(selected, |b| b.bg(t.accent_soft))
-                        .hover(|s| s.bg(t.surface))
+                        .feedback()
+                        .fill(if selected { t.accent_soft } else { t.panel }, t.surface)
                         .child(label)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.open_select = None;
@@ -254,16 +255,11 @@ pub(super) fn fold(
         .gap(px(12.))
         .bg(t.surface)
         .cursor_pointer()
-        .child(
-            svg()
-                .path(if open {
-                    "crake/chevron-up.svg"
-                } else {
-                    "crake/chevron-down.svg"
-                })
-                .size(px(12.))
-                .text_color(t.muted),
-        )
+        .child(crate::motion::chevron(
+            open,
+            crate::motion::Closed::Down,
+            t.muted,
+        ))
         .child(div().flex_1().child(text))
         .child(div().text_size(px(13.)).text_color(t.muted).child(count))
 }
@@ -274,7 +270,7 @@ pub(super) fn quiet(
     text: impl Into<gpui_kit::SharedString>,
     height: Pixels,
     t: &Theme,
-) -> Stateful<Div> {
+) -> crate::motion::Hover {
     div()
         .id(id)
         .flex_none()
@@ -291,7 +287,8 @@ pub(super) fn quiet(
         .font_weight(FontWeight::SEMIBOLD)
         .whitespace_nowrap()
         .cursor_pointer()
-        .hover(|s| s.bg(t.surface))
+        .feedback()
+        .fill(t.panel, t.surface)
         .child(text.into())
 }
 

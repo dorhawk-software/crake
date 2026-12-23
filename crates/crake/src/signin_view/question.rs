@@ -347,7 +347,8 @@ pub(super) fn choice_block() -> Div {
 }
 
 /// A row of a choice's block, the `i`th, `last` or not.
-pub(super) fn choice_row(i: usize, last: bool, label: String, t: &Theme) -> Stateful<Div> {
+pub(super) fn choice_row(i: usize, last: bool, label: String, t: &Theme) -> crate::motion::Hover {
+    use crate::motion::HoverExt as _;
     div()
         .id(("choice", i))
         .min_h(px(44.))
@@ -362,7 +363,8 @@ pub(super) fn choice_row(i: usize, last: bool, label: String, t: &Theme) -> Stat
         .when(last, |r| r.rounded_b(px(8.)))
         .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer()
-        .hover(|s| s.bg(t.line))
+        .feedback()
+        .fill(t.surface, t.line)
         .child(label)
         .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
         .keys()

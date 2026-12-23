@@ -121,8 +121,6 @@ crates/crake/src/log_view/day_chart.rs	zoom	let from = (at - (at - a) * span / (
 crates/crake/src/log_view/mod.rs	render	days.next().map(|d| d.rows).unwrap_or_default()
 crates/crake/src/log_view/mod.rs	render	if i + 1 == count && more && !self.earlier_days {
 crates/crake/src/log_view/rows.rs	row	if let Some(q) = r.question.filter(|q| !q.tags.is_empty()) {
-crates/crake/src/log_view/rows.rs	rows	if rows.is_empty() && !empty.is_empty() {
-crates/crake/src/log_view/rows.rs	rows	let last = rows.len().saturating_sub(1);
 crates/crake/src/log_view/tests.rs	click	window.render_frame(cx);
 crates/crake/src/log_view/tests.rs	earlier_days_on_request	for days in [4, 3] {
 crates/crake/src/log_view/tests.rs	earlier_days_on_request	window.render_frame(cx);
@@ -156,9 +154,6 @@ crates/crake/src/model/mod.rs	mark_text	if parts.len() != entries.len() || (rout
 crates/crake/src/model/mod.rs	mark_text	let host = m.strip_prefix("Left ")?.strip_suffix(" alone")?;
 crates/crake/src/model/mod.rs	mark_text	return if routed {
 crates/crake/src/model/mod.rs	mark_text	} else {
-crates/crake/src/model/mod.rs	marks_within	time: last.map(|e| local_time(&e.ts)).unwrap_or_default(),
-crates/crake/src/model/mod.rs	marks_within	ts: last.map(|e| e.ts.clone()).unwrap_or_default(),
-crates/crake/src/model/mod.rs	marks_within	undone: routed && standing.is_empty(),
 crates/crake/src/model/mod.rs	red_trouble_wins_over_amber_needs_you	m.routed_at = None;
 crates/crake/src/model/mod.rs	setting_list	.filter(|l| !l.is_empty())
 crates/crake/src/model/mod.rs	shape	if self.reachable != Some(true) {
@@ -269,7 +264,6 @@ crates/crake/src/panel/decisions.rs	decision	if let Some(r) = request(&action, &
 crates/crake/src/panel/decisions.rs	request	(Action::Use, None) => return None,
 crates/crake/src/panel/decisions.rs	request	let (t, full) = s.full.get(choice)?.clone();
 crates/crake/src/panel/decisions.rs	request	let tunnel = entry.tunnel.clone()?;
-crates/crake/src/panel/decisions.rs	short_choices	.unwrap_or_default();
 crates/crake/src/panel/decisions.rs	short_choices	if let Some(r) = request(&Action::Use, &entry, j) {
 crates/crake/src/panel/first_run.rs	peek	|from: f32, to: f32| crate::motion::ease_out(((f - from) / (to - from)).clamp(0., 1.));
 crates/crake/src/panel/leftover.rs	leftover_notices	.filter(|l| !dismissed.contains(&l.dismiss_key()))
