@@ -328,6 +328,9 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
 fn add_a_host(cx: &mut TestAppContext) {
     request(cx, Request::OpenDetail("acme".into(), None));
     let (d, view) = wait_window::<tunnel_detail::TunnelDetail>(cx, "tunnel detail opens");
+    click(cx, d, "details");
+    click(cx, d, "details");
+    click(cx, d, "add-host");
     let field = view.read_with(cx, |v, _| v.add_field());
     type_into(cx, d, field, "10.40.1.11");
     click(cx, d, "send");

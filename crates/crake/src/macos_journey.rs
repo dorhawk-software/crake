@@ -205,6 +205,9 @@ fn a_day_with_crake_on_macos(cx: &mut TestAppContext) {
     // 4. Tunnel detail: "Add a host" sends one through ACME.
     request(cx, Request::OpenDetail("acme".into(), None));
     let (d, view) = wait_window::<tunnel_detail::TunnelDetail>(cx, "tunnel detail opens");
+    click(cx, d, "details");
+    click(cx, d, "details");
+    click(cx, d, "add-host");
     let field = view.read_with(cx, |v, _| v.add_field());
     type_into(cx, d, field, "10.40.1.11");
     click(cx, d, "send");
@@ -231,7 +234,7 @@ fn a_day_with_crake_on_macos(cx: &mut TestAppContext) {
     let copied = cx
         .read_from_clipboard()
         .and_then(|c| c.text())
-        .unwrap_or_default();
+        .expect("Copy for helpdesk puts text on the clipboard");
     assert!(copied.contains("Sent 10.40.1.10 through ACME."), "{copied}");
     // A routed row's "Show in ACME": tunnel detail, on that host.
     crate::journey_kit::show_in(cx, l, "10.40.1.10");

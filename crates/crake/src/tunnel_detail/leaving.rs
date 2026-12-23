@@ -25,8 +25,81 @@ pub(super) struct Leaving {
 impl TunnelDetail {
     /// A row's Forget.
     pub(super) fn forget(&mut self, row_index: usize, row: &HostRow) {
+        self.forgotten = Some(row.clone());
         self.leaves(row_index, row);
         self.send(Request::Forget(self.tunnel.clone(), row.target.clone()));
+    }
+
+    /// Only after craked's refreshed list confirms the removal. A learned
+    /// address cannot be restored as learned: pinning is a different choice.
+    pub(super) fn restore_notice(
+        &self,
+        rows: &[HostRow],
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let row = self.forgotten.as_ref()?;
+        if rows.iter().any(|r| r.target == row.target) {
+            return None;
+        }
+        let label = if row.kind == RowKind::Learned {
+            "Pin address"
+        } else {
+            "Undo"
+        };
+        let target = row.target.clone();
+        let notice = div()
+            .flex()
+            .gap(px(12.))
+            .items_center()
+            .mt(px(3.))
+            .mb(px(4.))
+            .h(px(34.))
+            .px(px(12.))
+            .text_size(px(13.))
+            .rounded(px(8.))
+            .bg(t.surface)
+            .child(div().flex_1().min_w_0().truncate().child(format!(
+                "Forgot {target}. Its history stays on this computer."
+            )))
+            .child(
+                crate::controls::action("restore-host", label, t)
+                    .keys()
+                    .on_click(cx.listener(|this, _, _, cx| this.restore(cx)))
+                    .test_support(),
+            )
+            .child(
+                crate::controls::action("dismiss-forgot", "Close", t)
+                    .keys()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.forgotten = None;
+                        cx.notify();
+                    }))
+                    .test_support(),
+            );
+        Some(crate::motion::arrives("forgot-notice", notice).into_any_element())
+    }
+
+    fn restore(&mut self, cx: &mut Context<Self>) {
+        let Some(row) = self.forgotten.take() else {
+            return;
+        };
+        let tunnel = self.tunnel.clone();
+        let request = match row.kind {
+            RowKind::Short => {
+                let full = row.name.expect("short names carry the full name");
+                self.tab = Tab::Short;
+                Request::UseShortName(tunnel, row.target, full)
+            }
+            RowKind::Added => Request::Add(tunnel, row.target),
+            RowKind::Pinned | RowKind::Learned => {
+                self.tab = Tab::Pinned;
+                Request::Pin(tunnel, vec![row.target])
+            }
+            RowKind::Direct => unreachable!("direct routes have no Forget button"),
+        };
+        self.send(request);
+        cx.notify();
     }
 
     /// A row's Pin, or Unpin: that takes it out of Pinned, and Learned

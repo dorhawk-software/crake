@@ -13,6 +13,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Better
 
+- **Follow a tunnel’s connection.** Tunnel detail shows the path from
+  your computer to the gateway and the network beyond it. Pick a mark
+  in the traffic chart to find the host and open its entry in the log.
+
 - **Start with the gateway in New tunnel.** Paste its address and Crake
   suggests a name you can change. Crake can recognise AnyConnect and
   ocserv. For other gateways, search by app or protocol to see what

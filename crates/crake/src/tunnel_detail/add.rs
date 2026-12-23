@@ -3,10 +3,6 @@
 
 use super::*;
 
-/// "Add a host", beside its field: the field and the line under it start
-/// on one edge.
-const ADD_LABEL: f32 = 74.;
-
 impl TunnelDetail {
     /// The field's hint: a name under the tunnel's domain, an address in
     /// its network. Returns the line under it: what `**.` does, or once a
@@ -47,28 +43,87 @@ impl TunnelDetail {
         takes
     }
 
-    pub(super) fn add_form(&self, send_label: String, t: &Theme, cx: &mut Context<Self>) -> Div {
+    pub(super) fn rules(
+        &self,
+        tunnel: &Tunnel,
+        hint_text: String,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let title = if tunnel.managed {
+            format!("Managed by {}", facts::organisation(tunnel))
+        } else {
+            "Routing".into()
+        };
+        let send = if tunnel.is() == crake_proto::TunnelState::Connected {
+            format!("Send through {}", tunnel.display)
+        } else {
+            "Pin for next connection".into()
+        };
+        div()
+            .mt(px(16.))
+            .border_t_1()
+            .border_color(t.line)
+            .pt(px(12.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .min_h(px(28.))
+                    .child(div().font_weight(FontWeight::BOLD).child(title))
+                    .when(!tunnel.full_tunnel, |d| {
+                        d.child(
+                            crate::controls::action(
+                                "add-host",
+                                if self.adding {
+                                    "Close"
+                                } else {
+                                    "Add a host…"
+                                },
+                                t,
+                            )
+                            .keys()
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.toggle_add(window, cx)),
+                            )
+                            .test_support(),
+                        )
+                    }),
+            )
+            .child(policy(tunnel, t))
+            .child(crate::motion::Disclosure {
+                id: "add-form".into(),
+                open: self.adding && !tunnel.full_tunnel,
+                body: div()
+                    .child(self.add_form(send, t, cx))
+                    .child(self.under_the_field(hint_text, t)),
+            })
+    }
+
+    fn toggle_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.adding = !self.adding;
+        if self.adding {
+            self.reveal_add = true;
+            self.add.update(cx, |field, cx| field.focus(window, cx));
+        } else {
+            window.focus(&self.focus, cx);
+        }
+        cx.notify();
+    }
+
+    fn add_form(&self, send_label: String, t: &Theme, cx: &mut Context<Self>) -> Div {
         div()
             .flex()
             .flex_wrap()
-            .gap(px(12.))
+            .gap(px(8.))
             .items_center()
-            .pt(px(14.))
-            .border_t_1()
-            .border_color(t.line)
-            .child(
-                div()
-                    .id("add-label")
-                    .w(px(ADD_LABEL))
-                    .flex_none()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child("Add a host"),
-            )
+            .pt(px(8.))
             .child(
                 div()
                     .flex_1()
                     .min_w(px(240.))
-                    .h(px(36.))
+                    .h(px(34.))
                     .px(px(1.))
                     .flex()
                     .items_center()
@@ -78,12 +133,12 @@ impl TunnelDetail {
                     .bg(t.panel)
                     .font_family(fonts::MONO)
                     .text_size(px(13.))
-                    .child(Input::new(&self.add).appearance(false)),
+                    .child(Input::new(&self.add).appearance(false).text_size(px(13.))),
             )
             .child(
                 div()
                     .id("send")
-                    .h(px(36.))
+                    .h(px(34.))
                     .px(px(14.))
                     .flex()
                     .items_center()
@@ -108,7 +163,6 @@ impl TunnelDetail {
         };
         div()
             .pt(px(8.))
-            .pl(px(ADD_LABEL + 12. + 1.))
             .text_size(px(13.))
             .line_height(px(19.))
             .text_color(color)
@@ -141,6 +195,8 @@ impl TunnelDetail {
         match added.answer {
             Err(why) => self.refused_message = Some(why),
             Ok(target) => {
+                self.adding = false;
+                self.selected = None;
                 self.refused_message = None;
                 self.add.update(cx, |f, cx| f.set_value("", window, cx));
                 self.tab = Tab::Pinned;

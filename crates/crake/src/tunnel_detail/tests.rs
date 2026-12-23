@@ -77,6 +77,10 @@ impl Opened {
     }
 
     fn type_into_add(&self, text: &str, cx: &mut TestAppContext) {
+        cx.update(|cx| cx.set_reduce_motion(true));
+        if !self.view.read_with(cx, |d, _| d.adding) {
+            self.click("add-host", cx);
+        }
         let input = self.view.read_with(cx, |d, _| d.add.clone());
         cx.update_window(self.window, |_, window, cx| {
             input.update(cx, |f, cx| f.focus(window, cx));
@@ -87,6 +91,8 @@ impl Opened {
         cx.run_until_parked();
     }
 }
+
+mod connection;
 
 /// Learned hosts, newest first (as the tab shows them).
 fn learned(rows: &[HostRow]) -> Vec<HostRow> {
@@ -211,6 +217,8 @@ fn an_openvpn3_profile_can_be_edited(cx: &mut TestAppContext) {
     });
     cx.run_until_parked();
     while w.next().is_some() {}
+    cx.update(|cx| cx.set_reduce_motion(true));
+    w.click("details", cx);
     w.click("edit-profile", cx);
     assert!(matches!(w.next(), Some(Request::EditProfile(t)) if t == "acme"));
     w.click("gateway-name", cx);
@@ -227,13 +235,25 @@ fn an_openvpn3_profile_can_be_edited(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_short_name_is_forgotten_in_its_tab(cx: &mut TestAppContext) {
     let w = open(cx);
-    assert!(
-        w.rows(cx).iter().any(|r| r.kind == RowKind::Short),
-        "the sample has a short name"
-    );
     w.click(("tab", 3usize), cx);
     w.click(("forget", 0usize), cx);
     assert!(matches!(w.changed(), Request::Forget(t, h) if t == "acme" && h == "expert"));
+    let tunnel = w.view.read_with(cx, |v, _| v.tunnel.clone());
+    w.model.update(cx, |m, cx| {
+        m.host_rows
+            .get_mut(&tunnel)
+            .unwrap()
+            .retain(|r| r.kind != RowKind::Short);
+        cx.notify();
+    });
+    w.click("restore-host", cx);
+    let Request::UseShortName(t, s, f) = w.changed() else {
+        panic!("expected a short name choice")
+    };
+    assert_eq!(
+        (t, s, f),
+        (tunnel, "expert".into(), "expert.corp.acme.internal".into())
+    );
 }
 
 /// Cancel asks the app nothing, Forget all asks it to forget everything

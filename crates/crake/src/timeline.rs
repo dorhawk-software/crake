@@ -21,6 +21,8 @@ use crate::theme::{Theme, fonts};
 /// on screen as last painted: kept by the view that shows the chart.
 #[derive(Default, Clone)]
 pub struct Hover {
+    /// Persistent selection in tunnel detail, independent of the pointer.
+    pub selected: Option<jiff::Timestamp>,
     pub at: Option<f32>,
     pub decision: Option<crate::model::Decision>,
     pub geometry: Rc<Cell<(f32, f32)>>,
@@ -90,17 +92,16 @@ pub const LAST_HOUR: Shape = Shape {
     count_top: 0.,
 };
 
-/// Tunnel detail's: tunnel-detail.html's 840 × 44, with room above the
-/// ticks for a count.
+/// E1, with room above the ticks for a count.
 pub const TODAY: Shape = Shape {
     hour: false,
-    baseline: 58.,
-    bar: 3.,
+    baseline: 87.,
+    bar: 7.,
     bar_min: 2.,
-    bar_max: 18.,
+    bar_max: 79.,
     tick: 3.,
-    tick_heights: [34., 26.],
-    count_top: 7.,
+    tick_heights: [65., 49.],
+    count_top: 0.,
 };
 
 /// What one chart shows.
@@ -182,10 +183,7 @@ impl Plot {
 impl Timeline {
     fn bar_height(&self, bytes: u64, max: f32) -> f32 {
         let s = self.shape;
-        if s.hour {
-            return (s.bar_max * bytes as f32 / max).max(s.bar_min);
-        }
-        s.bar_min + (s.bar_max - s.bar_min) * (bytes as f32 / max).sqrt()
+        (s.bar_max * bytes as f32 / max).max(s.bar_min)
     }
 
     fn plot(&self, width: f32) -> Plot {
@@ -197,12 +195,26 @@ impl Timeline {
 
     /// How far right of its first stroke a tick's middle is.
     fn tick_dx(&self) -> f32 {
-        (self.shape.tick + STROKE_GAP) / 2.
+        (self.shape.tick + self.stroke_gap()) / 2.
+    }
+
+    fn stroke_gap(&self) -> f32 {
+        const DAY_GAP: f32 = 4.;
+        if self.shape.hour { STROKE_GAP } else { DAY_GAP }
+    }
+
+    pub(crate) fn fraction(&self, mark: &Mark, width: f32) -> f32 {
+        self.mark_x(mark, self.plot(width)) / width
     }
 
     /// A mark's middle: between a tick's strokes, a ring's centre.
     fn mark_x(&self, m: &Mark, plot: Plot) -> f32 {
-        plot.x(m.ago) + if m.routed { self.tick_dx() } else { 0. }
+        plot.x(m.ago)
+            + if self.shape.hour && m.routed {
+                self.tick_dx()
+            } else {
+                0.
+            }
     }
 
     /// What the pointer at `m` minutes ago is on: a mark close by, else
@@ -324,6 +336,7 @@ impl Timeline {
                 .text_size(px(11.))
                 .line_height(px(14.))
                 .when(shape.hour, |d| d.line_height(px(18.)))
+                .when(!shape.hour, |d| d.text_size(px(13.)).line_height(px(20.)))
                 .text_color(t.muted)
                 .whitespace_nowrap()
                 .child(s)
@@ -363,6 +376,9 @@ impl Timeline {
         };
         let counts = self.counts(t);
         let paint = Paint {
+            selected_index: hover
+                .selected
+                .and_then(|ts| self.marks.iter().position(|m| m.entries.contains(&ts))),
             pointing: pointed.map(|p| p.place),
             max: self.bars.iter().map(|b| b.1).max().unwrap_or(0).max(1) as f32,
             accent: t.accent,
@@ -382,7 +398,7 @@ impl Timeline {
                     .w_full()
                     .h(px(shape.baseline + 1.))
                     // practices-allow pop: each chart has a fixed layout throughout its lifetime
-                    .when(!shape.hour, |plot| plot.mt(px(8.)))
+                    .when(!shape.hour, |plot| plot.mt(px(8.)).cursor_crosshair())
                     .when(!shape.hour, |plot| Hover::track(plot, span, cx, get))
                     .child(
                         canvas(
@@ -399,6 +415,8 @@ impl Timeline {
             .child(
                 div()
                     .h(px(18.))
+                    // practices-allow pop: each chart has a fixed axis height
+                    .when(!shape.hour, |d| d.h(px(20.)))
                     .mt(px(4.))
                     .flex()
                     .items_baseline()
@@ -435,6 +453,7 @@ impl Timeline {
 
 /// What the canvas draws: the timeline and the pointer's moment.
 struct Paint {
+    selected_index: Option<usize>,
     timeline: Timeline,
     max: f32,
     pointing: Option<Pointing>,
@@ -494,9 +513,14 @@ impl Paint {
         let stroke_top =
             |height: f32, g: f32| (baseline - height * g).min(baseline - crate::chart::LINE);
         let [tall, short] = s.tick_heights;
-        let strokes = |x: f32| [(x, tall), (x + s.tick + STROKE_GAP, short)];
+        let strokes = |x: f32| {
+            let first = if s.hour { x } else { x - tl.tick_dx() };
+            [(first, tall), (first + s.tick + tl.stroke_gap(), short)]
+        };
         let grown = |i: usize| tl.grown.get(i).copied().unwrap_or([1., 1.]);
-        let on = |i: usize| self.pointing.is_some_and(|p| p.on_mark(i));
+        let on = |i: usize| {
+            self.selected_index == Some(i) || self.pointing.is_some_and(|p| p.on_mark(i))
+        };
         // What's pointed at wears a line around it, under every other mark.
         for (i, m) in tl.marks.iter().enumerate().filter(|(i, _)| on(*i)) {
             let x = x_of(m.ago);

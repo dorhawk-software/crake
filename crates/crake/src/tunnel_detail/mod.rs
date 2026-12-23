@@ -16,12 +16,14 @@ use crate::Request;
 use crate::client::Tunnel;
 use crate::model::{HostRow, Model, RowKind};
 use crate::theme::{Theme, fonts};
+use crake_proto::TunnelState;
 
 mod add;
 mod chart;
 mod facts;
 mod hosts;
 mod leaving;
+mod path;
 mod short_names;
 mod stars;
 pub(crate) use self::facts::protocol_name;
@@ -34,7 +36,7 @@ mod tests;
 const MERGE_PX: f32 = 12.;
 
 use self::chart::{now_minutes, today};
-use self::facts::{facts, policy, title_row, why};
+use self::facts::{facts, policy, title_row};
 use crate::focus::Keys as _;
 
 pub const WIDTH: f32 = 900.;
@@ -72,10 +74,16 @@ pub struct TunnelDetail {
     focus: FocusHandle,
     /// Where the pointer is on the chart (`crate::timeline`).
     chart_hover: crate::timeline::Hover,
+    started: std::time::Instant,
+    details: bool,
+    adding: bool,
+    reveal_add: bool,
+    selected: Option<jiff::Timestamp>,
     /// "Forget all…" asked, waiting for Keep them or Forget all.
     confirm_forget_all: bool,
     /// Rows asked to go, until they have folded.
     leaving: Vec<leaving::Leaving>,
+    forgotten: Option<HostRow>,
     /// An OpenVPN 3 tunnel's profile is locked in openvpn3 (no "Edit…"),
     /// once known.
     profile_locked: Option<bool>,
@@ -142,23 +150,19 @@ impl Render for TunnelDetail {
             Some(&self.tunnel),
             span * MERGE_PX / chart::DESIGN_WIDTH,
         );
-        let failed = model
-            .failed
-            .as_ref()
-            .filter(|(_, at)| at.elapsed() < crate::model::FAILURE_SHOWN)
-            .map(|(text, _)| text.clone());
-        let on = matches!(tunnel.state.as_str(), "connected" | "connecting");
+        let failed = self.recent_failure(cx);
+        let on = tunnel.is() != TunnelState::Off;
         let max_height = self.max_height;
 
         // The window is the card: as tall as it needs, at most the screen.
         let fit = canvas(
-            move |bounds, window, _| {
+            move |bounds, window, cx| {
                 let want =
                     (f32::from(bounds.size.height) + crate::chrome::CARD_BORDERS).min(max_height);
                 if (f32::from(window.viewport_size().height) - want).abs()
                     > crate::windows::FIT_SLACK
                 {
-                    window.on_next_frame(move |window, _| {
+                    window.defer(cx, move |window, _| {
                         window.resize(gpui_kit::size(px(WIDTH), px(want)));
                     });
                 }
@@ -174,10 +178,9 @@ impl Render for TunnelDetail {
         let header = div()
             .flex()
             .items_center()
-            .gap(px(10.))
-            .pt(px(10.))
-            .pb(px(10.))
-            .pl(crate::chrome::header_left(cx, px(10.)))
+            .gap(px(12.))
+            .py(px(14.))
+            .pl(crate::chrome::header_left(cx, px(24.)))
             .when(system, crate::chrome::on_buttons_line)
             .pr(px(12.))
             .border_b_1()
@@ -187,16 +190,31 @@ impl Render for TunnelDetail {
             })
             .child(
                 header_button("back", &t)
-                    .pl(px(6.))
-                    .pr(px(10.))
-                    .gap(px(4.))
+                    .min_w_0()
+                    .gap(px(12.))
                     .child(
                         svg()
-                            .path("crake/chevron-left.svg")
-                            .size(px(18.))
-                            .text_color(t.ink),
+                            .path("crake/detail-shield.svg")
+                            .size(px(20.))
+                            .text_color(t.muted),
                     )
-                    .child("Tunnels")
+                    .child(
+                        div()
+                            .truncate()
+                            .text_size(px(22.))
+                            .line_height(px(28.))
+                            .font_weight(FontWeight::BOLD)
+                            .child(tunnel.display.clone()),
+                    )
+                    .when(tunnel.managed, |d| {
+                        d.child(
+                            div()
+                                .text_size(px(13.))
+                                .font_weight(FontWeight::NORMAL)
+                                .text_color(t.muted)
+                                .child("Managed"),
+                        )
+                    })
                     .keys()
                     .on_click(cx.listener(|this, _, _, cx| {
                         let _ = this.requests.send_blocking(Request::Settings);
@@ -206,13 +224,34 @@ impl Render for TunnelDetail {
             )
             .child(div().flex_1())
             .child(
+                header_button("details", &t)
+                    .text_size(px(13.))
+                    .child(if self.details {
+                        "Hide details"
+                    } else {
+                        "Details"
+                    })
+                    .keys()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.details = !this.details;
+                        cx.notify();
+                    }))
+                    .test_support(),
+            )
+            .child(crate::motion::turns(
+                ("switch-state", on as usize),
                 header_button("switch", &t)
-                    .px(px(14.))
+                    .px(px(12.))
                     .border_1()
-                    .border_color(t.line)
-                    .bg(t.panel)
+                    .border_color(t.line_strong)
+                    // practices-allow pop: motion::turns fades the entire button
+                    .when(!on, |d| d.bg(t.accent).text_color(t.accent_ink))
                     // The word every other place uses.
-                    .child(if on { "Switch off" } else { "Switch on" })
+                    .child(match tunnel.is() {
+                        TunnelState::Connecting => "Stop",
+                        TunnelState::Off => "Switch on",
+                        _ => "Switch off",
+                    })
                     .keys()
                     .on_click(cx.listener(move |this, _, _, _| {
                         let _ = this
@@ -220,7 +259,9 @@ impl Render for TunnelDetail {
                             .send_blocking(Request::Switch(this.tunnel.clone(), !on));
                     }))
                     .test_support(),
-            )
+                window,
+                cx,
+            ))
             .when(!system, |header| {
                 header.child(
                     crate::chrome::close_button(&t)
@@ -230,20 +271,33 @@ impl Render for TunnelDetail {
                 )
             });
 
+        let summary = self.summary(&tunnel, &t, cx);
         let top = div()
-            .pt(px(24.))
-            .px(px(28.))
-            .child(title_row(&tunnel, &t))
-            .child(why(&tunnel, &t))
-            .child(facts(&tunnel, self.profile_locked, &t, cx))
-            .child(policy(&tunnel, &t))
-            .child(self.chart(&tunnel, marks, &traffic, &t, cx));
+            .pt(px(16.))
+            .px(px(24.))
+            .child(crate::motion::turns(
+                gpui_kit::SharedString::from(tunnel.state.clone()),
+                summary,
+                window,
+                cx,
+            ))
+            .child(crate::motion::Disclosure {
+                id: "connection-facts".into(),
+                open: self.details,
+                body: div()
+                    .pb(px(12.))
+                    .child(facts(&tunnel, self.profile_locked, &t, cx)),
+            })
+            .child(self.chart(&tunnel.display, marks, &traffic, &t, cx));
 
         let body_scroll = crate::controls::scroll_handle(BODY, window, cx);
+        if std::mem::take(&mut self.reveal_add) {
+            body_scroll.scroll_to_bottom();
+        }
         let body = div()
             .id("body")
             .flex_none()
-            .max_h(px(max_height - 60.))
+            .max_h(px(max_height - 65.))
             .overflow_y_scroll()
             .track_scroll(&body_scroll)
             .test_support()
@@ -287,7 +341,7 @@ impl Render for TunnelDetail {
 fn header_button(id: &'static str, t: &Theme) -> Stateful<Div> {
     div()
         .id(id)
-        .h(px(36.))
+        .h(px(34.))
         .flex()
         .items_center()
         .rounded(px(6.))
@@ -300,6 +354,22 @@ fn header_button(id: &'static str, t: &Theme) -> Stateful<Div> {
 }
 
 impl TunnelDetail {
+    fn recent_failure(&self, cx: &Context<Self>) -> Option<String> {
+        self.model
+            .read(cx)
+            .failed
+            .as_ref()
+            .filter(|(_, at)| at.elapsed() < crate::model::FAILURE_SHOWN)
+            .map(|(text, _)| text.clone())
+    }
+
+    fn summary(&self, tunnel: &Tunnel, t: &Theme, cx: &mut Context<Self>) -> Div {
+        div()
+            .child(title_row(tunnel, t))
+            .child(self.path(tunnel, t, cx))
+            .child(self.note(tunnel, t, cx))
+    }
+
     /// "Add a host"'s field (journey tests).
     #[cfg(test)]
     pub(crate) fn add_field(&self) -> Entity<InputState> {
@@ -392,10 +462,16 @@ impl TunnelDetail {
                 focus
             },
             chart_hover: crate::timeline::Hover::default(),
+            started: std::time::Instant::now(),
+            details: false,
+            adding: false,
+            reveal_add: false,
+            selected: None,
             // CRAKE_HINT=forget-all in demo mode (development): asked.
             confirm_forget_all: std::env::var_os("CRAKE_DEMO").is_some()
                 && std::env::var("CRAKE_HINT").is_ok_and(|v| v == "forget-all"),
             leaving: Vec::new(),
+            forgotten: None,
             profile_locked: None,
             rows_top: std::rc::Rc::default(),
             shown_host: None,
@@ -407,6 +483,7 @@ impl TunnelDetail {
     /// Show a host's row (the log's "Show in ACME"): its tab, the row
     /// tinted and scrolled into view (once its rows have come).
     pub fn show_host(&mut self, host: String, cx: &mut Context<Self>) {
+        self.selected = None;
         let model = self.model.read(cx);
         let only_pinned = model
             .host_rows

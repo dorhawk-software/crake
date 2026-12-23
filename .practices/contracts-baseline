@@ -437,13 +437,10 @@ crates/crake/src/tray/tests.rs	motion_ends_where_the_state_rests	.filter(|(x, y)
 crates/crake/src/tray/tests.rs	the_plain_bird_is_a_template_on_a_mac_and_a_coloured_one_isnt	.any(|&[a, r, g, b]| a > 0 && !(r == g && g == b));
 crates/crake/src/tray/tests.rs	the_warning_triangle_ends_on_a_whole_row	let is_amber = |p: &[u8]| p[0] > 0 && p[1..] == amber[1..];
 crates/crake/src/tunnel_detail/facts.rs	facts	(p, how) if up => format!("{p} \u{b7} {how}"),
-crates/crake/src/tunnel_detail/facts.rs	policy	.filter(|x| !x.is_empty())
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	.unwrap_or_else(|| "Learned earlier".to_owned());
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	if why.is_empty() {
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	let when = jiff::Timestamp::from_second(*at as i64)
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	let why = match how.as_str() {
-crates/crake/src/tunnel_detail/chart.rs	chart	if middle >= AXIS_CLEAR && now - middle >= AXIS_CLEAR {
-crates/crake/src/tunnel_detail/chart.rs	chart	let middle = ((now / HOUR / 2.).floor() * HOUR).max(0.);
 crates/crake/src/tunnel_detail/hosts.rs	rows_in_view	let first = (view_top / ROW_HEIGHT).floor().max(0.) as usize;
 crates/crake/src/tunnel_detail/hosts.rs	rows_in_view	let last = ((view_top + view_height) / ROW_HEIGHT).ceil().max(0.) as usize;
 crates/crake/src/tunnel_detail/hosts.rs	rows_list	body.set_offset(gpui_kit::point(px(0.), px(-to.max(0.))));

@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · E · Tunnel detail</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--wash:#e2f1ef;--warn:#fcf4e4;--red:#b42318;--on:#fff;--desk:#e9e9e5;--bars:#d8d9d5}
+:root.dark{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--wash:#17332f;--warn:#2c2618;--red:#f97066;--on:#0b1514;--desk:#121314;--bars:#51565b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Next,sans-serif}
+main{max-width:948px;padding:24px;margin:auto}
+header,.line,.tools,.tabs,.actions,.title,.row,.heading,.note{display:flex;align-items:center;gap:12px}
+header,.line,.title,.note{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid var(--edge)}
+header img{width:24px}.dark header img{filter:invert(1)}
+a,.link{color:inherit;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(28px,4vw,36px);line-height:1.15;letter-spacing:-.02em;margin:20px 0 8px}
+.intro,figcaption{color:var(--muted);max-width:78ch;text-wrap:pretty}
+button,select,input{font:600 14px/20px Next,sans-serif;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:6px 12px;min-width:0;transition:background-color .16s,color .16s}
+button,select{cursor:pointer;white-space:nowrap}
+button:hover{background:var(--wash)}
+button:active{filter:brightness(.92)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tools{margin:20px 0 12px;flex-wrap:wrap;gap:8px}
+.tools button[aria-pressed=false]{background:transparent}
+.tools button[aria-pressed=true]{color:var(--accent);border-color:var(--paper)}
+.tools label{margin-left:auto;font-size:14px}
+.window{font:14px/20px Next,sans-serif;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 42px -26px #0005,0 2px 6px #0001;--pad:24px}
+.title{padding:14px var(--pad);border-bottom:1px solid var(--line);border-radius:12px 12px 0 0;flex-wrap:wrap}
+h2{font-size:22px;line-height:28px}
+h3{font-size:16px;line-height:22px}
+small,.muted,figcaption{font-size:13px;color:var(--muted);line-height:19px}
+figcaption{margin-top:16px;font-size:15px;line-height:22px}
+figcaption strong{color:var(--ink)}
+code,time,input{font:13px/20px Machine,monospace;overflow-wrap:anywhere;min-width:0}
+.heading svg{width:20px;color:var(--muted)}
+.link{border:none;background:none;padding:4px 0;font-size:13px}
+.link:hover{background:transparent;color:var(--accent)}
+.primary{color:var(--on);background:var(--accent);border-color:var(--accent)}
+.primary:hover{background:var(--accent);filter:brightness(1.09)}
+.summary,.routes,.history{margin:0 var(--pad);padding:16px 0}
+.summary{padding-bottom:0}
+.status{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600}
+.lamp{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
+.failed .lamp{background:var(--red)}
+.off .lamp,.waiting .lamp{background:none;border:2px solid var(--muted)}
+.waiting .lamp{border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;margin:8px 0 16px}
+.station{text-align:center;min-width:0}
+.station svg{width:112px;height:80px;display:block;margin:auto;max-width:100%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.station strong,.station small{display:block;overflow-wrap:anywhere}
+.tint{fill:var(--wash);stroke:none}
+.detail{stroke:var(--accent)}
+.ground{stroke:var(--edge);stroke-width:1}
+.off .station:not(:first-child) svg,.waiting .station:last-of-type svg,.failed .station:not(:first-child) svg{opacity:.45}
+.track{position:absolute;top:40px;height:2px;width:calc(33.333% - 112px);left:calc(16.667% + 56px);background:var(--edge)}
+.track.second{left:calc(50% + 56px)}
+.track.live:after,.track.pending:after{content:"";position:absolute;top:-2px;left:45%;width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pass 2.8s ease-in-out infinite}
+.track.second:after{animation-delay:-1.4s}
+.track.idle,.track.pending,.track.broken{background:repeating-linear-gradient(90deg,var(--edge) 0 4px,transparent 4px 8px)}
+.track.broken{display:flex;align-items:center;background:none}
+.track.broken:before,.track.broken:after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--edge) 0 4px,transparent 4px 8px)}
+.track.broken:before{transform:scaleX(-1)}
+.track.broken svg{color:var(--red);flex:none}
+@keyframes pass{0%{left:0;opacity:0}15%,85%{opacity:1}100%{left:calc(100% - 6px);opacity:0}}
+.note{background:var(--soft);border-radius:8px;padding:12px 16px;margin:12px 0;flex-wrap:wrap}
+.failed .note{background:var(--warn)}
+.note p{flex:1;min-width:min(100%,240px)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:var(--soft);padding:12px 16px;border-radius:8px;margin:12px 0}
+.facts small{display:block}
+.path .facts{margin-inline:var(--pad)}
+.history{border-bottom:1px solid var(--line)}
+.plot{height:88px;margin:8px 0 0;position:relative;cursor:crosshair}
+.plot:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:var(--edge);pointer-events:none}
+.plot svg{width:100%;height:100%;display:block}
+.plot .pointed{fill:var(--muted)}
+.guide{position:absolute;top:0;width:1px;background:repeating-linear-gradient(var(--edge) 0 2px,transparent 2px 5px);pointer-events:none}
+.plot .point{position:absolute;bottom:1px;transform:translateX(-50%);height:calc(100% - 1px);width:28px;background:none;border:0;padding:0;filter:none}
+/* Draw both contours, then both clearances, then both strokes. All end at the baseline. */
+.point i{position:absolute;inset:0;pointer-events:none}
+.point i:before,.point i:after{content:"";position:absolute;bottom:0;width:calc(3px + 2 * var(--grow));background:currentColor;border-radius:6px 6px 0 0;left:calc(50% - 5px - var(--grow));height:calc(75% + var(--grow))}
+.point i:after{left:calc(50% + 2px - var(--grow));height:calc(56% + var(--grow))}
+.contour{--grow:3.5px;color:var(--edge);visibility:hidden}
+.point:is(.active,:focus-visible) .contour{visibility:visible}
+.clearance{--grow:1.5px;color:var(--paper)}
+.signal{--grow:0px;color:var(--accent)}
+.axis{margin-top:4px}
+.axis output{display:none}
+.axis.reading time{display:none}
+.axis.reading output{display:block}
+.axis output code{margin-right:8px}
+.legend{display:flex;align-items:center;gap:8px;min-height:32px;margin-top:8px}
+.legend svg{flex:none;color:var(--accent)}
+.legend .link{margin-left:auto}
+.compact .legend{min-height:60px}
+.legend span{min-width:0}
+.row svg{align-self:flex-start}
+.tabs{gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:6px 0;background:none;color:var(--muted)}
+.tabs [aria-pressed=true]{color:var(--ink);border-color:var(--accent)}
+.tabs button:hover{color:var(--accent)}
+.tabs span{font-weight:400;margin-left:4px}
+.explanation{margin:10px 0 12px}
+.rows{display:grid;gap:8px}
+.row{padding:10px 12px;border-radius:8px;transition:background .16s}
+.row:hover,.row:focus-within,.row.active{background:var(--wash)}
+.row svg{flex:none;color:var(--accent)}
+.row .name{flex:1;min-width:0}
+.row code{font-size:14px}
+.row small{display:block}
+.row button,.note button{font-size:13px}
+.row .actions{gap:8px}
+.policy{display:flex;gap:10px;margin-top:12px;align-items:flex-start}
+.policy svg{flex:none}
+.add{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+input{flex:1;min-width:min(220px,100%)}
+.error{color:var(--red)}
+.compact .overview{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;border-bottom:1px solid var(--line);margin:0 var(--pad);align-items:start}
+.compact .summary .note{margin-bottom:0}
+.compact .summary,.compact .history{margin:0;border:none}
+.compact .map{margin:8px 0 0}
+.compact .station svg{width:68px;height:54px}
+.compact .track{top:27px;width:calc(33.333% - 68px);left:calc(16.667% + 34px)}
+.compact .track.second{left:calc(50% + 34px)}
+.compact .station small{display:none}
+.compact .facts{grid-column:1/-1;margin:0 0 12px}
+.compact .plot{height:70px}
+.compact .summary{padding-bottom:12px}
+.compact .station strong{font-size:13px}
+.compact .summary .line{flex-wrap:wrap;gap:4px 12px}
+.tabs button{transition:none}
+.window{transition:background-color .18s,color .18s}
+::view-transition-group(*){animation-duration:.18s}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+@media(max-width:780px){
+  main{padding:16px 12px}.window{--pad:16px}
+  .compact .overview{display:block}
+  .compact .map{display:none}
+  .summary .line,.history .line{flex-wrap:wrap;gap:6px}
+  .facts{grid-template-columns:1fr 1fr}
+  .tools label{margin-left:0}
+  .row{flex-wrap:wrap;gap:8px}
+  .row .name{flex-basis:75%}
+  .row .actions{margin-left:auto}
+  .tabs{gap:8px 16px}
+  .station svg{width:68px;height:54px}
+  .track{top:27px;width:calc(33.333% - 68px);left:calc(16.667% + 34px)}
+  .track.second{left:calc(50% + 34px)}
+  .station strong{font-size:13px}
+  .heading{gap:8px}
+  .title{gap:8px}
+  .title .actions{margin-left:auto}
+}
+@media(max-width:540px){
+  .tools{display:grid;grid-template-columns:1fr 1fr}
+  .tools label{display:none}
+  .tools button,.tools select{font-size:13px}
+  header a{display:none}
+  .station small{display:none}
+  .map{margin-bottom:8px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+  .legend,.compact .legend{min-height:80px}
+  .tabs button{text-align:left}
+  .row{padding:10px 8px}
+  .row .actions{gap:8px}
+  .row button{padding:6px 8px}
+  .title .heading small{display:none}
+  .title .actions{gap:8px}
+  .plot .point{width:22px}
+}
+</style>
+<link rel="stylesheet" href="crake-picker.css">
+</head>
+<body data-allow="icon: Crake's actions use words alone per DESIGN.md">
+<main>
+<header><div class="actions"><img src="../icons/tray-head-listening.svg" alt=""><strong>Crake · Tunnel detail</strong></div>
+<div class="actions"><a href="../screens/tunnel-detail.html" id="original">Current design</a><button id="theme">Dark</button></div></header>
+<h1>What’s going through ACME?</h1>
+<p class="intro">Compare the same tunnel in two layouts. Try a connection failure, or pick a pair of teal strokes to see why Crake routed a host.</p>
+<div class="tools">
+  <button class="variant" data-layout="path">E1 · Connection</button><button class="variant" data-layout="compact">E2 · Hosts</button>
+  <label for="scenario">Try a state</label><select id="scenario" aria-label="Connection state" data-allow="scale: reserve the chevron and its clearances">
+    <option value="live">Connected</option><option value="waiting">Connecting</option><option value="failed">No answer</option><option value="off">Switched off</option>
+  </select><button class="reset" id="reset">Reset</button>
+</div>
+<figure data-mock="detail" data-reviewed="two-independent-reviewers 2026-12-14 daf4416c">
+  <div id="app" class="window" data-allow="pop: browser View Transitions crossfade the window contents while tab selection is immediate"></div>
+  <figcaption id="caption"></figcaption>
+</figure>
+<p class="muted" style="margin-top:12px">Local demo with sample data. Gateway response time is a proposed measurement. Nothing connects or changes on your computer.</p>
+</main>
+<script>
+const $=q=>document.querySelector(q);
+const params=new URLSearchParams(location.search);
+const icon=path=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+const shield=icon('M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8.5 11.5l2.5 2.5 5-6');
+const tick=icon('M8 19V5m7 14V9'),pin=icon('M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21');
+const gateway=icon('M6 20V6M18 20V6M3.5 6h17M12 11v9');
+const escapeText=text=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const btn=(action,text,cls='')=>`<button class="${cls||action.split(':')[0]}" data-action="${action}">${text}</button>`;
+const drawings=[
+  `<path class="ground" d="M5 69h102"/><path d="M16 59V19q0-4 4-4h72q4 0 4 4v40M8 59h96l-6 7H14z"/>
+  <path class="tint" d="M22 21h68v32H22z"/><path class="detail" d="M37 38h10l5-9 7 17 5-8h11"/><path d="M49 59h14"/>`,
+  `<path class="ground" d="M5 69h102"/><path class="tint" d="M29 19h54v47H29z"/>
+  <path d="M19 18h74M24 13h64M29 18v48m9-48v48m36-48v48m9-48v48M23 66h20m26 0h20"/>
+  <path class="detail" fill="var(--paper)" d="M56 26l-13 5v9q0 10 13 17 13-7 13-17v-9z"/>
+  <path class="detail" d="M52 40h8v6h-8zM53 40v-3a3 3 0 0 1 6 0v3"/>`,
+  `<path class="ground" d="M3 69h106"/><path class="tint" d="M29 66V11h35v55z"/><path d="M12 66h88M29 66V11h35v55m0-39h23v39M41 66V53h11v13M38 21h5m8 0h5M38 31h5m8 0h5M38 41h5m8 0h5m16-3h7m-7 10h7m-7 10h7"/>
+  <path class="detail" d="M18 66v-9m0 0q-10 0-5-13 5-12 10 0 5 13-5 13zM94 66v-7m0 0q-7 0-3-10 3-7 6 0 4 10-3 10z"/>`
+];
+const events=[
+  ['wiki.acme.internal','09:14','Only ACME knew the name.','1 h ago'],
+  ['10.40.0.18','10:47','No direct answer. It answered through ACME.','12 min ago'],
+  ['git.acme.internal','13:21','No direct answer. It answered through ACME.','2 min ago']
+].map(([name,time,why,used],id)=>({name,time,why,used,id,type:'learned'}));
+const initial=[...events.slice().reverse(),
+  {name:'test-api.acme.internal',why:'Added by you · 3 addresses',type:'pinned',id:3},
+  {name:'10.40.0.53',why:'ACME’s DNS server',type:'gateway',id:4},
+  {name:'10.40.0.0/16',why:'Suggested network. Crake learns individual hosts.',type:'gateway',id:5},
+  {name:'expert',why:'You chose expert.corp.acme.internal at 13:02.',type:'short',id:6}];
+const groups={learned:['Learned','Crake forgets unpinned hosts after 7 days without use.'],pinned:['Pinned','Crake keeps these until you unpin or forget them.'],gateway:['From the gateway','These came from ACME’s gateway at the last connection.'],short:['Short names','You chose which full name Crake uses for each short name.']};
+let layout=params.get('layout')==='compact'?'compact':'path',state,rows,tab,pins,selected,detail,adding,undo,draft,serial,timer,reconnected;
+const states={live:'Connected',waiting:'Connecting…',failed:'No answer from the gateway',off:'Switched off'};
+function reset(){
+  clearTimeout(timer);
+  state=Object.hasOwn(states,params.get('state'))?params.get('state'):'live';
+  rows=initial.slice();pins=new Set([0]);tab='learned';selected=null;detail=false;adding=false;undo=null;draft='';serial=7;reconnected=false;
+  draw();
+}
+function map(){
+  const live=state==='live';
+  const names=[['This computer',live?'10.40.12.7':'No tunnel address'],['Gateway','vpn.acme.example'],['ACME',live?'Internal network':'Not connected']];
+  return `<div class="map">${names.map(([name,sub],i)=>`<div class="station"><svg aria-hidden="true" viewBox="0 0 112 80">${drawings[i]}</svg><strong>${name}</strong><small>${sub}</small></div>`).join('')}
+  <span class="track ${live?'live':state==='waiting'?'pending':state==='failed'?'broken':'idle'}">${state==='failed'?icon('M7 7l10 10M17 7 7 17'):''}</span><span class="track second ${live?'live':'idle'}"></span></div>`;
+}
+function summary(){
+  const help={failed:'Crake couldn’t reach vpn.acme.example. Check your internet connection and the gateway address, then try again.',waiting:'Crake is waiting for vpn.acme.example to answer.',off:'Crake has kept your hosts. Nothing goes through ACME while it’s off.'};
+  return `<section class="summary"><div class="line"><div class="status" role="status"><i class="lamp"></i>${states[state]}</div>
+  ${state==='live'?`<span class="muted">${reconnected?'Just connected · Gateway replied in 31 ms':'4 h 53 min · Gateway replied in 24 ms'}</span>`:''}</div>
+  ${map()}${help[state]?`<div class="note"><p>${help[state]}</p>${state==='failed'?btn('retry','Try again','primary'):''}</div>`:''}</section>`;
+}
+function facts(){
+  if(!detail)return '';
+  return `<div class="facts">${[['Gateway','vpn.acme.example'],['Protocol',state==='live'?'AnyConnect · DTLS':'AnyConnect'],['Your address',state==='live'?'10.40.12.7':'Not assigned'],['Last connected',reconnected?'14:07':'09:14']].map(([key,v])=>`<div><small>${key}</small><code>${v}</code></div>`).join('')}</div>`;
+}
+const values=Array.from({length:85},(_,i)=>i<4?0:Math.round(5+51*Math.sin(i*.153)**4+25*Math.sin(i*1.35)**2));
+const total=values.reduce((sum,v)=>sum+v,0);
+function history(){
+  return `<section class="history"><div class="line"><h3>Through ACME since 09:00</h3><span>212 MB</span></div>
+    <div class="plot"><svg aria-hidden="true" viewBox="0 0 850 90" preserveAspectRatio="none">${values.map((v,i)=>`<rect x="${i*10}" y="${89-v}" width="7" height="${v}" fill="var(--bars)"/>`).join('')}</svg>
+    <span class="guide"></span>
+    ${events.map(r=>`<button data-action="event:${r.id}" aria-label="Show ${r.name} at ${r.time}" class="point ${r.id===selected?'active':''}" style="left:${((Number(r.time.slice(0,2))-9)*60+Number(r.time.slice(3)))/307*100}%"><i class="contour"></i><i class="clearance"></i><i class="signal"></i></button>`).join('')}</div>
+    <div class="line axis muted"><time>09:00</time><time>11:33</time><time>14:07</time><output></output></div>
+    <div class="legend muted" aria-live="polite">${tick}${selected!==null?`<span><code>${events[selected].name}</code> · ${events[selected].time} · ${rows.includes(events[selected])?events[selected].why:'Since forgotten.'}</span>${btn('clear','Close','link')}`:'<span>Each pair marks a host Crake routed. Pick one to see why.</span>'}</div></section>`;
+}
+const inTab=(r,t)=>r.type===t||t==='pinned'&&pins.has(r.id);
+function host(r){
+  const pinned=pins.has(r.id);
+  return `<div class="row ${selected===r.id?'active':''}" data-id="${r.id}">
+    ${r.type==='gateway'?gateway:pinned||r.type==='pinned'?pin:tick}
+    <div class="name"><code>${escapeText(r.name)}</code><small>${pinned?'Pinned · ':''}${r.time?'Learned at '+r.time+' · ':''}${r.why}</small></div>
+    ${r.used?`<small>Used ${r.used}</small>`:''}
+    ${r.type==='gateway'?'':`<div class="actions">${r.time?btn('pin:'+r.id,pinned?'Unpin':'Pin'):''}${btn('forget:'+r.id,'Forget')}</div>`}</div>`;
+}
+function routes(){
+  const list=rows.filter(r=>inTab(r,tab));
+  return `<section class="routes"><div class="tabs">${Object.entries(groups).map(([id,[label]])=>`<button class="tab" data-action="tab:${id}" aria-pressed="${id===tab}">${label}<span>${rows.filter(r=>inTab(r,id)).length}</span></button>`).join('')}</div>
+    <p class="explanation muted">${groups[tab][1]}</p>
+    ${undo?`<div class="note" role="status"><p>Forgot <code>${escapeText(undo.row.name)}</code>. Its history stays on this computer.</p>${btn('undo','Undo')}</div>`:''}
+    <div class="rows">${list.map(host).join('')||'<p class="muted">Nothing here for ACME yet.</p>'}</div>
+    <div class="add"><div class="line"><strong>Managed by ACME IT</strong>${btn('add',adding?'Close':'Add a host…','link')}</div>
+    <div class="policy">${shield}<p>ACME allows <code>**.acme.internal</code> and <code>10.40.0.0/16</code>. Everything else stays direct.</p></div>
+    ${adding?`<form><input aria-label="Host name or IP address" placeholder="docs.acme.internal" autocomplete="off" value="${escapeText(draft)}"><button class="primary">${state==='live'?'Send through ACME':'Pin for next connection'}</button></form><p class="error" role="alert"></p>`:''}</div></section>`;
+}
+function draw(){
+  $('#scenario').value=state;
+  document.querySelectorAll('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layout===layout)));
+  const compact=layout==='compact';
+  $('#caption').innerHTML=compact?'<strong>E2 · Hosts.</strong> Keep the chart beside the connection so more hosts fit above the fold.':'<strong>E1 · Connection · My pick.</strong> Follow the path from this computer to ACME. If the gateway stops answering, the break appears where the connection stopped.';
+  $('#app').className=`window ${layout} ${state}`;
+  $('#app').innerHTML=`<div class="title"><div class="heading">${shield}<h2>ACME</h2><small>Managed</small></div>
+    <div class="actions">${btn('details',detail?'Hide details':'Details','link')}${btn('toggle',state==='off'?'Switch on':state==='waiting'?'Stop':'Switch off',state==='off'?'primary':'')}</div></div>
+    <div class="overview">${summary()}${compact?history():''}${facts()}</div>${compact?'':history()}${routes()}`;
+  bindPlot();
+}
+function render(focus){
+  const action=document.activeElement?.dataset.action;
+  const paint=()=>{
+    draw();
+    const el=focus?$(focus):action?$(`[data-action="${action}"]`):null;
+    el?.focus({preventScroll:true});
+    if(focus==='form input')$('form')?.scrollIntoView({block:'nearest'});
+  };
+  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(paint);
+  else paint();
+}
+function setState(next){
+  clearTimeout(timer);state=next;render();
+}
+function connect(){
+  setState('waiting');
+  timer=setTimeout(()=>{reconnected=true;setState('live')},1900);
+}
+$('#app').onclick=e=>{
+  const action=e.target.closest('button')?.dataset.action;
+  if(!action)return;
+  const [key,value]=action.split(':'),id=Number(value);
+  if(key==='toggle')return state==='off'?connect():setState('off');
+  if(key==='retry')return connect();
+  if(key==='details')detail=!detail;
+  if(key==='event'){selected=id;tab='learned'}
+  if(key==='clear')selected=null;
+  if(key==='tab'){
+    selected=null;tab=value;
+    for(const button of document.querySelectorAll('.tab'))button.setAttribute('aria-pressed',String(button.dataset.action===action));
+  }
+  if(key==='pin')pins.has(id)?pins.delete(id):pins.add(id);
+  if(key==='forget'){
+    const index=rows.findIndex(r=>r.id===id);
+    if(index<0)return;
+    undo={row:rows.splice(index,1)[0],index,tab};
+  }
+  if(key==='undo'&&undo){rows.splice(undo.index,0,undo.row);tab=undo.tab;undo=null;selected=null}
+  if(key==='add')adding=!adding;
+  render(key==='add'&&adding?'form input':key==='forget'?'[data-action=undo]':key==='clear'?'[data-action="tab:learned"]':null);
+};
+$('#app').oninput=e=>{draft=e.target.value};
+$('#app').onsubmit=e=>{
+  e.preventDefault();
+  const name=draft.trim().toLowerCase();
+  const allowed=/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*acme\.internal$/.test(name)||/^10\.40\.\d{1,3}\.\d{1,3}$/.test(name)&&name.split('.').every(n=>Number(n)<256);
+  if(!allowed||rows.some(r=>r.name===name)){
+    $('.error').textContent=allowed?'That host is already listed.':'Enter a single host within ACME’s allowed names or network.';
+    return;
+  }
+  rows.unshift({id:serial++,type:'pinned',name,why:'Added by you'});
+  tab='pinned';draft='';adding=false;selected=null;render('[data-action="tab:pinned"]');
+};
+function readPlot(mark,bar){
+  const plot=$('.plot'),axis=$('.axis'),guide=$('.guide');
+  const reading=!!(mark||bar);
+  axis.classList.toggle('reading',reading);
+  plot.querySelector('.pointed')?.classList.remove('pointed');
+  for(const button of plot.querySelectorAll('.point')){
+    button.classList.toggle('active',reading?button===mark:button.dataset.action===`event:${selected}`);
+  }
+  if(!reading){guide.style.height='0';return}
+  const bounds=plot.getBoundingClientRect();
+  const target=(mark||bar).getBoundingClientRect();
+  const x=target.left-bounds.left+target.width/2;
+  const top=mark?target.height*.25-3.5:target.top-bounds.top;
+  guide.style.left=`${x-.5}px`;
+  guide.style.height=`${Math.max(0,top-3)}px`;
+  const output=axis.querySelector('output');
+  if(mark){
+    const r=events[Number(mark.dataset.action.split(':')[1])];
+    output.innerHTML=`<code>${r.time}</code>${bounds.width<300?`Routed ${r.name}.`:`Sent ${r.name} through ACME.`}`;
+  }else{
+    const i=Number(bar.getAttribute('x'))/10;
+    const minute=540+Math.round(307*x/bounds.width);
+    const time=[Math.floor(minute/60),minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+    bar.classList.add('pointed');
+    output.innerHTML=`<code>${time}</code>${values[i]?`${(212*values[i]/total).toFixed(1)} MB through ACME.`:'No traffic through ACME.'}`;
+  }
+}
+function bindPlot(){
+  const plot=$('.plot');
+  plot.onpointermove=e=>{
+    const mark=e.target.closest('.point');
+    if(mark)return readPlot(mark);
+    const bounds=plot.getBoundingClientRect();
+    const index=Math.floor((e.clientX-bounds.left)/bounds.width*values.length);
+    readPlot(null,plot.querySelectorAll('rect')[index]);
+  };
+  plot.onpointerleave=()=>readPlot(plot.querySelector(':focus-visible'));
+  plot.onfocusin=e=>readPlot(e.target.closest('.point'));
+  plot.onfocusout=()=>readPlot();
+  for(const row of document.querySelectorAll('.row')){
+    const mark=plot.querySelector(`[data-action="event:${row.dataset.id}"]`);
+    if(!mark)continue;
+    row.onpointerenter=row.onfocusin=()=>readPlot(mark);
+    row.onpointerleave=row.onfocusout=()=>readPlot();
+  }
+}
+$('#scenario').onchange=e=>{reconnected=false;setState(e.target.value)};
+$('#reset').onclick=reset;
+document.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>{layout=b.dataset.layout;render()});
+function theme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  $('#theme').textContent=dark?'Light':'Dark';
+  $('#original').href='../screens/tunnel-detail.html?dark='+dark;
+}
+$('#theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+theme(params.get('dark')==='true');
+reset();
+</script>
+</body>
+</html>

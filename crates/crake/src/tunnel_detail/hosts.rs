@@ -48,7 +48,7 @@ impl TunnelDetail {
         let counts = tab_counts(rows, gateway.len());
         let short = counts[TABS - 1] > 0 || self.tab == Tab::Short;
 
-        let mut bar = crate::controls::tab_bar(t.line).gap(px(22.));
+        let mut bar = crate::controls::tab_bar(t.line).gap(px(20.));
         for (i, (tab, label)) in [
             (Tab::Learned, "Learned"),
             (Tab::Pinned, "Pinned"),
@@ -63,7 +63,7 @@ impl TunnelDetail {
             bar = bar.child(
                 div()
                     .id(("tab", i))
-                    .h(px(42.))
+                    .h(px(35.))
                     .flex()
                     .items_center()
                     .gap(px(4.))
@@ -86,6 +86,8 @@ impl TunnelDetail {
                     .keys()
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.tab = tab;
+                        this.selected = None;
+                        this.shown_host = None;
                         cx.notify();
                     }))
                     .test_support(),
@@ -100,7 +102,8 @@ impl TunnelDetail {
         // height on every tab so the list doesn't move between them.
         let kept = div()
             .pt(px(10.))
-            .pb(px(2.))
+            .pb(px(12.))
+            .line_height(px(19.))
             .text_size(px(13.))
             .text_color(t.muted)
             .child(kept_line(self.tab, &display, &forget));
@@ -110,20 +113,20 @@ impl TunnelDetail {
 
         let takes = self.hint(tunnel, window, cx);
         div()
-            .pt(px(22.))
-            .px(px(28.))
+            .pt(px(16.))
+            .px(px(24.))
             .child(bar)
             .children(confirm)
-            .children(keeps.then_some(kept))
+            .children(
+                self.restore_notice(rows, t, cx)
+                    .or_else(|| keeps.then(|| kept.into_any_element())),
+            )
             .child(list)
             .when(empty, |d| {
                 d.child(div().py(px(24.)).text_color(t.muted).child(nothing))
             })
-            .when(!tunnel.full_tunnel, |d| {
-                d.child(self.add_form(format!("Send through {display}"), t, cx))
-                    .child(self.under_the_field(takes, t))
-            })
-            .child(div().pb(px(28.)).when_some(failed, |d, text| {
+            .child(self.rules(tunnel, takes, t, cx))
+            .child(div().pb(px(16.)).when_some(failed, |d, text| {
                 d.child(
                     div()
                         .pt(px(10.))
@@ -256,14 +259,11 @@ impl TunnelDetail {
     pub(super) fn host_row(&self, i: usize, r: &HostRow, t: &Theme, cx: &mut Context<Self>) -> Div {
         let added = r.kind == RowKind::Added;
         let pinned = r.kind.is_kept();
-        let (icon_path, color) = if pinned {
-            ("crake/mark-pinned.svg", t.ink)
-        } else {
-            ("crake/mark-routed.svg", t.accent)
-        };
+        let icon_path = host_icon(pinned);
         let host = r.name.clone().unwrap_or_else(|| r.target.clone());
         let how = match r.kind {
             RowKind::Added => added_how(r),
+            RowKind::Pinned if r.learned.is_some() => format!("Pinned · {}", learned_how(r)),
             RowKind::Pinned => "Pinned \u{b7} kept until you forget it".to_owned(),
             RowKind::Learned | RowKind::Direct | RowKind::Short => learned_how(r),
         };
@@ -271,38 +271,53 @@ impl TunnelDetail {
         let (row, forgotten) = (r.clone(), r.clone());
         let (danger, surface) = (t.danger, t.surface);
         let highlighted = self.shown_host.as_deref() == Some(r.target.as_str());
-        row_frame()
-            .when(highlighted, |row| row.bg(t.nav_hover))
-            .child(icon(icon_path, color))
-            .child(host_text(i, host, how, t, cx))
-            .child(used_text(used, t))
-            .child(
-                div()
-                    .w(px(ACTIONS))
-                    .flex_none()
-                    .flex()
-                    .gap(px(8.))
-                    .justify_end()
-                    .children((!added).then(|| {
-                        row_button(("pin", i), if pinned { "Unpin" } else { "Pin" }, t)
-                            .feedback()
-                            .fill(t.panel, surface)
-                            .keys()
-                            .on_click(cx.listener(move |this, _, _, _| this.pin(i, &row)))
-                            .test_support()
-                    }))
-                    .child(
-                        row_button(("forget", i), "Forget", t)
-                            .feedback()
-                            .fill(t.panel, surface)
-                            .ink(t.ink, danger)
-                            .keys()
-                            .on_click(cx.listener(move |this, _, _, _| {
-                                this.forget(i, &forgotten);
-                            }))
-                            .test_support(),
-                    ),
-            )
+        div().child(
+            row_frame()
+                .id(("detail-host", i))
+                .feedback()
+                .fill(
+                    if highlighted { t.accent_soft } else { t.panel },
+                    t.accent_soft,
+                )
+                .child(div().self_start().child(icon(icon_path, t.accent)))
+                .child(host_text(i, host, how, t, cx))
+                .child(used_text(used, t))
+                .child(
+                    div()
+                        .w(px(ACTIONS))
+                        .flex_none()
+                        .flex()
+                        .gap(px(8.))
+                        .justify_end()
+                        .children((!added).then(|| {
+                            row_button(("pin", i), if pinned { "Unpin" } else { "Pin" }, t)
+                                .feedback()
+                                .fill(t.panel, surface)
+                                .keys()
+                                .on_click(cx.listener(move |this, _, _, _| this.pin(i, &row)))
+                                .test_support()
+                        }))
+                        .child(
+                            row_button(("forget", i), "Forget", t)
+                                .feedback()
+                                .fill(t.panel, surface)
+                                .ink(t.ink, danger)
+                                .keys()
+                                .on_click(cx.listener(move |this, _, _, _| {
+                                    this.forget(i, &forgotten);
+                                }))
+                                .test_support(),
+                        ),
+                ),
+        )
+    }
+}
+
+fn host_icon(pinned: bool) -> &'static str {
+    if pinned {
+        "crake/mark-pinned.svg"
+    } else {
+        "crake/mark-routed.svg"
     }
 }
 
@@ -313,8 +328,8 @@ fn used_ago(ago: Option<Duration>) -> String {
     };
     match secs {
         _ if secs < JUST_NOW => "Used now".to_owned(),
-        ..HOUR => format!("{} min ago", secs / MINUTE),
-        HOUR..DAY => format!("{} h ago", secs / HOUR),
+        ..HOUR => format!("Used {} min ago", secs / MINUTE),
+        HOUR..DAY => format!("Used {} h ago", secs / HOUR),
         _ if secs / DAY == 1 => "Yesterday".to_owned(),
         _ => format!("{} days ago", secs / DAY),
     }
@@ -324,7 +339,7 @@ fn used_ago(ago: Option<Duration>) -> String {
 const TABS: usize = 4;
 
 /// A host row's height: its two lines, 13 px above and below.
-pub(super) const ROW_HEIGHT: f32 = 66.;
+pub(super) const ROW_HEIGHT: f32 = 67.;
 /// The column of a row's buttons: one width, so the times end on one edge.
 pub(super) const ACTIONS: f32 = 150.;
 /// Rows built beyond those in view, each way (a fast scroll's next frame
@@ -407,11 +422,18 @@ pub(crate) fn added_how(r: &HostRow) -> String {
 }
 
 pub(super) fn row_frame() -> Div {
-    div().flex().items_center().gap(px(14.)).py(px(13.))
+    div()
+        .flex()
+        .items_center()
+        .gap(px(12.))
+        .py(px(10.))
+        .px(px(12.))
+        .mb(px(8.))
+        .rounded(px(8.))
 }
 
 pub(super) fn icon(path: &'static str, color: gpui_kit::Rgba) -> impl IntoElement {
-    svg().path(path).size(px(18.)).flex_none().text_color(color)
+    svg().path(path).size(px(20.)).flex_none().text_color(color)
 }
 
 /// A row's host (its whole name on hover, copied on a click:
@@ -437,6 +459,7 @@ pub(super) fn host_text(
         .child(
             div()
                 .text_size(px(13.))
+                .line_height(px(19.))
                 .text_color(t.muted)
                 .truncate()
                 // A name in it (`**.x`'s x) in mono, as hosts are.
@@ -448,7 +471,7 @@ pub(super) fn host_text(
 /// shows nothing here (its line says it's kept).
 pub(super) fn used_text(used: String, t: &Theme) -> impl IntoElement {
     div()
-        .w(px(80.))
+        .w(px(108.))
         .flex_none()
         .flex()
         .justify_end()
@@ -579,11 +602,12 @@ pub(super) fn row_button(
     div()
         .id(id)
         .h(px(34.))
+        .text_size(px(13.))
         .px(px(12.))
         .flex()
         .items_center()
         .border_1()
-        .border_color(t.line)
+        .border_color(t.line_strong)
         .rounded(px(6.))
         .bg(t.panel)
         .text_color(t.ink)

@@ -18,6 +18,14 @@ macro_rules! icons {
 fn setup(path: &str) -> Option<&'static [u8]> {
     icons!(path;
         "setup-ends.svg",
+        "detail-computer.svg",
+        "detail-shield.svg",
+        "detail-pulse.svg",
+        "detail-gateway.svg",
+        "detail-lock.svg",
+        "detail-paper.svg",
+        "detail-office.svg",
+        "detail-trees.svg",
         "setup-screen.svg",
         "setup-ground.svg",
         "setup-path.svg",

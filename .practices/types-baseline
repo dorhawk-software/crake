@@ -2059,7 +2059,6 @@ crates/crake/src/tunnel_detail/hosts.rs	literal	"dns" | "inside" => "name only e
 crates/crake/src/tunnel_detail/hosts.rs	literal	"probe" => "no answer directly",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"split" => "public name, private address",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"you" => "added by you",
-crates/crake/src/tunnel_detail/chart.rs	pair	let mut bins: Vec<(f32, u64)> = Vec::new();
 crates/crake/src/tunnel_detail/hosts.rs	literal	let up = tunnel.state == "connected";
 crates/crake/src/tunnel_detail/hosts.rs	number	learned: usize,
 crates/crake/src/tunnel_detail/hosts.rs	number	pub(super) fn tab_counts(rows: &[HostRow], gateway: usize) -> [usize; TABS] {

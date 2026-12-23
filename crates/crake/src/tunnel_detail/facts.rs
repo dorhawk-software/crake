@@ -5,7 +5,7 @@ use crake_proto::TunnelState;
 use super::*;
 use crate::model::machine::{self, Waits};
 
-/// "ACME", the Managed tag, and the state.
+/// Connection state and elapsed time, when known.
 pub(super) fn title_row(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
     let (dot, state) = match machine::waits(tunnel) {
         // A tunnel through another machine says what it waits for, as the
@@ -18,46 +18,31 @@ pub(super) fn title_row(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
         .flex()
         .flex_wrap()
         .items_center()
-        .gap(px(10.))
-        .child(
-            div()
-                .text_size(px(28.))
-                .line_height(px(36.))
-                .font_weight(FontWeight::BOLD)
-                .child(tunnel.display.clone()),
-        )
-        .when(tunnel.managed, |d| {
-            d.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(4.))
-                    .px(px(8.))
-                    .py(px(2.))
-                    .rounded(px(4.))
-                    .bg(t.surface)
-                    .text_color(t.muted)
-                    .text_size(px(12.))
-                    .line_height(px(17.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(
-                        svg()
-                            .path("crake/lock.svg")
-                            .size(px(12.))
-                            .text_color(t.muted),
-                    )
-                    .child("Managed"),
-            )
-        })
+        .justify_between()
         .child(
             div()
                 .flex()
                 .items_center()
-                .gap(px(6.))
-                .text_size(px(13.))
-                .text_color(t.muted)
-                .child(div().size(px(8.)).rounded_full().bg(dot))
+                .gap(px(8.))
+                .text_size(px(17.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(div().size(px(10.)).rounded_full().bg(dot).when(
+                    matches!(tunnel.is(), TunnelState::Connecting | TunnelState::Off),
+                    |d| d.border_2().border_color(t.muted).bg(t.panel),
+                ))
                 .child(state),
+        )
+        .when(
+            tunnel.is() == TunnelState::Connected && tunnel.since > 0,
+            |d| {
+                let secs = jiff::Timestamp::now().as_second().max(0) as u64;
+                d.child(
+                    div()
+                        .text_size(px(13.))
+                        .text_color(t.muted)
+                        .child(duration(secs.saturating_sub(tunnel.since))),
+                )
+            },
         )
 }
 
@@ -71,12 +56,11 @@ fn state_words(tunnel: &Tunnel, t: &Theme) -> (gpui_kit::Rgba, &'static str) {
         // As the panel's header: teal is for a tunnel that's up.
         TunnelState::Connecting => (t.line_strong, "Connecting\u{2026}"),
         TunnelState::Trouble => (t.danger, crate::model::trouble_words(tunnel)),
-        TunnelState::Off => (t.line_strong, "Off"),
+        TunnelState::Off => (t.line_strong, "Switched off"),
     }
 }
 
-/// Connected for, your address, protocol, gateway.
-/// Connected for, address, protocol, and the gateway (an OpenVPN 3
+/// Connection time, address, protocol, and the gateway (an OpenVPN 3
 /// tunnel's profile, with "Edit…" unless openvpn3 locked it:
 /// design/proposals/edit-ovpn-profile.html, A). A long gateway or profile
 /// name is cut with "…" and shown whole on hover (`full_name`).
@@ -88,8 +72,13 @@ pub(super) fn facts(
 ) -> impl IntoElement {
     let up = tunnel.state == "connected";
     let since = if up && tunnel.since > 0 {
-        let secs = jiff::Timestamp::now().as_second().max(0) as u64;
-        duration(secs.saturating_sub(tunnel.since))
+        jiff::Timestamp::from_second(tunnel.since as i64)
+            .map(|ts| {
+                ts.to_zoned(jiff::tz::TimeZone::system())
+                    .strftime("%H:%M")
+                    .to_string()
+            })
+            .unwrap_or_else(|_| "—".into())
     } else {
         "\u{2014}".to_owned()
     };
@@ -104,44 +93,29 @@ pub(super) fn facts(
         (p, _) => p.to_owned(),
     };
     let openvpn3 = tunnel.protocol == "openvpn3";
-    // Four plain columns over one hairline (the identity pass: tone,
-    // not outlines; until 2026-11-30 a bordered box with a line per cell).
+    // Keep profile editing beside the profile name.
     let cell = || div().flex_1().min_w(px(160.));
     let label = |text: &'static str| {
         div()
-            .text_size(px(12.))
-            .line_height(px(17.))
+            .text_size(px(13.))
+            .line_height(px(19.))
             .text_color(t.muted)
-            .child(text)
-    };
-    let strong = |text: String| {
-        div()
-            .mt(px(2.))
-            .text_size(px(15.))
-            .line_height(px(22.))
-            .font_weight(FontWeight::SEMIBOLD)
             .child(text)
     };
     let mono = |text: String| {
         div()
-            .mt(px(2.))
             .font_family(fonts::MONO)
-            .text_size(px(15.))
-            .line_height(px(22.))
-            .font_weight(FontWeight::SEMIBOLD)
+            .text_size(px(13.))
+            .truncate()
             .child(text)
     };
     div()
-        .mt(px(16.))
-        .pt(px(6.))
-        .pb(px(18.))
+        .py(px(12.))
+        .px(px(16.))
+        .bg(t.surface)
+        .rounded(px(8.))
         .flex()
-        .gap(px(20.))
-        .border_b_1()
-        .border_color(t.line)
-        .child(cell().child(label("Connected for")).child(strong(since)))
-        .child(cell().child(label("Your address")).child(mono(address)))
-        .child(cell().child(label("Protocol")).child(strong(protocol)))
+        .gap(px(12.))
         .child(
             cell()
                 .min_w_0()
@@ -169,9 +143,7 @@ pub(super) fn facts(
                 )
                 .child(
                     div()
-                        .mt(px(2.))
-                        .line_height(px(22.))
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .line_height(px(21.))
                         .child(crate::full_name::host_name(
                             "gateway-name",
                             machine::machine(tunnel)
@@ -182,11 +154,14 @@ pub(super) fn facts(
                         )),
                 ),
         )
+        .child(cell().child(label("Protocol")).child(mono(protocol)))
+        .child(cell().child(label("Your address")).child(mono(address)))
+        .child(cell().child(label("Connected at")).child(mono(since)))
 }
 
 /// What the last fact names: the gateway, an OpenVPN 3 tunnel's profile,
 /// or the machine a tunnel goes through (another-machine/detail).
-fn place_label(tunnel: &Tunnel) -> &'static str {
+pub(super) fn place_label(tunnel: &Tunnel) -> &'static str {
     // practices-allow types: craked's word for the protocol, as client.rs keeps it
     if tunnel.protocol == "openvpn3" {
         return "Profile";
@@ -195,7 +170,7 @@ fn place_label(tunnel: &Tunnel) -> &'static str {
 }
 
 /// The gateway's or profile's name (px), as the other monospace facts.
-const GATEWAY_SIZE: f32 = 15.;
+const GATEWAY_SIZE: f32 = 13.;
 
 /// Who decides what goes through, in plain words; for a tunnel through
 /// another machine, also who the company's check sees
@@ -269,8 +244,7 @@ fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
             .text_size(px(13.))
             .child(text.to_owned())
     };
-    // The bold line: words and monospaced patterns.
-    let mut line = div().flex().flex_wrap().font_weight(FontWeight::BOLD);
+    let mut line = div().flex().flex_wrap();
     let mode = tunnel
         .own
         .get("mode")
@@ -282,13 +256,7 @@ fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
         tunnel
             .own
             .get("list")
-            .map(|l| {
-                l.lines()
-                    .map(str::trim)
-                    .filter(|x| !x.is_empty())
-                    .map(str::to_owned)
-                    .collect()
-            })
+            .map(|l| l.lines().map(str::to_owned).collect())
             .unwrap_or_default()
     };
     let words = |line: Div, text: String| line.child(text.replace(' ', "\u{a0}"));
@@ -316,12 +284,10 @@ fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
         line = words(line, who);
         format!("Except your local network. Crake doesn\u{2019}t learn anything for {display}.")
     } else if tunnel.managed && !listed.is_empty() {
-        line = words(
-            line,
-            format!("{} allows learning for ", organisation(tunnel)),
-        );
+        line = words(line, format!("{display} allows "));
         line = patterns(line, &listed);
-        "Anything else stays direct, even if it doesn\u{2019}t answer. You can pin and forget hosts, but not widen the rule.".to_owned()
+        line = words(line, " Everything else stays direct.".into());
+        String::new()
     } else if mode == "list" && !listed.is_empty() {
         line = words(line, format!("Only these go through {display}: "));
         line = patterns(line, &listed);
@@ -342,13 +308,13 @@ fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
         .flex()
         .gap(px(10.))
         .items_start()
-        .py(px(16.))
+        .mt(px(12.))
         .child(
             svg()
-                .path("crake/shield.svg")
+                .path("crake/detail-shield.svg")
                 .size(px(20.))
                 .flex_none()
-                .mt(px(1.))
+                .mb(px(1.))
                 .text_color(t.ink),
         )
         .child(
@@ -356,7 +322,9 @@ fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
                 .flex_1()
                 .min_w_0()
                 .child(line)
-                .child(div().text_size(px(13.)).text_color(t.muted).child(sub)),
+                .when(!sub.is_empty(), |d| {
+                    d.child(div().text_size(px(13.)).text_color(t.muted).child(sub))
+                }),
         )
 }
 
@@ -399,18 +367,6 @@ pub(super) fn duration(secs: u64) -> String {
         (1, _) => format!("1 day {h} h"),
         _ => format!("{d} days {h} h"),
     }
-}
-
-/// In trouble, or off after the panel's Dismiss: the whole sentence craked
-/// logged, under the title, until the tunnel is switched on again.
-pub(super) fn why(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
-    let stopped = matches!(tunnel.state.as_str(), "trouble" | "off");
-    div().when(stopped && !tunnel.why.is_empty(), |d| {
-        d.mt(px(6.))
-            .text_size(px(13.))
-            .text_color(t.muted)
-            .child(tunnel.why.clone())
-    })
 }
 
 #[cfg(test)]

@@ -1,0 +1,24 @@
+cursor Point { x: 1px, y: 1px } Arrow
+E1 light
+cursor Point { x: 113px, y: 130px } Arrow
+cursor Point { x: 300px, y: 322px } Crosshair
+cursor Point { x: 66px, y: 320px } PointingHand
+cursor Point { x: 721px, y: 30px } PointingHand
+cursor Point { x: 800px, y: 30px } PointingHand
+cursor Point { x: 47px, y: 486px } PointingHand
+cursor Point { x: 110px, y: 568px } PointingHand
+cursor Point { x: 758px, y: 580px } PointingHand
+cursor Point { x: 830px, y: 580px } PointingHand
+cursor Point { x: 830px, y: 785px } PointingHand
+cursor Point { x: 1px, y: 1px } Arrow
+E1 dark
+cursor Point { x: 113px, y: 130px } Arrow
+cursor Point { x: 300px, y: 322px } Crosshair
+cursor Point { x: 66px, y: 320px } PointingHand
+cursor Point { x: 721px, y: 30px } PointingHand
+cursor Point { x: 800px, y: 30px } PointingHand
+cursor Point { x: 47px, y: 486px } PointingHand
+cursor Point { x: 110px, y: 568px } PointingHand
+cursor Point { x: 758px, y: 580px } PointingHand
+cursor Point { x: 830px, y: 580px } PointingHand
+cursor Point { x: 830px, y: 785px } PointingHand

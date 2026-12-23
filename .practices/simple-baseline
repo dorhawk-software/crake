@@ -100,8 +100,8 @@ crates/crake/src/tray/family.rs 1
 crates/crake/src/tray/motion.rs 1
 crates/crake/src/tray/tests.rs 3
 crates/crake/src/tray_host.rs 1
-crates/crake/src/tunnel_detail/chart.rs 2
-crates/crake/src/tunnel_detail/facts.rs 7
+crates/crake/src/tunnel_detail/chart.rs 1
+crates/crake/src/tunnel_detail/facts.rs 6
 crates/crake/src/tunnel_detail/hosts.rs 12
 crates/crake/src/tunnel_detail/mod.rs 4
 crates/crake/src/tunnel_detail/tests.rs 1
