@@ -77,6 +77,36 @@ finds a `<select>`, listbox or menu with more than 12 choices on a board,
 unless marked `data-allow="menu: …"`. Kotlin and Compose
 (`DropdownMenu` over a range) aren't read yet (ROADMAP.md).
 
+## The open menu belongs to the product
+
+**What.** Use the product’s picker for the trigger and the open menu,
+including lists with only two choices.
+
+**Why.** Crake’s browser arrow crowded the right edge. Jay’s styled
+“Add a limit” opened a system menu. Both passed closed (14 Dec 2026).
+
+**Apply.** Compare both outer insets with the longest label. Try the
+menu near an edge in both themes. Try arrow keys, disabled choices,
+Return, Escape, focus restoration and an outside click.
+
+**Check.** `check-ui` (picker) finds single-line native dropdowns in
+`data-mock`, `data-frame`, `.phone`, `.device` or `data-custom-menus`.
+It reads hidden rows, nested templates and states reached by a
+[walk](behaviour.md#a-proposal-is-tried-in-use). Keep board controls
+outside the mock. A product designed around platform pickers can say
+`data-allow="picker: the platform supplies this calendar"`. Review the
+actual open appearance. Runs after edits, at Stop and before commit.
+Adapt the [picker walk](../templates/picker.walk.example) to each
+menu. Put the trigger near an edge. Confirm the whole menu fits.
+After an arrow press, use `current:true` on Return. Otherwise the
+runner focuses the target and can conceal a broken keyboard path.
+Check the saved choice after Escape and an outside press too.
+For a menu that expands over its field, show the selected value once.
+Confirm by pointer and keyboard at normal speed. The value changes on
+press; keep the closing menu painted until the field takes over. Watch
+the corners halfway through: two overlapping borders can briefly look
+heavier. Let one surface draw the edge throughout the transition.
+
 ## Every calendar jumps to a month and year
 
 **What.** In any calendar, the month's name is a button. It opens a year

@@ -20,7 +20,8 @@ The practices are in `.practices/docs/`, this project's copy, pinned to its kit 
 5. When they apply: `ui/keyboard-shortcuts.md`, `ui/window-buttons.md`,
    `ui/drag-and-drop.md`, `ui/pickers.md`, `ui/consent.md`,
    `ui/feedback.md`,
-   and for GPUI apps `rust/gpui.md`.
+   and for GPUI apps `rust/gpui.md` (its still check and room test
+   measure what the window draws).
 
 Also read the project's own design source (its CLAUDE.md names it: a
 canvas, DESIGN.md, a style board) before changing anything. The owner
@@ -113,9 +114,75 @@ sometimes edits it.
   every screen as the user in their worst moment (identity-pass.md).
 - Claims about health, safety or results cite a source, say what was
   measured, and promise no outcome (identity-pass.md, step 12).
-- `check-ui` is the floor, not the bar. The kit runs it on every board
-  after each edit, at the end of every turn and before each commit, and
-  hands its findings back to you to fix: nothing past its surface,
+- Start from `.practices/docs/templates/proposal-walk.md.example`.
+  Pick a `*.walk.example` beside it for the task. Use the actual
+  receipt, recipient or path. Change it once and check that the named
+  step fails. Restore it. Keep the two motion modes in the final run.
+  Use `pointer` at a shared edge, `drag` on a reorder handle and
+  `key` with `current:true` after focus should have moved. For a fold,
+  adapt `reversal.walk.example`. Compare the returned picture with
+  `matchesSnapshot` and check the submitted value independently.
+  Use `during` for a stale recipient or clipped line before cleanup.
+  For choices like Fit and Fill, ask what the labels predict before
+  showing the actual photo. Can the person see who gets cut off and
+  adjust the crop? Separate understanding the label from judging the result.
+  Skip a generic illustration when the actual preview answers the question.
+  Check whether someone can follow a handoff to the right destination.
+  A shared printer's paper warning may need its name and location.
+  Ask separately what the drawing explains and what makes the product
+  feel familiar or personal. A person can value one without the other.
+  For an `illustration` prompt, try words alone and a product-specific
+  picture at the same size. Record what each adds. Keep words alone
+  when the drawing adds neither clarity nor identity. Both gates fail
+  until the state has artwork or `data-allow="illustration: <reason>"`
+  with a reason of at least three words.
+  On native switches, press the row and the switch separately. Verify
+  the action fires once. Reverse the fold while moving, check the last
+  two frames and repeat with reduced motion. A spring is not proof.
+  Read `check-ui`'s interaction coverage. Replay incomplete samples
+  with a walk, including any confirmation. Name untested controls.
+  A completed cycle can still have findings.
+  Type into search and hover a chart mark while the list folds. Check
+  their responses in that frame. Open the longest alternative at
+  `actualSize`, sort it, then check `same` and `inView` on the result.
+  Compare outgoing and incoming fills with `fade`. Try a third row
+  under the pointer. Check the actual mark inside each button. On
+  scrolling lists compare the ink with the highlighted fill, including
+  the last action. Set row clearances from the product's spacing steps.
+  Name one interaction to keep. Compare the same sequence on the old
+  and new screens at actual size. Try the two closest choices. Cover
+  the words, then the picture. Ask who acts next and where. Include the
+  last screen. Record first answers separately from preference.
+- Choose the applicable tasks in `ui/design-before-build.md`, “Replay
+  the decisions people make”. Watch the first press without coaching.
+  Keep the current work visible while opening a group, then try the
+  reverse. Hover each target. Can the person see one group, tell which
+  action will fire and identify its children without relying on colour?
+  Then look at the whole window at actual size. Does the space given
+  to navigation suit the work beside it? What gives the view character?
+  Record these judgements separately from task completion.
+  Ask what a line means, what has already left the computer
+  and what somebody can do after an interruption. Check the exact
+  event, destination, focus and unsent draft after going back.
+  Translate observable results into `data-walk` assertions; keep
+  first answers in the critique. Never infer them from a green check.
+- Keep useful totals alongside grouped details. Ask who needs action
+  and why. In a calendar, compare required and optional replies, remind
+  nonrespondents and inspect a decline before rescheduling. Make reasons
+  available on focus and touch as well as hover.
+- Try the most-used switch live at working speed. Compare instant
+  selection with a single travelling highlight, identical end frames.
+  Ask what stayed put, whether the next action felt delayed and which
+  version feels like the product. Submit immediately after switching.
+- Mark required illustration layers with `data-art`, moving circles
+  with `data-dot="#route"`. Open each dropdown, including empty states.
+  Add `data-walk` steps for linked views, notices, popovers and folds
+  (`guides/how-it-works.md`, “Try a board in use”). Reverse halfway.
+  Compare the last two frames at 1× and 2× and repeat with motion off.
+  Check focus, drafts, scroll and selection after returning.
+- `check-ui` is the floor, not the bar. On edits and Stop, the hook checks
+  changed and previously failing boards. A checker update triggers a
+  fresh scan. Pre-commit checks staged boards. Fix the findings: nothing past its surface,
   buttons that follow their column and name their outcome ("Keep the
   app", never "Cancel"), 8 px between targets, the 11 px floor,
   contrast, and the rest of visual-craft.md's measurable rules. Run
@@ -158,8 +225,9 @@ sometimes edits it.
   question beside its own images, before/after pairs within one phone
   screen, every option drawn at its best, every sentence true on its
   screen (design-before-build.md, "Proposal pages pass a checklist
-  before review"). `check-page` reads it at 375 and 390 px after each
-  edit and before each commit.
+  before review"). `check-page` reads changed and previously
+  failing pages at 375 and 390 px on edits and Stop, rescans after
+  checker updates and checks staged pages before commit.
 - A screenshot gate is iterated on a subset (`--only`); only a full run
   counts before a merge (common/gates.md).
 - One reading only: every number and limit names its subject and what

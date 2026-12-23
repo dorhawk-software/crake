@@ -8,7 +8,7 @@ description: Write, fix or review tests the dorhawk practices way - red before g
 The practices are in `.practices/docs/`, this project's copy, pinned to its kit version. A project without the kit reads them at https://github.com/dorhawk-software/practices/blob/main/ (same paths).
 
 Read `common/testing.md`; for Rust also `rust/coverage.md`, and for
-GPUI apps the journey kit in `rust/gpui.md`.
+GPUI apps the journey kit, the still check and the room test in `rust/gpui.md`.
 
 ## Musts
 

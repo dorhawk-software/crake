@@ -1,0 +1,12 @@
+<script type="application/json" data-walk>
+[
+  {"pointer":"#trigger","edge":"right","inView":"#menu","focused":"#one","disabled":"#two"},
+  {"key":"ArrowDown","target":"#one","current":true,"focused":"#three"},
+  {"key":"Enter","target":"#three","current":true,"text":{"#choice":"Weekly"},"absent":"#menu","focused":"#trigger"},
+  {"pointer":"#trigger","expect":"#menu"},
+  {"key":"Escape","target":"#one","current":true,"absent":"#menu","focused":"#trigger"},
+  {"pointer":"#trigger"},
+  {"pointer":"#outside","absent":"#menu","text":{"#choice":"Weekly"}},
+  {"pointer":"#sibling","edge":"right","text":{"#choice":"Other"}}
+]
+</script>

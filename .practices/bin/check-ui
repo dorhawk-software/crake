@@ -12,7 +12,8 @@
 # frame, ui-pop.mjs) and ui/feedback.md (a busy control,
 # aria-busy="true", that can still be pressed, doesn't end its words in
 # "…", or has nothing moving in it). The measuring is in ui-audit.mjs,
-# beside this script, ui-motion.mjs, ui-join.mjs (a joined line that
+# beside this script, ui-walk.mjs (hovers, pickers, diagrams and named
+# interactions), ui-motion.mjs, ui-join.mjs (a joined line that
 # breaks at its separator), ui-corner.mjs (a piece of a block rounded
 # where it meets the next piece), ui-lone.mjs (a row of chips broken onto
 # two lines, one line short of the other), ui-design.mjs (the action colour,

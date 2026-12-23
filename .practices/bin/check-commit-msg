@@ -5,7 +5,8 @@
 # repository (UI_BOARDS) names the page that shows that change before and
 # after (ui/design-before-build.md, "A touch-up gets its own before and
 # after"). A commit that adds or changes one of the project's checks
-# (CHECK_FILES) says how it was proven (check-proven). The trailer:
+# (CHECK_FILES) says how it was proven (check-proven). A release commit's
+# subject is "<Product> X.Y.Z" (check-version). The trailer:
 #   Before-after: design/changes/postmark-waves.html   (a file here)
 #   Before-after: https://…                           (a published page)
 #   Before-after: none, only the markup was reindented (why, 3+ words)
@@ -64,6 +65,8 @@ if [ -n "$changed" ]; then
         exit 1
     fi
 fi
+# A release commit names its version as MAJOR.MINOR.PATCH (check-version).
+"$PRACTICES_BIN/check-version" --message "$msg" >&2 || exit 1
 # A commit that adds or changes a check says how it was proven (CHECK_FILES).
 "$PRACTICES_BIN/check-proven" "$msg" || exit 1
 exec "$PRACTICES_BIN/check-private" "$msg"

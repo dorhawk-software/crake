@@ -79,6 +79,16 @@ improve:
   and radius the code uses, by the code's names, in the format of
   `.practices/docs/templates/DESIGN.md.example`; never its placeholder
   values. Ask the owner what each colour is for.
+- Every version is semver (common/releases.md; `check-version` fails
+  every commit on a two-part one). Run `.practices/bin/check-version
+  --list`: it prints every version the project writes, with where, and
+  what a two-part one becomes ("1.0" → 1.0.0). Show the person the list,
+  fix the two-part ones in one commit (a native placeholder becomes
+  `0.0.0`), and set `VERSION_FILES` to the files that carry the product's
+  own version and `VERSION_PRODUCT` to the name its release commits
+  start with. A store's record ("1.0" in App Store Connect) is renamed
+  there too (mobile/releases.md). A pushed tag that isn't `vX.Y.Z` stays:
+  the pre-push hook judges only the tags being pushed.
 - A stack whose warnings can't fail yet: `WARNINGS_OFF="<stack>: <why>"`
   in `.practices/config`, with a line in the not-now list.
 

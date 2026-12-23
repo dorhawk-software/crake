@@ -1,0 +1,12 @@
+<script type="application/json" data-walk>
+[
+  {"rapid":["#short","#long","#short"],"via":"pointer","travel":"#track","follow":"#below","steady":"#short","rigid":"#label","submit":"#send","during":[
+    {"fill":"#query","value":"wiki","text":{"#queryResult":"wiki","#choice":"One"},"unclipped":"#label","count":{"#list > div":1}},
+    {"hover":"#bar","same":["#bar","#detail"],"text":{"#choice":"All"},"unclipped":"#label","count":{"#list > div":15}},
+    {"text":{"#choice":"One"},"unclipped":"#label","count":{"#list > div":1}}
+  ],"text":{"#receipt":"One","#choice":"One"},"count":{"#list > div":1}},
+  {"rapid":["#long","#short","#long"],"via":"keyboard","follow":"#below","steady":"#long","rigid":"#label","submit":"#send","focused":"#long","text":{"#receipt":"All","#choice":"All"},"count":{"#list > div":15}},
+  {"pointer":"#attempts","count":{"#list > div":3},"text":{"#choice":"Attempts"}},
+  {"rapid":["#short","#attempts"],"via":"keyboard","follow":"#below","steady":"#attempts","rigid":"#label","focused":"#attempts","text":{"#choice":"Attempts"},"count":{"#list > div":3}}
+]
+</script>

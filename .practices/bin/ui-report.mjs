@@ -8,6 +8,13 @@ import { heldLine, printNotes, ratchet, readBaseline, writeBaseline } from "./ra
 // the design tool supplies; opts.ratchet: "write-baseline" writes opts.baseline, "held" lists only what it holds.
 // Returns how many faults fail the run.
 export function report({ runs, rendersOf, without, files, opts }) {
+  const sum = fn => runs.reduce((n,r)=>n+(fn(r) || 0),0);
+  const types = runs.flatMap(r=>r.cycles?.types || []);
+  const byKind = ["switch","checkbox","fold"].map(k=>`${types.filter(t=>t===k).length} ${k}`).join(", ");
+  const partial = runs.flatMap(r=>(r.cycles?.partial || []).map(name=>`${r.file} ${r.theme} ${r.width}: ${name}`));
+  console.log(`Interaction coverage: ${types.length} completed normal + reduced cycles (${byKind}); ${sum(r=>r.cycles?.reduced)-types.length} reduced only; ${sum(r=>r.cycles?.rows)} separate row presses; ${partial.length} incomplete, ${sum(r=>r.cycles?.skipped)} skipped (repeat family, disabled, hidden, excluded or unsafe target).`);
+  if (partial.length) console.log(`Verify these by walk (blocked, replaced, modal or unchanged): ${partial.slice(0,8).join("; ")}${partial.length>8 ? `; ${partial.length-8} more` : ""}`);
+  console.log(`Press sample: ${sum(r=>r.pressSample?.count)} targets, ${sum(r=>r.pressSample?.omitted)} eligible omitted across ${sum(r=>!!r.pressSample)}/${runs.length} renders; ${sum(r=>r.pressSample?.samples)} pointer samples; ${sum(r=>r.walkSteps)} declared steps. Hidden journeys and native windows need separate tests.`);
   const grouped = new Map();
   let measured = 0, skipped = 0;
   for (const run of runs) {

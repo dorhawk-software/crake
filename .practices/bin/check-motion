@@ -52,6 +52,8 @@
 #   switch at once by their own rules). An instant change on purpose is
 #   marked practices-allow pop: <the reason>. A GPUI app's owner found five
 #   such changes by eye on 11 Dec 2026, each fixed by a 200 to 280 ms fade.
+#   GPUI hover closures, Compose visibility and colour switches, and CSS
+#   state changes without transitions also report the line and a fix.
 # The reading is in motion-audit.py, motion_timing.py and motion_pop.py.
 #
 #   .practices/bin/check-motion            # every file it reads
@@ -96,6 +98,7 @@ MOTION_OTHER_FILES=${MOTION_OTHER_FILES-':(glob)**/*.rs :(glob)**/*.kt :(glob)**
 motion_all_files() {
     local spec
     motion_files
+    if [ -f docs/design/motion.toml ]; then printf '%s\n' docs/design/motion.toml; fi
     [ -n "$MOTION_OTHER_FILES" ] || return 0
     read -r -a spec <<<"$MOTION_OTHER_FILES $EXCLUDE"
     git -c core.quotePath=false ls-files --cached --others --exclude-standard -- "${spec[@]}"
@@ -115,7 +118,7 @@ esac
 if [ $# -gt 0 ] && [ "$mode" != write-baseline ]; then
     files=()
     for f in "$@"; do
-        case $f in *.swift | *.rs | *.kt | *.ts | *.tsx | *.js | *.jsx | *.css | *.scss) files+=("$f") ;; esac
+        case $f in *.swift | *.rs | *.kt | *.ts | *.tsx | *.js | *.jsx | *.css | *.scss | docs/design/motion.toml | */docs/design/motion.toml) files+=("$f") ;; esac
     done
 else
     files=()

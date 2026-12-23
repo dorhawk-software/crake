@@ -5,9 +5,12 @@
 // uses it.
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
+import { illustrationReview } from "./ui-artwork.mjs";
 
 // What each rule is for, where it is written, and how to fix it (common/gates.md: every finding says how to fix it).
 export const RULE = {
+  lifecycle: ["Switches and folds reverse in place", "Press twice during motion, then open and close fully. Keep row actions independent and compare the resting bounds with reduced motion.", "A control that deliberately does not toggle", "ui/behaviour.md"],
+  illustration: [...illustrationReview, "-", "ui/design-before-build.md"],
   missing: ["A page is measured with its style, scripts and fonts", "Link it so it loads from here: relatively (app.css), or from the site's root with UI_ROOT=<the folder the site is served from> in .practices/config. Nothing else was measured on this page.", "-", "common/gates.md"],
   align: ["Buttons follow the column", "Start the row where the text starts (main action first, escape last), or fill the column with equal parts; one forward action may sit at the trailing edge.", "A surface the platform draws (a macOS alert)"],
   contain: ["Nothing runs past the surface it is drawn on", "Make the surface wider, let the row wrap, or shorten the words.", "A badge or tooltip that hangs over an edge on purpose"],
@@ -42,6 +45,19 @@ export const RULE = {
   stack: ["Alike buttons stacked become one block", "Make the two one block (one surface, rows rounded only at its ends, a hairline between), or put a word between them (\"or\"), or give the second a different look.", "Two answers a platform alert stacks itself"],
   scale: ["Every spacing and radius is a step of the one scale", "Use the nearest step named, by its token (var(--space-…), var(--radius-…)), on the element and in whatever set it (an em, a percentage, a framework's or the browser's default). Not there? Ask the owner, then add the step to DESIGN.md's front matter first.", "An object's own geometry, such as an icon drawn at 24 px, or a control the platform draws", "ui/design-before-build.md"],
   corner: ["A block's pieces round only its outer corners", "Square the corners on the edge the two pieces share (border-radius: 0 there, or let the block round and clip: overflow hidden on the parent), or move the pieces 8 px apart so they are two things.", "Two separate things that only happen to touch, such as a tooltip against its field"],
+  picker: ["The open menu belongs to the product", "Use the product picker, including its open list. Keep board controls outside the mock.", "The product deliberately uses a platform picker", "ui/pickers.md"],
+  walk: ["A proposal is tried in use", "Replay the named step. Check its target, the linked selection and which controls should stay still.", "-", "ui/behaviour.md"],
+  column: ["List labels share a starting edge", "Reserve the same leading slot for an icon, a letter and an empty slot. Remove automatic margins. Give nested rows their own aria-level.", "Separate columns in the same list"],
+  highlight: ["Separate highlights have room", "Inset the fills, leaving daylight between them and space beside a scrollbar. Keep the hit targets generous.", "One joined selection"],
+  divider: ["A highlighted row has one edge", "Remove the divider on the highlighted edge, including the adjacent row's border.", "A section boundary"],
+  "picker-inset": ["A picker has room at both ends", "Match the outside arrow inset to the label inset and reserve a gap before the arrow.", "An asymmetric optical correction"],
+  "icon-tone": ["An enabled action looks enabled", "Remove the muted colour on the SVG or its path. Inherit the enabled label's colour and check contrast on hover.", "Deliberate multicolour artwork"],
+  linked: ["Linked views show the same choice", "Set selection and panel visibility from one state. Check aria-controls and the rendered result after switching.", "A separate panel loaded on demand"],
+  "focus-ring": ["Focus surrounds the whole search field", "Draw the ring on the wrapper with :focus-within and remove the inner outline only after the wrapper shows focus.", "Independent fields within one search form"],
+  names: ["Similar choices stay distinguishable", "Keep the differing suffix visible. Shorten the shared prefix, wrap, or give the names more room.", "Another visible detail distinguishes these choices"],
+  disclosure: ["Details open under the row that owns them", "Move the expanded section directly after its trigger, ahead of the next row. Use a named region for a separate inspector.", "A separate inspector shared by several rows", "ui/behaviour.md"],
+  diagram: ["A moving mark stays on its route", "Draw round dots in screen coordinates above the paths. Point data-dot at the path the dot follows.", "-", "ui/visual-craft.md"],
+  artwork: ["The illustration and its badges paint", "Check the image or mask in the delivered file, the layer order and the ink against its ground. Use inline SVG for an unavailable mask.", "-", "ui/visual-craft.md"],
   menu: ["A time turns on a wheel; a menu holds a handful", "Pick a time with the platform's time picker (a wheel, in minute steps) and a long list on a wheel or a list screen; keep a menu to a few fixed choices.", "A menu of fixed commands that grew past 12 on purpose", "ui/pickers.md"],
   stripe: ["A box has no stripe down one side", "Drop the stripe: say it with the product's own sign (the chip or badge it already uses for that meaning, an icon at the line's start), or tint the whole box.", "A progress bar along a card's edge, or a quotation in a reading page", "ui/visual-craft.md"],
   sheet: ["A sheet's page is inert, and the board says so", "Mark everything drawn before the dialog in its screen aria-hidden=\"true\" (inert in the product); the board's writer can do it in one place.", "A dialog that isn't modal (a popover)"],
