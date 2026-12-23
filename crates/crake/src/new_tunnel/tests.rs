@@ -45,7 +45,7 @@ pub(super) fn open_editing(
 
 /// Opened as the app opens it (windows.rs): the view itself, no Root, so
 /// no key binding of Root's moves the focus on Tab.
-fn open_as_the_app(cx: &mut TestAppContext) -> Opened {
+pub(super) fn open_as_the_app(cx: &mut TestAppContext) -> Opened {
     cx.update(gpui_kit::init);
     let model = cx.new(|_| Model::default());
     let (tx, requests) = async_channel::unbounded();
@@ -69,6 +69,14 @@ fn open_as_the_app(cx: &mut TestAppContext) -> Opened {
 }
 
 impl Opened {
+    pub(super) fn choose(&self, index: usize, cx: &mut TestAppContext) {
+        if !self.read(cx, |t| t.protocols_open) {
+            self.click("protocols-more", cx);
+        }
+        self.click(("protocol", index), cx);
+        self.click("use-protocol", cx);
+    }
+
     pub(super) fn click(&self, id: impl Into<gpui_kit::ElementId>, cx: &mut TestAppContext) {
         let id = id.into();
         cx.update_window(self.window, |_, window, cx| {
@@ -105,7 +113,12 @@ impl Opened {
     ) {
         let input = self.view.read_with(cx, |this, _| field(this));
         cx.update_window(self.window, |_, window, cx| {
-            input.update(cx, |f, cx| f.set_value(text.to_owned(), window, cx));
+            input.update(cx, |f, cx| {
+                f.focus(window, cx);
+                f.select_all(window, cx);
+            });
+            window.render_frame(cx);
+            window.input(text, cx);
         })
         .unwrap();
         cx.run_until_parked();
@@ -156,8 +169,8 @@ pub(super) const ANYCONNECT: usize = 1;
 fn an_openvpn3_profile_is_taken_over(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let w = open(cx);
+    w.choose(OPENVPN, cx);
     w.type_into(|t| t.name.clone(), "Initech", cx);
-    w.click(("protocol", OPENVPN), cx);
     assert_eq!(w.read(cx, |t| t.protocol), "openvpn");
     // Locked: said, and Continue says what's missing.
     w.click("profile", cx);
@@ -204,8 +217,8 @@ fn an_openvpn3_profile_is_taken_over(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_gateway_with_a_password_and_ask_me_first(cx: &mut TestAppContext) {
     let w = open(cx);
+    w.choose(ANYCONNECT, cx);
     w.type_into(|t| t.name.clone(), "ACME", cx);
-    w.click(("protocol", ANYCONNECT), cx);
     w.type_into(|t| t.gateway.clone(), "vpn.acme.example", cx);
     w.click("next", cx);
     assert_eq!(w.read(cx, |t| t.step), 2);
@@ -234,8 +247,8 @@ fn a_gateway_with_a_password_and_ask_me_first(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_certificate_from_a_smart_card(cx: &mut TestAppContext) {
     let w = open(cx);
+    w.choose(ANYCONNECT, cx);
     w.type_into(|t| t.name.clone(), "ACME", cx);
-    w.click(("protocol", ANYCONNECT), cx);
     w.type_into(|t| t.gateway.clone(), "vpn.acme.example", cx);
     w.click("next", cx);
     w.click(("method", 2usize), cx);
@@ -301,8 +314,8 @@ fn without_the_service_it_stays_and_says_why(cx: &mut TestAppContext) {
         cx.subscribe(&w.view, move |_, _: &Close, _| seen.set(true))
             .detach()
     });
+    w.choose(ANYCONNECT, cx);
     w.type_into(|t| t.name.clone(), "ACME", cx);
-    w.click(("protocol", ANYCONNECT), cx);
     w.type_into(|t| t.gateway.clone(), "vpn.acme.example", cx);
     w.click("next", cx);
     w.click("next", cx);
@@ -322,8 +335,8 @@ fn without_the_service_it_stays_and_says_why(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn only_what_i_list_keeps_the_list(cx: &mut TestAppContext) {
     let w = open(cx);
+    w.choose(ANYCONNECT, cx);
     w.type_into(|t| t.name.clone(), "Globex", cx);
-    w.click(("protocol", ANYCONNECT), cx);
     w.type_into(|t| t.gateway.clone(), "vpn.globex.example", cx);
     w.click("next", cx);
     w.click("next", cx);
@@ -347,13 +360,15 @@ fn an_incomplete_step_says_what_is_missing(cx: &mut TestAppContext) {
     let w = open(cx);
     w.click("next", cx);
     assert_eq!(w.read(cx, |t| t.step), 1);
+    assert_eq!(w.read(cx, |t| t.problem.clone()).as_deref(), None);
+
+    w.choose(OPENVPN, cx);
+    w.click("next", cx);
     assert_eq!(
         w.read(cx, |t| t.problem.clone()).as_deref(),
         Some("Give it a name.")
     );
-
     w.type_into(|t| t.name.clone(), "Initech", cx);
-    w.click(("protocol", OPENVPN), cx);
     w.click("next", cx);
     assert_eq!(w.read(cx, |t| t.step), 1);
     assert_eq!(
@@ -361,9 +376,7 @@ fn an_incomplete_step_says_what_is_missing(cx: &mut TestAppContext) {
         Some("Which profile? Import its .ovpn file.")
     );
 
-    // OpenVPN chosen folded the list: open it again to pick another.
-    w.click("protocols-more", cx);
-    w.click(("protocol", ANYCONNECT), cx);
+    w.choose(ANYCONNECT, cx);
     w.click("next", cx);
     assert_eq!(
         w.read(cx, |t| t.problem.clone()).as_deref(),
@@ -384,8 +397,8 @@ fn without_browser_sign_in_a_password_still_works(cx: &mut TestAppContext) {
             ..crate::engines::Engines::ALL
         });
     });
+    w.choose(ANYCONNECT, cx);
     w.type_into(|t| t.name.clone(), "ACME", cx);
-    w.click(("protocol", ANYCONNECT), cx);
     w.type_into(|t| t.gateway.clone(), "vpn.acme.example", cx);
     w.click("next", cx);
     assert_eq!(w.read(cx, |t| t.step), 2);
@@ -423,6 +436,7 @@ fn on_a_small_screen_continue_stays_in_view(cx: &mut TestAppContext) {
         .unwrap()
     };
     assert!(visible(cx, "next".into()), "Continue in view");
+    w.click("protocols-more", cx);
     // The last card shown: Array Networks, the last Beta one (OpenVPN
     // sits near the top, with those used with real gateways).
     let last: gpui_kit::ElementId = ("protocol", 7usize).into();
@@ -431,12 +445,15 @@ fn on_a_small_screen_continue_stays_in_view(cx: &mut TestAppContext) {
         window.render_frame(cx);
         let down =
             gpui_kit::ScrollDelta::Pixels(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(-2000.)));
-        window.scroll("body", down, cx);
+        window.scroll("families", down, cx);
     })
     .unwrap();
     cx.run_until_parked();
     assert!(visible(cx, last), "scrolled to the last protocol");
-    assert!(visible(cx, "next".into()), "and Continue still in view");
+    assert!(
+        visible(cx, "detect-auto".into()),
+        "automatic detection still in view"
+    );
 }
 
 /// A .ovpn file a test imports, in a folder of its own: `body`, with a
@@ -466,6 +483,7 @@ fn note(w: &Opened, cx: &mut TestAppContext) -> Option<String> {
 fn a_ovpn_file_picks_openvpn_by_itself(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let w = open(cx);
+    w.type_into(|t| t.gateway.clone(), "vpn.globex.example", cx);
     assert!(w.shown("import-ovpn", cx), "beside Gateway");
     w.click("import-ovpn", cx);
     let (_dir, path) = ovpn(
@@ -550,7 +568,7 @@ fn an_import_says_what_went_wrong(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn with_no_profiles_the_list_is_the_import(cx: &mut TestAppContext) {
     let w = open(cx);
-    w.click(("protocol", OPENVPN), cx);
+    w.choose(OPENVPN, cx);
     w.view.update(cx, |t, cx| {
         t.profiles.clear();
         cx.notify();
@@ -562,8 +580,8 @@ fn with_no_profiles_the_list_is_the_import(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn tab_goes_from_the_name_to_the_gateway_and_back(cx: &mut TestAppContext) {
     let w = open_as_the_app(cx);
+    w.choose(ANYCONNECT, cx);
     w.type_into(|t| t.name.clone(), "Globex", cx);
-    w.click(("protocol", ANYCONNECT), cx);
     w.type_into(|t| t.name.clone(), "", cx);
     let focused =
         |w: &Opened, cx: &mut TestAppContext, field: fn(&NewTunnel) -> Entity<InputState>| {
@@ -653,39 +671,4 @@ fn with_the_systems_window_buttons(cx: &mut TestAppContext) {
         "Cancel is at {:.0} px, on the left under the system's buttons",
         f32::from(cancel.origin.x)
     );
-}
-
-/// Once the gateway has answered, the protocols fold behind "Choose the
-/// protocol yourself"; opened, they're all there to pick
-/// (design/proposals/critique-2026-10-15, 3).
-#[gpui_kit::test]
-fn the_protocols_fold_once_the_gateway_answered(cx: &mut TestAppContext) {
-    let w = open(cx);
-    let shows = |id: gpui_kit::ElementId, cx: &mut TestAppContext| {
-        cx.update_window(w.window, |_, window, cx| {
-            window.render_frame(cx);
-            window.try_find(id).is_some()
-        })
-        .unwrap()
-    };
-    // Not asked yet: every protocol, no fold.
-    assert!(shows(("protocol", 1usize).into(), cx));
-    assert!(!shows("protocols-more".into(), cx));
-    w.view.update(cx, |v, cx| {
-        v.detect = Detect::Done(Found::AnyConnect {
-            groups: Vec::new(),
-            expires: None,
-        });
-        cx.notify();
-    });
-    assert!(shows("protocols-more".into(), cx), "folded");
-    assert!(!shows(("protocol", 1usize).into(), cx));
-    assert!(
-        shows(("protocol", 0usize).into(), cx),
-        "Detect automatically stays"
-    );
-    w.click("protocols-more", cx);
-    assert!(shows(("protocol", 8usize).into(), cx), "opened");
-    w.click(("protocol", 1usize), cx);
-    assert_eq!(w.view.read_with(cx, |v, _| v.protocol), "anyconnect");
 }

@@ -112,5 +112,20 @@ pub fn close_button(t: &crate::theme::Theme) -> crate::motion::Hover {
         .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
             cx.stop_propagation()
         })
-        .child(gpui_kit::svg().path("crake/close.svg").size(px(14.)))
+        .child(CloseMark)
+}
+
+// GPUI skips an SVG without an explicit colour. Read the button's animated
+// ink during layout so the cross also follows its hover state.
+#[derive(gpui_kit::IntoElement)]
+struct CloseMark;
+
+impl gpui_kit::RenderOnce for CloseMark {
+    fn render(self, window: &mut gpui_kit::Window, _: &mut App) -> impl gpui_kit::IntoElement {
+        use gpui_kit::prelude::*;
+        gpui_kit::svg()
+            .path("crake/close.svg")
+            .size(px(14.))
+            .text_color(window.text_style().color)
+    }
 }

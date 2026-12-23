@@ -151,7 +151,7 @@ fn continue_asks_for_the_profile_first_or_a_gateway(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn the_profile_slot_offers_an_address_too(cx: &mut TestAppContext) {
     let w = open(cx);
-    w.click(("protocol", super::tests::OPENVPN), cx);
+    w.choose(super::tests::OPENVPN, cx);
     w.view.update(cx, |t, cx| {
         t.profiles.clear();
         cx.notify();

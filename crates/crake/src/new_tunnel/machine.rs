@@ -119,50 +119,6 @@ impl NewTunnel {
         self.protocol == LINK
     }
 
-    /// "Another machine", as a protocol's row.
-    pub(super) fn machine_card(
-        &self,
-        place: Place,
-        t: &Theme,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        choice(
-            "protocol-link",
-            self.is_link(),
-            place,
-            "Another machine",
-            "A container or a virtual machine with its own VPN client.",
-            None,
-            t,
-        )
-        .on_click(cx.listener(|this, _, _, cx| {
-            this.protocol = LINK;
-            this.protocols_open = false;
-            // Everything isn't offered for it (step 3).
-            // practices-allow types: New tunnel's mode is craked's word, as the window holds it
-            if this.mode == "full" {
-                this.mode = "learn";
-            }
-            this.look_for_machines(cx);
-            cx.notify();
-        }))
-        .test_support()
-    }
-
-    /// The heading the row stands under, after the Beta protocols.
-    pub(super) fn machine_heading(t: &Theme) -> Div {
-        div()
-            .pl(px(17.))
-            .pr(px(14.))
-            .pt(px(10.))
-            .pb(px(4.))
-            .bg(t.surface)
-            .text_size(px(12.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(t.muted)
-            .child("Connected by another program")
-    }
-
     /// Ask Docker for its containers, without holding the window up;
     /// again while it isn't running.
     pub(super) fn look_for_machines(&mut self, cx: &mut Context<Self>) {

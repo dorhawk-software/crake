@@ -15,6 +15,22 @@ macro_rules! icons {
     };
 }
 
+fn setup(path: &str) -> Option<&'static [u8]> {
+    icons!(path;
+        "setup-ends.svg",
+        "setup-screen.svg",
+        "setup-ground.svg",
+        "setup-path.svg",
+        "setup-gateway.svg",
+        "setup-profile.svg",
+        "setup-profile-paper.svg",
+        "setup-machine.svg",
+        "setup-machine-paper.svg",
+        "setup-proof.svg",
+        "setup-proof-paper.svg",
+    )
+}
+
 fn icon(path: &str) -> Option<&'static [u8]> {
     icons!(path;
         "bird.svg",
@@ -86,7 +102,10 @@ fn on_the_line(path: &str) -> Option<&'static [u8]> {
 
 impl gpui_kit::AssetSource for Assets {
     fn load(&self, path: &str) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]>>> {
-        if let Some(bytes) = icon(path).or_else(|| on_the_line(path)) {
+        if let Some(bytes) = icon(path)
+            .or_else(|| setup(path))
+            .or_else(|| on_the_line(path))
+        {
             return Ok(Some(std::borrow::Cow::Borrowed(bytes)));
         }
         gpui_kit::assets::AllAssets.load(path)

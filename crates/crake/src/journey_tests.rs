@@ -202,7 +202,6 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
     // grants (its cap without a known screen).
     cx.simulate_window_resize(n, gpui_kit::size(gpui_kit::px(720.), gpui_kit::px(1000.)));
     let (name, gateway, user) = view.read_with(cx, |v, _| v.fields_for_tests());
-    type_into(cx, n, name, "Globex");
     // A .ovpn file imported from the Gateway label's row (the picker is
     // the platform's; the file it gives): OpenVPN, with the gateway the
     // profile names (design/proposals/openvpn-tunnel.html, 1).
@@ -256,6 +255,13 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
     crate::journey_kit::a_virtual_machine_on_the_way(cx, n);
     // On with AnyConnect instead.
     click(cx, n, ("protocol", 1usize));
+    click(cx, n, "use-protocol");
+    // Replace the imported profile's suggested name.
+    cx.update_window(n, |_, window, cx| {
+        name.update(cx, |f, cx| f.select_all(window, cx));
+    })
+    .unwrap();
+    type_into(cx, n, name, "Globex");
     type_into(cx, n, gateway, &crate::test_app::gateway());
     click(cx, n, "next");
     click(cx, n, ("method", 1usize));

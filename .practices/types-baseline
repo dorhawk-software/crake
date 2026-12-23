@@ -955,7 +955,6 @@ crates/crake/src/new_tunnel/mod.rs	pair	) -> (Entity<InputState>, Entity<InputSt
 crates/crake/src/new_tunnel/mod.rs	pair	cert_file: Option<(String, Vec<u8>)>,
 crates/crake/src/new_tunnel/mod.rs	pair	const METHODS: [(&str, &str, &str); 3] = [
 crates/crake/src/new_tunnel/mod.rs	pair	const MODES: [(&str, &str, &str, &str); 4] = [
-crates/crake/src/new_tunnel/mod.rs	pair	const PROTOCOLS: [(&str, &str, &str, &str); 10] = [
 crates/crake/src/new_tunnel/mod.rs	parse	.and_then(|s| s.split(':').next()?.parse().ok())
 crates/crake/src/new_tunnel/mod.rs	parse	.and_then(|v| v.split(':').nth(2))
 crates/crake/src/new_tunnel/mod.rs	table	(
@@ -963,14 +962,6 @@ crates/crake/src/new_tunnel/mod.rs	table	(
 crates/crake/src/new_tunnel/mod.rs	table	(
 crates/crake/src/new_tunnel/mod.rs	table	(
 crates/crake/src/new_tunnel/mod.rs	table	(
-crates/crake/src/new_tunnel/mod.rs	table	(
-crates/crake/src/new_tunnel/mod.rs	table	(
-crates/crake/src/new_tunnel/mod.rs	table	(
-crates/crake/src/new_tunnel/mod.rs	table	(
-crates/crake/src/new_tunnel/mod.rs	table	(
-crates/crake/src/new_tunnel/mod.rs	table	("auto", "Detect automatically", "", ""),
-crates/crake/src/new_tunnel/mod.rs	table	("f5", "F5 BIG-IP", "Access Policy Manager", "f5"),
-crates/crake/src/new_tunnel/mod.rs	table	("gp", "Palo Alto GlobalProtect", "Portal and gateway", "gp"),
 crates/crake/src/new_tunnel/mod.rs	text	editing: Option<String>,
 crates/crake/src/new_tunnel/mod.rs	text	editing_protocol: String,
 crates/crake/src/new_tunnel/mod.rs	text	fn missing(&self, protocol: &str) -> Option<&'static str> {
@@ -1003,28 +994,13 @@ crates/crake/src/new_tunnel/server.rs	literal	!protocol.is_empty() && protocol !
 crates/crake/src/new_tunnel/server.rs	literal	"auto" => true,
 crates/crake/src/new_tunnel/server.rs	literal	"openvpn" => self.profile_field(t, cx).into_any_element(),
 crates/crake/src/new_tunnel/server.rs	literal	"openvpn" => self.shows_gateway() || !self.profiles.is_empty(),
-crates/crake/src/new_tunnel/server.rs	literal	&& self.protocol == "auto";
 crates/crake/src/new_tunnel/server.rs	literal	.child(if self.protocol == "ipsec" {
-crates/crake/src/new_tunnel/server.rs	literal	.find(|(_, p)| p.0 == "openvpn")
-crates/crake/src/new_tunnel/server.rs	literal	.position(|(_, p)| p.0 == "fortinet")
 crates/crake/src/new_tunnel/server.rs	literal	.when(self.protocol == "ipsec", |d| d.child(self.ipsec_server(t, cx)))
-crates/crake/src/new_tunnel/server.rs	literal	.when(self.protocol == "openvpn", |d| d.children(self.profile_line(t)))
-crates/crake/src/new_tunnel/server.rs	literal	.when_some(line.filter(|_| self.protocol != "openvpn"), |d, line| {
 crates/crake/src/new_tunnel/server.rs	literal	None => self.editing_protocol == "openvpn",
-crates/crake/src/new_tunnel/server.rs	literal	if id == "ipsec" && !cfg!(target_os = "linux") {
-crates/crake/src/new_tunnel/server.rs	literal	if let Some(at) = shown.iter().position(|(_, p)| p.0 == "ipsec") {
-crates/crake/src/new_tunnel/server.rs	literal	let missing = (id != "auto" && self.missing(id).is_some()).then(|| {
-crates/crake/src/new_tunnel/server.rs	literal	let picked = self.protocol != "auto" && !imported;
-crates/crake/src/new_tunnel/server.rs	literal	let recommended = (id == "auto").then_some("Recommended");
-crates/crake/src/new_tunnel/server.rs	literal	let shown = if folded && self.protocol != "auto" {
 crates/crake/src/new_tunnel/server.rs	literal	self.protocol == "ipsec"
-crates/crake/src/new_tunnel/server.rs	literal	self.protocol == "openvpn" && self.ovpn.as_ref().is_some_and(|o| o.from_file);
 crates/crake/src/new_tunnel/server.rs	pair	let options: Vec<(String, String)> =
 crates/crake/src/new_tunnel/server.rs	pair	let options: Vec<(String, String)> = self
-crates/crake/src/new_tunnel/server.rs	table	("Beta: not yet tried with a real gateway", false),
-crates/crake/src/new_tunnel/server.rs	table	("Used with real gateways", true),
 crates/crake/src/new_tunnel/server.rs	text	pub fn beta(protocol: &str) -> bool {
-crates/crake/src/new_tunnel/server.rs	text	sub: &'static str,
 crates/crake/src/new_tunnel/sign_in.rs	literal	"certificate" => {
 crates/crake/src/new_tunnel/sign_in.rs	literal	"password" => Some(div()
 crates/crake/src/new_tunnel/sign_in.rs	literal	if self.protocol == "ipsec" {
@@ -1036,9 +1012,7 @@ crates/crake/src/new_tunnel/steps.rs	literal	&& self.editing_protocol != "openvp
 crates/crake/src/new_tunnel/steps.rs	literal	&& self.ipsec.method != "password"
 crates/crake/src/new_tunnel/steps.rs	literal	("certificate" | "certificate-password", _) if self.protocol == "ipsec" => {
 crates/crake/src/new_tunnel/steps.rs	literal	1 if self.protocol != "openvpn" && self.gateway.read(cx).value().trim().is_empty() => {
-crates/crake/src/new_tunnel/steps.rs	literal	1 if self.protocol == "ipsec" => [
 crates/crake/src/new_tunnel/steps.rs	literal	1 if self.protocol == "openvpn"
-crates/crake/src/new_tunnel/steps.rs	literal	1 if self.protocol == "openvpn" => vec![self.name.clone()],
 crates/crake/src/new_tunnel/steps.rs	literal	2 if self.method == "certificate"
 crates/crake/src/new_tunnel/steps.rs	literal	2 if self.protocol == "ipsec"
 crates/crake/src/new_tunnel/steps.rs	literal	2 if self.protocol == "ipsec"
@@ -1085,7 +1059,6 @@ crates/crake/src/new_tunnel/tests_ipsec.rs	key	assert_eq!(fields["sign_in"], "pa
 crates/crake/src/new_tunnel/tests_ipsec.rs	key	assert_eq!(fields["user"], "alice");
 crates/crake/src/new_tunnel/tests_ipsec.rs	key	assert_eq!(fields["user"], "alice");
 crates/crake/src/new_tunnel/tests_ipsec.rs	literal	line.starts_with("Its certificate must be for 203.0.113.5."),
-crates/crake/src/new_tunnel/view.rs	literal	if e.keystroke.key == "tab" {
 crates/crake/src/new_tunnel/view.rs	literal	} else if e.keystroke.key == "escape" {
 crates/crake/src/new_tunnel/widgets.rs	id	id: &'static str,
 crates/crake/src/new_tunnel/widgets.rs	id	id: &'static str,
@@ -2059,7 +2032,6 @@ crates/crake/src/tray/tests.rs	table	("warning", Shape::Warning),
 crates/crake/src/tray/tests.rs	table	("warning-asleep", Shape::OffWarning),
 crates/crake/src/tray/tests.rs	text	let light = |svg: String| {
 crates/crake/src/tray/tests.rs	text	let svg = |ink: &str| {
-crates/crake/src/tunnel_detail/chart.rs	pair	let mut bins: Vec<(f32, u64)> = Vec::new();
 crates/crake/src/tunnel_detail/chart.rs	pair	pub(super) fn today(minutes: Option<&Vec<(u64, u64)>>) -> Vec<(f32, u64)> {
 crates/crake/src/tunnel_detail/chart.rs	pair	traffic: &[(f32, u64)],
 crates/crake/src/tunnel_detail/facts.rs	key	.get("list")
@@ -2087,6 +2059,7 @@ crates/crake/src/tunnel_detail/hosts.rs	literal	"dns" | "inside" => "name only e
 crates/crake/src/tunnel_detail/hosts.rs	literal	"probe" => "no answer directly",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"split" => "public name, private address",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"you" => "added by you",
+crates/crake/src/tunnel_detail/chart.rs	pair	let mut bins: Vec<(f32, u64)> = Vec::new();
 crates/crake/src/tunnel_detail/hosts.rs	literal	let up = tunnel.state == "connected";
 crates/crake/src/tunnel_detail/hosts.rs	number	learned: usize,
 crates/crake/src/tunnel_detail/hosts.rs	number	pub(super) fn tab_counts(rows: &[HostRow], gateway: usize) -> [usize; TABS] {

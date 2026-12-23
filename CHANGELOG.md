@@ -13,6 +13,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Better
 
+- **Start with the gateway in New tunnel.** Paste its address and Crake
+  suggests a name you can change. Crake can recognise AnyConnect and
+  ocserv. For other gateways, search by app or protocol to see what
+  you’ll need before you choose.
+
 - **Check a host in Traffic.** Choose a tunnel or Direct to see its
   connections. Pick a host to see how Crake chose its route. Details
   still shows the addresses, connection times and rules.

@@ -199,7 +199,7 @@ impl NewTunnel {
             let done = task.await;
             let _ = this.update(cx, |this, cx| {
                 match done {
-                    Ok(got) => this.take_fetched(&address, got, cx),
+                    Ok(got) => this.take_fetched(&address, got),
                     Err(not) => this.from_address.state = Fetching::NotTaken(not),
                 }
                 cx.notify();
@@ -209,7 +209,7 @@ impl NewTunnel {
     }
 
     /// The profile read: taken as an imported file is.
-    fn take_fetched(&mut self, address: &Address, got: ovpn_fetch::Got, cx: &mut Context<Self>) {
+    fn take_fetched(&mut self, address: &Address, got: ovpn_fetch::Got) {
         self.protocol = "openvpn";
         self.profile = None;
         self.ovpn = Some(import::Chosen {
@@ -218,7 +218,10 @@ impl NewTunnel {
             from_file: true,
         });
         self.problem = None;
-        if self.display_name(cx).is_empty() {
+        self.detecting = None;
+        self.detect = Detect::Idle;
+        self.group = None;
+        if !self.custom_name {
             self.pending_name = Some(import::title_case(&address.file_name()));
         }
         self.profile_note = Some(import::ProfileNote::Imported(format!(

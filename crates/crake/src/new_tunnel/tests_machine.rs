@@ -22,10 +22,12 @@ fn to_the_end(window: AnyWindowHandle, cx: &mut TestAppContext) {
 fn a_container_s_vpn_client_is_a_tunnel(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let w = open(cx);
-    w.type_into(|t| t.name.clone(), "ACME", cx);
-    // Last in the list, under its own heading.
-    to_the_end(w.window, cx);
+    w.click("protocols-more", cx);
+    w.type_into(|t| t.query.clone(), "container", cx);
     w.click("protocol-link", cx);
+    w.click("use-protocol", cx);
+    w.type_into(|t| t.name.clone(), "ACME", cx);
+
     assert_eq!(w.read(cx, |t| t.protocol), "link");
     assert!(w.shown("protocols-more", cx), "the rest of the list folded");
 
@@ -116,8 +118,11 @@ fn everything_chosen_before_is_learning_for_another_machine(cx: &mut TestAppCont
     cx.executor().allow_parking();
     let w = open(cx);
     w.view.update(cx, |t, _| t.mode = "full");
-    to_the_end(w.window, cx);
+    w.click("protocols-more", cx);
+    w.type_into(|t| t.query.clone(), "container", cx);
     w.click("protocol-link", cx);
+    w.click("use-protocol", cx);
+
     assert_eq!(w.read(cx, |t| t.mode), "learn");
 }
 
@@ -129,9 +134,12 @@ fn everything_chosen_before_is_learning_for_another_machine(cx: &mut TestAppCont
 fn a_virtual_machine_over_ssh_is_a_tunnel(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let w = open(cx);
-    w.type_into(|t| t.name.clone(), "ACME", cx);
-    to_the_end(w.window, cx);
+    w.click("protocols-more", cx);
+    w.type_into(|t| t.query.clone(), "container", cx);
     w.click("protocol-link", cx);
+    w.click("use-protocol", cx);
+    w.type_into(|t| t.name.clone(), "ACME", cx);
+
     to_the_end(w.window, cx);
     w.click("machine-vm", cx);
     assert!(
@@ -173,9 +181,12 @@ fn a_virtual_machine_over_ssh_is_a_tunnel(cx: &mut TestAppContext) {
 fn a_machine_that_turns_ssh_away_holds_step_one(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let w = open(cx);
-    w.type_into(|t| t.name.clone(), "ACME", cx);
-    to_the_end(w.window, cx);
+    w.click("protocols-more", cx);
+    w.type_into(|t| t.query.clone(), "container", cx);
     w.click("protocol-link", cx);
+    w.click("use-protocol", cx);
+    w.type_into(|t| t.name.clone(), "ACME", cx);
+
     to_the_end(w.window, cx);
     w.click("machine-vm", cx);
     to_the_end(w.window, cx);
@@ -212,8 +223,11 @@ fn a_machine_that_turns_ssh_away_holds_step_one(cx: &mut TestAppContext) {
 fn a_name_typed_in_is_asked_on_enter(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let w = open(cx);
-    to_the_end(w.window, cx);
+    w.click("protocols-more", cx);
+    w.type_into(|t| t.query.clone(), "container", cx);
     w.click("protocol-link", cx);
+    w.click("use-protocol", cx);
+
     to_the_end(w.window, cx);
     w.click("machine-vm", cx);
     to_the_end(w.window, cx);
@@ -281,7 +295,7 @@ fn the_journeys_detour_leaves_the_protocols_open(cx: &mut TestAppContext) {
         w.read(cx, |t| t.machines.vm.answered().map(|h| h.0.clone())),
         Some("acme-box".to_owned())
     );
-    w.click(("protocol", super::tests::ANYCONNECT), cx);
+    w.choose(super::tests::ANYCONNECT, cx);
     assert_eq!(w.read(cx, |t| t.protocol), "anyconnect");
 }
 

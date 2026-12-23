@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · D · New tunnel</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--wash:#e2f1ef;--warn:#fcf4e4;--red:#b42318;--on:#fff;--desk:#e9e9e5}
+:root.dark{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--wash:#17332f;--warn:#2c2618;--red:#f97066;--on:#0b1514;--desk:#121314}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--desk);font:16px/1.4 Next,sans-serif}
+main{max-width:1072px;padding:24px;margin:auto}
+header,.line,.steps,.actions,.foot,.tabs,.answer,.check{display:flex;align-items:center;gap:12px}
+header,.line,.foot,.answer{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:16px}
+.wordmark{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.wordmark img{width:24px;height:24px}
+.dark .wordmark img{filter:brightness(0) invert(1)}
+a{font-size:14px;color:var(--ink);text-underline-offset:3px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;letter-spacing:-.025em;margin:24px 0 8px}
+.intro{max-width:72ch;color:var(--muted)}
+button,select,input{font:600 14px/20px Next,sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:6px;min-width:0}
+button,select{cursor:pointer}
+button{padding:6px 12px;white-space:nowrap;transition:background .16s,color .16s,border-color .16s}
+button:not(:disabled):hover{background:var(--wash)}
+button:active:not(:disabled){filter:brightness(.91)}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select,input{padding:8px 12px;width:100%;height:40px;font-weight:400;transition:background .16s,color .16s}
+input::placeholder{color:var(--muted);opacity:1}
+code,.machine{font:13px/20px Machine,monospace;overflow-wrap:anywhere}
+.layout{display:grid;grid-template-columns:minmax(0,720px) minmax(224px,1fr);gap:24px;margin-top:24px}
+aside{grid-column:2;grid-row:1}
+.board{grid-column:1;grid-row:1;min-width:0}
+.tabs{gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{background:transparent;border-color:var(--edge)}
+.tabs [aria-pressed=true]{background:var(--paper);border-color:var(--paper);box-shadow:0 2px 6px #0001}
+.tabs [aria-pressed=true]{color:var(--accent)}
+aside h2{font-size:18px;margin:6px 0 8px}
+aside p,figcaption{font-size:15px;color:var(--muted);text-wrap:pretty}
+aside .controls{border-bottom:1px solid var(--edge);padding-bottom:20px;margin-bottom:20px}
+.controls label{font-size:15px}
+.controls .line{gap:8px}
+.controls select,.controls button{height:36px;padding:6px 10px}
+.controls button{flex:none}
+.recommend{color:var(--accent);font-weight:600;font-size:14px}
+.note{margin-top:16px;font-size:14px}
+figcaption{margin-top:16px}
+figcaption strong{color:var(--ink)}
+.window{font-size:14px;line-height:20px;border-radius:12px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 22px 40px -28px #0005,0 2px 5px #0001;--pad:24px}
+.title{padding:10px 16px 10px 20px;border-bottom:1px solid var(--line)}
+.title strong{font-size:17px}
+.title button,.quiet{font-size:13px}
+.close{width:32px;height:32px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--soft)}
+.steps{margin:0 var(--pad);border-bottom:1px solid var(--line);gap:24px}
+.step{display:flex;align-items:center;gap:8px;padding:12px 0;border:0;border-radius:0;background:transparent;color:var(--muted);border-bottom:2px solid transparent}
+.step[aria-current=step]{color:var(--ink);border-color:var(--accent)}
+.step.done{color:var(--ink);font-weight:400}
+.step b{font:13px Machine,monospace}
+.body{padding:20px var(--pad) 24px}
+.body h2{font-size:22px;line-height:28px}
+.body>.line:first-child{min-height:34px;flex-wrap:wrap}
+.body>.line:first-child h2{flex:1}
+.foot{padding:12px 20px;border-top:1px solid var(--line);min-height:60px}
+.foot .actions{margin-left:auto}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on);padding:8px 16px}
+.primary:not(:disabled):hover{background:var(--accent);filter:brightness(1.06)}
+.primary:disabled{background:var(--soft);border-color:var(--line);color:var(--muted)}
+label,.label{display:block;font:600 13px/19px Next,sans-serif;margin-bottom:6px}
+.field,.fields,.block{margin-top:16px}
+.fields{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:end;gap:14px}
+.fields.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fields.pair .sub{grid-column:2;padding:0;margin-top:-8px}
+.fields.pair:has(#group) .sub{min-height:19px}
+.fields .field{margin:0}
+#group{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:40px;padding:8px 10px 8px 12px;font-weight:400}
+#group svg{flex:none;color:var(--muted)}
+#group:has(+ #groups:popover-open){opacity:0}
+#groups{position:fixed;inset:auto;margin:0;padding:4px;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:6px;box-shadow:0 6px 20px #0002;overflow:auto}
+#groups:popover-open{clip-path:inset(-32px);transition:clip-path .16s ease-out}
+#groups[inert]{pointer-events:none;transition:none;overflow:clip}
+@starting-style{#groups:popover-open{clip-path:inset(0 0 calc(100% - 40px) round 6px)}}
+#groups button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;padding:8px;font-weight:400}
+#groups button[aria-selected=true]{font-weight:600}
+#groups button svg{color:var(--accent)}
+#groups button:focus-visible{outline-offset:-2px;background:var(--wash)}
+.sub,small{font:400 13px/19px Next,sans-serif;color:var(--muted)}
+.sub{margin-top:6px}
+.fields .sub{margin:0;align-self:end;padding-bottom:8px}
+.answer{margin-top:10px;min-height:32px;gap:8px}
+.answer .sub{margin:0}
+.check{gap:8px}
+.check svg{flex:none;color:var(--accent)}
+.check strong{font-weight:600}
+.quiet{padding:4px 10px}
+.explain{margin-top:12px;padding:12px;border-radius:8px;background:var(--warn)}
+.explain p{margin-bottom:8px}
+.error{color:var(--red);margin-top:8px}
+.choices{display:grid;gap:2px;border-radius:8px;overflow:hidden;margin-top:12px}
+.choice{padding:10px 12px;display:flex;align-items:flex-start;gap:10px;border:none;border-radius:0;background:var(--soft);text-align:left;white-space:normal}
+.choice>span{display:flex;flex-direction:column;gap:2px}
+.choice:before{content:"";margin-top:2px;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--muted);flex:none}
+.choice[aria-pressed=true]{background:var(--wash)}
+.choice[aria-pressed=true]:before{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 4px,transparent 4.5px)}
+.choice:focus-visible{outline-offset:-3px}
+.choice small{display:block}
+.fold{justify-content:space-between;align-items:center}
+.fold:before{width:6px;height:6px;border-width:0 1.5px 1.5px 0;border-radius:0;transform:rotate(45deg);margin:0 4px}
+.fold small{margin-left:auto}
+.options{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.options select{width:auto;flex:1}
+.options .label{margin:0}
+.notice{background:var(--soft);padding:14px;border-radius:8px;margin-top:16px}
+.notice p+p{margin-top:8px}
+.notice .line{flex-wrap:wrap}
+.notice strong{font-size:15px}
+.protocol{margin-top:16px}
+.protocol .choices{margin-top:6px}
+.protocol .choice{padding-block:8px}
+.protocol .label{margin-top:12px}
+.finder{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:16px;align-items:start}
+.lookup{position:relative}
+.lookup svg{position:absolute;top:12px;left:12px;color:var(--muted)}
+.lookup input{padding-left:36px}
+.families{margin-top:8px;display:grid;gap:4px}
+.families h3{font-size:13px;font-weight:600;color:var(--muted);margin:8px 0 2px 10px}
+.family{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;background:transparent;border:none;padding:8px 10px;gap:8px;white-space:normal}
+.family small{display:block;font-size:12px;line-height:16px}
+.family[aria-pressed=true]:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:4px;flex:none}
+.family[aria-pressed=true]{background:var(--wash);color:var(--accent)}
+.family:not([aria-pressed=true]):hover{background:var(--soft)}
+.guide{background:var(--soft);border-radius:8px;padding:20px;position:sticky;top:12px}
+.guide h3{font-size:19px;line-height:24px;margin-top:16px}
+.guide p{margin-top:8px;text-wrap:pretty}
+.guide .scene{display:block;width:100%;height:auto}
+.guide .need{border-top:1px solid var(--edge);margin-top:16px;padding-top:14px}
+.guide .need span{display:block;margin-top:4px}
+.guide .primary{margin-top:16px}
+.guide .beta{font-size:13px;color:var(--muted);line-height:19px}
+.guide.changed{animation:reveal .18s ease-out}
+@keyframes reveal{from{opacity:.45}to{opacity:1}}
+.more{display:none}
+.guide .need code{display:block;margin-top:8px}
+.empty{padding:12px 0}
+@media(max-width:670px){
+  .finder{display:block}
+  .guide{margin-top:12px;position:static;padding:16px}
+  .guide .scene{max-width:210px;margin:auto}
+  .families{max-height:242px;overflow:auto;padding-right:10px;scrollbar-gutter:stable}
+  .more{display:block;font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
+  .more:empty{display:none}
+  .family:focus-visible{outline-offset:-2px}
+}
+.tick{width:16px;height:16px;flex:none;accent-color:var(--accent);margin:0}
+.remember{display:flex;align-items:center;gap:8px;margin:16px 0 0;font-weight:400}
+.wait{display:inline-flex;gap:4px;align-items:center}
+.wait i{background:var(--muted);width:5px;height:5px;border-radius:50%;animation:waiting .9s infinite alternate}
+.wait i:nth-child(2){animation-delay:.2s}
+.wait i:nth-child(3){animation-delay:.4s}
+@keyframes waiting{from{opacity:.3}to{opacity:1}}
+::view-transition-group(*){animation-duration:.18s}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:900px){
+  main{max-width:750px;padding:16px 12px}
+  .layout{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  .controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .controls label{margin:0}
+  .controls .line{flex:1;min-width:210px}
+  aside .controls{margin:0;padding:0;border:0}
+  aside .reason{display:none}
+  .tabs{margin-bottom:12px}
+}
+@media(max-width:570px){
+  .window{--pad:14px}
+  .title,.foot{padding:10px 14px}
+  .fields,.fields.pair{grid-template-columns:1fr;gap:12px}
+  .fields .sub{padding:0}
+  .fields.pair .sub{grid-column:1}
+  .tabs{display:grid;grid-template-columns:auto auto auto}
+  .tabs button{font-size:13px;padding:6px}
+  .tabs [aria-pressed=true]:before{display:none}
+  .body h2{font-size:19px;line-height:24px}
+  .steps{gap:16px}
+  .step{gap:4px;font-size:13px}
+  .actions{gap:8px}
+  .answer,.foot{flex-wrap:wrap}
+  .answer button{margin-left:auto}
+  .wordmark span{display:none}
+  .foot .actions{gap:8px}
+  .foot .primary{padding:8px 12px}
+  .body{padding-block:16px}
+}
+</style>
+<link rel="stylesheet" href="crake-picker.css">
+</head>
+<body data-allow="icon: Crake uses words alone on action buttons per DESIGN.md">
+<main>
+<header>
+  <div class="wordmark"><img src="../icons/tray-head-listening.svg" alt="">Crake <span class="sub">New tunnel proposal</span></div>
+  <div class="actions"><a href="tray-redesign.html">Tray &amp; Traffic</a><button class="theme" id="theme">Dark</button></div>
+</header>
+<h1>What did your IT team give you?</h1>
+<p class="intro">Start with a gateway address or an OpenVPN profile. Compare the same example in three layouts. The demo uses sample replies and never contacts a gateway.</p>
+<div class="layout">
+  <aside>
+    <div class="controls">
+      <label for="scenario">Try an example</label>
+      <div class="line"><select id="scenario" class="example" data-allow="scale: reserve the trailing chevron and its two clearances">
+        <option value="found">Two groups</option><option value="blank">Start empty</option>
+        <option value="single">One group</option><option value="unknown">Unknown protocol</option>
+        <option value="down">No answer</option><option value="file">OpenVPN profile</option><option value="choose">Pick a protocol</option>
+      </select><button class="reset" id="reset">Reset</button></div>
+    </div>
+    <div class="reason">
+      <span class="recommend">My pick · D2</span>
+      <h2>Ask for the address first.</h2>
+      <p>The person usually knows the address. Crake can suggest a name from it, then ask for a group only if there’s a choice.</p>
+      <p class="note">Try <strong>Start empty</strong> and paste <code>https://gw.nordbank.example</code>. Change the name, then edit the gateway. Your name stays put.</p>
+      <p class="note">The tradeoff: D1 keeps the two fields in familiar places. D2 gives the address more space and moves the name below it.</p>
+    </div>
+  </aside>
+  <div class="board">
+    <nav class="tabs" aria-label="Compare layouts">
+      <button data-layout="today">Current</button>
+      <button data-layout="d1">D1 · Compact</button>
+      <button data-layout="d2">D2 · Gateway first</button>
+    </nav>
+    <figure data-mock="server" data-reviewed="impeccable 2026-12-23 9d35307b">
+      <div class="window" id="window" data-allow="pop: the browser crossfades outgoing and incoming screens with View Transitions"></div>
+      <figcaption id="caption"></figcaption>
+    </figure>
+  </div>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+let layout=['today','d1','d2'].includes(params.get('layout'))?params.get('layout'):'d2';
+const descriptions={
+  today:['Current · Server','A reconstruction of the current layout. Compare it with the original screen for the complete details.'],
+  d1:['D1 · Compact','Keep Name and Gateway side by side. Give the answer once, with a quiet way to change the protocol.'],
+  d2:['D2 · Gateway first · My pick','Paste the address first. Crake suggests an editable name and shows Group only when needed.']
+};
+const protocols=['Detect automatically','Cisco AnyConnect / ocserv','OpenVPN','Palo Alto GlobalProtect','Ivanti Connect Secure (Pulse)','Juniper Network Connect','Fortinet SSL VPN','IPsec (IKEv2)','F5 BIG-IP','Array Networks','Another machine'];
+const methods=[['In your browser','Single sign-on, passkeys and MFA. Crake opens your browser and waits.'],['Username and password','Crake asks for a code if the gateway wants one.'],['Certificate','From a file or a smart card.']];
+const modes=[['Learn as it goes','Only hosts that don’t answer directly.'],['Ask me first','A notification for each new host.'],['Only what I list','Only the names and networks you add.'],['Everything','Full tunnel. Crake won’t learn anything.']];
+const mark='<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9l4 4 8-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+const escapeText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const button=(id,text,cls='quiet')=>`<button type="button" class="${cls}" data-action="${id}">${text}</button>`;
+let s,timer;
+function reset(){
+  clearTimeout(timer);
+  const example=$('#scenario').value;
+  const gateway={found:'gw.nordbank.example',single:'vpn.acme.example',unknown:'vpn.initech.example',down:'offline.globex.example',file:'vpn.nordbank.example',blank:'',choose:'vpn.initech.example'}[example];
+  s={step:1,gateway,name:suggest(gateway),custom:false,protocol:example==='file'?2:0,
+    status:example==='choose'?'unknown':example,group:'Employees',open:example==='choose'||example==='unknown',importing:false,method:0,mode:0,stay:false,scope:'',error:'',closed:false};
+  preview=1;
+  query='';
+  draw();
+}
+function address(value){
+  const text=value.trim();
+  if(!text)return '';
+  try{
+    const url=new URL(/:\/\//.test(text)?text:'https://'+text);
+    if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')return '';
+    return url.host;
+  }catch{return '';}
+}
+function suggest(value){
+  const host=address(value);
+  if(!host)return '';
+  if(/^\d|^\[/.test(host))return host;
+  const parts=host.split(':')[0].split('.');
+  const word=parts.length>2&&/^(gw|vpn|gateway|remote|access|offline)$/i.test(parts[0])?parts[1]:parts[0];
+  return word.charAt(0).toUpperCase()+word.slice(1);
+}
+const found=()=>['found','single'].includes(s.status);
+const imported=()=>s.status==='file';
+const hasGroup=()=>s.status==='found'&&s.protocol<=1;
+const protocolName=()=>s.protocol?protocols[s.protocol]:'Cisco AnyConnect';
+function field(key,label,placeholder,mono=false){
+  return `<div class="field"><label for="${key}">${label}</label><input id="${key}" class="${mono?'machine':''}" autocomplete="off" spellcheck="false" placeholder="${placeholder}" value="${escapeText(s[key])}"></div>`;
+}
+function choice(key,i,title,sub,selected){
+  return `<button type="button" class="choice" data-action="${key}:${i}" aria-pressed="${selected}"><span>${title}${sub?`<small>${sub}</small>`:''}</span></button>`;
+}
+function choices(items,key){
+  return `<div class="choices" data-allow="gap: one continuous choice block per DESIGN.md; same-look: rows grow with their explanations; wrap: the secondary sentence sits below the choice">${items.map(([name,sub],i)=>choice(key,i,name,sub,s[key]===i)).join('')}</div>`;
+}
+function protocolList(){
+  const block=(label,from,end)=>`<div class="label">${label}</div><div class="choices" data-allow="gap: a continuous block of protocol rows; same-look: labels may wrap on phones; wrap: whole protocol names stay visible">${protocols.slice(from,end).map((text,j)=>choice('protocol',from+j,text,'',s.protocol===from+j)).join('')}</div>`;
+  return `<div class="protocol">${block('Used with real gateways',1,3)}${block('Beta · Not yet tried with a real gateway',3,10)}${block('Use a VPN client elsewhere',10,11)}
+    <div class="options">${button('auto','Detect automatically')}${button('hide','Hide choices')}</div></div>`;
+}
+let preview=1,query='';
+// The alternate names are search terms as well as examples in the preview.
+const hints=[
+  null,
+  ['Cisco Secure Client, AnyConnect or ocserv','A gateway address. You may also need to choose a sign-in group.','gateway','Use AnyConnect'],
+  ['OpenVPN Connect or a file ending in .ovpn','An OpenVPN profile. Import the file or use the address your IT team sent.','profile','Import .ovpn…'],
+  ['GlobalProtect or Palo Alto Networks','The portal address your IT team gave you.','gateway','Use GlobalProtect'],
+  ['Ivanti Secure Access Client or Pulse Secure','Your organisation’s Connect Secure gateway address.','gateway','Use Ivanti'],
+  ['Juniper Network Connect','The gateway address for an older Juniper server. For Pulse Secure, choose Ivanti.','gateway','Use Juniper'],
+  ['FortiClient with SSL-VPN selected','The remote gateway from FortiClient. If it says IPsec VPN, choose IPsec instead.','gateway','Use Fortinet'],
+  ['IKEv2 or FortiClient with IPsec VPN selected','The gateway address and how to verify its identity. Available on Linux.','proof','Preview IPsec'],
+  ['F5 Access or BIG-IP Edge Client','The address of the BIG-IP Access Policy Manager gateway.','gateway','Use F5'],
+  ['Array Networks AG or vxAG','The address of the Array Networks gateway.','gateway','Use Array'],
+  ['A VPN client in a container or virtual machine','The container name or the SSH address of the machine running the client.','machine','Preview setup']
+];
+const aliases=['','Cisco Secure Client','.ovpn file','GlobalProtect portal','Pulse Secure','','FortiClient · SSL-VPN','FortiClient · IPsec VPN','F5 Access','AG / vxAG','Container or virtual machine'];
+function scene(kind){
+  const laptop='<path d="M12 80V43q0-4 4-4h52q4 0 4 4v37M5 80h74l-5 6H10z"/><path d="M20 47h44v26H20z" fill="var(--wash)" stroke="none"/>';
+  const office='<path d="M199 87V27h34v60m0-45h23v45m-64 0h71m-53 0V73h12v14M208 38h4m9 0h4m-17 11h4m9 0h4m-17 11h4m9 0h4m16-8h6m-6 10h6m-6 10h6"/>';
+  const symbols={
+    gateway:'<path d="M116 80V38h38v42M110 38h50M121 38v42m28-42v42M110 80h16m18 0h16"/>',
+    proof:'<path fill="var(--paper)" d="M135 32l21 8v16q0 17-21 29-21-12-21-29V40z"/><path d="M125 57l7 7 14-16"/>',
+    profile:'<path fill="var(--paper)" d="M113 29h29l15 15v43h-44zM142 29v15h15M122 56h26m-26 9h20m-20 9h11"/>',
+    machine:'<rect x="106" y="34" width="58" height="48" rx="5" fill="var(--paper)"/><path d="M106 46h58m-49-6h2m5 0h2m-7 16 7 7-7 7m13 0h10"/>'
+  };
+  return `<svg class="scene" viewBox="0 0 270 112" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 94h258" stroke="var(--edge)" stroke-width="1"/>
+    <path d="M73 60h126" stroke="var(--accent)" stroke-dasharray="2 5"/>
+    ${laptop}${office}<g stroke="var(--accent)">${symbols[kind]}</g>
+    <g fill="var(--accent)" stroke="none"><circle cx="92" cy="60" r="3"/><circle cx="176" cy="60" r="3"/></g>
+  </svg>`;
+}
+function matches(){
+  const terms=query.trim().toLowerCase().split(/\s+/);
+  return protocols.map((_,i)=>i).filter(i=>i&&terms.every(t=>`${protocols[i]} ${aliases[i]} ${hints[i][0]} ${hints[i][2]}`.toLowerCase().includes(t)));
+}
+function familyList(){
+  const ids=matches();
+  if(!ids.length)return `<div class="empty">No name matches. Try the app name or ask your IT team which protocol to use.</div>`;
+  if(!ids.includes(preview))preview=ids[0];
+  const section=(title,from,to)=>{
+    const items=ids.filter(i=>i>=from&&i<=to);
+    return items.length?`<h3>${title}</h3>`+items.map(i=>`<button class="family" data-action="pick:${i}" aria-pressed="${i===preview}"><span>${protocols[i]}${aliases[i]?`<small>${aliases[i]}</small>`:''}</span></button>`).join(''):'';
+  };
+  return section('Used with real gateways',1,2)+section('Beta',3,9)+section('VPN client elsewhere',10,10);
+}
+function guide(){
+  if(!matches().length)return `<p>Have a gateway address? Go back to check for AnyConnect.</p>${button('hide','Back to server')}`;
+  const [alias,need,kind,action]=hints[preview];
+  const trial=preview>=3&&preview<10;
+  const specialised=preview===7||preview===10;
+  return `${scene(kind)}<h3>${protocols[preview]}</h3><p>${alias}.</p>
+    ${trial?'<p class="beta">Beta · Not yet tried with a real gateway.</p>':''}
+    <div class="need"><strong>What you’ll need</strong><span>${need}</span>${kind==='gateway'&&address(s.gateway)?`<code>${escapeText(address(s.gateway))}</code>`:''}</div>
+    ${specialised?`<p class="sub">This setup has its own form outside the demo.</p>`:button('protocol:'+preview,action,'primary')}`;
+}
+function finder(){
+  return `<div class="line"><h2>Which VPN do you use?</h2>${button('hide','Back to server')}</div>
+    <div class="finder"><div><div class="lookup"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="M10 10l4 4"/></svg>
+    <input id="query" type="search" aria-label="Find a VPN app or protocol" placeholder="App, protocol or file type" value="${escapeText(query)}" autocomplete="off"></div>
+    <div class="families" data-allow="gap: a continuous list of whole-row selectors">${familyList()}</div><div class="more"></div></div>
+    <div class="guide" aria-live="polite">${guide()}</div></div>`;
+}
+const browsing=()=>layout==='d2'&&s.open&&!s.importing&&s.step===1;
+function scrollHint(){
+  const list=$('.families');
+  if(!list)return;
+  const clipped=list.scrollHeight>list.clientHeight+1;
+  $('.more').textContent=clipped?(list.scrollTop+list.clientHeight<list.scrollHeight-1?'Scroll for more choices ↓':'↑ More choices above'):'';
+}
+window.addEventListener('resize',scrollHint);
+function refreshGuide(){
+  const panel=$('.guide');
+  panel.innerHTML=guide();
+  panel.classList.remove('changed');
+  requestAnimationFrame(()=>panel.classList.add('changed'));
+  scrollHint();
+}
+function response(){
+  const current=layout==='today';
+  const change=button('protocols',s.open?'Hide choices':found()||s.protocol?'Change protocol…':'Choose protocol…');
+  let text='';
+  if(imported())text=`<div class="check">${mark}<span>OpenVPN · From <code>Nordbank.ovpn</code></span></div>`;
+  else if(s.protocol)text=`<span>${protocolName()}${s.protocol>=3&&s.protocol<10?' · Beta':''}</span>`;
+  else if(s.status==='asking')text='<div class="check"><span class="wait" aria-hidden="true"><i></i><i></i><i></i></span>Asking the gateway…</div>';
+  else if(found())text=`<div class="check">${mark}<span>Found a Cisco AnyConnect gateway. Its certificate is valid until ${s.status==='found'?'March':'June'} 2027.</span></div>`;
+  else if(s.status==='unknown'||s.status==='down'){
+    const down=s.status==='down';
+    return `<div class="explain"><p>${down?'No answer from that gateway. Check the address or choose the protocol your IT team gave you.':'The gateway answered, but not as AnyConnect. Choose the protocol your IT team gave you.'}</p>
+      <div class="options">${down?button('retry','Try again'):''}${s.open?'':change}</div></div>${s.open?protocolList():''}`;
+  }else if(s.status==='invalid')text='Enter a host name or address, without a path or sign-in details.';
+  else text=s.status==='editing'?'Enter the gateway address.':'Enter the gateway address your IT team gave you.';
+  const answer=`<div class="answer"><div class="${s.status==='invalid'?'error':'sub'}" role="status">${text}</div>${current||s.open?'':change}</div>`;
+  if(current){
+    const description=imported()?'From the profile you imported':s.protocol?'Chosen by you':found()?'Crake asks the gateway. It answered: AnyConnect.':'Crake asks the gateway.';
+    const expanded=s.open||(!s.protocol&&!found()&&!s.folded);
+    return `${answer}<div class="block label">Protocol</div><div class="choices" data-allow="gap: one joined protocol block; wrap: the explanation sits below the label">${choice('protocols',0,s.protocol?protocolName():'Detect automatically · Recommended',description,true)}
+      <button type="button" class="choice fold" data-action="protocols">${expanded?'Hide choices':'Choose the protocol yourself'}<small>${s.protocol?'9':'10'} more</small></button></div>${expanded?protocolList():''}`;
+  }
+  return answer+(s.open?protocolList():'');
+}
+function groupField(){
+  const choices=['Employees','Contractors'].map(g=>`<button type="button" class="group-option" role="option" aria-selected="${g===s.group}">${g}${g===s.group?mark:''}</button>`).join('');
+  return `<div class="field"><label id="group-label" for="group">Group</label>
+    <button type="button" class="group-picker" id="group" aria-labelledby="group-label group-value" aria-haspopup="listbox" aria-controls="groups" aria-expanded="false">
+      <span id="group-value">${s.group}</span><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div popover id="groups" role="listbox" aria-labelledby="group-label" data-allow="gap: adjoining choices in one list; stack: options in one group picker">${choices}</div></div>`;
+}
+function bindGroup(){
+  const trigger=$('#group'),menu=$('#groups');
+  if(!menu)return;
+  const options=[...menu.children];
+  const selected=()=>menu.querySelector('[aria-selected=true]');
+  let closing=[];
+  function clearClose(){
+    for(const animation of closing){
+      animation.onfinish=null;
+      animation.cancel();
+    }
+    closing=[];
+    menu.inert=false;
+  }
+  function confirm(option){
+    trigger.ariaExpanded='false';
+    trigger.focus({preventScroll:true});
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+      menu.hidePopover();
+      return;
+    }
+    // Some viewers drop the top layer immediately on hidePopover().
+    // Release input now, but keep the real rows painted until the fold ends.
+    const field=trigger.getBoundingClientRect(),row=option.getBoundingClientRect();
+    const dy=field.top+field.height/2-row.top-row.height/2;
+    const height=menu.offsetHeight;
+    menu.inert=true;
+    const timing={duration:220,easing:'ease-out',fill:'forwards'};
+    // Shrink the actual frame so one rounded edge survives until handoff.
+    const fold=menu.animate([
+      {height:`${height}px`,boxShadow:getComputedStyle(menu).boxShadow},
+      {height:`${field.height}px`,boxShadow:'none'}
+    ],timing);
+    closing=[fold,
+      option.animate([{transform:'translateY(0)'},{transform:`translateY(${dy}px)`}],timing),
+      options.find(other=>other!==option).animate([{opacity:1},{opacity:0}],{...timing,duration:100}),
+      option.querySelector('svg').animate([{opacity:1},{opacity:0}],{...timing,duration:150})
+    ];
+    fold.onfinish=()=>menu.hidePopover();
+  }
+  function place(){
+    const r=trigger.getBoundingClientRect();
+    menu.style.width=r.width+'px';
+    menu.style.left=Math.max(8,Math.min(r.left,innerWidth-r.width-8))+'px';
+    menu.style.maxHeight=Math.max(0,innerHeight-16)+'px';
+    // Expand in place, keeping the label and the options in reading order.
+    menu.style.top=Math.max(8,Math.min(r.top,innerHeight-menu.offsetHeight-8))+'px';
+  }
+  function open(){
+    if(closing.length){
+      clearClose();
+      trigger.ariaExpanded='true';
+    }else menu.showPopover();
+    const overflow=trigger.getBoundingClientRect().top+menu.offsetHeight+8-innerHeight;
+    if(overflow>0)window.scrollBy({top:overflow,behavior:'instant'});
+    place();
+    selected().focus({preventScroll:true});
+  }
+  menu.onbeforetoggle=e=>{
+    const showing=e.newState==='open';
+    trigger.ariaExpanded=String(showing);
+    if(showing){
+      window.addEventListener('resize',place);
+      window.addEventListener('scroll',place,true);
+    }else{
+      clearClose();
+      window.removeEventListener('resize',place);
+      window.removeEventListener('scroll',place,true);
+    }
+  };
+  trigger.setAttribute('popovertarget','groups');
+  trigger.onclick=e=>{
+    e.preventDefault();
+    if(menu.matches(':popover-open')&&!closing.length)menu.hidePopover();
+    else open();
+  };
+  trigger.onkeydown=e=>{
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+    e.preventDefault();
+    open();
+  };
+  menu.onkeydown=e=>{
+    if(e.key==='Enter'||e.key===' '){
+      e.preventDefault();
+      if(!e.repeat)e.target.click();
+      return;
+    }
+    if(e.key==='Escape'){
+      e.preventDefault();
+      menu.hidePopover();
+      trigger.focus({preventScroll:true});
+      return;
+    }
+    const i=options.indexOf(e.target);
+    const next={ArrowDown:(i+1)%options.length,ArrowUp:(i+options.length-1)%options.length,Home:0,End:options.length-1}[e.key];
+    if(next===undefined)return;
+    e.preventDefault();
+    options[next].focus();
+  };
+  for(const option of options){
+    option.tabIndex=-1;
+    option.onclick=()=>{
+      const old=selected();
+      old.ariaSelected='false';
+      option.ariaSelected='true';
+      option.append(old.querySelector('svg'));
+      $('#group-value').textContent=s.group=option.textContent;
+      confirm(option);
+    };
+  }
+  trigger.closest('.field').onfocusout=e=>{
+    if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))menu.hidePopover();
+  };
+}
+function server(){
+  if(browsing())return finder();
+  const first=layout==='d2';
+  const name=field('name','Name','e.g. Nordbank');
+  const gate=imported()?'<div class="field"><label for="profile">Gateway from the profile</label><input id="profile" class="machine" readonly value="vpn.nordbank.example"></div>':field('gateway','Gateway','gw.nordbank.example',true);
+  const group=hasGroup()?groupField():'';
+  const heading=`<div class="line"><h2>Where does it connect?</h2>${s.importing?button('import','Back'):!s.protocol||imported()?button('import','Import .ovpn…'):''}</div>`;
+  if(s.importing)return heading+`<div class="notice"><strong>Import an OpenVPN profile</strong><p class="sub">Try the sample file or its address. No file is read or downloaded.</p><div class="options">${button('file','Use Nordbank.ovpn')}${button('address','From an address…')}</div>${s.showAddress?`<p class="sub"><code>https://vpn.nordbank.example/Nordbank.ovpn</code></p>${button('file','Import example')}`:''}</div>`;
+  const help=group?`<p class="sub">${first?'':'The gateway offers two groups. '}Ask your IT team if you’re not sure.</p>`:'';
+  const info=first?`${gate}${response()}${s.status==='blank'&&!s.custom&&!s.protocol?'':`<div class="fields pair">${name}${group}${help}</div>`}`:
+    `<div class="fields">${name}${gate}</div>${response()}${group?`<div class="fields">${group}${help}</div>`:''}`;
+  return heading+info;
+}
+function signIn(){
+  return `<h2>How do you sign in?</h2><p class="sub">${escapeText(s.name)} · ${protocolName()}</p>`+
+    (imported()?'<div class="notice"><strong>As the profile says</strong><p>Crake asks for what the profile needs when you switch the tunnel on.</p></div>':
+      choices(methods,'method')+(s.method===2?'<p class="sub">The example uses a smart card.</p>':''))+
+    `<label class="remember"><input type="checkbox" class="tick" id="stay" ${s.stay?'checked':''}>Stay signed in for 12 hours, if the gateway allows it</label>`;
+}
+function routing(){
+  return `<h2>What goes through ${escapeText(s.name)}?</h2>${choices(modes,'mode')}${s.mode===2?field('scope','Names and networks','**.nordbank.example',true):''}
+    <div class="notice"><strong>${escapeText(s.name)}</strong><p class="sub">${protocolName()}${hasGroup()?' · '+s.group:''} · ${imported()?'As the profile says':methods[s.method][0]}</p><p>${modes[s.mode][1]}</p></div>`;
+}
+function draw(){
+  document.querySelectorAll('[data-layout]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layout===layout)));
+  const [title,desc]=descriptions[layout];
+  $('#caption').innerHTML=browsing()?'<strong>D2 · Find it by name.</strong> Try “FortiClient”, “Pulse” or “.ovpn”. Choosing a row previews the setup before you change it.':`<strong>${title}.</strong> ${desc}${layout==='today'?` <a href="../screens/new-tunnel.html?dark=${document.documentElement.classList.contains('dark')}">Open original</a>`:''}`;
+  if(s.closed||s.step===4){
+    $('#window').innerHTML=`<div class="body"><h2>${s.closed?'Nothing added.':'End of the preview'}</h2><p class="sub">${s.closed?'The example is closed.':`${escapeText(s.name)} would use ${protocolName()}. No tunnel was saved or connected.`}</p><div class="options">${button('reset','Start again')}</div></div>`;
+    return;
+  }
+  const steps=['Server','Sign-in','Routing'].map((name,i)=>{
+    const n=i+1;
+    return `<button type="button" class="step ${n<s.step?'done':''}" data-action="step:${n}" ${n===s.step?'aria-current="step"':''} ${n>=s.step?'disabled':''}>${n<s.step?mark:`<b>${n}</b>`}${name}</button>`;
+  }).join('');
+  const busy=s.status==='asking';
+  const disabled=s.step===1&&(busy||s.importing||s.status==='editing'||(!s.protocol&&!found()));
+  $('#window').innerHTML=`<div class="title line"><strong>New tunnel</strong><div class="actions">${button('close','Don’t add it','dismiss')}<button type="button" class="close" data-allow="shape: the round title-bar close control from the approved New tunnel window" aria-label="Close" data-action="close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 4l6 6M10 4l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div></div>
+    <div class="steps">${steps}</div>
+    <div class="body">${[server,signIn,routing][s.step-1]()}${s.error?`<p class="error" role="alert">${s.error}</p>`:''}</div>
+    ${browsing()?`<div class="foot"><small>Not sure? Crake can ask the gateway.</small>${button('auto','Detect automatically')}</div>`:`<div class="foot">${s.step>1?button('back','Back','back'):''}<div class="actions">${layout==='today'?`<small>Step ${s.step} of 3</small>`:''}<button type="button" data-action="next" class="primary" ${disabled?'disabled':''}>${s.step===3?'Add and connect':'Continue'}</button></div></div>`}`;
+  bindGroup();
+  if(browsing()){
+    $('.families').onscroll=scrollHint;
+    requestAnimationFrame(scrollHint);
+  }
+}
+function update(focus){
+  const paint=()=>{
+    const field=document.activeElement;
+    const id=field?.id,action=field?.dataset.action;
+    const start=field?.selectionStart,end=field?.selectionEnd;
+    draw();
+    const el=focus?$(focus):id?document.getElementById(id):action?$(`[data-action="${action}"]`):null;
+    el?.focus({preventScroll:true});
+    if(!focus&&start!=null&&el?.setSelectionRange)el.setSelectionRange(start,end);
+  };
+  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(paint);
+  else paint();
+}
+function detect(){
+  clearTimeout(timer);
+  const host=address(s.gateway);
+  s.open=false;
+  s.importing=false;
+  s.error='';
+  s.group='Employees';
+  if(!s.custom&&layout==='d2')s.name=suggest(host);
+  if(!host||s.protocol){
+    s.status=!s.gateway.trim()?'blank':host?'manual':'invalid';
+    update();
+    return;
+  }
+  s.status='asking';
+  update();
+  timer=setTimeout(()=>{
+    s.status=host==='gw.nordbank.example'?'found':host==='vpn.acme.example'?'single':host==='offline.globex.example'?'down':'unknown';
+    s.open=s.status==='unknown'&&layout!=='d2';
+    update();
+  },800);
+}
+function next(){
+  if(s.step===1){
+    if(!s.name.trim())s.error='Give it a name.';
+    else if(!address(s.gateway))s.error='Enter a gateway address.';
+    else if(!s.protocol&&!found())s.error='Choose a protocol first.';
+  }
+  if(s.step===3&&s.mode===2&&!s.scope.trim())s.error='Add a name or network.';
+  if(!s.error)s.step++;
+  update(s.error?(s.step===3?'#scope':!s.name.trim()?'#name':'#gateway'):null);
+}
+$('#window').addEventListener('input',e=>{
+  const key=e.target.id;
+  if(!key)return;
+  if(key==='query'){
+    query=e.target.value;
+    $('.families').innerHTML=familyList();
+    $('.families').scrollTop=0;
+    refreshGuide();
+    return;
+  }
+  s[key]=key==='stay'?e.target.checked:e.target.value;
+  if(key==='name')s.custom=true;
+  if(key==='gateway'){
+    clearTimeout(timer);
+    if(s.status!=='editing'){
+      const group=$('#group')?.closest('.field');
+      if(group){
+        const fields=group.closest('.fields');
+        if(layout==='d2'){group.remove();fields.querySelector('.sub')?.remove();}
+        else fields.remove();
+      }
+      $('.explain')?.remove();
+      $('.protocol')?.remove();
+      $('.error')?.remove();
+    }
+    s.status='editing';
+    $('[data-action=next]').disabled=true;
+    const reply=$('.answer .sub');
+    if(reply&&!s.protocol)reply.textContent='Enter the gateway address.';
+    timer=setTimeout(detect,450);
+  }
+});
+$('#window').addEventListener('keydown',e=>{
+  if(browsing()){
+    if(e.key==='Escape') $('[data-action=hide]').click();
+    if(e.key==='Enter'&&e.target.id==='query')$('.family')?.focus();
+    return;
+  }
+  if(e.key==='Enter'&&e.target.matches('input[type=text],input:not([type])')){
+    if(s.status==='editing')detect();
+    else if(!$('[data-action=next]').disabled){s.error='';next();}
+  }
+});
+$('#window').addEventListener('click',e=>{
+  const act=e.target.closest('button')?.dataset.action;
+  if(!act)return;
+  const [key,value]=act.split(':');
+  s.error='';
+  if(key==='pick'){
+    preview=Number(value);
+    for(const row of document.querySelectorAll('.family')){
+      const selected=row.dataset.action===act;
+      row.setAttribute('aria-pressed',String(selected));
+    }
+    refreshGuide();
+    return;
+  }
+  if(key==='reset')return reset();
+  if(key==='close'){clearTimeout(timer);s.closed=true;}
+  if(key==='next')return next();
+  if(key==='back')s.step--;
+  if(key==='step')s.step=Number(value);
+  if(key==='import'){clearTimeout(timer);s.importing=!s.importing;s.showAddress=false;if(!s.importing&&['asking','editing'].includes(s.status))return detect();}
+  if(key==='address')s.showAddress=true;
+  if(key==='file'){s.status='file';s.gateway='vpn.nordbank.example';s.protocol=2;s.open=false;s.importing=false;if(!s.custom)s.name='Nordbank';}
+  if(key==='protocols'||key==='hide'){
+    const expanded=s.open||(layout==='today'&&!s.protocol&&!found()&&!s.folded);
+    s.open=key==='protocols'&&!expanded;
+    s.folded=!s.open;
+    if(browsing()){
+      clearTimeout(timer);
+      query='';
+      preview=s.protocol||1;
+      return update('#query');
+    }
+    if(key==='hide'&&['asking','editing'].includes(s.status))return detect();
+  }
+  if(key==='protocol'){
+    clearTimeout(timer);
+    const n=Number(value);
+    if(n===2){s.importing=true;s.open=false;s.showAddress=false;}
+    else if(n===10||n===7){s.error=`${protocols[n]} opens its own setup form. This preview covers gateway addresses and OpenVPN profiles.`;s.status=found()||imported()?s.status:'manual';s.open=false;s.folded=true;}
+    else {s.protocol=n;s.open=false;if(!found()||n!==1)s.status='manual';}
+  }
+  if(key==='auto'||key==='retry'){s.protocol=0;return detect();}
+  if(key==='method'||key==='mode')s[key]=Number(value);
+  if(key==='protocol'&&s.importing)return update('[data-action=file]');
+  if(key==='protocols'&&s.open)return update('.protocol .choice');
+  if(key==='hide'||key==='protocol')return update('[data-action=protocols]');
+  update();
+});
+document.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>{
+  const compare=s.open;
+  layout=b.dataset.layout;s.step=1;s.closed=false;s.error='';s.open=compare;
+  if(layout==='d2'&&!s.custom)s.name=suggest(s.gateway);
+  update();
+});
+$('#scenario').onchange=()=>{
+  reset();
+  if(s.status==='blank')$('#gateway').focus();
+  if(s.status==='unknown'){s.open=true;draw();}
+};
+$('#reset').onclick=()=>$('#scenario').onchange();
+function theme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  $('#theme').textContent=dark?'Light':'Dark';
+}
+$('#theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+theme(params.get('dark')==='true');
+if(location.hash==='#protocols')$('#scenario').value='choose';
+reset();
+</script>
+</body>
+</html>

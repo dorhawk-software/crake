@@ -80,113 +80,61 @@ impl NewTunnel {
         }
     }
 
+    pub(super) fn automatic(&self) -> bool {
+        // practices-allow types: automatic is the unsaved protocol token
+        self.protocol == "auto"
+    }
+    pub(super) fn has_gateway_input(&self) -> bool {
+        !self.is_link() && !self.openvpn_selected()
+    }
+    pub(super) fn openvpn_selected(&self) -> bool {
+        // practices-allow types: stored protocol token from craked
+        self.protocol == "openvpn"
+    }
+    pub(super) fn shows_name(&self, cx: &Context<Self>) -> bool {
+        !self.automatic() || self.custom_name || !self.gateway.read(cx).value().is_empty()
+    }
+
     pub(super) fn server(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        // The detection line under the fields.
-        let asking = match &self.detect {
-            Detect::Asking(since) => Some(*since),
-            _ => None,
+        let group = self.group_row(t, cx);
+        let show_name = self.shows_name(cx);
+        let address = match self.protocol {
+            _ if self.from_address.shown => self.address_column(t, cx).into_any_element(),
+            "openvpn" if self.shows_gateway() => self.kept_gateway(t).into_any_element(),
+            "openvpn" => self.profile_field(t, cx).into_any_element(),
+            _ => div()
+                .child(label("Gateway"))
+                .child(field(&self.gateway, true, t))
+                .into_any_element(),
         };
-        let (found, line): (bool, Option<String>) = match &self.detect {
-            Detect::Idle => (false, None),
-            Detect::Asking(since) => (false, Some(asking_said(since.elapsed()))),
-            Detect::Done(Found::AnyConnect { expires, .. }) => (
-                true,
-                Some(crate::detect::certificate_said(
-                    *expires,
-                    jiff::Timestamp::now(),
-                )),
-            ),
-            Detect::Done(Found::Unknown) => (
-                false,
-                Some("It answered, but not as AnyConnect. Pick its protocol below.".into()),
-            ),
-            Detect::Done(Found::Unreachable) => (
-                false,
-                Some(
-                    "No answer from that gateway. Check the name, or pick the protocol below."
-                        .into(),
-                ),
-            ),
-        };
-        // Another machine has no gateway to ask; with the profile's address
-        // in Gateway's place, the gateway's answer isn't shown.
-        let line = line.filter(|_| !self.is_link() && !self.from_address.shown);
-        let protocols = self.protocol_list(t, cx);
-        let group_row = self.group_row(t, cx);
+        let title = div()
+            .min_h(px(34.))
+            .flex()
+            .items_center()
+            .justify_between()
+            .child(heading("Where does it connect?"))
+            .when(self.imports_in_heading(), |d| {
+                d.child(self.import_button("Import .ovpn…", px(30.), t, cx))
+            });
+        let pair = div()
+            .flex()
+            .items_start()
+            .gap(px(14.))
+            .mt(px(16.))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(label("Name"))
+                    .child(field(&self.name, false, t)),
+            )
+            .child(div().flex_1().min_w_0().children(group));
         div()
-            .child(
-                div()
-                    .min_h(px(30.))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(heading("Where does it connect?"))
-                    .when(self.imports_in_heading(), |d| {
-                        d.child(self.import_button("Import .ovpn\u{2026}", px(30.), t, cx))
-                    }),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap(px(14.))
-                    .mt(px(18.))
-                    .child(
-                        div()
-                            .w(px(240.))
-                            .flex_shrink_0()
-                            .child(label("Name"))
-                            .child(field(&self.name, false, t)),
-                    )
-                    .child(
-                        div().flex_1().min_w_0().child(
-                            match self.protocol {
-                                // The profile's address, where Gateway was.
-                                _ if self.from_address.shown => {
-                                    self.address_column(t, cx).into_any_element()
-                                }
-                                // Machine takes the gateway's place, below.
-                                // practices-allow types: New tunnel's protocol is craked's word, as the window holds it
-                                machine::LINK => div().into_any_element(),
-                                "openvpn" if self.shows_gateway() => {
-                                    self.kept_gateway(t).into_any_element()
-                                }
-                                "openvpn" => self.profile_field(t, cx).into_any_element(),
-                                _ => div()
-                                    .child(label("Gateway"))
-                                    .child(field(&self.gateway, true, t))
-                                    .into_any_element(),
-                            },
-                        ),
-                    ),
-            )
-            .when(self.protocol == "openvpn", |d| d.children(self.profile_line(t)))
-            .when_some(line.filter(|_| self.protocol != "openvpn"), |d, line| {
-                d.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(8.))
-                        .mt(px(10.))
-                        .text_size(px(13.))
-                        .text_color(t.muted)
-                        .when(found, |d| {
-                            d.child(
-                                svg()
-                                    .path("crake/check.svg")
-                                    .size(px(14.))
-                                    .text_color(t.muted),
-                            )
-                        })
-                        .when_some(asking, |d, since| d.child(crate::head::under_way(t.ink, since)))
-                        .child(line),
-                )
-            })
-            .child(
-                div()
-                    .mt(px(18.))
-                    .child(label("Protocol")),
-            )
-            .child(protocols)
+            .child(title)
+            .when(!self.is_link(), |d| d.child(div().mt(px(16.)).child(address)))
+            .when(self.openvpn_selected(), |d| d.children(self.profile_line(t)))
+            .when(!self.from_address.shown, |d| d.child(self.response(t, cx)))
+            .when(show_name, |d| d.child(pair))
             .when_some(self.missing(self.protocol), |d, why| {
                 d.child(
                     div()
@@ -204,12 +152,12 @@ impl NewTunnel {
                 |d| d.child(self.ipsec_install(t, cx)),
             )
             .when_some(
-                PROTOCOLS
+                families::FAMILIES
                     .iter()
-                    .find(|p| p.0 == self.protocol && beta(p.0))
+                    .find(|p| p.wire == self.protocol && !self.is_link() && beta(p.wire))
                     // Nothing to try where it can't run.
-                    .filter(|p| self.missing(p.0).is_none())
-                    .map(|p| p.1),
+                    .filter(|p| self.missing(p.wire).is_none())
+                    .map(|p| p.name),
                 |d, name| {
                     d.child(
                         div()
@@ -227,189 +175,104 @@ impl NewTunnel {
                     )
                 },
             )
-            .children(group_row)
             .when(self.protocol == "ipsec", |d| d.child(self.ipsec_server(t, cx)))
             .when(self.is_link(), |d| d.child(self.machine_part(t, cx)))
     }
 
-    /// The protocols: "Detect automatically" first, then those used with a
-    /// real gateway and the Beta ones under their own headings, each with
-    /// what it is, its code, and "Not installed" when its engine is missing.
-    /// Once the gateway has answered, the list folds away behind "Choose
-    /// the protocol yourself" (design/proposals/critique-2026-10-15, 3).
-    fn protocol_list(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
-        let auto_sub = match &self.detect {
-            Detect::Done(Found::AnyConnect { .. }) => {
-                "Crake asks the gateway. It answered: AnyConnect."
-            }
-            Detect::Asking(_) => "Crake asks the gateway\u{2026}",
-            Detect::Done(_) => {
-                "It didn\u{2019}t answer as an SSL VPN. If your IT team said IPsec, choose IPsec (IKEv2) below."
-            }
-            Detect::Idle => "Crake asks the gateway.",
-        };
-        let answered = matches!(self.detect, Detect::Done(Found::AnyConnect { .. }))
-            && self.protocol == "auto";
-        // A .ovpn imported: OpenVPN, said so, the rest folded away.
-        let imported =
-            self.protocol == "openvpn" && self.ovpn.as_ref().is_some_and(|o| o.from_file);
-        // Picked by hand: that row and "Choose the protocol yourself", so
-        // what the protocol needs sits under the gateway (ipsec-tunnel.html, 1).
-        let picked = self.protocol != "auto" && !imported;
-        let folded = (answered || imported || picked) && !self.protocols_open;
-        let mut protocols = block();
-        if imported {
-            let (i, p) = PROTOCOLS
-                .into_iter()
-                .enumerate()
-                .find(|(_, p)| p.0 == "openvpn")
-                .unwrap_or((0, PROTOCOLS[0]));
-            protocols = protocols
-                .child(self.protocol_card(i, p, "From the profile you imported", Place::Top, t, cx))
-                .child(self.choose_yourself(folded, t, cx));
-            if folded {
-                return protocols;
-            }
-        } else if picked && folded && self.is_link() {
-            return protocols
-                .child(self.machine_card(Place::Top, t, cx))
-                .child(self.choose_yourself(folded, t, cx));
-        } else if picked && folded {
-            let (i, p) = PROTOCOLS
-                .into_iter()
-                .enumerate()
-                .find(|(_, p)| p.0 == self.protocol)
-                .unwrap_or((0, PROTOCOLS[0]));
-            return protocols
-                .child(self.protocol_card(i, p, p.2, Place::Top, t, cx))
-                .child(self.choose_yourself(folded, t, cx));
-        } else {
-            protocols =
-                protocols.child(self.protocol_card(0, PROTOCOLS[0], auto_sub, Place::Top, t, cx));
-        }
-        if (answered || picked) && !imported {
-            protocols = protocols.child(self.choose_yourself(folded, t, cx));
-        }
-        if folded {
-            return protocols;
-        }
-        for (heading, tried) in [
-            ("Used with real gateways", true),
-            ("Beta: not yet tried with a real gateway", false),
-        ] {
-            protocols = protocols.child(
-                div()
-                    .pl(px(17.))
-                    .pr(px(14.))
-                    .pt(px(10.))
-                    .pb(px(4.))
-                    .bg(t.surface)
-                    .text_size(px(12.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(t.muted)
-                    .child(heading),
-            );
-            let mut shown: Vec<(usize, _)> = PROTOCOLS
-                .into_iter()
-                .enumerate()
-                .skip(1)
-                .filter(|(_, p)| TRIED.contains(&p.0) == tried)
-                .collect();
-            // IPsec beside Fortinet SSL VPN: the two ways into a FortiGate.
-            if let Some(at) = shown.iter().position(|(_, p)| p.0 == "ipsec") {
-                let ipsec = shown.remove(at);
-                let after = shown
-                    .iter()
-                    .position(|(_, p)| p.0 == "fortinet")
-                    .map_or(shown.len(), |f| f + 1);
-                shown.insert(after, ipsec);
-            }
-            for (i, p) in shown {
-                protocols = protocols.child(self.protocol_card(i, p, p.2, Place::Middle, t, cx));
-            }
-        }
-        // The list ends with another machine, under a heading of its own
-        // (another-machine.html, A).
-        protocols
-            .child(Self::machine_heading(t))
-            .child(self.machine_card(Place::Bottom, t, cx))
-    }
-
-    /// The quiet row that opens (or folds) the list after the gateway answered.
-    fn choose_yourself(&self, folded: bool, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        // "More" than the rows shown: "Detect automatically" isn't a
-        // protocol, one picked by hand is above; Another machine is one
-        // more row.
-        let shown = if folded && self.protocol != "auto" {
-            2
-        } else {
-            1
-        };
-        let row = fold(
+    fn response(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
+        let automatic = self.automatic();
+        let found = matches!(self.detect, Detect::Done(Found::AnyConnect { .. }));
+        let change = quiet(
             "protocols-more",
-            !folded,
-            "Choose the protocol yourself",
-            format!("{} more", PROTOCOLS.len() + 1 - shown),
-            t,
-        );
-        if folded {
-            Place::Bottom.round(row)
-        } else {
-            row
-        }
-        .on_click(cx.listener(|this, _, _, cx| {
-            this.protocols_open = !this.protocols_open;
-            cx.notify();
-        }))
-        .test_support()
-    }
-
-    /// One protocol's card. Its id is its place in PROTOCOLS, whatever the
-    /// order shown. `place`: the block's corners it lies in.
-    fn protocol_card(
-        &self,
-        i: usize,
-        (id, name, _, code): (&'static str, &'static str, &'static str, &'static str),
-        sub: &'static str,
-        place: Place,
-        t: &Theme,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let on = self.protocol == id;
-        // An engine that is missing says so beside the code.
-        let missing = (id != "auto" && self.missing(id).is_some()).then(|| {
-            if id == "ipsec" && !cfg!(target_os = "linux") {
-                "Not available"
+            if automatic && !found {
+                "Choose protocol…"
             } else {
-                "Not installed"
+                "Change protocol…"
+            },
+            px(30.),
+            t,
+        )
+        .on_click(cx.listener(|this, _, window, cx| this.browse(window, cx)))
+        .test_support();
+        if matches!(
+            self.detect,
+            Detect::Done(Found::Unknown | Found::Unreachable)
+        ) {
+            let down = matches!(self.detect, Detect::Done(Found::Unreachable));
+            let explanation = if down {
+                "No answer from that gateway. Check the address or choose the protocol your IT team gave you."
+            } else {
+                "The gateway answered, but not as AnyConnect. Choose the protocol your IT team gave you."
+            };
+            let actions = div()
+                .flex()
+                .gap(px(8.))
+                .mt(px(12.))
+                .when(down, |d| {
+                    d.child(
+                        quiet("retry-gateway", "Try again", px(30.), t)
+                            .on_click(cx.listener(|this, _, _, cx| this.gateway_changed(cx)))
+                            .test_support(),
+                    )
+                })
+                .child(change);
+            return div()
+                .mt(px(12.))
+                .p(px(12.))
+                .rounded(px(8.))
+                .bg(t.warning_soft)
+                .child(div().child(explanation))
+                .child(actions);
+        }
+        let invalid = automatic
+            && !self.gateway.read(cx).value().trim().is_empty()
+            && self.authority(cx).is_none();
+        let mut status = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .text_size(px(13.))
+            .line_height(px(19.))
+            .text_color(if invalid { t.danger } else { t.muted });
+        let text = match &self.detect {
+            _ if !automatic => {
+                let family = families::FAMILIES
+                    .iter()
+                    .find(|f| f.wire == self.protocol)
+                    .expect("manual protocols come from the guide");
+                if beta(family.wire) && !self.is_link() {
+                    format!("{} · Beta", family.name)
+                } else {
+                    family.name.to_owned()
+                }
             }
-        });
-        let recommended = (id == "auto").then_some("Recommended");
-        choice(("protocol", i), on, place, name, sub, recommended, t)
-            .when_some(missing, |r, said| {
-                r.child(
-                    div()
+            _ if invalid => gateway::INVALID.to_owned(),
+            Detect::Asking(since) => {
+                status = status.child(crate::head::under_way(t.muted, *since));
+                asking_said(since.elapsed())
+            }
+            Detect::Done(Found::AnyConnect { expires, .. }) => {
+                status = status.child(
+                    svg()
+                        .path("crake/check.svg")
+                        .size(px(16.))
                         .flex_none()
-                        .text_size(px(12.))
-                        .text_color(t.muted)
-                        .child(said),
-                )
-            })
-            .child(
-                div()
-                    .flex_none()
-                    .font_family(fonts::MONO)
-                    .text_size(px(12.))
-                    .text_color(t.muted)
-                    .child(code),
-            )
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.protocol = id;
-                // Chosen: the list folds, as a menu closes after a choice.
-                this.protocols_open = false;
-                cx.notify();
-            }))
-            .test_support()
+                        .text_color(t.accent),
+                );
+                crate::detect::certificate_said(*expires, jiff::Timestamp::now())
+            }
+            _ => "Enter the gateway address your IT team gave you.".to_owned(),
+        };
+        div()
+            .mt(px(10.))
+            .min_h(px(32.))
+            .flex()
+            .gap(px(8.))
+            .items_center()
+            .child(status.child(div().flex_1().min_w_0().child(text)))
+            .child(change)
     }
 
     /// "Import .ovpn…" beside the question: only while nothing else is
@@ -477,37 +340,25 @@ impl NewTunnel {
         (groups.len() > 1 && !matches!(self.protocol, "openvpn" | "ipsec")).then(|| {
             let options: Vec<(String, String)> =
                 groups.iter().map(|g| (g.clone(), g.clone())).collect();
-            div().mt(px(18.)).child(label("Group")).child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(14.))
-                    .child(self.dropdown(
-                        "group",
-                        options,
-                        self.group.clone().unwrap_or_default(),
-                        Some(px(240.)),
-                        t,
-                        cx,
-                        |this, v, _| this.group = Some(v),
-                    ))
-                    .child(
-                        div()
-                        .flex_1()
-                        .min_w_0()
+            div()
+                .child(label("Group"))
+                .child(self.dropdown(
+                    "group",
+                    options,
+                    self.group.clone().unwrap_or_default(),
+                    None,
+                    t,
+                    cx,
+                    |this, v, _| this.group = Some(v),
+                ))
+                .child(
+                    div()
+                        .mt(px(6.))
                         .text_size(px(13.))
                         .line_height(px(19.))
                         .text_color(t.muted)
-                        .child(format!(
-                            "The gateway offers {} groups. Ask your IT team if you\u{2019}re not sure.",
-                            match groups.len() {
-                                2 => "two".to_owned(),
-                                3 => "three".to_owned(), // literal: a number in words
-                                n => n.to_string(),
-                            }
-                        )),
-                    ),
-            )
+                        .child("Ask your IT team if you’re not sure."),
+                )
         })
     }
 }

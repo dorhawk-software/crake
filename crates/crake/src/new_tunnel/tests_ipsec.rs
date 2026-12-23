@@ -24,7 +24,7 @@ fn an_ipsec_gateway_with_its_key(cx: &mut TestAppContext) {
         w.shown("import-ovpn", cx),
         "the import while Detect is chosen"
     );
-    w.click(("protocol", IPSEC), cx);
+    w.choose(IPSEC, cx);
     assert!(w.shown("protocols-more", cx), "folded after the choice");
     assert!(
         !w.shown(("protocol", ANYCONNECT), cx),
@@ -75,8 +75,8 @@ fn an_ipsec_gateway_with_its_key(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn an_ipsec_gateway_with_its_certificate(cx: &mut TestAppContext) {
     let w = open(cx);
+    w.choose(IPSEC, cx);
     w.type_into(|t| t.name.clone(), "Nordbank", cx);
-    w.click(("protocol", IPSEC), cx);
     w.type_into(|t| t.gateway.clone(), "gw.nordbank.example", cx);
     assert!(!w.read(cx, |t| t.ipsec.certificate), "a key at first");
     w.click("ipsec-certificate", cx);
@@ -125,8 +125,8 @@ fn an_ipsec_gateway_with_its_certificate(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn an_ipsec_gateway_by_its_address_points_to_its_identity(cx: &mut TestAppContext) {
     let w = open(cx);
+    w.choose(IPSEC, cx);
     w.type_into(|t| t.name.clone(), "Nordbank", cx);
-    w.click(("protocol", IPSEC), cx);
     w.type_into(|t| t.gateway.clone(), "203.0.113.5", cx);
     w.click("ipsec-certificate", cx);
     let line = w.view.read_with(cx, |v, cx| v.proof_line(cx));
@@ -152,8 +152,8 @@ fn an_ipsec_gateway_by_its_address_points_to_its_identity(cx: &mut TestAppContex
 #[gpui_kit::test]
 fn an_ipsec_tunnel_signs_in_with_a_certificate(cx: &mut TestAppContext) {
     let w = open(cx);
+    w.choose(IPSEC, cx);
     w.type_into(|t| t.name.clone(), "Nordbank", cx);
-    w.click(("protocol", IPSEC), cx);
     w.type_into(|t| t.gateway.clone(), "gw.nordbank.example", cx);
     w.click("ipsec-certificate", cx);
     w.click("next", cx);

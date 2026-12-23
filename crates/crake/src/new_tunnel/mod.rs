@@ -36,6 +36,9 @@ mod vm_said;
 
 mod routing;
 
+mod families;
+mod finder;
+mod gateway;
 mod server;
 
 mod sign_in;
@@ -48,6 +51,8 @@ mod widgets;
 mod tests;
 #[cfg(test)]
 mod tests_address;
+#[cfg(test)]
+mod tests_guide;
 #[cfg(all(test, target_os = "linux"))]
 mod tests_ipsec;
 #[cfg(test)]
@@ -72,54 +77,6 @@ use self::widgets::{
 pub const WIDTH: f32 = 720.;
 
 pub const HEIGHT: f32 = 860.;
-
-/// The protocols openconnect speaks (step 1): id, name, sub, code.
-const PROTOCOLS: [(&str, &str, &str, &str); 10] = [
-    ("auto", "Detect automatically", "", ""),
-    (
-        "anyconnect",
-        "Cisco AnyConnect / ocserv",
-        "Most corporate gateways",
-        "anyconnect",
-    ),
-    ("gp", "Palo Alto GlobalProtect", "Portal and gateway", "gp"),
-    (
-        "pulse",
-        "Ivanti Connect Secure (Pulse)",
-        "Newer Pulse servers",
-        "pulse",
-    ),
-    (
-        "nc",
-        "Juniper Network Connect",
-        "Older Juniper servers",
-        "nc",
-    ),
-    (
-        "fortinet",
-        "Fortinet SSL VPN",
-        "FortiClient\u{2019}s \u{201c}SSL-VPN\u{201d}",
-        "fortinet",
-    ),
-    ("f5", "F5 BIG-IP", "Access Policy Manager", "f5"),
-    ("array", "Array Networks", "AG / vxAG", "array"),
-    // Crake runs it itself (CLAUDE.md, 7i); OpenVPN 3's profiles are
-    // taken over from its Profile field.
-    (
-        "openvpn",
-        "OpenVPN",
-        "A .ovpn profile from your IT team",
-        "openvpn",
-    ),
-    // craked runs it with strongSwan (CLAUDE.md, 7k); shown after Fortinet
-    // SSL VPN, the other way into a FortiGate (`server::protocol_list`).
-    (
-        "ipsec",
-        "IPsec (IKEv2)",
-        "FortiClient\u{2019}s \u{201c}IPsec VPN\u{201d}, and other IKEv2 gateways",
-        "ipsec",
-    ),
-];
 
 /// Protocols Crake has been used with against a real gateway. Every other
 /// one says "Beta" until it has been (CLAUDE.md: Beta protocols).
@@ -193,6 +150,11 @@ pub struct NewTunnel {
     editing: Option<String>,
     step: usize,
     name: Entity<InputState>,
+    custom_name: bool,
+    query: Entity<InputState>,
+    preview_index: usize,
+    reveal_preview: std::cell::Cell<bool>,
+    family_scroll: gpui_kit::ScrollHandle,
     gateway: Entity<InputState>,
     user: Entity<InputState>,
     list_input: Entity<InputState>,
@@ -214,8 +176,7 @@ pub struct NewTunnel {
     cert_file: Option<(String, Vec<u8>)>,
     keep_signed_in: bool,
     advanced: bool,
-    /// "Choose the protocol yourself": the list opened after the gateway
-    /// answered (design/proposals/critique-2026-10-15, 3).
+    /// Browsing the guide doesn't change the selected protocol.
     protocols_open: bool,
     client_version: bool,
     weak_ciphers: bool,
@@ -287,13 +248,15 @@ impl gpui_kit::EventEmitter<Close> for NewTunnel {}
 // practices-allow types: the tunnel's protocol, as craked's API carries it
 fn first_protocol(kept: &str) -> &'static str {
     match kept {
-        // practices-allow types: craked's word for another machine, read as it comes
-        machine::LINK => machine::LINK,
         // Moving to Crake's own OpenVPN (7i, decided 2026-10-18).
         // practices-allow types: craked's word for OpenVPN 3, read as it comes
         "openvpn3" => "openvpn",
         // A new one's, with none kept yet, is the first: "auto".
-        _ => static_of(&PROTOCOLS, kept, |p| p.0),
+        _ => families::FAMILIES
+            .iter()
+            .map(|f| f.wire)
+            .find(|&id| id == kept)
+            .unwrap_or("auto"),
     }
 }
 
@@ -376,8 +339,9 @@ impl NewTunnel {
                 s
             })
         };
-        let name = input(field("display_name"), "Nordbank", window, cx);
-        let gateway = input(field("gateway"), "vpn.example.com", window, cx);
+        let name = input(field("display_name"), "e.g. Nordbank", window, cx);
+        let gateway = input(field("gateway"), "gw.nordbank.example", window, cx);
+        let query = input(String::new(), "App, protocol or file type", window, cx);
         let user = input(field("user"), "your.name", window, cx);
         let mut ipsec = ipsec::Ipsec::new(
             &field("domains"),
@@ -399,11 +363,9 @@ impl NewTunnel {
         );
         let subscriptions = vec![
             cx.observe(&model, |_, _, cx| cx.notify()),
-            cx.subscribe_in(&gateway, window, |this, _, event: &InputEvent, _, cx| {
-                if matches!(event, InputEvent::Change) {
-                    this.gateway_changed(cx);
-                }
-            }),
+            cx.subscribe_in(&query, window, Self::search_changed),
+            cx.subscribe_in(&name, window, Self::name_edited),
+            cx.subscribe_in(&gateway, window, Self::gateway_edited),
             cx.subscribe_in(&list_input, window, Self::list_entered),
             cx.observe_window_appearance(window, |_, _, cx| {
                 Theme::current(cx).sync_components(cx);
@@ -411,7 +373,7 @@ impl NewTunnel {
             }),
         ];
         let focus = cx.focus_handle();
-        name.update(cx, |f, cx| f.focus(window, cx));
+        gateway.update(cx, |f, cx| f.focus(window, cx));
         let forget = match field("forget_after_days").as_str() {
             "" => model.read(cx).setting("forget_after_days").to_owned(),
             other => other.to_owned(),
@@ -442,14 +404,7 @@ impl NewTunnel {
             .as_deref()
             .and_then(|v| v.split(':').nth(2))
             .filter(|_| demo)
-            .map(|p| {
-                // practices-allow types: CRAKE_SHOW's word for the protocol, as craked's
-                if p == machine::LINK {
-                    machine::LINK
-                } else {
-                    static_of(&PROTOCOLS, p, |p| p.0)
-                }
-            });
+            .map(first_protocol);
         let demo_cert =
             ipsec_proof::demo(shown.as_deref().filter(|_| demo), &mut ipsec, window, cx);
         let variant = ipsec_proof::variant(shown.as_deref().filter(|_| demo));
@@ -493,6 +448,11 @@ impl NewTunnel {
             editing: editing.as_ref().map(|t| t.name.clone()),
             step,
             name,
+            custom_name: editing.is_some(),
+            query,
+            preview_index: 0,
+            reveal_preview: std::cell::Cell::new(false),
+            family_scroll: gpui_kit::ScrollHandle::new(),
             gateway,
             user,
             list_input,
@@ -523,7 +483,7 @@ impl NewTunnel {
             cert_file: demo_cert,
             keep_signed_in: field("keep_signed_in") != "false",
             advanced: false,
-            protocols_open: variant == Some("open"),
+            protocols_open: step == 1 && variant == Some("open"),
             client_version: field("client_version") == "true",
             weak_ciphers: field("weak_ciphers") == "true",
             mode: static_of(&MODES, variant.unwrap_or(&field("mode")), |m| m.0),
@@ -571,14 +531,14 @@ impl NewTunnel {
 
     /// "Detect automatically": ask the gateway, a moment after typing stops.
     fn gateway_changed(&mut self, cx: &mut Context<Self>) {
-        let gateway = self.gateway.read(cx).value().trim().to_owned();
+        self.problem = None;
         self.group = None;
-        if gateway.is_empty() {
+        let Some(gateway) = self.authority(cx).filter(|_| self.automatic()) else {
             self.detect = Detect::Idle;
             self.detecting = None;
             cx.notify();
             return;
-        }
+        };
         self.detect = Detect::Asking(std::time::Instant::now());
         self.detecting = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(ASKING_AT_LEAST).await;

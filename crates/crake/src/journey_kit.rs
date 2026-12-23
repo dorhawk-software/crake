@@ -486,7 +486,11 @@ pub(crate) fn short_name(cx: &mut TestAppContext, look_up: &dyn Fn(&'static str)
 /// to choose its own.
 pub(crate) fn a_virtual_machine_on_the_way(cx: &mut TestAppContext, w: AnyWindowHandle) {
     show_the_protocol(cx, w, "protocol-link");
-    for id in ["protocol-link", "machine-vm", "ssh-host-acme-box"] {
+    scroll_new_tunnel(cx, w, To::End);
+    click(cx, w, "protocol-link");
+    scroll_new_tunnel(cx, w, To::Top);
+    click(cx, w, "use-protocol");
+    for id in ["machine-vm", "ssh-host-acme-box"] {
         scroll_new_tunnel(cx, w, To::End);
         click(cx, w, id);
     }

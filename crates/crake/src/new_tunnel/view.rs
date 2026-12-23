@@ -1,12 +1,18 @@
 //! New tunnel's window: the frame, the steps bar, the body and Continue.
 
 use super::*;
+use gpui_kit::AnimationExt as _;
 
 impl NewTunnel {
     /// The steps as tabs: a done one wears the check in place of its
     /// number, the current one its underline.
     pub(super) fn steps(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut bar = crate::controls::tab_bar(t.line).gap(px(34.)).mx(px(28.));
+        let mut bar = div()
+            .flex()
+            .border_b_1()
+            .border_color(t.line)
+            .gap(px(24.))
+            .mx(px(24.));
         for (i, label) in ["Server", "Sign-in", "Routing"].into_iter().enumerate() {
             let n = i + 1;
             let (selected, done) = (self.step == n, self.step > n);
@@ -28,7 +34,7 @@ impl NewTunnel {
             bar = bar.child(
                 div()
                     .id(("step", i))
-                    .py(px(13.))
+                    .py(px(12.))
                     .flex()
                     .items_center()
                     .gap(px(8.))
@@ -44,18 +50,16 @@ impl NewTunnel {
                     } else {
                         FontWeight::SEMIBOLD
                     })
-                    .cursor_pointer()
                     .child(sign)
                     .child(label)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        // Forward only past steps that are complete.
-                        let ok = (this.step..n).all(|s| this.check(s, cx));
-                        if n <= this.step || ok {
-                            this.step = n;
-                            this.problem = None;
-                        }
-                        cx.notify();
-                    })),
+                    .when(done, |d| {
+                        d.cursor_pointer()
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.step = n;
+                                this.problem = None;
+                                cx.notify();
+                            }))
+                    }),
             );
         }
         bar
@@ -77,8 +81,9 @@ impl NewTunnel {
             .items_center()
             .gap(px(12.))
             .py(px(10.))
+            .min_h(px(55.))
             .pl(crate::chrome::header_left(cx, px(20.)))
-            .pr(px(14.))
+            .pr(px(16.))
             .when(system, crate::chrome::on_buttons_line)
             .border_b_1()
             .border_color(t.line)
@@ -96,7 +101,7 @@ impl NewTunnel {
                     .child(title),
             )
             .child(
-                quiet("cancel", way_out, px(36.), t)
+                quiet("cancel", way_out, px(34.), t)
                     .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                         cx.stop_propagation()
                     })
@@ -106,7 +111,6 @@ impl NewTunnel {
             .when(!system, |header| {
                 header.child(
                     crate::chrome::close_button(t)
-                        .ml(px(8.))
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(Close)))
                         .test_support(),
                 )
@@ -132,6 +136,7 @@ impl Render for NewTunnel {
             None => "New tunnel".to_owned(),
         };
         let body: AnyElement = match self.step {
+            1 if self.protocols_open => self.finder(&t, window, cx).into_any_element(),
             1 => self.server(&t, cx).into_any_element(),
             2 if self.is_link() => {
                 let pages = self.opened_pages(&t, cx);
@@ -140,7 +145,14 @@ impl Render for NewTunnel {
             2 => self.sign_in(&t, cx).into_any_element(),
             _ => self.routing(&t, cx).into_any_element(),
         };
-        let body = crate::motion::turns(("step", self.step), body, window, cx);
+        let browsing = self.protocols_open;
+        let disabled = self.protocol().is_none() && !self.from_address.shown;
+        let body = crate::motion::turns(
+            ("step", if browsing { 0 } else { self.step }),
+            body,
+            window,
+            cx,
+        );
         let next_label = match (self.step, &self.editing) {
             (LAST_STEP, Some(_)) => "Save",
             (LAST_STEP, None) => "Add and connect",
@@ -149,14 +161,15 @@ impl Render for NewTunnel {
         let max_height = self.max_height;
         // The window is the card: as tall as this step needs.
         let fit = gpui_kit::canvas(
-            move |bounds, window, _| {
+            move |bounds, window, cx| {
                 // Measured inside the card's 1 px border: add it back, or
                 // each resize comes out 2 px short.
-                let want = (f32::from(bounds.size.height) + 2.).min(max_height);
+                let want =
+                    (f32::from(bounds.size.height) + crate::chrome::CARD_BORDERS).min(max_height);
                 if (f32::from(window.viewport_size().height) - want).abs()
                     > crate::windows::FIT_SLACK
                 {
-                    window.on_next_frame(move |window, _| {
+                    window.defer(cx, move |window, _| {
                         window.resize(gpui_kit::size(px(WIDTH), px(want)));
                     });
                 }
@@ -165,6 +178,7 @@ impl Render for NewTunnel {
         )
         .absolute()
         .inset_0();
+        let (surface, accent, muted, ink) = (t.surface, t.accent, t.muted, t.accent_ink);
         let card = div()
             .id("new-tunnel")
             .track_focus(&self.focus)
@@ -186,7 +200,11 @@ impl Render for NewTunnel {
                 // Tab moves between the step's fields here, and only here:
                 // the app's windows have no Root binding it (a test
                 // window's has, so the key stops at this card).
-                if e.keystroke.key == "tab" {
+                if this.protocols_open && this.guide_key(&e.keystroke.key, window, cx) {
+                    cx.stop_propagation();
+                }
+                // practices-allow types: key names come from GPUI’s Keystroke
+                else if e.keystroke.key == "tab" {
                     this.tab(e.keystroke.modifiers.shift, window, cx);
                     cx.stop_propagation();
                 } else if crate::focus::closes_window(e) {
@@ -211,9 +229,9 @@ impl Render for NewTunnel {
                     .flex_none()
                     .max_h(px(max_height - 190.))
                     .overflow_y_scroll()
-                    .pt(px(22.))
-                    .px(px(28.))
-                    .pb(px(20.))
+                    .pt(px(20.))
+                    .px(px(24.))
+                    .pb(px(24.))
                     .child(body)
                     .when_some(self.problem.clone(), |b, p| {
                         b.child(
@@ -230,52 +248,63 @@ impl Render for NewTunnel {
                 window,
                 cx,
             ))
-            // Footer: Back, "Step n of 3", Continue.
+            // Keep the guide separate from step navigation.
             .child(
                 div()
                     .flex()
                     .items_center()
                     .gap(px(14.))
-                    .py(px(14.))
-                    .px(px(28.))
+                    .py(px(12.))
+                    .px(px(20.))
                     // What scrolls passes under it (critique-2026-10-15, 3).
                     .border_t_1()
                     .border_color(t.line)
-                    .child(crate::motion::comes(
-                        "back-comes",
-                        self.step > 1,
-                        quiet("back", "Back", px(36.), &t)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                // Pressed again as it fades: step 1 is the first.
-                                this.step = (this.step - 1).max(1);
-                                this.problem = None;
-                                cx.notify();
-                            }))
-                            .test_support(),
-                    ))
-                    .child(div().flex_1())
-                    .child(
-                        div()
-                            .text_size(px(13.))
-                            .text_color(t.muted)
-                            .child(format!("Step {} of 3", self.step)),
-                    )
-                    .child(
-                        div()
-                            .id("next")
-                            .h(px(36.))
-                            .px(px(16.))
-                            .flex()
-                            .items_center()
-                            .rounded(px(6.))
-                            .bg(t.accent)
-                            .text_color(t.accent_ink)
-                            .font_weight(FontWeight::BOLD)
-                            .cursor_pointer()
-                            .child(next_label)
-                            .on_click(cx.listener(|this, _, _, cx| this.next(cx)))
-                            .test_support(),
-                    ),
+                    .when(browsing, |d| {
+                        d.child(div().flex_1().child(self.guide_footer(&t, cx)))
+                    })
+                    .when(!browsing, |d| {
+                        d.child(crate::motion::comes(
+                            "back-comes",
+                            self.step > 1,
+                            quiet("back", "Back", px(36.), &t)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    // Pressed again as it fades: step 1 is the first.
+                                    this.step = (this.step - 1).max(1);
+                                    this.problem = None;
+                                    cx.notify();
+                                }))
+                                .test_support(),
+                        ))
+                        .child(div().flex_1())
+                        .child(
+                            div()
+                                .id("next")
+                                .when(!disabled, |d| d.cursor_pointer())
+                                .child(
+                                    div()
+                                        .h(px(38.))
+                                        .px(px(17.))
+                                        .flex()
+                                        .items_center()
+                                        .rounded(px(6.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(next_label)
+                                        .with_spring(
+                                            "continue-ready",
+                                            crate::motion::toward(!disabled),
+                                            move |button, phase| {
+                                                button
+                                                    .bg(phase.interpolate(surface, accent))
+                                                    .text_color(phase.interpolate(muted, ink))
+                                            },
+                                        ),
+                                )
+                                .when(!disabled, |d| {
+                                    d.on_click(cx.listener(|this, _, _, cx| this.next(cx)))
+                                })
+                                .test_support(),
+                        )
+                    }),
             )
             .child(fit);
         div().w_full().flex().flex_col().child(card)

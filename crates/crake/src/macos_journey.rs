@@ -249,9 +249,10 @@ fn a_day_with_crake_on_macos(cx: &mut TestAppContext) {
     // As the Linux journey: the height a full HD screen grants.
     cx.simulate_window_resize(n, gpui_kit::size(gpui_kit::px(720.), gpui_kit::px(1000.)));
     let (name, gateway_field, user) = view.read_with(cx, |v, _| v.fields_for_tests());
-    type_into(cx, n, name, "Globex");
     crate::journey_kit::a_virtual_machine_on_the_way(cx, n);
     click(cx, n, ("protocol", 1usize));
+    click(cx, n, "use-protocol");
+    type_into(cx, n, name, "Globex");
     type_into(cx, n, gateway_field, &gateway());
     click(cx, n, "next");
     click(cx, n, ("method", 1usize));

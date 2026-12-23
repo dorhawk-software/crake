@@ -103,6 +103,7 @@ impl Theme {
             // The profile editor: Crake's own mono, its line numbers on the
             // panel (they stood on a lighter stripe in dark).
             theme.mono_font_family = fonts::MONO.into();
+            theme.colors.muted_foreground = pointed.into();
             let mut editor = (*theme.highlight_theme).clone();
             editor.style.editor_gutter_background = Some(panel.into());
             theme.highlight_theme = std::sync::Arc::new(editor);

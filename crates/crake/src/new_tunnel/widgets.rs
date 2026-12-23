@@ -27,7 +27,8 @@ impl NewTunnel {
                 .when_some(width, |d, w| d.w(w))
                 .when(width.is_none(), |d| d.w_full())
                 .h(px(40.))
-                .px(px(12.))
+                .pl(px(12.))
+                .pr(px(10.))
                 .flex()
                 .items_center()
                 .justify_between()
@@ -36,11 +37,12 @@ impl NewTunnel {
                 .rounded(px(6.))
                 .bg(t.panel)
                 .cursor_pointer()
-                .child(chosen)
+                .gap(px(12.))
+                .child(div().flex_1().min_w_0().truncate().child(chosen))
                 .child(
                     svg()
                         .path("crake/chevron-down.svg")
-                        .size(px(12.))
+                        .size(px(16.))
                         .text_color(t.muted),
                 )
                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -52,11 +54,14 @@ impl NewTunnel {
                 .test_support(),
         );
         if open {
+            // practices-allow types: GPUI element ID supplied by the dropdown caller
+            let group = id == "group";
             // A long list (a gateway's groups, OpenVPN 3's profiles)
             // scrolls rather than running past the window's edge.
             let mut menu = div()
                 .id((id, usize::MAX))
-                .max_h(px(MENU_TALLEST))
+                // practices-allow pop: each dropdown has a fixed amount of space below it
+                .max_h(if group { px(132.) } else { px(MENU_TALLEST) })
                 .overflow_y_scroll()
                 .track_scroll(&self.menu_scroll)
                 .py(px(4.));
@@ -67,12 +72,30 @@ impl NewTunnel {
                     div()
                         .id((id, i))
                         .px(px(12.))
-                        .py(px(6.))
+                        .py(px(8.))
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
                         .whitespace_nowrap()
                         .cursor_pointer()
                         .feedback()
-                        .fill(if selected { t.accent_soft } else { t.panel }, t.surface)
-                        .child(label)
+                        .fill(t.panel, t.surface)
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .when(selected, |d| d.font_weight(FontWeight::SEMIBOLD))
+                                .child(label),
+                        )
+                        .when(selected, |d| {
+                            d.child(
+                                svg()
+                                    .path("crake/check.svg")
+                                    .size(px(16.))
+                                    .text_color(t.accent),
+                            )
+                        })
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.open_select = None;
                             pick(this, value.clone(), cx);
@@ -84,7 +107,8 @@ impl NewTunnel {
             // Its scrollbar over the list, on a frame that holds still.
             let menu = crate::controls::over_shown(menu, &self.menu_scroll)
                 .absolute()
-                .top(px(44.))
+                // practices-allow pop: placement is constant for each dropdown
+                .top(if group { px(0.) } else { px(44.) })
                 .left_0()
                 .min_w(width.unwrap_or(px(180.)).max(px(180.)))
                 .when(width.is_none(), |menu| menu.right_0())
@@ -106,7 +130,7 @@ const MENU_TALLEST: f32 = 240.;
 pub(super) fn heading(text: &'static str) -> impl IntoElement {
     div()
         .text_size(px(22.))
-        .line_height(px(32.))
+        .line_height(px(28.))
         .font_weight(FontWeight::BOLD)
         .child(text)
 }
@@ -114,6 +138,7 @@ pub(super) fn heading(text: &'static str) -> impl IntoElement {
 pub(super) fn label(text: &'static str) -> impl IntoElement {
     div()
         .mb(px(6.))
+        .line_height(px(19.))
         .text_size(px(13.))
         .font_weight(FontWeight::SEMIBOLD)
         .child(text)
@@ -125,7 +150,7 @@ pub(super) fn field(input: &Entity<InputState>, mono: bool, t: &Theme) -> Div {
         .h(px(40.))
         .text_size(px(14.))
         // The input pads itself; together they make the design's 12 px.
-        .px(px(1.))
+        .px(px(2.))
         .flex()
         .items_center()
         .border_1()
@@ -133,7 +158,11 @@ pub(super) fn field(input: &Entity<InputState>, mono: bool, t: &Theme) -> Div {
         .rounded(px(6.))
         .bg(t.panel)
         .when(mono, |d| d.font_family(fonts::MONO))
-        .child(Input::new(input).appearance(false))
+        .child(
+            Input::new(input)
+                .appearance(false)
+                .when(mono, |i| i.text_size(px(13.))),
+        )
 }
 
 pub(super) fn radio(selected: bool, t: &Theme) -> impl IntoElement {
@@ -279,7 +308,7 @@ pub(super) fn quiet(
         .flex()
         .items_center()
         .border_1()
-        .border_color(t.line)
+        .border_color(t.line_strong)
         .rounded(px(6.))
         .bg(t.panel)
         .text_color(t.ink)

@@ -84,7 +84,10 @@ impl NewTunnel {
                         this.profile = None;
                         this.ovpn = Some(chosen);
                         this.problem = None;
-                        if this.display_name(cx).is_empty() {
+                        this.detecting = None;
+                        this.detect = Detect::Idle;
+                        this.group = None;
+                        if !this.custom_name {
                             this.pending_name = Some(title_case(&named));
                         }
                         ProfileNote::Imported(format!(

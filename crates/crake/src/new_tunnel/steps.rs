@@ -16,25 +16,39 @@ pub(super) const NO_SERVICE: &str = "Crake\u{2019}s service isn\u{2019}t running
 impl NewTunnel {
     /// The text fields of the step on screen, in the order Tab goes
     /// through them.
-    pub(super) fn tab_order(&self) -> Vec<Entity<InputState>> {
+    pub(super) fn tab_order(&self, cx: &Context<Self>) -> Vec<Entity<InputState>> {
         match self.step {
-            1 if self.protocol == "openvpn" => vec![self.name.clone()],
-            1 if self.protocol == "ipsec" => [
-                vec![self.name.clone(), self.gateway.clone()],
-                self.ipsec.tab_fields(),
-            ]
-            .concat(),
-            1 => vec![self.name.clone(), self.gateway.clone()],
+            1 => self.server_fields(cx),
             2 if self.is_link() => vec![self.machine_fields.command.clone()],
             2 => vec![self.user.clone()],
             _ => Vec::new(),
         }
     }
 
+    fn server_fields(&self, cx: &Context<Self>) -> Vec<Entity<InputState>> {
+        if self.protocols_open {
+            return vec![self.query.clone()];
+        }
+        if self.from_address.shown {
+            return vec![self.from_address.field.clone()];
+        }
+        let mut fields = Vec::new();
+        if self.has_gateway_input() {
+            fields.push(self.gateway.clone());
+        }
+        if self.shows_name(cx) {
+            fields.push(self.name.clone());
+        }
+        if self.protocol == "ipsec" {
+            fields.extend(self.ipsec.tab_fields());
+        }
+        fields
+    }
+
     /// Tab to the step's next text field (`back`: Shift+Tab, the one
     /// before): nothing in GPUI moves the focus on Tab by itself here.
     pub(super) fn tab(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let fields = self.tab_order();
+        let fields = self.tab_order(cx);
         let Some(at) = fields
             .iter()
             .position(|f| f.read(cx).focus_handle(cx).is_focused(window))
@@ -81,6 +95,9 @@ impl NewTunnel {
             1 if self.protocol != "openvpn" && self.gateway.read(cx).value().trim().is_empty() => {
                 Some("Which gateway? Its name or address, like vpn.example.com.")
             }
+            1 if self.has_gateway_input() && self.authority(cx).is_none() => {
+                Some(super::gateway::INVALID)
+            }
             1 if self.protocol().is_none() => match self.detect {
                 Detect::Asking(_) => Some("Still asking the gateway. A moment."),
                 _ => Some("Pick the protocol: the gateway didn\u{2019}t say."),
@@ -126,7 +143,7 @@ impl NewTunnel {
             (_, super::machine::LINK) => self.machines.gateway(),
             (Some(o), "openvpn") => o.remote.clone(),
             (None, "openvpn") => self.kept_gateway.clone(),
-            _ => self.gateway.read(cx).value().trim().to_owned(),
+            _ => self.authority(cx).expect("step one checked the gateway"),
         };
         f.insert("gateway".into(), gateway);
         if let (Some(o), "openvpn") = (&self.ovpn, self.protocol) {
@@ -151,6 +168,7 @@ impl NewTunnel {
             self.method
         };
         f.insert("sign_in".into(), method.into());
+        // practices-allow types: protocol token in craked’s tunnel fields
         if self.protocol == "ipsec" {
             self.ipsec.fields(&mut f, cx);
         }

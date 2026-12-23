@@ -74,8 +74,10 @@ fn an_ipsec_tunnel_added_and_signed_in(cx: &mut TestAppContext) {
     cx.simulate_window_resize(n, gpui_kit::size(gpui_kit::px(720.), gpui_kit::px(1000.)));
     let (name, gateway, user) = view.read_with(cx, |v, _| v.fields_for_tests());
     let (key, domains, identity) = view.read_with(cx, |v, _| v.ipsec_fields_for_tests());
-    type_into(cx, n, name, "Nordbank");
+    click(cx, n, "protocols-more");
     click(cx, n, ("protocol", IPSEC));
+    click(cx, n, "use-protocol");
+    type_into(cx, n, name, "Nordbank");
     type_into(cx, n, gateway, GATEWAY);
     type_into(cx, n, key, "hunter2hunter2");
     type_into(cx, n, domains, "acme.internal");
@@ -209,8 +211,10 @@ fn an_ipsec_gateway_with_a_certificate_trusted_in_the_sign_in_window(cx: &mut Te
     cx.simulate_window_resize(n, gpui_kit::size(gpui_kit::px(720.), gpui_kit::px(1000.)));
     let (name, gateway, user) = view.read_with(cx, |v, _| v.fields_for_tests());
     let (_, domains, identity) = view.read_with(cx, |v, _| v.ipsec_fields_for_tests());
-    type_into(cx, n, name, "Globex");
+    click(cx, n, "protocols-more");
     click(cx, n, ("protocol", IPSEC));
+    click(cx, n, "use-protocol");
+    type_into(cx, n, name, "Globex");
     type_into(cx, n, gateway, CERT_GATEWAY);
     click(cx, n, "ipsec-certificate");
     type_into(cx, n, domains, "acme.internal");
@@ -297,8 +301,10 @@ fn an_ipsec_tunnel_with_the_users_own_certificate(cx: &mut TestAppContext) {
     cx.simulate_window_resize(n, gpui_kit::size(gpui_kit::px(720.), gpui_kit::px(1000.)));
     let (name, gateway, _) = view.read_with(cx, |v, _| v.fields_for_tests());
     let (_, domains, identity) = view.read_with(cx, |v, _| v.ipsec_fields_for_tests());
-    type_into(cx, n, name, "Initech");
+    click(cx, n, "protocols-more");
     click(cx, n, ("protocol", IPSEC));
+    click(cx, n, "use-protocol");
+    type_into(cx, n, name, "Initech");
     type_into(cx, n, gateway, CERT_GATEWAY);
     click(cx, n, "ipsec-certificate");
     type_into(cx, n, domains, "acme.internal");
