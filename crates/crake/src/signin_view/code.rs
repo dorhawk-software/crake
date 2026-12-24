@@ -81,7 +81,7 @@ fn digits(text: &str) -> String {
 
 fn code_box(digit: Option<&char>, next: bool, t: &Theme) -> Div {
     div()
-        .w(px(38.))
+        .w(px(43.))
         .h(px(46.))
         .flex()
         .items_center()

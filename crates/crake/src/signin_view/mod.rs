@@ -20,6 +20,7 @@ use crate::theme::{Theme, fonts};
 
 #[cfg(unix)]
 mod asks;
+mod cards;
 mod checks;
 mod client;
 mod code;
@@ -28,6 +29,8 @@ mod failed;
 #[cfg(unix)]
 mod page;
 mod question;
+mod report;
+mod scene;
 mod up;
 mod widgets;
 #[cfg(unix)]
@@ -70,11 +73,13 @@ pub(crate) enum Stage {
 }
 
 impl Stage {
-    /// Which card it is: one taking another's place fades in. The steps
-    /// are one card as they go on.
+    /// Which content replaces the previous one below the landscape.
     fn place(&self) -> &'static str {
         match self {
-            Stage::Reaching | Stage::SigningIn | Stage::Connecting | Stage::Up => "steps",
+            Stage::Reaching => "reaching",
+            Stage::SigningIn => "signing-in",
+            Stage::Connecting => "connecting",
+            Stage::Up => "connected",
             Stage::Browser { .. } => "browser",
             Stage::Asking(_) => "asking",
             Stage::Failed { .. } => "failed",
@@ -108,6 +113,8 @@ pub struct SignIn {
     dont_connect: gpui_kit::FocusHandle,
     /// The password shows while it's typed ("Show").
     shown: bool,
+    report: report::Review,
+    opening: bool,
     remember: bool,
     keep_certificate: bool,
     model: Entity<Model>,
@@ -190,7 +197,6 @@ impl Render for SignIn {
         let card_scroll = crate::controls::scroll_handle("sign-in-card", window, cx);
         let room = room(window, cx);
         let t = Theme::current(cx);
-        let display = self.spec.display.clone();
         // What the card holds, all of it, however much of it shows: the
         // window is measured from it (`fit_window`).
         let held = div().flex().flex_col();
@@ -199,56 +205,14 @@ impl Render for SignIn {
             Stage::Asking(prompt) => held.child(self.question(&prompt, &t, window, cx)),
             // "When it can't connect" (failed.rs).
             Stage::Failed { reason, at } => held.child(self.failed(&reason, at, &t, cx)),
-            // design/screens/sign-in.html, "Single sign-on".
-            Stage::Browser { url, browser } => held
-                .child(title(format!("Sign in to {display}")))
-                .child(para(
-                    "Finish in the browser tab Crake opened. This window updates by itself.".into(),
-                    t.ink,
-                ))
-                .child(steps(
-                    1,
-                    None,
-                    Some(waiting(
-                        &browser,
-                        crake_proto::link::page::Page::read(&url).ok().as_ref(),
-                    )),
-                    &self.spec,
-                    &t,
-                ))
-                .child(
-                    buttons()
-                        .child(
-                            button("open-again", "Open the page again", Look::Quiet, &t)
-                                .keys()
-                                .on_click(move |_, _, cx| cx.open_url(&url))
-                                .test_support(),
-                        )
-                        .child(
-                            button("cancel", "Don\u{2019}t connect", Look::Quiet, &t)
-                                .keys()
-                                .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
-                                .test_support(),
-                        ),
-                ),
-            stage => held
-                .child(title(format!("Sign in to {display}")))
-                .child(para("This window updates by itself.".into(), t.ink))
-                .child(steps(stage.step(), None, None, &self.spec, &t))
-                .child(
-                    buttons().child(
-                        button("cancel", "Don\u{2019}t connect", Look::Quiet, &t)
-                            .keys()
-                            .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
-                            .test_support(),
-                    ),
-                ),
+            _ => held.child(self.progress(&t, cx)),
         };
         let card = div()
             .relative()
             .flex()
             .flex_col()
             .flex_shrink_0()
+            .child(self.landscape(&t, window, cx))
             .child(crate::motion::turns(place, held, window, cx));
         // No title bar: the card moves by dragging it anywhere but its
         // controls; Esc closes it too.
@@ -274,7 +238,7 @@ impl Render for SignIn {
                 // groups, or a long error, scrolls inside the card instead
                 // (Cancel and Try again had gone below a 768 px screen,
                 // 2026-10-19).
-                // The card of sign-in.html: 12 px corners, a hairline, 22 px
+                // F1: 12 px corners, a hairline, 20 px
                 // inside.
                 div()
                     .id("sign-in-card")
@@ -283,7 +247,7 @@ impl Render for SignIn {
                     .flex()
                     .flex_col()
                     .pt(px(CARD_TOP))
-                    .px(px(22.))
+                    .px(px(20.))
                     .pb(px(CARD_BOTTOM))
                     .bg(t.panel)
                     .map(|card| crate::chrome::card_edge(card, t.line))
@@ -336,8 +300,8 @@ fn room(window: &Window, cx: &gpui_kit::App) -> f32 {
 }
 
 /// The card's padding above and below what it holds.
-const CARD_TOP: f32 = 22.;
-const CARD_BOTTOM: f32 = 22.;
+const CARD_TOP: f32 = 20.;
+const CARD_BOTTOM: f32 = 20.;
 
 /// The window follows the card's height (it grows and shrinks downward),
 /// measured from what the card holds, which never shrinks to the window.
@@ -400,20 +364,7 @@ impl SignIn {
             cx.notify();
         });
         cx.on_release(|this: &mut Self, cx| this.ended(cx)).detach();
-        let subscriptions = vec![
-            cx.subscribe_in(&field, window, |this, _, event: &InputEvent, _, cx| {
-                if let InputEvent::PressEnter { .. } = event {
-                    this.answer(cx);
-                }
-            }),
-            // The tunnel coming up (or not) after sign-in (`up`).
-            cx.observe(&model, |this, model, cx| this.tunnel_changed(&model, cx)),
-            cx.observe_window_appearance(window, |_, _, cx| {
-                Theme::current(cx).sync_components(cx);
-                cx.notify();
-            }),
-        ];
-        Self {
+        let mut view = Self {
             spec,
             model,
             handed_over: false,
@@ -439,10 +390,34 @@ impl SignIn {
             focus: cx.focus_handle(),
             dont_connect: cx.focus_handle(),
             shown: false,
-            remember: true,
+            remember: false,
+            opening: false,
+            report: report::Review::default(),
             keep_certificate: true,
-            _subscriptions: subscriptions,
-        }
+            _subscriptions: Vec::new(),
+        };
+        view.subscribe(window, cx);
+        view
+    }
+
+    fn subscribe(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self._subscriptions = vec![
+            cx.subscribe_in(&self.field, window, |this, _, event: &InputEvent, _, cx| {
+                if let InputEvent::PressEnter { .. } = event {
+                    this.answer(cx);
+                }
+                cx.notify();
+            }),
+            cx.observe(&self.code, |_, _, cx| cx.notify()),
+            // The tunnel coming up (or not) after sign-in (`up`).
+            cx.observe(&self.model, |this, model, cx| {
+                this.tunnel_changed(&model, cx)
+            }),
+            cx.observe_window_appearance(window, |_, _, cx| {
+                Theme::current(cx).sync_components(cx);
+                cx.notify();
+            }),
+        ];
     }
 
     fn on_event(&mut self, event: Event, window: &mut Window, cx: &mut Context<Self>) {
@@ -567,9 +542,32 @@ impl SignIn {
         cx.notify();
     }
 
+    fn reopen(&mut self, cx: &mut Context<Self>) {
+        let Stage::Browser { url, .. } = &self.stage else {
+            return;
+        };
+        const FEEDBACK: Duration = Duration::from_millis(1100);
+        self.opening = true;
+        cx.open_url(url);
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(FEEDBACK).await;
+            let _ = this.update(cx, |v, cx| {
+                v.opening = false;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn answer(&mut self, cx: &mut Context<Self>) {
-        let boxes = matches!(&self.stage, Stage::Asking(p) if code::six_digits(p));
-        let text = if boxes {
+        let Stage::Asking(prompt) = &self.stage else {
+            return;
+        };
+        if !self.can_answer(prompt, cx) {
+            return;
+        }
+        let text = if code::six_digits(prompt) {
             self.code.read(cx).value().to_string()
         } else {
             self.field.read(cx).value().to_string()
@@ -601,7 +599,7 @@ impl SignIn {
         }
         let _ = self.replies.send_blocking(Reply::Answer {
             text,
-            remember: self.remember,
+            remember: std::mem::take(&mut self.remember),
             keep_certificate: self.keep_certificate,
         });
         self.stage = Stage::SigningIn;
@@ -617,6 +615,9 @@ impl SignIn {
     }
 
     fn retry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.remember = false;
+        self.report = report::Review::default();
+        self.copied = None;
         self.handed_over = false;
         self.signing(true, false, cx);
         self.replies = start(self.spec.clone(), self.requests.clone(), window, cx);
@@ -636,18 +637,7 @@ impl SignIn {
 
     /// What happened, in plain text for whoever helps.
     fn copy_for_helpdesk(&mut self, cx: &mut Context<Self>) {
-        let reason = match &self.stage {
-            Stage::Failed { reason, .. } => reason.clone(),
-            _ => return,
-        };
-        let now = jiff::Zoned::now().strftime("%Y-%m-%d %H:%M %Z").to_string();
-        let mut text = format!(
-            "Crake, {now}\nCouldn\u{2019}t sign in to {} ({}, {}).\n{reason}\n",
-            self.spec.display, self.spec.gateway, self.spec.protocol
-        );
-        if let Some(checks) = &self.checks {
-            text += &format!("Checked:\n{}", checks.as_text(&self.spec.gateway));
-        }
+        let text = self.report_text();
         cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text));
         // Said, then gone: it copied (it used to copy and say nothing).
         self.copied = Some(std::time::Instant::now());
@@ -660,6 +650,9 @@ impl SignIn {
     }
 
     fn cancel(&mut self, cx: &mut Context<Self>) {
+        if self.stage == Stage::Up {
+            return cx.emit(Close);
+        }
         let _ = self.replies.send_blocking(Reply::Cancel);
         // A container's: its helper runs already, and goes too.
         // practices-allow types: the protocol's name as craked's API carries it

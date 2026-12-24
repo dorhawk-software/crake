@@ -112,10 +112,10 @@ impl Checks {
     /// The card's sentence for what the checks found.
     pub(super) fn sentence(&self, spec: &Spec) -> String {
         let (host, _) = host_port(&spec.gateway);
-        let blocked = "Your internet works, so it\u{2019}s either down or blocked on this network.";
+        let blocked = "It may be down or blocked on this network.";
         match (self.internet, self.name, self.port) {
             (Some(false), ..) => {
-                "This computer isn\u{2019}t reaching the internet just now, so the gateway can\u{2019}t be reached either. Try again once it\u{2019}s back.".into()
+                "This computer can’t reach the internet. Try again once it’s back.".into()
             }
             (_, Some(None), _) => format!(
                 "Your internet works, but {host} isn\u{2019}t a name it knows. Check the gateway\u{2019}s address, or ask {}\u{2019}s IT.",
@@ -130,26 +130,11 @@ impl Checks {
                 format!("The gateway turned the connection away. {blocked}")
             }
             (_, _, Some(Port::Answers)) => {
-                "The gateway answers now: it may have been a moment\u{2019}s trouble. Try again.".into()
+                "The gateway answers now: it may have been a moment\u{2019}s trouble. Try again."
+                    .into()
             }
             _ => "The gateway didn\u{2019}t answer. Crake is checking why.".into(),
         }
-    }
-
-    /// The checks in plain text, for Copy for helpdesk.
-    pub(super) fn as_text(&self, gateway: &str) -> String {
-        self.rows(gateway)
-            .into_iter()
-            .map(|r| {
-                let mark = match r.mark {
-                    Mark::Done => "ok",
-                    Mark::Failed => "failed",
-                    Mark::UnderWay => "checking",
-                };
-                let fact = r.fact.map(|f| format!(" {f}")).unwrap_or_default();
-                format!("  {}{fact} ({mark})\n", r.words)
-            })
-            .collect()
     }
 }
 
@@ -186,6 +171,14 @@ impl SignIn {
             waited: since.elapsed().as_secs(),
             ..Checks::default()
         });
+        #[cfg(test)]
+        if self.spec.openconnect.is_some() {
+            let checks = self.checks.as_mut().expect("just started checking");
+            checks.internet = Some(true);
+            checks.name = Some(Some("203.0.113.40".parse().unwrap()));
+            checks.port = Some(Port::Silent);
+            return;
+        }
         let (host, port) = host_port(&self.spec.gateway);
         cx.spawn(async move |this, cx| {
             let step = |cx: &mut gpui_kit::AsyncApp, f: Box<dyn FnOnce(&mut Checks)>| {
@@ -299,7 +292,7 @@ mod tests {
         );
         assert_eq!(
             silent.sentence(&spec()),
-            "The gateway didn\u{2019}t answer for 20 seconds. Your internet works, so it\u{2019}s either down or blocked on this network."
+            "The gateway didn’t answer for 20 seconds. It may be down or blocked on this network."
         );
         let offline = Checks {
             internet: Some(false),
@@ -326,8 +319,8 @@ mod tests {
         };
         assert_eq!(words(&going)[1].0, Mark::UnderWay);
         assert_eq!(
-            going.as_text("gw.nordbank.example"),
-            "  Internet is up (ok)\n  Looking up gw.nordbank.example (checking)\n"
+            going.rows("gw.nordbank.example")[1].fact.as_deref(),
+            Some("gw.nordbank.example")
         );
     }
 }

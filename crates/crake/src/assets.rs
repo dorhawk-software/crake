@@ -15,6 +15,45 @@ macro_rules! icons {
     };
 }
 
+fn sign_in(path: &str) -> Option<&'static [u8]> {
+    icons!(path;
+        "signin-break-danger.svg",
+        "signin-break-path.svg",
+        "signin-browser-outline.svg",
+        "signin-browser-paper.svg",
+        "signin-browser-teal.svg",
+        "signin-browser-tint.svg",
+        "signin-certificate-outline.svg",
+        "signin-certificate-paper.svg",
+        "signin-seal-paper.svg",
+        "signin-seal-outline.svg",
+        "signin-check.svg",
+        "signin-tick.svg",
+        "signin-code-outline.svg",
+        "signin-code-paper.svg",
+        "signin-code-teal.svg",
+        "signin-code-tint.svg",
+        "signin-cross.svg",
+        "signin-done-teal.svg",
+        "signin-eight-teal.svg",
+        "signin-gate-outline.svg",
+        "signin-gate-tint.svg",
+        "signin-land-fine.svg",
+        "signin-land-outline.svg",
+        "signin-land-teal.svg",
+        "signin-line-path.svg",
+        "signin-lock-paper.svg",
+        "signin-lock-teal.svg",
+        "signin-password-outline.svg",
+        "signin-password-paper.svg",
+        "signin-password-teal.svg",
+        "signin-retry-outline.svg",
+        "signin-retry-paper.svg",
+        "signin-retry-tint.svg",
+        "signin-unknown-outline.svg",
+    )
+}
+
 fn setup(path: &str) -> Option<&'static [u8]> {
     icons!(path;
         "setup-ends.svg",
@@ -112,6 +151,7 @@ impl gpui_kit::AssetSource for Assets {
     fn load(&self, path: &str) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]>>> {
         if let Some(bytes) = icon(path)
             .or_else(|| setup(path))
+            .or_else(|| sign_in(path))
             .or_else(|| on_the_line(path))
         {
             return Ok(Some(std::borrow::Cow::Borrowed(bytes)));

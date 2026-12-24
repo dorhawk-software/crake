@@ -89,6 +89,51 @@ impl SignIn {
                     return body.child(own);
                 }
             }
+            Ask::Secret if prompt.label.eq_ignore_ascii_case("password") => {
+                body = body
+                    .child(title(format!("Sign in to {display}")))
+                    .child(
+                        div()
+                            .mt(px(8.))
+                            .flex()
+                            .flex_wrap()
+                            .gap_x(px(4.))
+                            .child("For")
+                            .child(
+                                div()
+                                    .pt(px(1.))
+                                    .min_w_0()
+                                    .font_family(fonts::MONO)
+                                    .text_size(px(13.))
+                                    .child(crate::theme::breakable(&self.spec.gateway)),
+                            ),
+                    )
+                    .when_some(prompt.words.clone(), |d, words| {
+                        d.child(para(words, t.muted).text_size(px(13.)))
+                    })
+                    .when(prompt.refused, |d| {
+                        d.child(para(
+                            format!("{display} didn’t accept that password. Try a new one."),
+                            t.danger,
+                        ))
+                    })
+                    .when(!self.spec.user.is_empty(), |d| {
+                        d.child(field_label("Username")).child(
+                            div()
+                                .id("configured-user")
+                                .min_h(px(40.))
+                                .py(px(9.))
+                                .px(px(12.))
+                                .rounded(px(6.))
+                                .border_1()
+                                .border_color(t.line_strong)
+                                .font_family(fonts::MONO)
+                                .text_size(px(13.))
+                                .child(crate::theme::breakable(&self.spec.user))
+                                .test_support(),
+                        )
+                    });
+            }
             Ask::Secret | Ask::Text => {
                 body = body
                     .child(title(format!(
@@ -97,7 +142,7 @@ impl SignIn {
                             .map_or_else(|| lower_first(&prompt.label), str::to_owned)
                     )))
                     // Asked again (OpenVPN): the gateway refused the last one.
-                    .when(prompt.refused, |b| {
+                    .when(prompt.refused && !is_code(prompt), |b| {
                         b.child(
                             para(
                                 format!(
@@ -109,26 +154,45 @@ impl SignIn {
                         )
                     })
                     .when_some(prompt.words.clone(), |b, w| {
-                        b.child(para(
-                            format!("The gateway\u{2019}s own words: \u{201c}{w}\u{201d}"),
-                            t.muted,
-                        ))
+                        b.child(
+                            para(
+                                format!("The gateway\u{2019}s own words: \u{201c}{w}\u{201d}"),
+                                t.muted,
+                            )
+                            .text_size(px(13.))
+                            .line_height(px(19.)),
+                        )
                     });
             }
         }
-        body = body.child(
-            div()
-                .mt(px(14.))
-                .mb(px(6.))
-                .text_size(px(13.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(prompt.label.clone()),
-        );
+        body = body.child(field_label(&prompt.label).when(
+            super::client::secret(&prompt.ask)
+                && !is_code(prompt)
+                && (!prompt.refused || !self.field.read(cx).value().is_empty()),
+            |d| d.child(self.show_word(t, cx)),
+        ));
         body = if super::code::six_digits(prompt) {
             body.child(self.code_boxes(t, window, cx))
         } else {
-            body.child(self.answer_field(&prompt.ask, focused, t, cx))
+            body.child(self.answer_field(&prompt.ask, focused, t))
         };
+        if prompt.refused && is_code(prompt) {
+            body = body.child(para(
+                format!("{display} didn’t accept that code. Try a new\u{a0}one."),
+                t.danger,
+            ));
+        }
+        let body = self.keep_options(body, prompt, t, cx);
+        self.reply_buttons(body, prompt, t, cx)
+    }
+
+    fn keep_options(
+        &self,
+        mut body: Div,
+        prompt: &Prompt,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Div {
         // Every password says whether it's kept (it was kept without a word
         // but a certificate's; design/proposals/ipsec-tunnel.html, 5); a
         // one-time code is never kept.
@@ -142,7 +206,7 @@ impl SignIn {
                     "Remember the password in your keyring",
                     t,
                 )
-                .mt(px(14.))
+                .mt(px(12.))
                 .keys()
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.remember = !this.remember;
@@ -181,18 +245,37 @@ impl SignIn {
                 });
             }
         }
+        body
+    }
+
+    fn reply_buttons(&self, body: Div, prompt: &Prompt, t: &Theme, cx: &mut Context<Self>) -> Div {
         // Typed yourself: the way back to Crake's answers.
         #[cfg(unix)]
-        if self.typed {
-            body = body.child(self.with_buttons(t, cx));
-        }
+        let body = body.when(self.typed, |b| {
+            b.child(crate::motion::arrives(
+                "typed-answer",
+                self.with_buttons(t, cx),
+            ))
+        });
+        let enabled = self.can_answer(prompt, cx);
         body.child(
             buttons()
                 .child(
-                    button("continue", "Continue", Look::Primary, t)
-                        .keys()
-                        .on_click(cx.listener(|this, _, _, cx| this.answer(cx)))
-                        .test_support(),
+                    button(
+                        "continue",
+                        "Continue",
+                        if enabled {
+                            Look::Primary
+                        } else {
+                            Look::Disabled
+                        },
+                        t,
+                    )
+                    .when(enabled, |b| {
+                        b.keys()
+                            .on_click(cx.listener(|this, _, _, cx| this.answer(cx)))
+                    })
+                    .test_support(),
                 )
                 .child(
                     button("cancel", "Don\u{2019}t connect", Look::Quiet, t)
@@ -203,10 +286,20 @@ impl SignIn {
         )
     }
 
+    pub(super) fn can_answer(&self, prompt: &Prompt, cx: &Context<Self>) -> bool {
+        if code::six_digits(prompt) {
+            return self.code.read(cx).value().len() == code::DIGITS;
+        }
+        if matches!(prompt.ask, Ask::Text | Ask::Secret) {
+            return !self.field.read(cx).value().is_empty();
+        }
+        true
+    }
+
     /// The one field an answer is typed in.
-    fn answer_field(&self, ask: &Ask, focused: bool, t: &Theme, cx: &mut Context<Self>) -> Div {
+    fn answer_field(&self, ask: &Ask, focused: bool, t: &Theme) -> Div {
         div()
-            .h(px(44.))
+            .h(px(40.))
             // The input pads itself: 12 px of it at the left.
             .pr(px(12.))
             .flex()
@@ -223,12 +316,9 @@ impl SignIn {
                 div()
                     .flex_1()
                     .min_w_0()
-                    .child(Input::new(&self.field).appearance(false)),
+                    .font_family(fonts::MONO)
+                    .child(Input::new(&self.field).appearance(false).text_size(px(13.))),
             )
-            // A password can be shown while typed.
-            .when(super::client::secret(ask), |b| {
-                b.child(self.show_word(t, cx))
-            })
     }
 
     /// The gateway's choices, and the way out.
@@ -254,13 +344,16 @@ impl SignIn {
 
     /// "Show" or "Hide" at a password field's end: a word, as every button.
     fn show_word(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        use crate::motion::HoverExt as _;
         div()
             .id("show")
+            .feedback()
+            .timed(widgets::HOVER_TIME)
             .flex_none()
-            .pl(px(10.))
             .text_size(px(13.))
             .font_weight(FontWeight::SEMIBOLD)
-            .text_color(t.muted)
+            .ink(t.ink, t.accent)
+            .underline()
             .cursor_pointer()
             .child(if self.shown { "Hide" } else { "Show" })
             .on_mouse_down(gpui_kit::MouseButton::Left, keep_press)
@@ -305,19 +398,21 @@ impl SignIn {
             .when_some(fingerprint, |b, f| {
                 b.child(
                     div()
-                        .mt(px(12.))
-                        .py(px(10.))
+                        .mt(px(16.))
+                        .py(px(12.))
                         .px(px(12.))
                         .rounded(px(8.))
                         .bg(t.surface)
                         .font_family(fonts::MONO)
-                        .text_size(px(12.))
-                        .line_height(px(18.))
-                        .text_color(t.muted)
-                        .child(self.spec.gateway.clone())
-                        .children(
-                            f.split_inclusive(':')
-                                .map(|part| div().child(part.to_owned())),
+                        .text_size(px(13.))
+                        .text_color(t.ink)
+                        .child(crate::theme::breakable(&self.spec.gateway))
+                        .child(
+                            div()
+                                .mt(px(8.))
+                                .text_size(px(12.))
+                                .line_height(px(18.))
+                                .child(fingerprint_lines(f)),
                         ),
                 )
             })
@@ -339,6 +434,32 @@ impl SignIn {
                     ),
             )
     }
+}
+
+pub(super) fn is_code(prompt: &Prompt) -> bool {
+    code::six_digits(prompt) || asks_for(&prompt.label) == Some("a code")
+}
+
+fn field_label(text: &str) -> Div {
+    div()
+        .mt(px(16.))
+        .mb(px(6.))
+        .text_size(px(13.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .flex()
+        .items_center()
+        .justify_between()
+        .child(text.to_owned())
+}
+
+fn fingerprint_lines(f: &str) -> String {
+    const PER_LINE: usize = 8;
+    let parts: Vec<_> = f.split_inclusive(':').collect();
+    parts
+        .chunks(PER_LINE)
+        .map(|row| crate::theme::breakable(&row.concat()))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// A choice's block: its rows, each answering at once.

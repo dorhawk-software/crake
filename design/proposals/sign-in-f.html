@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · F · Sign-in</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--wash:#e2f1ef;--warn:#fcf4e4;--red:#b42318;--on:#fff;--desk:#e9e9e5}
+:root.dark{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--wash:#17332f;--warn:#2c2618;--red:#f97066;--on:#0b1514;--desk:#121314}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Next,sans-serif}
+main{max-width:928px;margin:auto;padding:24px}
+h1,h2,h3,p,figure,ol{margin:0}
+header,.line,.tools,.actions,.buttons,.check,.brand,.intro,.label{display:flex;align-items:center;gap:12px}
+header,.tools,.line,.label{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:16px}
+.brand img{width:24px;height:24px}.dark .brand img{filter:invert(1)}
+a,button.link{color:inherit;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+h1{font-size:clamp(28px,4vw,36px);line-height:1.15;letter-spacing:-.02em;margin:24px 0 8px}
+.lede,figcaption,.aside p,.aside small{color:var(--muted);max-width:74ch;text-wrap:pretty}
+button,select{font:600 14px/20px Next,sans-serif;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:6px 12px;min-width:0;cursor:pointer;transition:background-color .16s,color .16s}
+button{white-space:nowrap}
+button:not(:disabled):hover{background-color:var(--wash)}
+button:active:not(:disabled){filter:brightness(.93)}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tools{margin:24px 0;gap:8px;flex-wrap:wrap}
+.tools .actions{gap:8px}
+.tools button[aria-pressed=false]{background:transparent}
+.tools button[aria-pressed=true]{color:var(--accent);border-color:var(--paper)}
+.stage{display:grid;grid-template-columns:340px minmax(0,320px);justify-content:space-evenly;align-items:start;gap:24px;padding:24px 0;border-top:1px solid var(--edge)}
+figure{min-width:0}
+.window{font:14px/20px Next,sans-serif;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 24px 48px -26px #0005,0 2px 6px #0001;overflow-wrap:anywhere;transition:background-color .18s,color .18s}
+h2{font-size:20px;line-height:26px;text-wrap:balance}
+h3{font-size:18px;line-height:24px}
+.window p{margin-top:8px;text-wrap:pretty}
+.muted,small{color:var(--muted);font-size:13px;line-height:19px}
+code,.codebox,.fake,.fingerprint{font:13px/20px Machine,monospace;overflow-wrap:anywhere}
+.window button,.aside button{font-size:13px}
+.buttons{gap:8px;margin-top:16px;flex-wrap:wrap}
+.primary,.primary:not(:disabled):hover{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.primary:not(:disabled):hover{filter:brightness(1.09)}
+.primary:disabled{color:var(--muted);background:var(--soft);border-color:var(--line)}
+.link{padding:0;border:0;border-radius:0;background:transparent}
+.link:not(:disabled):hover{background:transparent;color:var(--accent)}
+.scene{width:100%;height:auto;display:block;margin-bottom:16px}
+.scene,.emblem{stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.emblem{flex:none;width:48px;height:48px}
+.ink{fill:var(--paper)}.tint{fill:var(--wash)}.fine{stroke:var(--edge);stroke-width:1.3}
+.teal{stroke:var(--accent)}.danger{stroke:var(--red)}
+.path{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:1.5 5}
+.flight{fill:var(--accent);stroke:none;animation:flight 2.4s ease-in-out infinite}
+@keyframes flight{0%{transform:translateX(0);opacity:0}18%,82%{opacity:1}100%{transform:translateX(70px);opacity:0}}
+.list,.box,.destination,.report{margin-top:16px;border-radius:8px;background:var(--soft);padding:12px}
+.list{list-style:none;padding:4px 12px}
+.check{align-items:flex-start;gap:10px;padding:8px 0}
+.check svg,.dots,.spacer{flex:none;width:16px;height:20px}
+.check span{min-width:0}
+.check code,.destination code,.box code{display:block;color:var(--ink)}
+.check.later{color:var(--muted)}
+.check.now,.check.bad{font-weight:600}
+.check.bad svg{color:var(--red)}
+.dots{display:inline-flex;align-items:center;justify-content:space-between}
+.dots i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:wait 1.2s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes wait{0%,100%{opacity:.3}50%{opacity:1}}
+.current .check+.check{border-top:1px solid var(--line)}
+.current .check code{display:inline}
+.current .check.now code{display:block}
+.story .check.done code,.story .check:first-child code{display:inline}
+.intro{gap:12px}
+.destination{display:flex;gap:10px;align-items:center}
+.destination .dots{flex:none}
+.compact .list{background:transparent;padding:0;margin-top:8px}
+.compact .check{padding:4px 0}
+.compact .check code{display:inline}
+.disclosure{margin-top:14px}
+.window .disclosure button{display:inline-flex;gap:8px;align-items:center}
+.disclosure svg{transition:transform .18s}
+.disclosure [aria-expanded=true] svg{transform:rotate(180deg)}
+.label{font-weight:600;font-size:13px;margin:16px 0 6px}
+.fake,.codebox{border:1px solid var(--edge);border-radius:6px;height:40px;padding:8px 12px;display:flex;align-items:center}
+.remember{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px}
+.remember input{margin:0;width:16px;height:16px;flex:none;accent-color:var(--accent)}
+.digits{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.codebox{padding:0;justify-content:center;font-size:20px;height:46px}
+.error{color:var(--red);margin-top:8px}
+.fingerprint{margin-top:8px;font-size:12px;line-height:18px;white-space:pre-wrap}
+.report{font:12px/18px Machine,monospace;white-space:pre-wrap;user-select:all;overflow-wrap:anywhere}
+.report+.buttons{margin-top:12px}
+.support{margin-top:14px}
+.aside{padding-top:12px}
+.aside p{font-size:15px;margin-top:8px}
+.aside .actions{margin-top:16px;gap:8px;flex-wrap:wrap}
+.aside small{display:block;margin-top:12px}
+.aside .pick{border-top:1px solid var(--edge);padding-top:20px;margin-top:24px}
+.pick strong{color:var(--accent)}
+figcaption{font-size:14px;line-height:20px;margin-top:20px}
+figcaption strong{color:var(--ink)}
+::view-transition-group(*){animation-duration:.18s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:780px){
+  main{padding:16px 12px;max-width:600px}
+  .stage{grid-template-columns:minmax(0,340px);gap:24px;padding-top:20px}
+  .tools{justify-content:center;margin:16px 0}
+  .aside{padding-top:0}
+  .aside .pick{padding-top:16px;margin-top:16px}
+  .tools .actions{justify-content:center}
+  .tools select{width:200px}
+  figure{display:contents}
+  figcaption{grid-row:3;margin-top:0}
+  .aside{display:contents}
+  .aside .pick{grid-row:4;margin:0}
+  .aside>small{grid-row:5;margin:0}
+}
+@media(max-width:520px){
+  header a{display:none}
+  .tools .variant{padding:6px 8px;font-size:13px}
+  .lede{font-size:15px}
+  .tools .actions{width:100%;max-width:340px}
+  .tools select{flex:1}
+  .tools .variant{flex:auto}
+}
+@media(max-width:355px){
+  .window{padding:14px}.buttons button{padding-inline:8px}
+}
+</style>
+<link rel="stylesheet" href="crake-picker.css">
+</head>
+<body data-allow="icon: Crake uses words alone on action buttons in DESIGN.md">
+<main>
+<header><div class="brand"><img src="../icons/tray-head-listening.svg" alt=""><strong>Crake · Sign-in</strong></div>
+<div class="actions"><a href="../screens/sign-in.html" id="original">Original screens</a><button id="theme">Dark</button></div></header>
+<h1>Where do I sign in?</h1>
+<p class="lede">Compare the same moment in three layouts. Follow Nordbank from the first prompt to a working tunnel, or try a failed connection. All sign-ins use sample data.</p>
+<div class="tools">
+  <nav class="actions" aria-label="Compare layouts"><button class="variant" data-view="current">Current</button><button class="variant" data-view="story">F1 · Illustrated</button><button class="variant" data-view="compact">F2 · Compact</button></nav>
+  <div class="actions"><select id="example" aria-label="Sign-in example" data-allow="scale: reserve the chevron and its clearances">
+    <option value="browser">Browser sign-in</option>
+    <option value="password">Password and code</option>
+    <option value="refused">Saved password rejected</option>
+    <option value="code">Six-digit code</option>
+    <option value="long">Eight-digit code</option>
+    <option value="invalid">Code rejected</option>
+    <option value="certificate">Changed certificate</option>
+    <option value="first">First sign-in page</option>
+    <option value="host">New sign-in host</option>
+    <option value="failed">No answer</option>
+    <option value="offline">No internet</option>
+  </select><button id="reset">Restart</button></div>
+</div>
+<div class="stage">
+  <figure data-mock="sign-in" data-reviewed="two-independent-reviewers 2026-12-14 963fcc62">
+    <div id="card" class="window" aria-live="polite" data-allow="pop: the browser crossfades the outgoing and incoming cards with View Transitions"></div>
+    <figcaption id="caption"></figcaption>
+  </figure>
+  <aside class="aside">
+    <div id="demo" data-allow="pop: the demo controls crossfade with the sign-in card using View Transitions"></div>
+    <div class="pick"><strong>My pick · F1</strong><p>The picture shows where to look next. The checks stay in view when something goes wrong. F2 saves room by folding the completed steps away.</p></div>
+    <small>Local preview. No gateway or browser tab opens. The demo uses fictional credentials and never writes to your keyring.</small>
+  </aside>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+let view=['story','compact','current'].includes(params.get('view'))?params.get('view'):'story';
+const descriptions={
+  current:['Current','A reconstruction of the existing 340 px window. The original boards show the browser, code and failure cards.'],
+  story:['F1 · Illustrated','The gateway stays in place. Watch what changes on the left as Crake hands sign-in to Firefox, waits for a code or reconnects.'],
+  compact:['F2 · Compact','One small drawing beside the next action. Open the checks when you need the details.']
+};
+const check='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l4 4 8-8"/></svg>';
+const cross=check.replace('M3 9l4 4 8-8','M4 4l10 10M14 4 4 14');
+const dots='<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+const drawings={
+  browser:`<rect x="2" y="8" width="60" height="48" rx="5" class="ink"/><path d="M2 20h60M9 14h1m5 0h1m5 0h1"/>
+    <rect x="9" y="26" width="46" height="24" rx="3" class="tint" stroke="none"/>
+    <path d="M25 42l13-13m-11 0h11v11" class="teal"/>`,
+  password:`<rect x="3" y="17" width="58" height="30" rx="5" class="ink"/>
+    <path d="M13 32h6m-3-3v6m9-3h6m-3-3v6m9-3h6m-3-3v6m9-3h6m-3-3v6" class="teal"/>`,
+  code:`<rect x="4" y="12" width="56" height="40" rx="5" class="ink"/>
+    <path d="M12 20h15m5 0h4"/><rect x="10" y="26" width="44" height="19" rx="3" class="tint" stroke="none"/>
+    <path d="M15 33v5m6-5v5m6-5v5m10-5v5m6-5v5m6-5v5" class="teal"/>`,
+  certificate:`<path class="ink" d="M11 5h31l11 11v41H11zM42 5v11h11M19 18h15m-15 8h26m-26 8h13"/>
+    <circle cx="45" cy="45" r="14" class="ink"/><path d="M40 41a5 5 0 1 1 8 4q-3 2-3 4m0 4h.1"/>`,
+  computer:`<path d="M7 47V15q0-4 4-4h42q4 0 4 4v32M1 47h62l-5 6H6z" class="ink"/>
+    <path d="M13 17h38v24H13z" class="tint" stroke="none"/>`,
+  gate:`<path d="M13 13h38v45H13z" class="tint" stroke="none"/>
+    <path d="M5 13h54M9 8h46M13 13v45m7-45v45m24-45v45m7-45v45M9 58h15m16 0h15"/>`,
+  lock:'<path class="ink teal" d="M23 32h18v14H23zM27 32v-4a5 5 0 0 1 10 0v4M32 38v3"/>',
+  unknown:'<path d="M27 29a5 5 0 1 1 8 4q-3 2-3 4m0 5h.1"/>'
+};
+const needsTrust=()=>['certificate','host','first'].includes(step);
+function picture(){
+  if(view==='current')return '';
+  const failed=['offline','failed'].includes(step),done=step==='done';
+  const kind=({invalid:'code',long:'code',refused:'password',first:'browser',host:'browser',opening:'browser'})[step]||(drawings[step]?step:'computer');
+  const symbol=(step==='long'?drawings.code.replace('M15 33v5m6-5v5m6-5v5m10-5v5m6-5v5m6-5v5','M14 33v5m5-5v5m5-5v5m5-5v5m6-5v5m5-5v5m5-5v5m5-5v5'):drawings[kind])+(done?'<path class="teal" d="M24 29l6 6 11-12"/>':'');
+  if(view==='compact')return `<svg class="emblem" viewBox="0 0 64 64" aria-hidden="true">${symbol}${failed?'<path class="danger" d="M27 24l10 10m0-10L27 34"/>':''}</svg>`;
+  const line=failed?'<path class="path" d="M105 48h33m22 0h33"/><path class="danger" d="M144 43l10 10m0-10-10 10"/>':
+    `<path class="path" d="M105 48h88"/>${['browser','opening','checking','raising','retry'].includes(step)?'<circle class="flight" cx="114" cy="48" r="3"/>':''}`;
+  return `<svg class="scene" viewBox="0 0 298 96" aria-hidden="true">
+    <path class="fine" d="M5 80h288M14 86h35m8 0h7m66 0h48m10 0h11m41 0h38"/>
+    <g class="fine"><path d="M121 22h45m-38 0a6 6 0 0 1 8-6 10 10 0 0 1 19 1 5 5 0 0 1 6 5M251 28h31m-25 0a7 7 0 0 1 13-4 5 5 0 0 1 7 4"/></g>
+    <path class="teal" d="M22 80V55m-6 25-4-16m15 16 4-11M268 80l-4-17m10 17V51m6 29 5-17"/>
+    <path d="M22 55v-7m-10 16-2-6m264-7v-8m11 20 2-6" stroke-width="3"/>
+    <g transform="translate(36 16)">${symbol}</g>${line}
+    <g transform="translate(198 22)" opacity="${failed?'.55':'1'}">${drawings.gate}${needsTrust()?drawings.unknown:drawings.lock}</g>
+  </svg>`;
+}
+const button=(id,label,style='quiet')=>`<button data-do="${id}" class="${style}">${label}</button>`;
+const cancel=()=>button('cancel','Don’t connect');
+const buttons=(...items)=>`<div class="buttons">${items.join('')}</div>`;
+const box=text=>`<div class="box">${text}</div>`;
+const row=(state,text)=>`<li class="check ${state}">${({done:check,bad:cross,now:dots,later:'<span class="spacer"></span>'})[state]}<span>${text}</span></li>`;
+const list=(...rows)=>`<ol class="list">${rows.join('')}</ol>`;
+const gw='gw.nordbank.example';
+const newHost='sso.nordbank-login.example';
+const host=()=>moved?newHost:'login.nordbank.example';
+const reached=()=>row('done',`Reached <code>${gw}</code>`);
+const pending=()=>row('later','Tunnel up');
+function fold(content){
+  const caret='<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>';
+  return `<div class="disclosure"><button class="link" data-do="fold" aria-expanded="${expanded}">${caret}${expanded?'Hide checks':'Show checks'}</button>${expanded?content:''}</div>`;
+}
+function title(text){
+  return `<div class="intro">${view==='compact'?picture():''}<h2>${text}</h2></div>`;
+}
+function browser(){
+  const launching=step==='opening';
+  const action=launching?'Opening the page…':'Open the page again';
+  const where=`Waiting for you in Firefox <code>on ${host()}</code>`;
+  const steps=list(reached(),row('now',where),pending());
+  const open=`<button class="quiet" data-do="open" ${launching?'disabled aria-busy="true"':''}>${action}</button>`;
+  let prompt;
+  if(view==='current')prompt=title('Sign in to Nordbank')+'<p>Finish in the browser tab Crake opened. This window updates by itself.</p>'+steps;
+  if(view==='story')prompt=title('Sign in to Nordbank in Firefox')+'<p>Finish in the tab Crake opened. This window updates by itself.</p>'+steps;
+  if(view==='compact')prompt=title('Sign in to Nordbank in Firefox')+`<div class="destination">${dots}<span>Waiting for you on<code>${host()}</code></span></div>`+fold(list(reached(),pending()));
+  return prompt+buttons(open,cancel());
+}
+function promptCard(){
+  const password=['password','refused'].includes(step);
+  const field=password?`<div class="label">Username</div><div class="fake">alex</div>
+    <div class="label">Password${step==='refused'?'':button('reveal',revealed?'Hide':'Show','link')}</div><div class="fake">${step==='refused'?'':revealed?'sample-only':'•••••••••••'}</div>
+    <label class="remember"><input id="remember" type="checkbox" ${remember?'checked':''}>Remember the password in your keyring</label>`:
+    step==='long'?`<div class="label">Passcode</div><div class="fake">${digits}</div>`:
+    `<div class="label">Passcode</div><div class="digits" role="group" aria-label="Sample passcode">${Array.from({length:6},(_,i)=>`<span class="codebox">${digits[i]||''}</span>`).join('')}</div>`;
+  return title(password?'Sign in to Nordbank':'Nordbank asks for a code')+
+    (password?`<p>For <code>${gw}</code></p>`:`<p class="muted">The gateway’s own words: “Enter your ${step==='long'?8:6}-digit OTP.”</p>`)+
+    (step==='refused'?'<p class="error">Nordbank didn’t accept the saved password. Try a new one.</p>':'')+
+    field+(step==='invalid'?'<p class="error" role="alert">Nordbank didn’t accept that code. Try a new one.</p>':'')+
+    buttons(`<button class="primary" data-do="continue" ${step==='refused'||(!password&&!digits)?'disabled':''}>Continue</button>`,cancel());
+}
+function trust(){
+  const cert=step==='certificate';
+  const fingerprint='54:BA:29:D7:EF:17:09:FE:21:82:06:CB:50:DD:B3:9A:2B:BD:8E:F2:1B:51:6B:AE:AA:54:8F:61:18:93:22:CD';
+  const prompt=cert?title('Crake can’t vouch for Nordbank’s gateway')+
+    '<p>It shows a different certificate from the one you trusted on 4 November. Trust it only if your IT says it was renewed.</p>'+
+    box(`<code>${gw}</code><div class="fingerprint">${fingerprint.match(/.{1,24}/g).join('\n')}</div>`):
+    step==='first'?title('The client in nordbank-vpn asks to open a page')+box(`<code>${host()}</code>`)+
+    '<p>Open it only if you meant to sign in to Nordbank now. Crake will open pages on this host next time without asking.</p>':
+    title('Nordbank’s sign-in page is on a new host')+box(`<code>${newHost}</code>`)+
+    '<p>Until now it was on <code>login.nordbank.example</code>. Open the page only if your IT says Nordbank’s sign-in moved.</p><p class="muted">Crake will open pages on this host next time without asking.</p>';
+  return prompt+buttons(button('accept',cert?'Trust it':'Open the page'),cancel());
+}
+function reportText(){
+  const subject=hideNames?'Tunnel 1':`Nordbank · ${gw}`;
+  return subject+'\n'+(step==='offline'?'No internet.':`Internet is up.\nName found${hideNames?'':': 203.0.113.40'}.\nNo answer on port 443 for 20 seconds.`);
+}
+function failure(){
+  const offline=step==='offline';
+  const checks=offline?list(row('bad','No internet')):list(row('done','Internet is up'),row('done','Name found: <code>203.0.113.40</code>'),row('bad','No answer on port 443'));
+  const why=offline?'This computer can’t reach the internet. Try again once it’s back.':'The gateway didn’t answer for 20 seconds. It may be down or blocked on this network.';
+  const compact=list(row('bad',offline?'No internet':'No answer on port 443'))+(offline?'':fold(list(row('done','Internet is up'),row('done','Name found: <code>203.0.113.40</code>'))));
+  return title('Couldn’t reach Nordbank')+`<p>${why}</p>`+(view==='compact'?compact:checks)+
+    (offline?'':'<p class="muted">ACME is still connected.</p>')+
+    `<div class="support">${button('report',report?'Hide report':'Review helpdesk report','link')}</div>`+
+    (report?`<label class="remember"><input id="hide" type="checkbox" ${hideNames?'checked':''}>Hide names and addresses</label><div class="report">${reportText()}</div>${buttons(button('copy','Copy for helpdesk'),'<span id="copied" role="status"></span>')}`:'')+
+    buttons(button('retry','Try again','primary'),button('cancel','Close'));
+}
+function progress(){
+  const retry=step==='retry',checking=step==='checking';
+  return title(retry?'Reaching Nordbank':checking?'Signing in to Nordbank':'Connecting to Nordbank')+
+    list(retry?row('now',`Reaching <code>${gw}</code>`):reached(),
+      retry?row('later','Signed in'):checking?row('now','Signing in'):row('done','Signed in'),
+      retry||checking?pending():row('now','Bringing the tunnel up'))+buttons(cancel());
+}
+function card(){
+  switch(step){
+    case 'browser':case 'opening':return browser();
+    case 'password':case 'refused':case 'code':case 'invalid':case 'long':return promptCard();
+    case 'certificate':case 'first':case 'host':return trust();
+    case 'failed':case 'offline':return failure();
+    case 'done':return title('Nordbank is connected')+list(reached(),row('done','Signed in'),row('done','Tunnel up'))+buttons(button('close','Close'));
+    case 'closed':return title(connected?'Sign-in finished':'Nordbank is off')+`<p>${connected?'The tunnel stays connected.':'Crake stopped this attempt.'}</p>`+buttons(button('reset','Start again'));
+    default:return progress();
+  }
+}
+function demo(){
+  const hints={
+    browser:['Your turn in Firefox',reopened?'The sample tab is open again. Finish there to return to Crake.':'Imagine the sign-in tab is open. Finish there, or try reopening the tab from Crake.',button('finish','Finish in Firefox')],
+    opening:['Opening the sample tab','Crake is still waiting for you to finish in Firefox.'],
+    password:['Try a password and a code','Show the sample password, then choose Continue. Nordbank will ask for a code.'],
+    refused:['Replace the saved password','Use a different sample password. Choose whether Crake should remember it.',button('replace','Fill new password')],
+    long:['A different prompt','The gateway asks for eight digits. Crake uses one field for this code.',button('fill','Fill 41820573')],
+    code:['Your authenticator','Fill the six boxes with a sample code. Continue in Crake to see the result.',button('fill','Fill 418 205')+button('old','Use expired code')],
+    invalid:['Try a fresh code','The previous code was rejected. You can try another without starting over.',button('fill','Fill new code')],
+    certificate:['Check before trusting','Compare the sample fingerprint with the one from IT. Both choices have equal weight.',button('compare',compare?'Hide IT’s copy':'See IT’s copy')],
+    host:['A different domain','This example uses a VPN client in a container. Compare the old and new hosts before allowing a page to open.'],
+    first:['First visit','The VPN client in a container wants to open a sign-in page. Check the host before deciding.'],
+    failed:['Try a recovery','Review the sample report, then try again. This time the gateway will answer.'],
+    offline:['No network','Imagine the connection is back. Try again to continue in Firefox.'],
+    retry:['Checking the gateway','Stop the attempt at any time with Don’t connect.'],
+    checking:['Waiting for Nordbank','The gateway is checking the sample sign-in.'],
+    raising:['Almost there','Signing in and connecting are separate steps.'],
+    done:['End of the demo','The real sign-in window closes when the tunnel comes up. This preview holds the last frame for comparison.',button('reset','Run again')],
+    closed:['The window has closed','Pick another example or restart this one.']
+  };
+  const [heading,text,actions]=hints[step];
+  return `<h3>${heading}</h3><p>${text}</p>${actions?`<div class="actions">${actions}</div>`:''}`+
+    (compare&&step==='certificate'?'<div class="fingerprint">54:BA:29:D7:EF:17:09:FE:\n21:82:06:CB:50:DD:B3:9A:\n2B:BD:8E:F2:1B:51:6B:AE:\nAA:54:8F:61:18:93:22:CD</div>':'');
+}
+let step,timer,expanded,report,revealed,digits,reopened,moved,connected,compare,remember,hideNames;
+function draw(){
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+  $('#card').className='window '+view;
+  $('#card').innerHTML=(view==='story'?picture():'')+card();
+  $('#demo').innerHTML=demo();
+  const [name,desc]=descriptions[view];
+  $('#caption').innerHTML=`<strong>${name}.</strong> ${desc}`;
+}
+function update(focus){
+  const paint=()=>{
+    draw();
+    const target=focus&&$(`[data-do="${focus}"]`);
+    if(target)target.focus({preventScroll:true});
+  };
+  if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(paint);
+  else paint();
+}
+function reset(initial=false){
+  clearTimeout(timer);
+  step=$('#example').value;
+  revealed=report=expanded=moved=reopened=connected=compare=remember=hideNames=false;
+  digits='';
+  if(initial===true){
+    draw();
+    if(needsTrust())$('[data-do=cancel]').focus({preventScroll:true});
+  }else update(needsTrust()?'cancel':null);
+}
+function go(next,focus){
+  clearTimeout(timer);
+  step=next;
+  expanded=report=revealed=compare=false;
+  if(step==='done')connected=true;
+  if(step==='invalid')digits='';
+  update(focus);
+  if(step==='opening')timer=setTimeout(()=>{reopened=true;go('browser')},1100);
+  if(step==='checking')timer=setTimeout(()=>go(digits==='039164'?'invalid':'raising'),1200);
+  if(step==='retry')timer=setTimeout(()=>go('browser'),1400);
+  if(step==='raising')timer=setTimeout(()=>go('done','close'),1300);
+}
+$('#card').onchange=e=>{
+  if(e.target.id==='remember')remember=e.target.checked;
+  if(e.target.id==='hide'){
+    hideNames=e.target.checked;
+    $('.report').textContent=reportText();
+    $('#copied').textContent='';
+  }
+};
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');
+  if(!b||b.disabled)return;
+  if(b.dataset.view){view=b.dataset.view;update();return}
+  const action=b.dataset.do;
+  switch(action){
+    case 'finish':return go('checking');
+    case 'open':return go('opening');
+    case 'cancel':case 'close':return go('closed','reset');
+    case 'reset':return reset();
+    case 'retry':return go('retry');
+    case 'accept':moved=step==='host';return go('browser');
+    case 'continue':return go(step==='password'?'code':'checking');
+    case 'replace':return go('password');
+    case 'fold':expanded=!expanded;break;
+    case 'report':report=!report;break;
+    case 'reveal':revealed=!revealed;break;
+    case 'compare':compare=!compare;break;
+    case 'fill':case 'old':
+      digits=action==='old'?'039164':step==='invalid'?'726591':step==='long'?'41820573':'418205';
+      if(step==='invalid')step='code';
+      update();return;
+    case 'copy':{
+      const notice=$('#copied');
+      try{await navigator.clipboard.writeText(reportText());notice.textContent='Copied'}
+      catch{notice.textContent='Select the report to copy it.'}
+      return;
+    }
+    default:return;
+  }
+  update(action);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&step!=='closed'&&e.target.tagName!=='SELECT')go('closed','reset');
+});
+$('#reset').onclick=reset;
+$('#example').onchange=reset;
+function theme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  $('#theme').textContent=dark?'Light':'Dark';
+  $('#original').href='../screens/sign-in.html?dark='+dark;
+}
+$('#theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+theme(params.get('dark')==='true');
+if([...$('#example').options].some(o=>o.value===params.get('state')))$('#example').value=params.get('state');
+reset(true);
+</script>
+</body>
+</html>

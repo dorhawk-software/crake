@@ -333,7 +333,8 @@ struct Attempt<'a> {
 /// The gateway asking for the account's password (not a one-time code, not
 /// the certificate's pass phrase).
 pub(crate) fn asks_password(prompt: &Prompt) -> bool {
-    prompt.ask == Ask::Secret && prompt.label.to_ascii_lowercase().contains("password")
+    let label = prompt.label.to_ascii_lowercase().replace('-', " ");
+    prompt.ask == Ask::Secret && label.contains("password") && !label.contains("one time")
 }
 
 /// One run of `openconnect --authenticate`, its questions answered through
@@ -752,6 +753,7 @@ mod tests {
         assert_eq!((p.ask, p.label.as_str()), (Ask::Secret, "Password"));
         assert!(!asks_password(&classify("Response:", &[])));
         assert!(!asks_password(&classify("OTP code:", &[])));
+        assert!(!asks_password(&classify("One-time password:", &[])));
 
         let p = classify("Username:", &lines(&["Welcome to ACME VPN"]));
         assert_eq!(p.ask, Ask::Text);

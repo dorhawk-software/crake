@@ -355,13 +355,9 @@ crates/crake/src/signin_view/checks.rs	check_why	let run = self.checks.as_ref().
 crates/crake/src/signin_view/checks.rs	host_port	let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
 crates/crake/src/signin_view/explain.rs	explain	if r.contains("couldn't start openconnect") || r.contains("couldn\u{2019}t start openconnect") {
 crates/crake/src/signin_view/explain.rs	explain_openvpn3	row: if at >= 2 {
-crates/crake/src/signin_view/mod.rs	copy_for_helpdesk	let reason = match &self.stage {
 crates/crake/src/signin_view/mod.rs	on_event	&& self.spec.program() == "openconnect"
 crates/crake/src/signin_view/mod.rs	on_event	if reason == "Cancelled." {
 crates/crake/src/signin_view/mod.rs	on_event	let at = self.stage.step().min(2);
-crates/crake/src/signin_view/tests.rs	a_gateway_that_didnt_answer_is_checked	.unwrap_or_default();
-crates/crake/src/signin_view/tests.rs	a_gateway_that_didnt_answer_is_checked	assert!(Instant::now() < end, "the internet never checked");
-crates/crake/src/signin_view/tests.rs	a_gateway_that_didnt_answer_is_checked	while w.view.read_with(cx, |s, _| {
 crates/crake/src/signin_view/tests.rs	a_group_and_a_password_give_a_session	if let Some(t) = m.tunnels.iter_mut().find(|t| t.name == "acme") {
 crates/crake/src/signin_view/tests.rs	a_refused_key_offers_to_change_it	assert!(Instant::now() < end, "Edit was never asked for");
 crates/crake/src/signin_view/tests.rs	a_refused_key_offers_to_change_it	if let Some(t) = m.tunnels.iter_mut().find(|t| t.name == "acme") {

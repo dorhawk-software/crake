@@ -84,9 +84,20 @@ impl SignIn {
         div()
             .flex()
             .flex_col()
-            .child(title(words.heading))
-            .child(para(words.sentence, t.ink))
+            .child(PageTitle(words.heading))
             .child(asked_host(&asked.page, t))
+            .child(words.sentence)
+            .when(asked.moved_from.is_some(), |b| {
+                b.child(
+                    para(
+                        "Crake will open pages on this host next time without asking.".into(),
+                        t.muted,
+                    )
+                    .mt(px(8.))
+                    .text_size(px(13.))
+                    .line_height(px(19.)),
+                )
+            })
             .child(
                 // Both quiet, as the certificate question's: neither urged.
                 buttons()
@@ -114,26 +125,104 @@ impl SignIn {
         match &asked.moved_from {
             Some(before) => PageWords {
                 heading: format!("{display}\u{2019}s sign-in page is on a new host"),
-                sentence: format!(
-                    "Until now it was on {}; this one is a different domain. Open it only if your IT says {display}\u{2019}s sign-in moved.",
-                    before.0
-                ),
+                sentence: div()
+                    .mt(px(8.))
+                    .flex()
+                    .flex_wrap()
+                    .child(div().mr(px(4.)).child("Until now it was on"))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex()
+                            .mr(px(4.))
+                            .child(div().min_w_0().pt(px(1.)).font_family(fonts::MONO)
+                                .text_size(px(13.)).child(crate::theme::breakable(&before.0)))
+                            .child("."),
+                    )
+                    .child(div().mr(px(4.)).child("Open the page"))
+                    .child(format!("only if your IT says {display}’s sign-in moved.")),
             },
             None => PageWords {
                 heading: format!("The client in {} asks to open a page", asked.container.0),
-                sentence: format!(
-                    "Crake opens it in {} when you say so, and pages on this host next time without asking. Open it only if you meant to sign in to {display} now.",
-                    crate::sys::browser_name()
-                ),
+                sentence: div().mt(px(8.)).child(FirstVisit(format!(
+                    "Open it only if you meant to sign in to {display} now. Crake will open pages on this host next time without asking."
+                ))),
             },
         }
+    }
+}
+
+/// F1 balances the two lines, including a possible break after a hyphen
+/// in a container name. Longer titles keep the toolkit's natural wrapping.
+#[derive(gpui_kit::IntoElement)]
+struct PageTitle(String);
+
+impl gpui_kit::RenderOnce for PageTitle {
+    fn render(self, window: &mut Window, _: &mut gpui_kit::App) -> impl IntoElement {
+        let width = |text: &str| {
+            let mut run = window.text_style().to_run(text.len());
+            run.font.weight = FontWeight::BOLD;
+            window
+                .text_system()
+                .shape_line(text.to_owned().into(), px(20.), &[run], None)
+                .width
+        };
+        let text = self.0;
+        let available = px(298.);
+        if width(&text) <= available {
+            return title(text);
+        }
+        let mut best = available;
+        let mut split = None;
+        for (i, c) in text.match_indices([' ', '-']) {
+            let (left, right) = text.split_at(i + c.len());
+            let longer = width(left.trim_end()).max(width(right));
+            if longer < best {
+                best = longer;
+                split = Some(format!("{}\n{right}", left.trim_end()));
+            }
+        }
+        title(split.unwrap_or(text))
     }
 }
 
 /// The page question's title and sentence.
 struct PageWords {
     heading: String,
-    sentence: String,
+    sentence: Div,
+}
+
+/// GPUI counts the space after the last word when wrapping. Shape the
+/// visible words so a name that fits at the end of a line stays there.
+#[derive(gpui_kit::IntoElement)]
+struct FirstVisit(String);
+
+impl gpui_kit::RenderOnce for FirstVisit {
+    fn render(self, window: &mut Window, _: &mut gpui_kit::App) -> impl IntoElement {
+        let fits = |text: &str| {
+            let run = window.text_style().to_run(text.len());
+            window
+                .text_system()
+                .shape_line(text.to_owned().into(), px(14.), &[run], None)
+                .width
+                <= px(298.)
+        };
+        let mut lines = div();
+        let mut line = String::new();
+        for word in self.0.split_inclusive(' ') {
+            let next = format!("{line}{word}");
+            if fits(next.trim_end()) {
+                line = next;
+                continue;
+            }
+            lines = lines.child(div().whitespace_nowrap().child(line.trim_end().to_owned()));
+            if !fits(word.trim_end()) {
+                return div().child(crate::theme::breakable(&self.0));
+            }
+            line = word.to_owned();
+        }
+        lines.child(div().whitespace_nowrap().child(line))
+    }
 }
 
 /// The host asked about, in a box of its own, in mono and ink: a host to
@@ -141,13 +230,13 @@ struct PageWords {
 fn asked_host(page: &Page, t: &Theme) -> impl IntoElement {
     div()
         .id("asked-host")
-        .mt(px(12.))
-        .py(px(10.))
+        .mt(px(16.))
+        .py(px(12.))
         .px(px(12.))
         .rounded(px(8.))
         .bg(t.surface)
         .font_family(fonts::MONO)
-        .text_size(px(14.))
+        .text_size(px(13.))
         .line_height(px(20.))
         .text_color(t.ink)
         .child(gpui_kit::SharedString::from(crate::theme::breakable(

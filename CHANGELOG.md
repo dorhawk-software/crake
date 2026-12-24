@@ -13,6 +13,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Better
 
+- **See where sign-in stopped.** Crake shows which step needs you and
+  lets you review the helpdesk report and hide names and addresses
+  before copying it. Tick “Remember the password” to save a new one.
+
 - **Follow a tunnel’s connection.** Tunnel detail shows the path from
   your computer to the gateway and the network beyond it. Pick a mark
   in the traffic chart to find the host and open its entry in the log.

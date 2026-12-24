@@ -263,6 +263,8 @@ pub(crate) fn sign_in(cx: &mut TestAppContext) {
         window.input("hunter2", cx);
     })
     .unwrap();
+    // The following connection expects a kept password. F1 asks first.
+    click(cx, w, "remember");
     click(cx, w, "continue");
 }
 

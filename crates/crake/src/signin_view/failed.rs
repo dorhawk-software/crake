@@ -54,38 +54,19 @@ impl SignIn {
         )
     }
 
-    /// Copy for helpdesk, and "Copied" beside it for a while: the buttons'
-    /// row has room for two (design/proposals/signin-error-buttons.html, A).
-    fn helpdesk_row(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
-        div()
-            .mt(px(12.))
-            .flex()
-            .items_center()
-            .gap(px(8.))
-            .text_size(px(13.))
-            .child(
-                button("helpdesk", "Copy for helpdesk", Look::Quiet, t)
-                    .keys()
-                    .on_click(cx.listener(|this, _, _, cx| this.copy_for_helpdesk(cx)))
-                    .test_support(),
-            )
-            .when(self.copied.is_some_and(|c| c.elapsed() < COPIED_FOR), |d| {
-                d.child(crate::controls::copied(t))
-            })
-    }
-
     /// What happened and where it stopped, for a gateway's sign-in.
     // practices-allow types: the reason and the step, as Stage::Failed holds them
     fn what_failed(&self, reason: &str, at: usize, t: &Theme, cx: &Context<Self>) -> Div {
         let why = explain(reason, at, &self.spec);
         let card = div().child(title(why.title));
         match self.checks.clone() {
-            // The checks say it in Crake's words; openconnect's own are in
-            // the helpdesk copy.
+            // Only these checks appear in the report for a failed connection.
             Some(checks) => card
                 .child(para(checks.sentence(&self.spec), t.ink))
                 .child(check_list(checks.rows(&self.spec.gateway), t))
-                .children(self.others_line(t.muted, cx)),
+                .when(checks.internet != Some(false), |d| {
+                    d.children(self.others_line(t.muted, cx))
+                }),
             None => card
                 .child(para(why.sentence, t.ink))
                 .child(steps(at, Some((at, why.row)), None, &self.spec, t))
@@ -114,11 +95,12 @@ impl SignIn {
         };
         Some(
             div()
-                .mt(px(12.))
+                .mt(px(8.))
                 .text_size(px(13.))
+                .line_height(px(19.))
                 .text_color(muted)
                 .child(format!(
-                    "Other tunnels are unaffected. {} {verb} still connected.",
+                    "{} {verb} still connected.",
                     crate::browser_dns::and_list(&up)
                 )),
         )
@@ -153,29 +135,32 @@ fn own_words(line: String, muted: gpui_kit::Rgba) -> Div {
 /// (a red cross, bold), under way (dots, bold); machine facts in mono.
 fn check_list(rows: Vec<CheckRow>, t: &Theme) -> Div {
     let mut list = said(t);
-    for (i, r) in rows.into_iter().enumerate() {
-        let (mark, color) = match r.mark {
-            Mark::Done => ("crake/check.svg", t.ink),
-            Mark::Failed => ("crake/cross.svg", t.danger),
-            Mark::UnderWay => ("crake/dots.svg", t.ink),
+    for r in rows {
+        let color = if r.mark == Mark::Failed {
+            t.danger
+        } else {
+            t.ink
         };
-        list =
-            list.child(
-                said_row(i, Some(mark), color, t)
-                    .when(r.mark != Mark::Done, |d| {
-                        d.font_weight(FontWeight::SEMIBOLD)
-                    })
-                    .child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .gap(px(4.))
-                            .child(r.words)
-                            .children(r.fact.map(|f| {
-                                div().font_family(fonts::MONO).text_size(px(13.)).child(f)
-                            })),
-                    ),
-            );
+        list = list.child(
+            said_row(Some(r.mark), color)
+                .when(r.mark != Mark::Done, |d| {
+                    d.font_weight(FontWeight::SEMIBOLD)
+                })
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(4.))
+                        .child(r.words)
+                        .children(r.fact.map(|f| {
+                            div()
+                                .pt(px(1.))
+                                .font_family(fonts::MONO)
+                                .text_size(px(13.))
+                                .child(f)
+                        })),
+                ),
+        );
     }
     list
 }

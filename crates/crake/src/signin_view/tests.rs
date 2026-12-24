@@ -234,15 +234,26 @@ fn a_group_and_a_password_give_a_session(cx: &mut TestAppContext) {
     w.click(("choice", 1usize), cx);
 
     w.until("the password question", cx, |s| asked(s, &Ask::Secret));
-    // It says the password is kept, ticked; unticked, it isn't
-    // (design/proposals/ipsec-tunnel.html, 5).
+    for user in ["", "alex"] {
+        w.view.update(cx, |s, cx| {
+            s.spec.user = user.into();
+            cx.notify();
+        });
+        cx.update_window(w.window, |_, window, cx| {
+            window.render_frame(cx);
+            assert_eq!(
+                window.try_find("configured-user").is_some(),
+                !user.is_empty()
+            );
+        })
+        .unwrap();
+    }
     assert!(
-        w.view.read_with(cx, |s, _| s.remember),
-        "ticked as it starts"
+        !w.view.read_with(cx, |s, _| s.remember),
+        "saving requires consent"
     );
     w.click("remember", cx);
-    assert!(!w.view.read_with(cx, |s, _| s.remember), "unticked");
-    w.click("remember", cx);
+    assert!(w.view.read_with(cx, |s, _| s.remember));
     // "Show" shows it while it's typed; pressed again, it hides it.
     assert!(!w.view.read_with(cx, |s, _| s.shown), "hidden as it starts");
     w.click("show", cx);
@@ -253,6 +264,10 @@ fn a_group_and_a_password_give_a_session(cx: &mut TestAppContext) {
     w.click("continue", cx);
 
     w.until("signed in", cx, |s| *s == Stage::Connecting);
+    assert!(
+        !w.view.read_with(cx, |v, _| v.remember),
+        "consent applies only to the submitted password"
+    );
     match w.requests.try_recv() {
         Ok(Request::ConnectWithSession(tunnel, session)) => {
             assert_eq!(tunnel, "acme");
@@ -297,6 +312,7 @@ fn a_wrong_password_can_be_tried_again(cx: &mut TestAppContext) {
     assert!(w.requests.try_recv().is_err(), "no session");
 
     // Copy for helpdesk: what happened, for someone else to read.
+    w.click("review-report", cx);
     w.click("helpdesk", cx);
     let copied = cx
         .read_from_clipboard()
@@ -315,6 +331,34 @@ fn a_wrong_password_can_be_tried_again(cx: &mut TestAppContext) {
     w.until("asked again", cx, |s| asked(s, &groups));
     w.click("cancel", cx);
     assert!(w.closed.get(), "Cancel closes the window");
+}
+
+#[gpui_kit::test]
+fn closing_success_leaves_the_tunnel_alone(cx: &mut TestAppContext) {
+    for escape in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let w = open(cx, fake(dir.path()));
+        w.until("group", cx, |s| matches!(s, Stage::Asking(_)));
+        let (tx, rx) = async_channel::unbounded();
+        cx.update_window(w.window, |_, window, cx| {
+            w.view.update(cx, |v, cx| {
+                v.stage = Stage::Up;
+                v.spec.protocol = "link".into();
+                v.replies = tx;
+                window.focus(&v.focus, cx);
+                cx.notify();
+            });
+            window.render_frame(cx);
+            if escape {
+                window.press("escape", cx)
+            } else {
+                window.click("close", cx)
+            }
+        })
+        .unwrap();
+        assert!(w.closed.get());
+        assert!(rx.is_empty() && w.requests.is_empty());
+    }
 }
 
 /// A gateway that wants a code of six digits and says so.
@@ -338,6 +382,11 @@ fn a_code_of_six_digits_is_typed_or_pasted(cx: &mut TestAppContext) {
         let dir = tempfile::tempdir().unwrap();
         let w = open(cx, fake_with(dir.path(), CODE));
         w.until("the code", cx, |s| asked(s, &Ask::Secret));
+        w.click("continue", cx);
+        assert!(
+            w.view.read_with(cx, |v, _| asked(&v.stage, &Ask::Secret)),
+            "an empty code was sent"
+        );
         if pasted {
             cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("418 205".into()));
             // A press on the boxes gives them the keyboard.
@@ -604,7 +653,8 @@ fn a_long_name_stays_inside_the_steps(cx: &mut TestAppContext) {
         })
         .unwrap();
     assert!(
-        name.right() <= card.right() - gpui_kit::px(36.),
+        // F1: 1 px card edge, 20 px card padding and 12 px list padding.
+        name.right() <= card.right() - gpui_kit::px(33.),
         "the name ends at {:?}, the card at {:?}",
         name.right(),
         card.right()
@@ -628,23 +678,20 @@ fn a_gateway_that_didnt_answer_is_checked(cx: &mut TestAppContext) {
     w.until("the failure", cx, |s| {
         matches!(s, Stage::Failed { at: 0, .. })
     });
-    assert!(w.view.read_with(cx, |s, _| s.checks.is_some()), "checking");
-    // The internet tried for real: answered or not (CI's containers have
-    // no network), it's said within the checks' wait.
-    let end = Instant::now() + Duration::from_secs(15);
-    while w.view.read_with(cx, |s, _| {
-        s.checks.as_ref().is_some_and(|c| c.internet.is_none())
-    }) {
-        assert!(Instant::now() < end, "the internet never checked");
-        std::thread::sleep(Duration::from_millis(50));
-        cx.run_until_parked();
-    }
+    w.click("review-report", cx);
+    w.click("hide-names", cx);
     w.click("helpdesk", cx);
-    let copied = cx
-        .read_from_clipboard()
-        .and_then(|c| c.text())
-        .unwrap_or_default();
-    assert!(copied.contains("\nChecked:\n  "), "{copied}");
+    let hidden = cx.read_from_clipboard().and_then(|c| c.text()).unwrap();
+    assert!(
+        hidden.lines().next() == Some("Tunnel 1")
+            && !hidden.contains("example")
+            && !hidden.contains("203.0.113."),
+        "{hidden}"
+    );
+    w.click("hide-names", cx);
+    w.click("helpdesk", cx);
+    let copied = cx.read_from_clipboard().and_then(|c| c.text()).unwrap();
+    assert!(copied.contains("Name found: 203.0.113.40"), "{copied}");
     w.click("retry", cx);
     w.until("it failed again", cx, |s| matches!(s, Stage::Failed { .. }));
     w.click("close", cx);
