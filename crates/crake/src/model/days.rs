@@ -4,12 +4,24 @@
 use super::outage::{Dotted, Shown};
 use super::*;
 
+pub struct Minute<T> {
+    pub time: jiff::civil::Time,
+    pub value: T,
+}
+
+impl<T> Minute<T> {
+    pub fn position(&self) -> f32 {
+        self.time.hour() as f32 * crate::units::MINUTES_PER_HOUR_F + self.time.minute() as f32
+    }
+}
+
 impl Show {
-    pub const ALL: [Show; 4] = [
+    pub const ALL: [Show; 5] = [
         Show::Everything,
         Show::Routed,
         Show::LeftAlone,
         Show::Undone,
+        Show::Tunnels,
     ];
 
     pub fn label(self) -> &'static str {
@@ -18,6 +30,7 @@ impl Show {
             Show::Routed => "Routed",
             Show::LeftAlone => "Left alone",
             Show::Undone => "Undone",
+            Show::Tunnels => "Tunnels",
         }
     }
 
@@ -27,6 +40,7 @@ impl Show {
             Show::Routed => kind == LogKind::Routed,
             Show::LeftAlone => kind == LogKind::LeftAlone,
             Show::Undone => kind == LogKind::Undone,
+            Show::Tunnels => kind == LogKind::System,
         }
     }
 }
@@ -53,7 +67,7 @@ impl Model {
         let mut days: Vec<(jiff::civil::Date, Day)> = Vec::new();
         let mut shown: Vec<Shown> = Vec::new();
         let notices: Vec<String> = self.waiting().into_iter().map(|w| w.key).collect();
-        for e in self.log.iter().rev() {
+        for (index, e) in self.log.iter().enumerate().rev() {
             if !show.keeps(e.kind) || tunnel.is_some_and(|t| e.tunnel.as_deref() != Some(t)) {
                 continue;
             }
@@ -62,7 +76,6 @@ impl Model {
             };
             let at = ts.to_zoned(tz.clone());
             let badge = match e.kind {
-                LogKind::LeftAlone => "\u{2014}".to_owned(),
                 // A tunnel's own event names the tunnel; the dot on the
                 // line already says it was an event (until 2026-11-30 a
                 // "System" chip, so the column meant two things).
@@ -70,8 +83,9 @@ impl Model {
                 _ => self.display_of(e.tunnel.as_deref()),
             };
             let why = e.reason.clone().unwrap_or_default();
+            let time = at.strftime("%H:%M").to_string();
             let haystack = format!(
-                "{} {} {} {} {}",
+                "{time} {} {} {} {} {}",
                 e.message,
                 why,
                 e.hosts.join(" "),
@@ -84,7 +98,9 @@ impl Model {
             }
             let row = Row {
                 at: ts,
-                time: at.strftime("%H:%M").to_string(),
+                time,
+                index,
+                attempts: Vec::new(),
                 kind: e.kind,
                 text: e.message.clone(),
                 why,
@@ -127,63 +143,41 @@ impl Model {
         days.into_iter().map(|(_, d)| d).collect()
     }
 
-    /// "7 hosts routed, 1 left alone, 1 undone" for today; nothing when
-    /// there's nothing to count (the empty day says so once).
-    pub fn today_summary(&self) -> String {
-        let today = jiff::Zoned::now().date();
-        let tz = jiff::tz::TimeZone::system();
-        let (mut routed, mut left, mut undone) = (0, 0, 0);
-        for e in &self.log {
-            let Ok(ts) = e.ts.parse::<jiff::Timestamp>() else {
-                continue;
-            };
-            if ts.to_zoned(tz.clone()).date() != today {
-                continue;
-            }
-            match e.kind {
-                LogKind::Routed => routed += 1,
-                LogKind::LeftAlone => left += 1,
-                LogKind::Undone => undone += 1,
-                LogKind::System | LogKind::Asked => {}
-            }
-        }
-        let hosts = if routed == 1 { "host" } else { "hosts" };
-        if routed + left + undone == 0 {
-            return String::new();
-        }
-        format!("{routed} {hosts} routed, {left} left alone, {undone} undone")
-    }
-
-    /// Today's routed and left-alone decisions: (minutes since midnight, entry),
+    /// The day's routed and left-alone decisions: (minutes since midnight, entry),
     /// oldest first.
-    pub fn today_events(&self) -> Vec<(f32, LogEntry)> {
-        let today = jiff::Zoned::now().date();
+    pub fn day_events(&self, date: jiff::civil::Date) -> Vec<Minute<LogEntry>> {
         let tz = jiff::tz::TimeZone::system();
         self.log
             .iter()
             .filter(|e| matches!(e.kind, LogKind::Routed | LogKind::LeftAlone))
             .filter_map(|e| {
                 let at = e.ts.parse::<jiff::Timestamp>().ok()?.to_zoned(tz.clone());
-                (at.date() == today).then(|| {
-                    (
-                        at.hour() as f32 * crate::units::MINUTES_PER_HOUR_F + at.minute() as f32,
-                        e.clone(),
-                    )
+                (at.date() == date).then(|| Minute {
+                    time: at.time(),
+                    value: e.clone(),
                 })
             })
             .collect()
     }
 
-    /// Today's traffic per minute: (minutes since midnight, bytes).
-    pub fn today_traffic(&self) -> Vec<(f32, u64)> {
-        let midnight = jiff::Zoned::now()
-            .start_of_day()
-            .map(|z| z.timestamp().as_second() as u64 / crate::units::SECS_PER_MINUTE)
-            .unwrap_or(0);
-        self.days
-            .iter()
-            .filter(|(m, _)| *m >= midnight)
-            .map(|(m, b)| ((m - midnight) as f32, *b))
+    /// Use the same local clock as the decision marks, including on DST changes.
+    pub fn day_traffic(&self, date: jiff::civil::Date) -> Vec<Minute<u64>> {
+        let zone = jiff::tz::TimeZone::system();
+        let mut traffic = std::collections::BTreeMap::new();
+        for &(minute, bytes) in &self.days {
+            let Ok(stamp) =
+                jiff::Timestamp::from_second((minute * crate::units::SECS_PER_MINUTE) as i64)
+            else {
+                continue;
+            };
+            let at = stamp.to_zoned(zone.clone());
+            if at.date() == date {
+                *traffic.entry(at.time()).or_insert(0_u64) += bytes;
+            }
+        }
+        traffic
+            .into_iter()
+            .map(|(time, value)| Minute { time, value })
             .collect()
     }
 }
@@ -206,11 +200,15 @@ pub enum Show {
     Routed,
     LeftAlone,
     Undone,
+    Tunnels,
 }
 
 /// One row of the log.
 #[derive(Clone, Debug)]
 pub struct Row {
+    /// Position before filtering, so a hidden decision still separates attempts.
+    pub index: usize,
+    pub attempts: Vec<(jiff::Timestamp, String)>,
     pub at: jiff::Timestamp,
     /// "13:21", local time.
     pub time: String,

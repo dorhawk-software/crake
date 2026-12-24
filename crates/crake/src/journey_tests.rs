@@ -367,6 +367,9 @@ fn the_log(cx: &mut TestAppContext) {
     request(cx, Request::Log);
     let (l, _) = wait_window::<crate::log_view::Log>(cx, "the log opens");
     click(cx, l, "helpdesk");
+    click(cx, l, "hide-log-hosts");
+    click(cx, l, "copy-log");
+    click(cx, l, "close-report");
     let copied = cx
         .read_from_clipboard()
         .and_then(|c| c.text())

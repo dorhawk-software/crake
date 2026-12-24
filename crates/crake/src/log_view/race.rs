@@ -10,16 +10,16 @@ use crate::units::{MILLIS_PER_SEC, MILLIS_PER_SEC_F};
 
 /// The two lanes.
 pub(super) fn lanes(race: Race, tunnel_name: &str, t: &Theme) -> Div {
-    let (path, ended) = match race.direct {
-        Direct::NoAnswer { waited } => (
-            "crake/lane-waiting.svg",
-            format!("no answer in {}", spelled(waited)),
-        ),
-        Direct::Refused => ("crake/lane-refused.svg", "refused".to_owned()),
-        Direct::Unreachable => ("crake/lane-refused.svg", "unreachable".to_owned()),
+    let ended = match race.direct {
+        Direct::NoAnswer { waited } => format!("no answer in {}", spelled(waited)),
+        Direct::Refused => "refused".to_owned(),
+        Direct::Unreachable => "unreachable".to_owned(),
     };
     let names = div()
-        .flex_none()
+        .max_w(px(210.))
+        .flex()
+        .flex_col()
+        .gap(px(6.))
         .font_family(fonts::MONO)
         .child("direct")
         .child(format!("through {tunnel_name}"));
@@ -27,62 +27,74 @@ pub(super) fn lanes(race: Race, tunnel_name: &str, t: &Theme) -> Div {
         .flex_1()
         .flex()
         .flex_col()
-        .items_center()
-        .child(lane(path, t.muted))
-        .child(lane("crake/lane-answered.svg", t.muted).child(end_dot(t.ink)));
+        .gap(px(6.))
+        .child(miss(race.direct, t.muted))
+        .child(
+            div()
+                .h(px(20.))
+                .w(gpui_kit::relative(HIT))
+                .flex()
+                .items_center()
+                .child(div().flex_1().h(px(1.5)).bg(t.muted))
+                .child(div().size(px(7.)).rounded(px(3.5)).bg(t.ink)),
+        );
     let answered = div()
         .text_color(t.ink)
         .font_weight(FontWeight::SEMIBOLD)
         .child(format!("answered in {}", spelled(race.through)));
-    let ends = div().flex_none().child(ended).child(answered);
-    let all = div()
-        .min_w(px(LANES_WIDTH))
+    let ends = div()
+        .flex_none()
         .flex()
-        .gap(px(10.))
-        .text_size(px(12.))
-        .line_height(px(LANE_LINE))
-        .text_color(t.muted)
+        .flex_col()
+        .gap(px(6.))
+        .child(ended)
+        .child(answered);
+    div()
+        .w_full()
+        .flex()
+        .gap(px(12.))
+        .text_size(px(13.))
+        .line_height(px(20.))
+        .text_color(t.ink)
         .child(names)
         .child(drawings)
-        .child(ends);
-    div().mt(px(6.)).flex().child(all)
+        .child(ends)
 }
 
-/// Both lanes with their words: the drawings are centred in what the words
-/// leave, so the ends line up from row to row.
-const LANES_WIDTH: f32 = 420.;
-/// A lane's height with the gap under it, and its drawing's own size.
-const LANE_LINE: f32 = 22.;
-const LANE_WIDTH: f32 = 160.;
-const LANE_HEIGHT: f32 = 12.;
-/// Where the answer's dot is in its lane, and its size.
-const DOT_X: f32 = 33.4;
-const DOT: f32 = 7.2;
+const HIT: f32 = 0.42;
+const REFUSAL: f32 = 0.36;
 
-fn lane(path: &'static str, ink: gpui_kit::Rgba) -> Div {
-    let drawn = svg()
-        .path(path)
-        .w(px(LANE_WIDTH))
-        .h(px(LANE_HEIGHT))
-        .text_color(ink);
+fn miss(direct: Direct, ink: gpui_kit::Rgba) -> Div {
+    let dotted = canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            let y = bounds.center().y;
+            let mut line = PathBuilder::stroke(px(1.5)).dash_array(&[px(2.), px(3.)]);
+            line.move_to(point(bounds.left(), y));
+            line.line_to(point(bounds.right(), y));
+            if let Ok(path) = line.build() {
+                window.paint_path(path, ink);
+            }
+        },
+    )
+    .flex_1()
+    .h_full();
     div()
-        .relative()
-        .w(px(LANE_WIDTH))
-        .flex_none()
-        .h(px(LANE_LINE))
+        .h(px(20.))
+        .w_full()
+        .when(!matches!(direct, Direct::NoAnswer { .. }), |d| {
+            d.w(gpui_kit::relative(REFUSAL))
+        })
         .flex()
         .items_center()
-        .child(drawn)
-}
-
-fn end_dot(ink: gpui_kit::Rgba) -> Div {
-    div()
-        .absolute()
-        .left(px(DOT_X))
-        .top(px((LANE_LINE - DOT) / 2.))
-        .size(px(DOT))
-        .rounded(px(DOT / 2.))
-        .bg(ink)
+        .gap(px(4.))
+        .child(dotted)
+        .child(
+            svg()
+                .path("crake/log-cross.svg")
+                .size(px(12.))
+                .text_color(ink),
+        )
 }
 
 /// "38 ms", "3 s", "1.5 s"; an answer within a millisecond took one.

@@ -124,7 +124,7 @@ impl<E: Element + Styled + StatefulInteractiveElement + ParentElement> RenderOnc
 }
 
 #[derive(Default)]
-struct Tint {
+pub(crate) struct Tint {
     inside: bool,
     start_fraction: f32,
     since: Option<Instant>,
@@ -132,6 +132,24 @@ struct Tint {
 }
 
 impl Tint {
+    pub(crate) fn follow(
+        &mut self,
+        inside: bool,
+        duration: Duration,
+        window: &mut Window,
+        cx: &App,
+    ) -> f32 {
+        let now = Instant::now();
+        let moving = super::enabled(cx);
+        if inside != self.inside || !moving {
+            self.change(inside, now, duration, moving);
+        }
+        let value = self.at(now, moving);
+        if value != self.target() {
+            window.request_animation_frame();
+        }
+        value
+    }
     fn target(&self) -> f32 {
         if self.inside { 1. } else { 0. }
     }

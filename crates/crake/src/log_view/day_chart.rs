@@ -9,9 +9,11 @@ use crate::units::{HOURS_PER_DAY, MINUTES_PER_HOUR, minutes_today as now_minutes
 /// Within half a minute of now (or of the whole day) counts as "now".
 const NOW_SLACK: f32 = 0.5;
 /// The chart's width until it's been measured.
-const MIN_WIDTH: f32 = 900.;
+pub(super) const MIN_WIDTH: f32 = 900.;
 /// Round times to label the axis with, in minutes: 6 h down to 1 min.
-const LABEL_STEPS: [f32; 8] = [360., 120., 60., 30., 15., 10., 5., 1.];
+const WIDE: f32 = 180.;
+const FINE: f32 = 5.;
+pub(super) const INSET: f32 = 10.;
 /// A wheel step narrows or widens the shown span by this much.
 const ZOOM_IN: f32 = 0.8;
 const ZOOM_OUT: f32 = 1.25;
@@ -20,7 +22,7 @@ const ZOOM_OUT: f32 = 1.25;
 const BIN_SIZES: [f32; 6] = [1., 2., 5., 10., 15., 30.];
 const BAR_SPACING: f32 = 6.;
 /// The pointer is on a mark within this many pixels of its middle.
-const NEAR_PX: f32 = 6.;
+const NEAR_PX: f32 = 8.;
 /// A merged tick's count: its top.
 const COUNT_TOP: f32 = 6.;
 
@@ -31,23 +33,30 @@ struct Stroke {
     top: f32,
 }
 // literal: the chart's drawing
-const TICK: [Stroke; 2] = [Stroke { dx: 0., top: 24. }, Stroke { dx: 4.5, top: 33. }];
+const TICK: [Stroke; 2] = [Stroke { dx: -2.5, top: 23. }, Stroke { dx: 2.5, top: 37. }];
 /// How far right of its moment a tick's middle is.
-const TICK_DX: f32 = 2.25;
+const TICK_DX: f32 = 2.5;
 /// A stroke's width; a ring's radius and its centre above the baseline.
 const STROKE_WIDTH: f32 = 3.;
-const RING_RADIUS: f32 = 4.;
+const RING_RADIUS: f32 = 4.5;
 const RING_LIFT: f32 = 8.;
 
 impl Log {
+    fn end(&self) -> f32 {
+        if self.date.is_none() {
+            now_minutes()
+        } else {
+            (HOURS_PER_DAY * MINUTES_PER_HOUR) as f32
+        }
+    }
     /// The minutes shown: (from, to) since midnight; the whole day when not zoomed.
     pub(super) fn span(&self) -> (f32, f32) {
-        self.view.unwrap_or((0., now_minutes()))
+        self.view.unwrap_or((0., self.end()))
     }
 
     /// Zoom by `factor` around minute `at`, keeping it under the pointer.
     pub(super) fn zoom(&mut self, at: f32, factor: f32) {
-        let now = now_minutes();
+        let now = self.end();
         let (a, b) = self.span();
         let span = ((b - a) * factor).clamp(MIN_SPAN.min(now), now);
         let from = (at - (at - a) * span / (b - a)).clamp(0., (now - span).max(0.));
@@ -56,60 +65,6 @@ impl Log {
         } else {
             Some((from, from + span))
         };
-    }
-
-    /// "Today", its summary, and when zoomed what's shown with Whole day.
-    pub(super) fn today_head(
-        &self,
-        model: &Model,
-        t: &Theme,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let (a, b) = self.span();
-        let mut head = div()
-            .flex()
-            .items_center()
-            .gap(px(10.))
-            .child(
-                div()
-                    .text_size(px(18.))
-                    .font_weight(FontWeight::BOLD)
-                    .child("Today"),
-            )
-            .child(
-                div()
-                    .text_size(px(13.))
-                    .text_color(t.muted)
-                    .child(model.today_summary()),
-            )
-            .child(div().flex_1());
-        if self.view.is_some() {
-            let bin = bin_minutes(b - a, self.chart_geometry.get().1.max(MIN_WIDTH));
-            let bars = if bin as i32 == 1 {
-                "1-minute bars".to_owned()
-            } else {
-                format!("{bin}-minute bars")
-            };
-            head = head
-                .child(
-                    div()
-                        .font_family(fonts::MONO)
-                        .text_size(px(13.))
-                        .text_color(t.muted)
-                        .child(format!("{}\u{2013}{} \u{b7} {bars}", hm(a), hm(b))),
-                )
-                .child(
-                    outline_button("whole-day", "Whole day", px(30.), t)
-                        .px(px(10.))
-                        .text_size(px(13.))
-                        .keys()
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.view = None;
-                            cx.notify();
-                        })),
-                );
-        }
-        head
     }
 
     /// Today (DESIGN.md, Charts): grey bars are all traffic, finer as it
@@ -125,15 +80,21 @@ impl Log {
         let (a, b) = self.span();
         let span = (b - a).max(1.);
         let width = self.chart_geometry.get().1.max(MIN_WIDTH);
-        let x_frac = |m: f32| (m - a) / span;
-        let bin = bin_minutes(span, width);
+        let bin = bin_minutes(span, width - 2. * INSET);
 
-        let bins = day_bins(model, a, b, bin);
+        let bins = day_bins(
+            model,
+            self.date(),
+            a..b,
+            std::time::Duration::from_secs_f32(bin * crate::units::SECS_PER_MINUTE_F),
+        );
         let max = bins.iter().map(|b| b.1).max().unwrap_or(0) as f32;
 
-        let marks = day_marks(model, a, b, span, width);
+        let marks = day_marks(model, self.date(), a..b, width);
 
-        let pointed = self.hover.map(|h| {
+        let active = self.row_mark(&marks);
+        let row_hover = self.pointed.as_ref().and(active).map(|i| marks[i].0);
+        let pointed = self.hover.or(row_hover).map(|h| {
             pointed_at(
                 h,
                 &marks,
@@ -149,6 +110,7 @@ impl Log {
         });
 
         let paint = DayPaint {
+            selected_index: active,
             from: a,
             span,
             bin,
@@ -164,76 +126,21 @@ impl Log {
             grey: t.bars,
         };
         let geometry = self.chart_geometry.clone();
-        let mono = |s: String| {
-            div()
-                .font_family(fonts::MONO)
-                .text_size(px(11.))
-                .text_color(t.muted)
-                .child(s)
-        };
-
         let counts = merged_counts(&marks, a, span, t);
-
-        // Under the chart: round times, or one line about what's pointed at.
-        let now = now_minutes();
-        let label = |m: f32| {
-            if (m - now).abs() < NOW_SLACK {
-                "now".to_owned()
-            } else {
-                hm(m)
-            }
-        };
-        let under = match &pointed {
-            Some(Pointed {
-                time_text, text, ..
-            }) => div()
-                .flex()
-                .items_baseline()
-                .gap(px(8.))
-                .min_w_0()
-                .child(mono(time_text.clone()))
-                .child(
-                    div()
-                        .min_w_0()
-                        .truncate()
-                        .text_size(px(13.))
-                        .text_color(t.ink)
-                        .child(text.clone()),
-                ),
-            None => {
-                let step = LABEL_STEPS
-                    .into_iter()
-                    .find(|s| span / s >= 2.)
-                    .unwrap_or(1.);
-                let mid = ((a + b) / 2. / step).round() * step;
-                div()
-                    .relative()
-                    .w_full()
-                    .h(px(16.))
-                    .child(div().absolute().left_0().child(mono(label(a))))
-                    .child(
-                        div()
-                            .absolute()
-                            .left(gpui_kit::relative(x_frac(mid)))
-                            .ml(px(-20.))
-                            .w(px(40.))
-                            .flex()
-                            .justify_center()
-                            .child(mono(hm(mid))),
-                    )
-                    .child(div().absolute().right_0().child(mono(label(b))))
-            }
-        };
+        let under = self.axis(pointed, t);
 
         div()
-            .mt(px(10.))
             .child(
                 div()
                     .id("day-chart")
                     .relative()
                     .w_full()
-                    .h(px(CHART_HEIGHT - 20.))
-                    .cursor_grab()
+                    .h(px(CHART_HEIGHT))
+                    .cursor_crosshair()
+                    .track_focus(&self.plot)
+                    .on_key_down(cx.listener(|this, event: &gpui_kit::KeyDownEvent, _, cx| {
+                        this.chart_key(&event.keystroke.key, cx);
+                    }))
                     .on_scroll(cx.listener(|this, e: &gpui_kit::ScrollEvent, _, cx| {
                         let (left, width) = this.chart_geometry.get();
                         if width <= 2. * crate::chart::INSET {
@@ -252,7 +159,8 @@ impl Log {
                     }))
                     .on_mouse_down(
                         gpui_kit::MouseButton::Left,
-                        cx.listener(|this, e: &gpui_kit::MouseDownEvent, _, cx| {
+                        cx.listener(|this, e: &gpui_kit::MouseDownEvent, window, cx| {
+                            window.focus(&this.plot, cx);
                             if e.click_count >= 2 {
                                 this.view = None;
                                 this.drag = None;
@@ -265,7 +173,9 @@ impl Log {
                     )
                     .on_mouse_up(
                         gpui_kit::MouseButton::Left,
-                        cx.listener(|this, _, _, _| this.drag = None),
+                        cx.listener(|this, e: &gpui_kit::MouseUpEvent, _, cx| {
+                            this.release_plot(e.position.x, cx)
+                        }),
                     )
                     .on_mouse_move(cx.listener(|this, e: &gpui_kit::MouseMoveEvent, _, cx| {
                         let (left, width) = this.chart_geometry.get();
@@ -275,7 +185,7 @@ impl Log {
                         let x = f32::from(e.position.x);
                         if let (Some((x0, (a0, b0))), true) = (this.drag, e.dragging()) {
                             let span = b0 - a0;
-                            let now = now_minutes();
+                            let now = this.end();
                             let from =
                                 (a0 - span * (x - x0) / width).clamp(0., (now - span).max(0.));
                             if this.view.is_some() {
@@ -283,7 +193,9 @@ impl Log {
                             }
                         }
                         let (a, b) = this.span();
-                        this.hover = Some(a + (b - a) * ((x - left) / width).clamp(0., 1.));
+                        this.hover = Some(
+                            a + (b - a) * ((x - left - INSET) / (width - 2. * INSET)).clamp(0., 1.),
+                        );
                         cx.notify();
                     }))
                     .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
@@ -302,11 +214,12 @@ impl Log {
                         )
                         .size_full(),
                     )
-                    .child(counts),
+                    .child(counts)
+                    .test_support(),
             )
             .child(
                 div()
-                    .h(px(18.))
+                    .h(px(22.))
                     .mt(px(2.))
                     .flex()
                     .items_baseline()
@@ -318,7 +231,7 @@ impl Log {
             .child(
                 div()
                     .absolute()
-                    .top_full()
+                    .bottom(px(4.))
                     .right_0()
                     .text_size(px(12.))
                     .line_height(px(16.))
@@ -326,10 +239,49 @@ impl Log {
                     .child("Scroll to zoom \u{b7} drag to move")
                     .with_spring(
                         "zoom-hint",
-                        crate::motion::toward(self.hover.is_some()),
+                        crate::motion::toward(self.hover.is_some() || row_hover.is_some()),
                         |hint, phase| hint.opacity(phase.0),
                     ),
             )
+    }
+}
+
+impl Log {
+    fn axis(&self, pointed: Option<Pointed>, t: &Theme) -> Div {
+        let mono = |text: String| {
+            div()
+                .font_family(fonts::MONO)
+                .text_size(px(11.))
+                .text_color(t.muted)
+                .child(text)
+        };
+        let axis = div().flex().items_center().w_full().gap(px(8.));
+        if let Some(pointed) = pointed {
+            return axis.pr(px(188.)).child(mono(pointed.time_text)).child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(px(13.))
+                    .text_color(t.ink)
+                    .child(pointed.text),
+            );
+        }
+        let (a, b) = self.span();
+        let step = if b - a > WIDE {
+            crate::units::MINUTES_PER_HOUR_F
+        } else {
+            FINE
+        };
+        let mid = ((a + b) / 2. / step).round() * step;
+        let end = if self.date.is_none() && (b - self.end()).abs() < NOW_SLACK {
+            "now".to_owned()
+        } else {
+            hm(b)
+        };
+        axis.justify_between()
+            .child(mono(hm(a)))
+            .child(mono(hm(mid)))
+            .child(mono(end))
     }
 }
 
@@ -337,8 +289,7 @@ impl Log {
 pub(super) fn hm(minutes: f32) -> String {
     let m = minutes.max(0.).round() as u32;
     let per_hour = MINUTES_PER_HOUR as u32;
-    let last_hour = HOURS_PER_DAY as u32 - 1;
-    format!("{:02}:{:02}", (m / per_hour).min(last_hour), m % per_hour)
+    format!("{:02}:{:02}", m / per_hour, m % per_hour)
 }
 
 /// The finest bar size that keeps bars about 6 px apart.
@@ -371,6 +322,7 @@ pub(super) fn ring(
 /// What the day chart draws: the span shown, the traffic in bins, the
 /// decisions as ticks (routed) or rings (left alone), the pointer's minute.
 struct DayPaint {
+    selected_index: Option<usize>,
     from: f32,
     span: f32,
     bin: f32,
@@ -407,25 +359,22 @@ fn paint_day(bounds: gpui_kit::Bounds<gpui_kit::Pixels>, window: &mut Window, p:
     let w = f32::from(bounds.size.width);
     let (left, top) = (f32::from(bounds.left()), f32::from(bounds.top()));
     let baseline = top + BASELINE;
-    let x_of = |m: f32| left + 2. + (w - 4.) * (m - a) / span;
+    let x_of = |m: f32| left + INSET + (w - 2. * INSET) * (m - a) / span;
     let scale = window.scale_factor();
-    // Bars about half their spacing wide, 2 to 8 px.
-    let bw = (bin / span * w * 0.55).clamp(2., 8.);
+    let bw = bin / span * (w - 2. * INSET) * 0.7;
     for (i, (start, bytes)) in paint_bins.iter().enumerate() {
         if *bytes == 0 {
             continue;
         }
-        let h = 2. + 21. * (*bytes as f32 / max).sqrt();
-        let x = x_of(start + bin / 2.);
-        if x < left || x > left + w {
-            continue;
-        }
-        if let Some(p) = crate::chart::bar(x, bw, baseline, h, scale) {
+        let h = 52. * *bytes as f32 / max;
+        let duration = bin.min(a + span - start);
+        let x = x_of(start + duration / 2.);
+        if let Some(p) = crate::chart::bar(x, bw * duration / bin, baseline, h, scale) {
             let on = hover.is_some_and(|h| h.on == On::Bar(i));
             window.paint_path(p, if on { muted } else { grey });
         }
     }
-    let on = |i: usize| hover.is_some_and(|h| h.on_mark(i));
+    let on = |i: usize| hover.map_or(p.selected_index == Some(i), |h| h.on_mark(i));
     // What's pointed at wears a line around it, under every other mark.
     for (_, (m, routed)) in paint_marks.iter().enumerate().filter(|(i, _)| on(*i)) {
         let tones = crate::chart::Tones { line: base, panel };
@@ -510,19 +459,27 @@ fn paint_around(
 }
 
 /// Today's decisions that share a mark: (minute, routed, its entries).
-type DayMark = (f32, bool, Vec<LogEntry>);
+pub(super) type DayMark = (f32, bool, Vec<LogEntry>);
 /// A bar: (its first minute, bytes).
 type DayBin = (f32, u64);
 
 /// Today's traffic between minutes `a` and `b`, in bins of `bin` minutes:
 /// (start minute, bytes).
-fn day_bins(model: &Model, a: f32, b: f32, bin: f32) -> Vec<(f32, u64)> {
+fn day_bins(
+    model: &Model,
+    date: jiff::civil::Date,
+    range: std::ops::Range<f32>,
+    interval: std::time::Duration,
+) -> Vec<DayBin> {
+    let minutes_per_bin = interval.as_secs_f32() / crate::units::SECS_PER_MINUTE_F;
     let mut bins: Vec<(f32, u64)> = Vec::new();
-    for (m, bytes) in model.today_traffic() {
-        if m < a - bin || m > b {
+    for sample in model.day_traffic(date) {
+        let m = sample.position();
+        let bytes = sample.value;
+        if !range.contains(&m) {
             continue;
         }
-        let start = (m / bin).floor() * bin;
+        let start = range.start + ((m - range.start) / minutes_per_bin).floor() * minutes_per_bin;
         match bins.last_mut() {
             Some((s, sum)) if *s == start => *sum += bytes,
             _ => bins.push((start, bytes)),
@@ -534,25 +491,31 @@ fn day_bins(model: &Model, a: f32, b: f32, bin: f32) -> Vec<(f32, u64)> {
 // literal: the chart's drawing (DESIGN.md, Charts; design/screens/log.html)
 /// Today's decisions between minutes `a` and `b`: marks less than 8 px apart
 /// share one, with its entries (minute, routed, entries).
-fn day_marks(
+pub(super) fn day_marks(
     model: &Model,
-    a: f32,
-    b: f32,
-    span: f32,
+    date: jiff::civil::Date,
+    range: std::ops::Range<f32>,
     width: f32,
-) -> Vec<(f32, bool, Vec<LogEntry>)> {
+) -> Vec<DayMark> {
+    let span = range.end - range.start;
     let mut marks: Vec<(f32, bool, Vec<LogEntry>)> = Vec::new();
-    for (m, e) in model.today_events() {
-        if m < a || m > b {
+    let mut first = 0.;
+    for sample in model.day_events(date) {
+        let m = sample.position();
+        let e = sample.value;
+        if m < range.start || m > range.end {
             continue;
         }
         let routed = e.kind == LogKind::Routed;
-        match marks.iter_mut().rev().find(|x| x.1 == routed) {
-            Some(x) if (m - x.0) / span * width < 8. => {
-                x.0 = m;
+        match marks.last_mut() {
+            Some(x) if x.1 == routed && (m - x.0) / span * (width - 2. * INSET) < 14. => {
+                x.0 = (first + m) / 2.;
                 x.2.push(e);
             }
-            _ => marks.push((m, routed, vec![e])),
+            _ => {
+                first = m;
+                marks.push((m, routed, vec![e]));
+            }
         }
     }
     marks
@@ -571,14 +534,14 @@ struct Scale {
 impl Scale {
     /// Minute `m`, from the chart's left.
     fn x(self, m: f32) -> f32 {
-        crate::chart::INSET + (self.width - 2. * crate::chart::INSET) * (m - self.min) / self.span
+        INSET + (self.width - 2. * INSET) * (m - self.min) / self.span
     }
 }
 
 /// A mark's middle, from the chart's left: between a tick's strokes, a
 /// ring's centre.
-fn mark_x((m, routed, _): &DayMark, scale: Scale) -> f32 {
-    scale.x(*m) + if *routed { TICK_DX } else { 0. }
+fn mark_x((m, _, _): &DayMark, scale: Scale) -> f32 {
+    scale.x(*m)
 }
 
 /// What the pointer at minute `h` is on: a mark close by, else that bin.
@@ -627,7 +590,7 @@ fn top_of(mark: &DayMark, marks: &[DayMark], scale: Scale) -> f32 {
 // literal: the chart's drawing (DESIGN.md, Charts; design/screens/log.html)
 fn pointed_bin(h: f32, bins: &[DayBin], scale: Scale) -> Pointed {
     let Scale { bin, max, .. } = scale;
-    let start = (h / bin).floor() * bin;
+    let start = scale.min + ((h - scale.min) / bin).floor() * bin;
     let i = bins.iter().position(|x| x.0 == start);
     let bytes = i.map_or(0, |i| bins[i].1);
     let time_text = if bin > 1. {
@@ -645,7 +608,7 @@ fn pointed_bin(h: f32, bins: &[DayBin], scale: Scale) -> Pointed {
         (b, false) => format!("{} of traffic", crate::model::human_bytes(b)),
     };
     let top = if bytes > 0 {
-        BASELINE - (2. + 21. * (bytes as f32 / max).sqrt())
+        BASELINE - 52. * bytes as f32 / max
     } else {
         BASELINE + 3.
     };
@@ -662,22 +625,29 @@ fn pointed_bin(h: f32, bins: &[DayBin], scale: Scale) -> Pointed {
 
 /// Above ticks that stand for several decisions: how many, in accent.
 fn merged_counts(marks: &[(f32, bool, Vec<LogEntry>)], from: f32, span: f32, t: &Theme) -> Div {
-    let mut counts = div().absolute().top_0().left_0().size_full();
+    let mut counts = div()
+        .absolute()
+        .top_0()
+        .left(px(INSET))
+        .right(px(INSET))
+        .h_full();
     for (m, routed, entries) in marks {
-        if *routed && entries.len() > 1 {
+        if entries.len() > 1 {
             counts = counts.child(
                 div()
                     .absolute()
-                    .top(px(4.))
+                    // practices-allow pop: a recorded decision never changes kind
+                    .top(if *routed { px(4.) } else { px(52.) })
                     .left(gpui_kit::relative(((m - from) / span).clamp(0., 1.)))
-                    .ml(px(-8.))
+                    .ml(px(-10.))
                     .w(px(20.))
                     .flex()
                     .justify_center()
                     .font_family(fonts::MONO)
                     .text_size(px(11.))
                     .line_height(px(12.))
-                    .text_color(t.accent)
+                    // practices-allow pop: a recorded decision never changes kind
+                    .text_color(if *routed { t.accent } else { t.ink })
                     .child(entries.len().to_string()),
             );
         }

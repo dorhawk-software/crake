@@ -18,7 +18,13 @@ mod day_chart;
 mod line;
 mod race;
 pub(crate) use race::spelled as race_time;
+mod dates;
+mod groups;
+mod inspect;
+mod movement;
+mod report;
 mod rows;
+mod story;
 
 #[cfg(test)]
 mod tests;
@@ -42,7 +48,7 @@ pub const WIDTH: f32 = 980.;
 /// The day chart's drawing (log.html: 940 × 84, baseline at 62).
 const CHART_HEIGHT: f32 = 84.;
 
-const BASELINE: f32 = 62.;
+const BASELINE: f32 = CHART_HEIGHT - 1.;
 
 /// The closest the day chart zooms in, in minutes.
 const MIN_SPAN: f32 = 15.;
@@ -54,7 +60,12 @@ pub struct Log {
     /// A tunnel's name, or all.
     tunnel: Option<String>,
     picking_tunnel: bool,
-    earlier_days: bool,
+    date: Option<jiff::civil::Date>,
+    picking_day: bool,
+    report: Option<report::Preview>,
+    repeats: bool,
+    motion: movement::Motion,
+    measured: std::collections::HashMap<rows::RowKey, Pixels>,
     destination: Option<jiff::Timestamp>,
     jump: bool,
     days_scroll: gpui_kit::ScrollHandle,
@@ -63,6 +74,9 @@ pub struct Log {
     view: Option<(f32, f32)>,
     /// Where the pointer is on the day chart, in minutes since midnight.
     hover: Option<f32>,
+    plot: FocusHandle,
+    hidden: Option<jiff::Timestamp>,
+    linked: Vec<jiff::Timestamp>,
     /// A drag along the chart: where it started (x) and what was shown then.
     drag: Option<(f32, (f32, f32))>,
     /// The chart's left edge and width (window pixels), from its last paint.
@@ -76,6 +90,7 @@ pub struct Log {
     /// The routed rows' focus, kept by row: a row the keyboard is on shows
     /// "Show in ACME" too.
     row_focus: std::collections::HashMap<rows::RowKey, FocusHandle>,
+    summaries: std::collections::HashMap<rows::RowKey, FocusHandle>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -123,69 +138,33 @@ impl Render for Log {
         let days_scroll = self.days_scroll.clone();
         let t = Theme::current(cx);
         let model = self.model.read(cx).clone();
-        let days = self.days(cx);
-
-        let mut body = div().flex().flex_col();
-        // Today always heads the list, with its chart, even when nothing matches.
-        let mut days = days.into_iter().peekable();
-        let today_rows = if days.peek().is_some_and(|d| d.title == "Today") {
-            days.next().map(|d| d.rows).unwrap_or_default()
-        } else {
-            Vec::new()
-        };
-        body = body
+        let day = self.current_day(cx);
+        let summary = self.group_header(&day.rows, &t, cx);
+        let rows = groups::fold(day.rows, &model.log, self.repeats);
+        self.link_chart(&model);
+        self.motion.remember(&rows, self.opened.iter().next(), cx);
+        let list = self.rows(
+            &day.title,
+            rows,
+            "Nothing to tell today. No host needed a decision.",
+            &t,
+            window,
+            cx,
+        );
+        let body = div()
+            .flex()
+            .flex_col()
             .child(
                 div()
-                    .pt(px(18.))
+                    .pt(px(16.))
                     .px(px(20.))
-                    .pb(px(8.))
                     .child(self.today_head(&model, &t, cx))
                     .child(self.day_chart(&model, &t, cx)),
             )
-            .child(self.rows(
-                "Today",
-                today_rows,
-                "Nothing to tell today. No host needed a decision.",
-                &t,
-                window,
-                cx,
-            ));
-
-        let mut rest: Vec<Day> = days.collect();
-        let more = rest.len() > 1;
-        if !self.earlier_days {
-            rest.truncate(1);
-        }
-        let count = rest.len();
-        for (i, day) in rest.into_iter().enumerate() {
-            body = body
-                .child(
-                    div()
-                        .pt(px(22.))
-                        .px(px(20.))
-                        .pb(px(6.))
-                        .text_size(px(18.))
-                        .font_weight(FontWeight::BOLD)
-                        .child(day.title.clone()),
-                )
-                .child(self.rows(&day.title, day.rows, "", &t, window, cx));
-            if i + 1 == count && more && !self.earlier_days {
-                body = body.child(
-                    div().px(px(20.)).child(
-                        outline_button("earlier", "Show earlier days", px(36.), &t)
-                            .mt(px(8.))
-                            .px(px(14.))
-                            .keys()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.earlier_days = true;
-                                cx.notify();
-                            }))
-                            .test_support(),
-                    ),
-                );
-            }
-        }
-        body = body.child(div().h(px(20.)));
+            .child(summary)
+            .children(self.hidden.map(|at| self.reveal(at, &t, cx)))
+            .child(self.motion.results(list, window, cx))
+            .child(self.footer(&model.log, &t, cx));
 
         div()
             .id("log")
@@ -205,7 +184,13 @@ impl Render for Log {
                 if crate::focus::closes_window(e) {
                     cx.emit(Close);
                 } else if e.keystroke.key == "escape" {
-                    if this.picking_tunnel {
+                    if this.report.is_some() {
+                        this.report = None;
+                        cx.notify();
+                    } else if this.picking_day {
+                        this.picking_day = false;
+                        cx.notify();
+                    } else if this.picking_tunnel {
                         this.picking_tunnel = false;
                         cx.notify();
                     } else {
@@ -214,7 +199,7 @@ impl Render for Log {
                 }
             }))
             .child(self.header(&t, cx))
-            .child(self.filters(&model, &t, cx))
+            .child(self.filters(&model, &t, window, cx))
             .child(
                 crate::controls::over(
                     "days",
@@ -230,6 +215,11 @@ impl Render for Log {
                     cx,
                 )
                 .flex_1(),
+            )
+            .children(
+                self.report
+                    .as_ref()
+                    .map(|report| self.preview(report.hide, &t, cx)),
             )
     }
 }
@@ -249,6 +239,14 @@ fn outline_button(
     height: Pixels,
     t: &Theme,
 ) -> crate::motion::Hover {
+    const PRESSED: f32 = 0.94;
+    const HOVER: std::time::Duration = std::time::Duration::from_millis(160);
+    let pressed = |mut color: gpui_kit::Rgba| {
+        color.r *= PRESSED;
+        color.g *= PRESSED;
+        color.b *= PRESSED;
+        color
+    };
     div()
         .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
             cx.stop_propagation()
@@ -259,14 +257,21 @@ fn outline_button(
         .items_center()
         .justify_center()
         .border_1()
-        .border_color(t.line)
+        .border_color(t.line_strong)
+        .text_size(px(13.))
         .rounded(px(6.))
         .bg(t.panel)
         .text_color(t.ink)
         .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer()
+        .active(|s| {
+            s.bg(pressed(t.accent_soft))
+                .border_color(pressed(t.line_strong))
+                .text_color(pressed(t.ink))
+        })
         .feedback()
-        .fill(t.panel, t.surface)
+        .timed(HOVER)
+        .fill(t.panel, t.accent_soft)
         .child(label)
 }
 
@@ -276,8 +281,9 @@ impl Log {
             cx.new(|cx| InputState::new(window, cx).placeholder("Host, address or tunnel"));
         let subscriptions = vec![
             cx.observe(&model, |_, _, cx| cx.notify()),
-            cx.subscribe(&search, |_, _, event: &InputEvent, cx| {
+            cx.subscribe(&search, |this, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
+                    this.filtered();
                     cx.notify();
                 }
             }),
@@ -298,7 +304,12 @@ impl Log {
             show: Show::Everything,
             tunnel: None,
             picking_tunnel: crate::controls::opened() == Some("tunnel"),
-            earlier_days: false,
+            date: None,
+            picking_day: false,
+            report: None,
+            repeats: false,
+            motion: Default::default(),
+            measured: Default::default(),
             destination: None,
             jump: false,
             days_scroll: gpui_kit::ScrollHandle::new(),
@@ -308,12 +319,16 @@ impl Log {
                 Some((a.parse().ok()?, b.parse().ok()?))
             }),
             hover: None,
+            plot: cx.focus_handle().tab_index(0).tab_stop(true),
+            hidden: None,
+            linked: Vec::new(),
             drag: None,
             chart_geometry: Default::default(),
             focus,
             pointed: None,
             opened,
             row_focus: std::collections::HashMap::new(),
+            summaries: Default::default(),
             _subscriptions: subscriptions,
         }
     }
@@ -327,7 +342,10 @@ impl Log {
         self.picking_tunnel = false;
         let local = at.to_zoned(jiff::tz::TimeZone::system());
         let today = local.date() == jiff::Zoned::now().date();
-        self.earlier_days = !today;
+        self.date = (!today).then_some(local.date());
+        self.report = None;
+        self.hidden = None;
+        self.picking_day = false;
         let log = &self.model.read(cx).log;
         let minute = |stamp: jiff::Timestamp| {
             stamp
@@ -359,10 +377,10 @@ impl Log {
     }
 
     /// The rows shown, as plain text for whoever helps.
-    fn as_text(&self, cx: &Context<Self>) -> String {
-        let now = jiff::Zoned::now().strftime("%Y-%m-%d %H:%M %Z").to_string();
-        let mut s = format!("Crake log, {now}\n");
-        let hide = cx.global::<crate::prefs::Prefs>().hide_hosts;
+    fn as_text(&self) -> String {
+        let preview = self.report.as_ref().expect("copy from the open preview");
+        let mut s = format!("Crake · {}", preview.day.title);
+        let hide = preview.hide;
         let say = |t: &str| {
             if hide {
                 crate::model::scrub(t)
@@ -370,25 +388,14 @@ impl Log {
                 t.to_owned()
             }
         };
-        for day in self.days(cx) {
-            s += &format!("\n{}\n", day.title);
-            for r in day.rows {
-                // The copy keeps "System" for an event of no tunnel.
-                let of = match r.kind {
-                    LogKind::System if r.badge == "\u{2014}" => "System",
-                    _ => r.badge.as_str(),
-                };
-                s += &format!("  {}  {}  [{}]\n", r.time, say(&r.text), of);
-                if !r.why.is_empty() {
-                    s += &format!("         {}\n", say(&r.why));
-                }
-            }
+        for r in &preview.day.rows {
+            s += &format!("\n{}  {} {}", r.time, say(&r.text), say(&r.why));
         }
         s
     }
 
     fn copy_for_helpdesk(&mut self, cx: &mut Context<Self>) {
-        cx.write_to_clipboard(ClipboardItem::new_string(self.as_text(cx)));
+        cx.write_to_clipboard(ClipboardItem::new_string(self.as_text()));
         self.copied = true;
         cx.notify();
         cx.spawn(async move |this, cx| {
@@ -411,11 +418,11 @@ impl Log {
             .id("header")
             .flex()
             .items_center()
-            .gap(px(8.))
-            .py(px(10.))
+            .gap(px(12.))
+            .py(px(12.))
             .pl(crate::chrome::header_left(cx, px(20.)))
             .when(system, crate::chrome::on_buttons_line)
-            .pr(px(12.))
+            .pr(px(20.))
             .border_b_1()
             .border_color(t.line)
             // No title bar: the window moves by its header.
@@ -425,7 +432,8 @@ impl Log {
             .child(
                 div()
                     .id("log-title")
-                    .text_size(px(17.))
+                    .text_size(px(20.))
+                    .line_height(px(26.))
                     .font_weight(FontWeight::BOLD)
                     .child("Log")
                     .test_support(),
@@ -438,16 +446,19 @@ impl Log {
             )
             .child(div().flex_1())
             .child(
-                outline_button(
-                    "helpdesk",
-                    crate::controls::helpdesk_word(self.copied),
-                    px(36.),
-                    t,
-                )
-                .px(px(12.))
-                .keys()
-                .on_click(cx.listener(|this, _, _, cx| this.copy_for_helpdesk(cx)))
-                .test_support(),
+                outline_button("helpdesk", "Copy for helpdesk", px(34.), t)
+                    .px(px(12.))
+                    .keys()
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.report = Some(report::Preview {
+                            day: this.current_day(cx),
+                            hide: true,
+                        });
+                        this.copied = false;
+                        window.focus(&this.focus, cx);
+                        cx.notify();
+                    }))
+                    .test_support(),
             )
             .when(!system, |header| {
                 header.child(
@@ -460,42 +471,48 @@ impl Log {
             })
     }
 
-    fn filters(&self, model: &Model, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
+    fn filters(
+        &mut self,
+        model: &Model,
+        t: &Theme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         // One tinted bar; each kind wears the mark its rows wear.
         let mut kinds = div()
             .flex()
-            .gap(px(2.))
-            .p(px(2.))
-            .rounded(px(8.))
-            .bg(t.surface);
+            .gap(px(4.))
+            .p(px(4.))
+            .rounded(px(10.))
+            .relative()
+            .bg(t.surface)
+            .child(self.motion.sheet(self.show, window, cx));
         for (i, show) in Show::ALL.into_iter().enumerate() {
-            let selected = show == self.show;
-            let ink = if selected { t.accent_ink } else { t.ink };
+            let ink = t.ink;
             kinds = kinds.child(
                 div()
                     .id(("show", i))
                     .h(px(32.))
-                    .px(px(12.))
+                    .w(movement::width(show))
+                    .justify_center()
                     .flex()
                     .items_center()
-                    .gap(px(6.))
+                    .gap(px(4.))
                     .rounded(px(6.))
-                    .when(selected, |b| b.bg(t.accent))
                     .text_size(px(13.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(ink)
                     .cursor_pointer()
                     .children(mark(show, t).map(|(path, color)| {
-                        svg().path(path).size(px(14.)).text_color(if selected {
-                            ink
-                        } else {
-                            color
-                        })
+                        svg().path(path).w(px(16.)).h(px(18.)).text_color(color)
                     }))
                     .child(show.label())
+                    .feedback()
+                    .ink(ink, t.accent)
                     .keys()
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.show = show;
+                        this.filtered();
                         cx.notify();
                     }))
                     .test_support(),
@@ -511,7 +528,9 @@ impl Log {
         let mut picker = div().relative().child(
             div()
                 .id("tunnel")
-                .h(px(34.))
+                .h(px(38.))
+                .min_w(px(115.))
+                .justify_between()
                 .px(px(10.))
                 .flex()
                 .items_center()
@@ -570,6 +589,7 @@ impl Log {
                         .keys()
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.tunnel = name.clone();
+                            this.filtered();
                             this.picking_tunnel = false;
                             cx.notify();
                         }))
@@ -583,18 +603,21 @@ impl Log {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(14.))
-            .pt(px(14.))
+            .gap(px(12.))
+            .pt(px(16.))
+            .when(crate::chrome::system_buttons(cx), |filters| {
+                filters.pt(px(19.))
+            })
             .px(px(20.))
             .child(
                 div()
                     .relative()
-                    .w(px(260.))
-                    .h(px(34.))
-                    .text_size(px(13.))
+                    .flex_1()
+                    .h(px(38.))
+                    .text_size(px(14.))
                     .flex()
                     .items_center()
-                    .pl(px(34.))
+                    .pl(px(36.))
                     .pr(px(12.))
                     .border_1()
                     .border_color(t.line_strong)
@@ -603,16 +626,15 @@ impl Log {
                     .child(
                         svg()
                             .path("crake/search.svg")
-                            .size(px(16.))
+                            .size(px(18.))
                             .text_color(t.muted)
                             .absolute()
                             .left(px(10.))
-                            .top(px(8.)),
+                            .top(px(9.)),
                     )
                     .child(Input::new(&self.search).appearance(false).px(px(0.))),
             )
             .child(kinds)
-            .child(div().flex_1())
             .child(picker)
     }
 }
@@ -621,8 +643,9 @@ impl Log {
 fn mark(show: Show, t: &Theme) -> Option<(&'static str, gpui_kit::Rgba)> {
     match show {
         Show::Everything => None,
-        Show::Routed => Some(("crake/mark-routed.svg", t.accent)),
-        Show::LeftAlone => Some(("crake/mark-left-alone.svg", t.muted)),
-        Show::Undone => Some(("crake/mark-undone.svg", t.muted)),
+        Show::Routed => Some(("crake/log-sent.svg", t.accent)),
+        Show::LeftAlone => Some(("crake/log-left.svg", t.ink)),
+        Show::Undone => Some(("crake/log-undo.svg", t.ink)),
+        Show::Tunnels => Some(("crake/log-event.svg", t.ink)),
     }
 }

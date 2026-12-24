@@ -560,26 +560,20 @@ crates/crake/src/log_view/day_chart.rs	number	bin: f32,
 crates/crake/src/log_view/day_chart.rs	number	bin: f32,
 crates/crake/src/log_view/day_chart.rs	number	cx: f32,
 crates/crake/src/log_view/day_chart.rs	number	cy: f32,
-crates/crake/src/log_view/day_chart.rs	number	fn day_bins(model: &Model, a: f32, b: f32, bin: f32) -> Vec<(f32, u64)> {
 crates/crake/src/log_view/day_chart.rs	number	fn merged_counts(marks: &[(f32, bool, Vec<LogEntry>)], from: f32, span: f32, t: &Theme) -> Div {
 crates/crake/src/log_view/day_chart.rs	number	from: f32,
 crates/crake/src/log_view/day_chart.rs	number	pub(super) fn bin_minutes(span: f32, width: f32) -> f32 {
 crates/crake/src/log_view/day_chart.rs	number	pub(super) fn zoom(&mut self, at: f32, factor: f32) {
 crates/crake/src/log_view/day_chart.rs	number	span: f32,
 crates/crake/src/log_view/day_chart.rs	number	span: f32,
-crates/crake/src/log_view/day_chart.rs	number	span: f32,
 crates/crake/src/log_view/day_chart.rs	number	stroke: Option<f32>,
-crates/crake/src/log_view/day_chart.rs	pair	) -> Vec<(f32, bool, Vec<LogEntry>)> {
 crates/crake/src/log_view/day_chart.rs	pair	bins: Vec<(f32, u64)>,
-crates/crake/src/log_view/day_chart.rs	pair	fn day_bins(model: &Model, a: f32, b: f32, bin: f32) -> Vec<(f32, u64)> {
 crates/crake/src/log_view/day_chart.rs	pair	fn merged_counts(marks: &[(f32, bool, Vec<LogEntry>)], from: f32, span: f32, t: &Theme) -> Div {
 crates/crake/src/log_view/day_chart.rs	pair	for (fill, stroke) in [(Some(panel), None), (None, Some(1.6))] {
 crates/crake/src/log_view/day_chart.rs	pair	let mut bins: Vec<(f32, u64)> = Vec::new();
 crates/crake/src/log_view/day_chart.rs	pair	let mut marks: Vec<(f32, bool, Vec<LogEntry>)> = Vec::new();
 crates/crake/src/log_view/day_chart.rs	pair	marks: Vec<(f32, bool)>,
 crates/crake/src/log_view/day_chart.rs	pair	pub(super) fn span(&self) -> (f32, f32) {
-crates/crake/src/log_view/day_chart.rs	swap	fn day_bins(model: &Model, a: f32, b: f32, bin: f32) -> Vec<(f32, u64)> {
-crates/crake/src/log_view/day_chart.rs	swap	fn day_marks(
 crates/crake/src/log_view/day_chart.rs	swap	fn merged_counts(marks: &[(f32, bool, Vec<LogEntry>)], from: f32, span: f32, t: &Theme) -> Div {
 crates/crake/src/log_view/day_chart.rs	swap	pub(super) fn bin_minutes(span: f32, width: f32) -> f32 {
 crates/crake/src/log_view/day_chart.rs	swap	pub(super) fn ring(
@@ -589,8 +583,6 @@ crates/crake/src/log_view/day_chart.rs	unit	pub(super) fn hm(minutes: f32) -> St
 crates/crake/src/log_view/mod.rs	id	id: &'static str,
 crates/crake/src/log_view/mod.rs	literal	"1" => "Kept for a day on this machine".to_owned(),
 crates/crake/src/log_view/mod.rs	literal	"never" => "Not kept: only this session".to_owned(),
-crates/crake/src/log_view/mod.rs	literal	LogKind::System if r.badge == "\u{2014}" => "System",
-crates/crake/src/log_view/mod.rs	literal	let today_rows = if days.peek().is_some_and(|d| d.title == "Today") {
 crates/crake/src/log_view/mod.rs	literal	} else if e.keystroke.key == "escape" {
 crates/crake/src/log_view/mod.rs	number	hover: Option<f32>,
 crates/crake/src/log_view/mod.rs	pair	chart_geometry: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
@@ -607,7 +599,6 @@ crates/crake/src/log_view/rows.rs	text	tunnel: String,
 crates/crake/src/log_view/tests.rs	list	) -> Vec<(String, Vec<String>)> {
 crates/crake/src/log_view/tests.rs	list	fn shown(&self, cx: &mut TestAppContext) -> Vec<(String, Vec<String>)> {
 crates/crake/src/log_view/tests.rs	list	fn texts(days: &[Day]) -> Vec<(String, Vec<String>)> {
-crates/crake/src/log_view/tests.rs	literal	assert!(copied.starts_with("Crake log, "));
 crates/crake/src/log_view/tests.rs	pair	) -> Vec<(String, Vec<String>)> {
 crates/crake/src/log_view/tests.rs	pair	fn shown(&self, cx: &mut TestAppContext) -> Vec<(String, Vec<String>)> {
 crates/crake/src/log_view/tests.rs	pair	fn texts(days: &[Day]) -> Vec<(String, Vec<String>)> {
@@ -664,8 +655,6 @@ crates/crake/src/model/days.rs	list	let notices: Vec<String> = self.waiting().in
 crates/crake/src/model/days.rs	list	let words: Vec<String> = search.split_whitespace().map(str::to_lowercase).collect();
 crates/crake/src/model/days.rs	list	pub tags: Vec<String>,
 crates/crake/src/model/days.rs	pair	pub choices: Vec<(String, String, String)>,
-crates/crake/src/model/days.rs	pair	pub fn today_events(&self) -> Vec<(f32, LogEntry)> {
-crates/crake/src/model/days.rs	pair	pub fn today_traffic(&self) -> Vec<(f32, u64)> {
 crates/crake/src/model/days.rs	pair	pub show_in: Option<(String, String)>,
 crates/crake/src/model/days.rs	swap	pub fn log_days(&self, show: Show, tunnel: Option<&str>, search: &str) -> Vec<Day> {
 crates/crake/src/model/days.rs	text	pub badge: String,

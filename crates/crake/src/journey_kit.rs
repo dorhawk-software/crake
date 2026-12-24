@@ -379,7 +379,7 @@ pub(crate) fn show_in(cx: &mut TestAppContext, log: AnyWindowHandle, host: &str)
         .find_map(|d| {
             d.rows.into_iter().find_map(|r| {
                 let shown = r.show_in.as_ref().is_some_and(|(_, h)| h == host);
-                shown.then(|| format!("{}|{}|{}", d.title, r.time, r.text))
+                shown.then(|| format!("{}|{}|{}|{}", d.title, r.at, r.index, r.text))
             })
         })
         .expect("a routed row for the host");

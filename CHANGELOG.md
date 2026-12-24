@@ -13,6 +13,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Better
 
+- **See why a host took the tunnel.** Open a log entry to compare the
+  direct and tunnel attempts. Repeated misses stay together. You can
+  review the day’s matching entries before copying them for helpdesk.
+
 - **See where sign-in stopped.** Crake shows which step needs you and
   lets you review the helpdesk report and hide names and addresses
   before copying it. Tick “Remember the password” to save a new one.

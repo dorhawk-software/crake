@@ -6,15 +6,13 @@ use crate::model::outage::Dotted;
 
 /// The time's column, the line's left edge in the gutter beside it, and
 /// its weight.
-pub(super) const TIME: f32 = 56.;
+pub(super) const TIME: f32 = 52.;
 const LINE_X: f32 = 12.;
 const LINE: f32 = 1.5;
-/// How far the line runs under a day's last row before it has faded, and
-/// a gradient's angle that runs top to bottom.
-const LINE_FADES: f32 = 56.;
+/// Gradient angle from top to bottom.
 const DOWN: f32 = 180.;
 /// Where a row's mark is on the line.
-const MARK_AT: f32 = 19.;
+const MARK_AT: f32 = 22.;
 /// The dotted stretch: a dot's size, the way to the next, and how clear of
 /// a row's own dot it stays.
 const DOT: f32 = 1.8;
@@ -22,10 +20,14 @@ const DOTS_APART: f32 = 4.5;
 const CLEAR: f32 = 4.5;
 
 /// The line of a row: over its mark and under it.
-pub(super) fn line(dotted: Dotted, last: bool, t: &Theme) -> Div {
-    let over = part(dotted.above, t).top_0();
+pub(super) fn line(dotted: Dotted, (first, last): (bool, bool), t: &Theme) -> Div {
+    let over = if first && !dotted.above {
+        fading(t.line_strong, true)
+    } else {
+        part(dotted.above, t)
+    };
     let under = match (dotted.below, last) {
-        (false, true) => fading(t.line_strong),
+        (false, true) => fading(t.line_strong, false).bottom_0(),
         (dotted, _) => part(dotted, t).bottom_0(),
     };
     // The stretch stays clear of the dots it hangs between.
@@ -38,7 +40,7 @@ pub(super) fn line(dotted: Dotted, last: bool, t: &Theme) -> Div {
         .top_0()
         .bottom_0()
         .w(px(LINE))
-        .child(over.h(px(over_ends)))
+        .child(over.top_0().h(px(over_ends)))
         .child(under.top(px(under_starts)))
 }
 
@@ -50,7 +52,7 @@ fn part(dotted: bool, t: &Theme) -> Div {
     part.child(dots(t.muted))
 }
 
-fn fading(ink: gpui_kit::Rgba) -> Div {
+fn fading(ink: gpui_kit::Rgba, rising: bool) -> Div {
     // To the line's own colour, clear: to clear black it ended in a dark
     // tail on a dark panel (2026-11-30).
     let clear = gpui_kit::Rgba { a: 0., ..ink };
@@ -58,9 +60,8 @@ fn fading(ink: gpui_kit::Rgba) -> Div {
         .absolute()
         .left_0()
         .w(px(LINE))
-        .h(px(LINE_FADES - MARK_AT))
         .bg(gpui_kit::linear_gradient(
-            DOWN,
+            if rising { 0. } else { DOWN },
             gpui_kit::linear_color_stop(ink, 0.),
             gpui_kit::linear_color_stop(clear, 1.),
         ))

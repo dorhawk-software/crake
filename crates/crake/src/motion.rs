@@ -5,6 +5,7 @@
 use std::time::{Duration, Instant};
 
 mod hover;
+pub(crate) use hover::Tint;
 pub use hover::{Hover, HoverExt};
 
 use gpui_kit::prelude::*;

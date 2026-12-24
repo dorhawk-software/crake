@@ -118,8 +118,6 @@ crates/crake/src/log_view/day_chart.rs	day_chart	if width <= 2. * crate::chart::
 crates/crake/src/log_view/day_chart.rs	hm	let m = minutes.max(0.).round() as u32;
 crates/crake/src/log_view/day_chart.rs	merged_counts	.left(gpui_kit::relative(((m - from) / span).clamp(0., 1.)))
 crates/crake/src/log_view/day_chart.rs	zoom	let from = (at - (at - a) * span / (b - a)).clamp(0., (now - span).max(0.));
-crates/crake/src/log_view/mod.rs	render	days.next().map(|d| d.rows).unwrap_or_default()
-crates/crake/src/log_view/mod.rs	render	if i + 1 == count && more && !self.earlier_days {
 crates/crake/src/log_view/rows.rs	row	if let Some(q) = r.question.filter(|q| !q.tags.is_empty()) {
 crates/crake/src/log_view/tests.rs	click	window.render_frame(cx);
 crates/crake/src/log_view/tests.rs	earlier_days_on_request	for days in [4, 3] {
@@ -134,7 +132,6 @@ crates/crake/src/macos_journey.rs	fresh	m.reachable == Some(true) && !m.settings
 crates/crake/src/macos_packaging_tests.rs	strings	&value[..value.find("</string>").map_or(0, |e| e + "</string>".len())]
 crates/crake/src/main.rs	main	if let Some(t) = tunnels.last_mut() {
 crates/crake/src/main.rs	main	if std::env::var_os("CRAKE_DEMO").is_some()
-crates/crake/src/model/days.rs	today_traffic	.unwrap_or(0);
 crates/crake/src/model/demo.rs	demo	.unwrap_or(now)
 crates/crake/src/model/demo.rs	demo_detail	.unwrap_or_else(|_| jiff::Timestamp::now())
 crates/crake/src/model/demo.rs	demo_detail	if let Some(acme) = m.tunnels.iter_mut().find(|t| t.name == "acme") {

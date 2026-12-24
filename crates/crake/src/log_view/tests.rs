@@ -127,6 +127,70 @@ fn a_tray_time_reveals_the_row_even_after_a_search(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn keyboard_inspection_can_reveal_a_filtered_decision(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.click("day", cx);
+    w.click(("day-option", 1usize), cx);
+    w.click(("show", 4usize), cx);
+    w.click("day-chart", cx);
+    cx.update_window(w.window, |_, window, cx| {
+        window.press("left", cx);
+        window.press("enter", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    w.click("reveal", cx);
+    w.view.read_with(cx, |log, _| {
+        assert_eq!(log.show, Show::Everything);
+        assert!(log.destination.is_some());
+        assert_eq!(log.opened.len(), 1);
+    });
+}
+
+#[gpui_kit::test]
+fn search_finds_a_local_time_and_the_tunnel_filter_finds_events(cx: &mut TestAppContext) {
+    let w = open(cx);
+    let hits = w.expected(cx, Show::Everything, None, "13:21 git");
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].1.len(), 1);
+    assert_eq!(Show::ALL.last().unwrap().label(), "Tunnels");
+    w.click(("show", 4usize), cx);
+    assert!(
+        w.shown(cx)
+            .iter()
+            .flat_map(|(_, rows)| rows)
+            .any(|s| s.contains("is back"))
+    );
+}
+
+#[gpui_kit::test]
+fn adjacent_misses_can_be_unfolded(cx: &mut TestAppContext) {
+    let mut sample = crate::model::demo_log_whole_day();
+    let at = sample
+        .log
+        .iter()
+        .rposition(|e| e.kind == LogKind::LeftAlone)
+        .unwrap();
+    let mut earlier = sample.log[at].clone();
+    let time = earlier.ts.parse::<jiff::Timestamp>().unwrap();
+    earlier.ts = (time - jiff::SignedDuration::from_secs(300)).to_string();
+    sample.log.insert(at, earlier);
+    let w = open_with(cx, sample);
+    let folded = |cx: &mut TestAppContext| {
+        cx.update_window(w.window, |_, window, cx| {
+            window.render_frame(cx);
+            window.try_find("folded-count").is_some()
+        })
+        .unwrap()
+    };
+    assert!(folded(cx));
+    w.click("group", cx);
+    assert!(!folded(cx));
+    w.click("group", cx);
+    assert!(folded(cx));
+}
+
+#[gpui_kit::test]
 fn each_filter_shows_its_kind(cx: &mut TestAppContext) {
     let w = open(cx);
     let everything = w.expected(cx, Show::Everything, None, "");
@@ -191,7 +255,7 @@ fn earlier_days_on_request(cx: &mut TestAppContext) {
     }
     let w = open_with(cx, sample);
     assert!(w.shown(cx).len() > 2, "today and more than one earlier day");
-    assert!(!w.view.read_with(cx, |l, _| l.earlier_days));
+    assert!(w.view.read_with(cx, |l, _| l.date.is_none()));
     // At the end of the list: scrolled to, as a user would.
     cx.update_window(w.window, |_, window, cx| {
         window.render_frame(cx);
@@ -201,22 +265,35 @@ fn earlier_days_on_request(cx: &mut TestAppContext) {
     .unwrap();
     cx.run_until_parked();
     w.click("earlier", cx);
-    assert!(w.view.read_with(cx, |l, _| l.earlier_days));
+    assert!(w.view.read_with(cx, |l, _| l.date.is_some()));
 }
 
 #[gpui_kit::test]
 fn copy_for_helpdesk_and_close(cx: &mut TestAppContext) {
     let w = open(cx);
     w.click("helpdesk", cx);
+    assert!(cx.read_from_clipboard().is_none());
+    w.click("copy-log", cx);
     let copied = cx
         .read_from_clipboard()
         .and_then(|c| c.text())
         .expect("text on the clipboard");
-    let want = w.view.update(cx, |log, cx| log.as_text(cx));
+    let want = w.view.update(cx, |log, _| log.as_text());
     // The first line is the time it was copied.
     let body = |s: &str| s.lines().skip(1).collect::<Vec<_>>().join("\n");
     assert_eq!(body(&copied), body(&want));
-    assert!(copied.starts_with("Crake log, "));
+    assert_eq!(copied.lines().next(), Some("Crake · Today"));
+    assert!(!copied.contains("git.acme.internal"));
+    w.click("hide-log-hosts", cx);
+    w.click("copy-log", cx);
+    assert!(
+        cx.read_from_clipboard()
+            .unwrap()
+            .text()
+            .unwrap()
+            .contains("git.acme.internal")
+    );
+    w.click("close-report", cx);
 
     let closed = std::rc::Rc::new(std::cell::Cell::new(false));
     let flag = closed.clone();
@@ -360,6 +437,24 @@ fn a_press_opens_a_rows_race(cx: &mut TestAppContext) {
     let opened = |cx: &mut TestAppContext| w.view.read_with(cx, |l, _| l.opened.contains(&key));
     let row = gpui_kit::SharedString::from(format!("row:{key}"));
     let show_in = gpui_kit::SharedString::from(format!("show-in:{key}"));
+    cx.update_window(w.window, |_, window, cx| {
+        window.render_frame(cx);
+        let summary = window.find(row.clone()).bounds();
+        assert_eq!(
+            summary.left(),
+            window.find("days").bounds().left() + px(116.),
+            "time and rail are outside the button"
+        );
+        let badge = window.find(show_in.clone()).bounds();
+        window.hover(row.clone(), cx);
+        window.render_frame(cx);
+        assert_eq!(
+            window.find(show_in.clone()).bounds(),
+            badge,
+            "hover must not move the target"
+        );
+    })
+    .unwrap();
     w.click(row.clone(), cx);
     assert!(opened(cx), "the press opens it");
     w.enter(cx);
