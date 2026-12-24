@@ -26,6 +26,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
   tunnel, you can close a list or setting while it’s still opening. With
   reduced motion, changes appear at once.
 
+### Fixed
+
+- **Two security fixes for reading network packets.** Crake now uses
+  etherparse 0.20.5 and 0.21.2. They fix how the library reads address
+  requests and joins fragments of a packet.
+
 ## 0.22.5 (2026-12-14)
 
 ### Better
