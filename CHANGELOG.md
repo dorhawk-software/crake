@@ -31,6 +31,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **Two security fixes for reading network packets.** Crake now uses
   etherparse 0.20.5 and 0.21.2. They fix how the library reads address
   requests and joins fragments of a packet.
+- **A security fix for how Crake’s parts talk to each other.** On Linux,
+  another program on the computer could send a message that cut Crake’s
+  service off from the app until it restarted. Crake now uses zbus 5.19.1
+  and 6.9.0, which ignore such messages.
 
 ## 0.22.5 (2026-12-14)
 
