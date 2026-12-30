@@ -16,7 +16,8 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   craked refuses them on every system and the app says "unavailable";
   they come back before the next feature release, once blocking is proven on
   each system (`route-transfer-proposal.md`). A short name's Undo and Redo
-  still work.
+  still work. Not tested: a split-horizon name whose route isn't saved
+  (`Checked::SaveFailed`), as its check needs a tunnel that answers.
 - **ipstack vendored from its main until 1.0.2 (the user, 2026-12-05).**
   1.0.1 carries no half-close, which container and VM tunnels need;
   upstream fixed it in November, unreleased. Once 1.0.2 is on crates.io,

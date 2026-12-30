@@ -85,7 +85,10 @@ async fn handle(mgr: &Arc<Manager>, mut msg: Message, whole: Vec<Vec<u8>>) -> Me
                 whole.iter().filter_map(|m| dns::parse_message(m)).collect()
             };
             for answer in answers {
-                mgr.learn_from_dns(&tunnel, answer).await;
+                if !mgr.learn_from_dns(&tunnel, answer).await {
+                    msg.set_verdict(Verdict::Drop);
+                    return msg;
+                }
             }
         }
         None => {

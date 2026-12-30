@@ -236,6 +236,7 @@ impl Manager {
                         .await
                 {
                     tracing::error!("routing {a} for {tunnel}: {e:#}");
+                    return crate::hush::reply_code(query, 2);
                 }
             }
         }

@@ -306,40 +306,41 @@ impl Manager {
         if let Some(reply) = reply {
             let addrs = dns::records(&reply);
             if !addrs.is_empty() {
-                self.follow_addrs(&way.name, &name, &addrs).await;
+                if !self.follow_addrs(&way.name, &name, &addrs).await {
+                    return Follow::Instead(question.servfail().expect("valid DNS question"));
+                }
                 return dns::rewrite(question, reply).map_or(Follow::Let, Follow::Instead);
             }
         }
         if let Some(answer) = dns::parse_message(payload) {
             self.remember_names(&answer);
-            self.follow_addrs(&way.name, &name, &answer.addrs).await;
+            if !self.follow_addrs(&way.name, &name, &answer.addrs).await {
+                return Follow::Instead(question.servfail().expect("valid DNS question"));
+            }
         }
         Follow::Let
     }
 
     /// A tunnel's DNS answered with a name you added: to this tunnel or
-    /// another. True when it was.
-    pub(super) async fn follow_from_dns(&self, answer: &Answer) -> bool {
-        let Some((name, way)) =
-            Name::new(&answer.name).and_then(|n| self.following(&n).map(|way| (n, way)))
-        else {
-            return false;
-        };
-        self.follow_addrs(&way.name, &name, &answer.addrs).await;
-        true
+    /// another. None for other names; false if following failed.
+    pub(super) async fn follow_from_dns(&self, answer: &Answer) -> Option<bool> {
+        let name = Name::new(&answer.name)?;
+        let way = self.following(&name)?;
+        Some(self.follow_addrs(&way.name, &name, &answer.addrs).await)
     }
 
     /// The addresses of a name you added, through its tunnel.
-    async fn follow_addrs(&self, name: &str, host: &Name, addrs: &[IpAddr]) {
+    async fn follow_addrs(&self, name: &str, host: &Name, addrs: &[IpAddr]) -> bool {
         let _ops = self.ops.lock().await;
         let Ok(Guarded {
             label,
             gateways: gw,
         }) = self.prepare(name)
         else {
-            return;
+            return false;
         };
         let may = self.by_hand(name);
+        let mut confirmed = true;
         for addr in addrs {
             let target = Target::host(*addr);
             let left = self.is_direct(name, *addr)
@@ -354,6 +355,7 @@ impl Manager {
                 continue;
             }
             if let Err(e) = self.follow_one(name, host, *addr).await {
+                confirmed = false;
                 tracing::error!("following {host} ({addr}) for {name}: {e:#}");
                 self.log.system(
                     Some(name),
@@ -362,6 +364,7 @@ impl Manager {
                 );
             }
         }
+        confirmed
     }
 
     pub(super) async fn follow_one(&self, name: &str, host: &Name, addr: IpAddr) -> Result<()> {

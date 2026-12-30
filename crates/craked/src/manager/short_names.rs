@@ -49,7 +49,9 @@ impl Manager {
                 name: full.clone(),
                 addrs,
             };
-            self.learn_answer(&tunnel, &answer, Why::TunnelDomain).await;
+            if !self.learn_answer(&tunnel, &answer, Why::TunnelDomain).await {
+                return crate::hush::reply_code(query, 2);
+            }
         }
         dns::short_answer(&short, &full, reply)
     }

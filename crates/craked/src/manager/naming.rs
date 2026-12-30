@@ -11,6 +11,7 @@ const SEEN_NAMES_MAX: usize = 4096;
 
 /// What checking a split-horizon name's own addresses through a tunnel came to.
 enum Checked {
+    SaveFailed,
     /// They go through the tunnel now: the tunnel's answer is the one.
     Routed,
     /// They answer through it, but stay direct: you sent them direct, or
@@ -60,14 +61,38 @@ async fn not_the_tunnels(mark: u32, private: IpAddr, public: Option<IpAddr>) -> 
 }
 
 impl Manager {
+    #[cfg(any(target_os = "macos", windows, test))]
+    pub async fn tunnel_reply(
+        &self,
+        device: &str,
+        // practices-allow types: original DNS wire question
+        query: &[u8],
+        // practices-allow types: unmodified DNS reply from the upstream resolver
+        reply: Vec<u8>,
+        // practices-allow types: wire bytes for the local DNS server
+    ) -> Option<Vec<u8>> {
+        if let (Some(tunnel), Some(parsed)) = (
+            self.tunnel_of_device(device),
+            crate::dns::parse_message(&reply),
+        ) && !self.learn_from_dns(&tunnel, parsed).await
+        {
+            return crate::hush::reply_code(query, 2);
+        }
+        Some(reply)
+    }
+
     /// Called with each DNS answer from a tunnel's DNS servers, before the
     /// answer is let through. Names outside the tunnel's domains are ignored.
-    pub async fn learn_from_dns(&self, name: &str, answer: Answer) {
-        if answer.addrs.is_empty() || self.follow_from_dns(&answer).await {
-            return;
+    /// False means an attempted route failed: withhold the whole reply.
+    pub async fn learn_from_dns(&self, name: &str, answer: Answer) -> bool {
+        if answer.addrs.is_empty() {
+            return true;
+        }
+        if let Some(ok) = self.follow_from_dns(&answer).await {
+            return ok;
         }
         if !dns::in_domains(&answer.name, &self.domains(name)) {
-            return;
+            return true;
         }
         // The last good answer, for when this DNS stops answering (7h).
         {
@@ -79,7 +104,7 @@ impl Manager {
                 store.save();
             }
         }
-        self.learn_answer(name, &answer, Why::TunnelDomain).await;
+        self.learn_answer(name, &answer, Why::TunnelDomain).await
     }
 
     /// Called with each public DNS answer (a whole packet), before it's let
@@ -178,17 +203,32 @@ impl Manager {
             {
                 continue;
             }
-            let answer = Answer {
-                name: failure.name.clone(),
-                addrs,
-            };
-            self.learn_answer(&tunnel, &answer, Why::PublicFailed).await;
-            return dns::rewrite(&failure, reply);
+            return self.rescued(&tunnel, &failure, reply).await;
         }
         tracing::debug!("rescue {}: no tunnel knows it ({asked:?})", failure.name);
         let mut unknown = self.unknown.lock().unwrap();
         unknown.keep(&failure, asked, Instant::now());
         None
+    }
+
+    /// Routes what a tunnel's DNS said about a name public DNS doesn't know,
+    /// then hands its answer over: a failure instead when the route isn't saved.
+    pub(super) async fn rescued(
+        &self,
+        // practices-allow types: a tunnel's name, the key every Manager call takes
+        tunnel: &str,
+        failure: &dns::Failure,
+        reply: hickory_proto::op::Message,
+        // practices-allow types: wire bytes for the local DNS server
+    ) -> Option<Vec<u8>> {
+        let answer = Answer {
+            name: failure.name.clone(),
+            addrs: dns::records(&reply),
+        };
+        if !self.learn_answer(tunnel, &answer, Why::PublicFailed).await {
+            return failure.servfail();
+        }
+        dns::rewrite(failure, reply)
     }
 
     /// A public answer for a name under a tunnel's organisation (the
@@ -227,7 +267,7 @@ impl Manager {
                 continue;
             }
             let Some(reply) = ask(&device, &servers, &question.name, question.qtype).await else {
-                asked = asked.and(Asked::OneDidnt);
+                asked = Asked::OneDidnt;
                 continue;
             };
             if reply.metadata.response_code == ResponseCode::NXDomain {
@@ -251,7 +291,7 @@ impl Manager {
                     continue;
                 };
                 let Some(theirs) = ask(&device, &servers, &question.name, other).await else {
-                    asked = asked.and(Asked::OneDidnt);
+                    asked = Asked::OneDidnt;
                     continue;
                 };
                 let private = own_of(&theirs, &public, &learning, &question.name);
@@ -263,6 +303,7 @@ impl Manager {
                     addrs: private,
                 };
                 match self.route_own(&tunnel, &own).await {
+                    Checked::SaveFailed => return question.servfail(),
                     Checked::Routed => {}
                     Checked::Unreached => {
                         asked = asked.and(Asked::Unreached);
@@ -280,6 +321,7 @@ impl Manager {
                 addrs: private,
             };
             match self.route_own(&tunnel, &own).await {
+                Checked::SaveFailed => return question.servfail(),
                 Checked::Unreached => asked = asked.and(Asked::Unreached),
                 Checked::NoSplit => {}
                 Checked::LeftDirect => return None,
@@ -327,7 +369,9 @@ impl Manager {
         } else {
             Why::PrivateAddress
         };
-        self.learn_answer(tunnel, own, why).await;
+        if !self.learn_answer(tunnel, own, why).await {
+            return Checked::SaveFailed;
+        }
         if covered(&self.hosts) {
             Checked::Routed
         } else {
@@ -380,18 +424,19 @@ impl Manager {
     }
 
     /// Route the addresses of one answer through the tunnel, and say so.
-    pub(super) async fn learn_answer(&self, name: &str, answer: &Answer, why: Why) {
+    pub(super) async fn learn_answer(&self, name: &str, answer: &Answer, why: Why) -> bool {
         let _ops = self.ops.lock().await;
         let Ok(Guarded {
             label,
             gateways: gw,
         }) = self.prepare(name)
         else {
-            return;
+            return false;
         };
         let learning = self.learning(name);
         let asks = self.asks(name);
         let mut sent = Vec::new();
+        let mut confirmed = true;
         for addr in &answer.addrs {
             // Outside a managed tunnel's scope: not this tunnel's business.
             if !learning.allows(Some(&answer.name), *addr) {
@@ -436,7 +481,14 @@ impl Manager {
             };
             match self.learn_one(name, *addr, Some(&answer.name), how).await {
                 Ok(()) => sent.push(addr.to_string()),
-                Err(e) => tracing::error!("learning {addr} for {name}: {e:#}"),
+                Err(e) => {
+                    confirmed = false;
+                    self.log.system(
+                        Some(name),
+                        format!("Crake couldn’t confirm the route for {addr}."),
+                        Some(e.to_string()),
+                    );
+                }
             }
         }
         if asks {
@@ -454,7 +506,7 @@ impl Manager {
                 }
             };
             self.ask_first(name, &label, &answer.name, why, &addrs);
-            return;
+            return true;
         }
         if !sent.is_empty() {
             self.record_hosts(
@@ -482,6 +534,7 @@ impl Manager {
                 sent.clone(),
             );
         }
+        confirmed
     }
 }
 
@@ -499,6 +552,7 @@ pub(super) async fn ask(
 
 /// `ask`, giving each server `wait` to answer.
 pub(super) async fn ask_within(
+    // practices-allow types: system interface name for socket binding
     device: &str,
     servers: &[Ipv4Addr],
     name: &str,

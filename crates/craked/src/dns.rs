@@ -169,6 +169,13 @@ pub struct Failure {
     query: Query,
 }
 
+impl Failure {
+    // practices-allow types: DNS wire response including the question
+    pub fn servfail(&self) -> Option<Vec<u8>> {
+        crate::hush::reply_code(&query(self.id, &self.name, self.qtype), 2)
+    }
+}
+
 pub fn public_failure(payload: &[u8]) -> Option<Failure> {
     let msg = Message::from_vec(payload).ok()?;
     if msg.metadata.response_code != ResponseCode::NXDomain {

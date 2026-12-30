@@ -147,13 +147,7 @@ async fn answer(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> 
                 // SERVFAIL: the tunnel's DNS didn't answer.
                 return crate::hush::reply_code(query, 2);
             };
-            if let (Some(tunnel), Some(parsed)) = (
-                mgr.tunnel_of_device(&device),
-                crate::dns::parse_message(&reply),
-            ) {
-                mgr.learn_from_dns(&tunnel, parsed).await;
-            }
-            Some(reply)
+            mgr.tunnel_reply(&device, query, reply).await
         }
     }
 }
