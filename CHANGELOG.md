@@ -36,6 +36,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   service off from the app until it restarted, or made it use up to 3 GB of
   memory. Crake now uses zbus 5.19.2 and 6.11.0, and zvariant 5.15.2, which
   fix both.
+- **Crake installs on Arch Linux again.** Arch no longer offers the
+  `gcc-libs` package Crake asked for. Crake now asks for `libgcc`, the part
+  it uses.
 
 ## 0.22.5 (2026-12-14)
 

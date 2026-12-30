@@ -19,7 +19,11 @@ fn a31_crosshair_inspects_the_legend_plot_and_axis(cx: &mut TestAppContext) {
         cx.update_window(w.window, |_, window, cx| {
             window.render_frame(cx);
             let chart = window.find("hour").bounds();
-            window.simulate_mouse_move(chart.origin + gpui_kit::point(px(393.), px(offset)), cx);
+            // From the right edge, where now is: Windows draws no border around
+            // the panel, so its chart is 2 px wider and a fixed place from the
+            // left missed the mark there.
+            let mark = gpui_kit::point(chart.size.width - px(25.), px(offset));
+            window.simulate_mouse_move(chart.origin + mark, cx);
         })
         .unwrap();
         cx.run_until_parked();

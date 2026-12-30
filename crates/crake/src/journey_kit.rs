@@ -66,7 +66,7 @@ pub(crate) fn click(
     id: impl Into<gpui_kit::ElementId>,
 ) {
     let id = id.into();
-    settle(cx, w);
+    let w = settle(cx, w);
     if std::env::var_os("CRAKE_JOURNEY_DEBUG").is_some() {
         cx.update_window(w, |_, window, cx| {
             window.render_frame(cx);
@@ -91,9 +91,12 @@ pub(crate) fn click(
 /// A few frames, as a screen would draw them: a window that fits itself
 /// to its content (New tunnel) resizes on the frame after it measures.
 /// GPUI's test platform takes a resize without telling the window, as a
-/// window system's configure event would: it's delivered here.
-pub(crate) fn settle(cx: &mut TestAppContext, w: AnyWindowHandle) {
+/// window system's configure event would: it's delivered here. Returns the
+/// window to go on with (`shown`).
+pub(crate) fn settle(cx: &mut TestAppContext, w: AnyWindowHandle) -> AnyWindowHandle {
+    let mut w = w;
     for _ in 0..3 {
+        w = shown(cx, w);
         let asked = cx
             .update_window(w, |_, window, cx| {
                 window.render_frame(cx);
@@ -101,11 +104,30 @@ pub(crate) fn settle(cx: &mut TestAppContext, w: AnyWindowHandle) {
                 (asked != window.viewport_size()).then_some(asked)
             })
             .unwrap();
+        // What waits for the next frame (the panel's fit) runs with it.
+        cx.update_window(w, |_, window, cx| {
+            window.simulate_next_frame(cx);
+        })
+        .unwrap();
+        w = shown(cx, w);
         if let Some(size) = asked {
             cx.simulate_window_resize(w, size);
         }
         cx.run_until_parked();
     }
+    shown(cx, w)
+}
+
+/// The window a person sees where `w` was. Opening upward (Windows), a
+/// panel GPUI's test platform can't resize in place reopens at its measured
+/// height (`refit_panel`): the old handle then names a window that's gone.
+fn shown(cx: &mut TestAppContext, w: AnyWindowHandle) -> AnyWindowHandle {
+    cx.update(|cx| {
+        if w.downcast::<panel::Panel>().is_none() || cx.windows().contains(&w) {
+            return w;
+        }
+        cx.global::<Shell>().panel.unwrap_or(w)
+    })
 }
 
 pub(crate) fn type_into(

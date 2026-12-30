@@ -9,7 +9,7 @@ pkgdesc="VPN client that routes only what needs the tunnel"
 arch=('x86_64')
 url="https://dorhawk.software/crake/"
 license=('GPL-3.0-or-later' 'OFL-1.1')
-depends=('glibc' 'gcc-libs' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11'
+depends=('glibc' 'libgcc' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11'
          'nftables' 'iproute2' 'systemd' 'polkit' 'dbus' 'curl')
 # rust-musl: the helper for tunnels through another machine is static.
 makedepends=('rust' 'rust-musl' 'cmake' 'pkgconf' 'fontconfig' 'freetype2')

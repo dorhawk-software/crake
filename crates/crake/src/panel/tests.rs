@@ -53,6 +53,7 @@ impl Opened {
     }
 }
 
+mod fits;
 mod linked;
 
 #[gpui_kit::test]
