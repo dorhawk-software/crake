@@ -113,7 +113,7 @@ impl Manager {
             tunnel: Some(owner.to_owned()),
             message: format!("{host} can't go through {label}."),
             reason: Some(format!(
-                "Its address, {addr}, already goes through {owner_label}{theirs}. One address goes through one tunnel at a time; you can move it to {label}."
+                "Its address, {addr}, already goes through {owner_label}{theirs}. Moving it to {label} is temporarily unavailable."
             )),
             hosts: vec![addr.to_string()],
             others: vec![tunnel.to_owned()],

@@ -152,11 +152,14 @@ async fn an_added_name_keeps_its_tunnel_whatever_its_addresses_become() {
     answered(mgr, "dev.nordbank.example", "203.0.113.98").await;
     assert_eq!(mgr.get("acme").unwrap().hosts, 0);
 
-    // Redo in the log brings it back, Undo takes it off again.
-    mgr.redo("acme", &["dev.nordbank.example"]).await.unwrap();
-    assert_eq!(mgr.added("acme").len(), 1);
-    mgr.undo("acme", &["dev.nordbank.example"]).await.unwrap();
+    // An old action cannot revive a name or remove a later addition.
+    assert!(mgr.redo("acme", &["dev.nordbank.example"]).await.is_err());
     assert!(mgr.added("acme").is_empty());
+    mgr.add("acme", &what("dev.nordbank.example"))
+        .await
+        .unwrap();
+    assert!(mgr.undo("acme", &["dev.nordbank.example"]).await.is_err());
+    assert_eq!(mgr.added("acme").len(), 1);
 }
 
 #[tokio::test]

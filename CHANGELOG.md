@@ -45,6 +45,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **A host could go direct while changing tunnels.** Moving hosts between
+  tunnels, Undo and Redo are temporarily unavailable on Linux, macOS and
+  Windows. Older apps may still offer these actions. Crake refuses them
+  and leaves the current routes in place.
 - **Routed hosts have their familiar mark again.** The two strokes are
   equally wide and stand on the same line in the tray, charts, log and Settings.
 

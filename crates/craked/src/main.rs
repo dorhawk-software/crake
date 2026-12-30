@@ -374,8 +374,7 @@ const HELP: &str = "\
   pin <ip or net/len>   keep a host or network on the tunnel
   unpin <ip or net/len> a pinned host goes back to expiring; a network goes direct
   forget <what>         stop sending it through the tunnel, now
-  undo <ip>             send a learned host direct, and keep it direct
-  redo <ip>             take back an undo
+  undo, redo            temporarily unavailable; routes stay as they are
   list                  what goes through the tunnel";
 
 /// A target and its name, in `list`.

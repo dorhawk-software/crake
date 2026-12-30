@@ -14,6 +14,11 @@ pub mod report;
 pub mod setting_names;
 pub mod trouble;
 
+/// Older clients can send these actions long after a route has changed.
+pub fn route_actions_paused() -> &'static str {
+    "Moving hosts, Undo and Redo are temporarily unavailable. No routes were changed."
+}
+
 /// Where craked keeps its state and log, its own alone (craked's
 /// `config::own_state_dir`; Settings → Privacy says it).
 #[cfg(target_os = "linux")]

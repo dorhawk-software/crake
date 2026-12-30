@@ -112,65 +112,20 @@ impl Manager {
         Ok(())
     }
 
-    /// Send learned hosts direct and keep them direct: Crake won't learn them
-    /// for this tunnel again until you redo. Several addresses are one
-    /// decision (a name that resolved to several).
+    /// Legacy actions have no decision identity. Even an exact address
+    /// match can refer to an earlier owner. Never translate Undo to Forget.
     pub async fn undo(&self, name: &str, inputs: &[&str]) -> Result<String> {
-        if let [one] = inputs
-            && let Ok(what) = one.parse::<What>()
-            && let Some(gone) = self.forget_added(name, &what).await
-        {
-            return gone;
+        self.entry(name)?;
+        if inputs.is_empty() {
+            bail!("Which host?")
         }
-        let _ops = self.ops.lock().await;
-        let label = self.prepare(name)?.label;
-        let addrs = hosts_of(inputs, &label)?;
-        let shown = {
-            let mut store = self.hosts.lock().unwrap();
-            let th = store.tunnel(name);
-            if let Some(a) = addrs
-                .iter()
-                .find(|a| th.pinned.contains(&Target::host(**a)))
-            {
-                bail!("{a} is pinned to {label}. Unpin it first.");
-            }
-            let mut any = false;
-            for a in &addrs {
-                any |= th.learned.remove(a).is_some();
-                th.direct.insert(*a);
-            }
-            if !any {
-                bail!("{} isn't sent through {label}.", join(&addrs));
-            }
-            let shown = th
-                .names
-                .get(&addrs[0])
-                .cloned()
-                .unwrap_or_else(|| join(&addrs));
-            store.save();
-            shown
-        };
-        if self.is_routed(name) {
-            for a in &addrs {
-                self.routing.remove_learned(name, *a).await?;
-            }
-        }
-        let msg = format!("{shown} goes direct again.");
-        self.record_hosts(
-            LogKind::Undone,
-            name,
-            &msg,
-            "You undid the route. Crake won\u{2019}t learn this host again on its own.".into(),
-            addrs.iter().map(IpAddr::to_string).collect(),
-        );
-        Ok(msg)
+        bail!(crake_proto::route_actions_paused())
     }
 
-    /// Send hosts through `to` instead of `from` (another tunnel answered for
-    /// them too). They stay direct for `from` until redone there.
+    /// Preserve validation errors for old callers. No remove-first move
+    /// can guarantee that packets stay inside a tunnel.
     pub async fn move_hosts(&self, from: &str, to: &str, inputs: &[&str]) -> Result<String> {
-        let _ops = self.ops.lock().await;
-        let from_label = self.prepare(from)?.label;
+        self.entry(from)?;
         let Guarded {
             label: to_label,
             gateways: gw,
@@ -181,56 +136,17 @@ impl Manager {
             let known = th_name(&self.hosts.lock().unwrap(), from, *a);
             self.check_scope(to, &to_label, Target::host(*a), known.as_deref())?;
         }
-        let shown = {
-            let mut store = self.hosts.lock().unwrap();
-            let th = store.tunnel(from);
-            if let Some(a) = addrs
-                .iter()
-                .find(|a| th.pinned.contains(&Target::host(**a)))
-            {
-                bail!("{a} is pinned to {from_label}. Unpin it first.");
-            }
-            for a in &addrs {
-                th.learned.remove(a);
-                th.direct.insert(*a);
-            }
-            let shown = th.names.get(&addrs[0]).cloned();
-            store.save();
-            shown.unwrap_or_else(|| join(&addrs))
-        };
-        if self.is_routed(from) {
-            for a in &addrs {
-                self.routing.remove_learned(from, *a).await?;
-            }
-        }
-        for a in &addrs {
-            {
-                let mut store = self.hosts.lock().unwrap();
-                store.tunnel(to).direct.remove(a);
-            }
-            let known = th_name(&self.hosts.lock().unwrap(), from, *a);
-            self.learn_one(to, *a, known.as_deref(), "you").await?;
-        }
-        let msg = format!("Sent {shown} through {to_label} instead of {from_label}.");
-        self.record_hosts(
-            LogKind::Routed,
-            to,
-            &msg,
-            format!("You chose {to_label}. {}", self.expiry_sentence(to)),
-            addrs.iter().map(IpAddr::to_string).collect(),
-        );
-        Ok(msg)
+        bail!(crake_proto::route_actions_paused())
     }
 
-    /// Take back an undo: send the hosts through the tunnel again.
+    /// A replay could override a newer direct exception or re-add a name.
     pub async fn redo(&self, name: &str, inputs: &[&str]) -> Result<String> {
         if let [one] = inputs
             && let Ok(what) = one.parse::<What>()
             && matches!(what, What::Name(_) | What::Like(_))
         {
-            return self.add(name, &what).await;
+            bail!(crake_proto::route_actions_paused())
         }
-        let _ops = self.ops.lock().await;
         let Guarded {
             label,
             gateways: gw,
@@ -241,33 +157,7 @@ impl Manager {
             let known = th_name(&self.hosts.lock().unwrap(), name, *a);
             self.check_scope(name, &label, Target::host(*a), known.as_deref())?;
         }
-        let shown = {
-            let mut store = self.hosts.lock().unwrap();
-            let mut any = false;
-            {
-                let th = store.tunnel(name);
-                for a in &addrs {
-                    any |= th.direct.remove(a);
-                }
-            }
-            if !any {
-                bail!("{} wasn't sent direct by you.", join(&addrs));
-            }
-            store.save();
-            th_name(&store, name, addrs[0]).unwrap_or_else(|| join(&addrs))
-        };
-        for a in &addrs {
-            self.learn_one(name, *a, None, "you").await?;
-        }
-        let msg = format!("Sent {shown} through {label} again.");
-        self.record_hosts(
-            LogKind::Routed,
-            name,
-            &msg,
-            "You redid it.".into(),
-            addrs.iter().map(IpAddr::to_string).collect(),
-        );
-        Ok(msg)
+        bail!(crake_proto::route_actions_paused())
     }
 
     /// Keep a host or network on the tunnel until unpinned.

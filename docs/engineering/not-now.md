@@ -11,6 +11,12 @@ recorded where they belong: the WFP driver and OpenVPN on Windows
 "Start at login" on macOS (Releases), distros without systemd-resolved,
 the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
 
+- **Move, Undo and Redo of hosts are switched off (the user, December
+  2026).** Changing a host's tunnel could send it direct for a moment.
+  craked refuses them on every system and the app says "unavailable";
+  they come back before the next feature release, once blocking is proven on
+  each system (`route-transfer-proposal.md`). A short name's Undo and Redo
+  still work.
 - **ipstack vendored from its main until 1.0.2 (the user, 2026-12-05).**
   1.0.1 carries no half-close, which container and VM tunnels need;
   upstream fixed it in November, unreleased. Once 1.0.2 is on crates.io,

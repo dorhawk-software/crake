@@ -368,7 +368,7 @@ impl Manager {
                         tunnel: Some(name.clone()),
                         message: format!("{} {verb} for {shown} too.", and_list(&labels)),
                         reason: Some(format!(
-                            "Crake sent it through {label}, first in order. You can move it."
+                            "Crake sent it through {label}, first in order. Moving hosts is temporarily unavailable."
                         )),
                         hosts: vec![dst.to_string()],
                         others: others.iter().map(|j| candidates[*j].0.clone()).collect(),

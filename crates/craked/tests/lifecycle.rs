@@ -430,11 +430,17 @@ async fn a_refused_openvpn3_session_says_why() {
 async fn forgetting_all_a_tunnel_learned_keeps_what_was_pinned() {
     let dir = tempfile::tempdir().unwrap();
     let cfg = setup(dir.path(), FAKE);
+    // A direct exception saved by an earlier release.
+    let mut store = craked::hosts::HostStore::load(&cfg.state_path);
+    store
+        .tunnel("acme")
+        .direct
+        .insert("10.40.0.6".parse().unwrap());
+    store.save();
     let mgr = Manager::new(cfg).unwrap();
     mgr.add_host("acme", "10.40.0.5").await.unwrap();
-    mgr.add_host("acme", "10.40.0.6").await.unwrap();
     mgr.pin("acme", "10.40.0.7").await.unwrap();
-    mgr.undo("acme", &["10.40.0.6"]).await.unwrap();
+    assert!(mgr.hosts("acme").await.unwrap().iter().any(|r| r.direct));
     let said = mgr.forget_learned("acme").await.unwrap();
     assert_eq!(said, "Forgot the 1 host Crake learned for ACME.");
     let rows = mgr.hosts("acme").await.unwrap();
@@ -558,9 +564,9 @@ async fn an_address_another_tunnel_has_stays_there_and_says_so() {
     // Adding it by hand is refused the same way.
     let refused = mgr.add_host(&b, "10.0.0.1").await.unwrap_err();
     assert!(format!("{refused:#}").contains("already goes through Initech"));
-    // Moving it is the user's choice.
-    mgr.move_hosts(&a, &b, &["10.0.0.1"]).await.unwrap();
-    assert!(sends(&mgr, &b, "10.0.0.1").await && !sends(&mgr, &a, "10.0.0.1").await);
+    let refusal = mgr.move_hosts(&a, &b, &["10.0.0.1"]).await.unwrap_err();
+    assert_eq!(refusal.to_string(), crake_proto::route_actions_paused());
+    assert!(sends(&mgr, &a, "10.0.0.1").await && !sends(&mgr, &b, "10.0.0.1").await);
 
     // The same for an IPv6 address both companies use.
     mgr.add_host(&a, "fd00::1").await.unwrap();

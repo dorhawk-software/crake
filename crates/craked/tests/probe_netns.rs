@@ -501,15 +501,15 @@ async fn connections_that_fail_directly_are_tried_through_the_tunnel() {
     );
     assert!(!set.contains("10.70.0.7"), "{set}");
 
-    // Undo: direct again, and stays direct.
-    mgr.undo("acme", &["10.70.0.5"]).await.unwrap();
-    assert!(!sh("nft list set inet crake learned_acme").contains("10.70.0.5"));
+    // Legacy requests cannot change either the kernel set or saved ownership.
+    assert!(mgr.undo("acme", &["10.70.0.5"]).await.is_err());
+    assert!(sh("nft list set inet crake learned_acme").contains("10.70.0.5"));
     let rows = mgr.hosts("acme").await.unwrap();
     assert!(
         rows.iter()
-            .any(|r| r.direct && r.target.to_string() == "10.70.0.5")
+            .any(|r| !r.direct && r.target.to_string() == "10.70.0.5")
     );
-    mgr.redo("acme", &["10.70.0.5"]).await.unwrap();
+    assert!(mgr.redo("acme", &["10.70.0.5"]).await.is_err());
     assert!(sh("nft list set inet crake learned_acme").contains("10.70.0.5"));
 
     forget_is_not_forbid(&mgr).await;
@@ -532,8 +532,6 @@ async fn connections_that_fail_directly_are_tried_through_the_tunnel() {
         r#""race":{"direct":"unreachable","through_ms":"#,
         "Left 10.70.0.7 alone.",
         "No answer just then, directly or through ACME. Nothing was changed.",
-        "10.70.0.5 goes direct again.",
-        "Sent 10.70.0.5 through ACME again.",
     ] {
         assert!(log.contains(want), "missing {want:?} in\n{log}");
     }

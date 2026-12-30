@@ -274,6 +274,8 @@ prefer code that fails loudly over a silent stub. Done items leave the
 list. Each item's history and detail: **docs/engineering/not-now.md**; in
 one line each:
 
+- Move, Undo and Redo of hosts: refused until blocking is proven on each
+  system; they return before the next feature release.
 - ipstack vendored from its main (the half-close container tunnels need)
   until its 1.0.2 is released: then drop `vendor/ipstack`.
 - Zed upstream, GPUI change 3 (Xft.dpi at runtime): the branch is ready;
