@@ -33,8 +33,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
   requests and joins fragments of a packet.
 - **A security fix for how Crake’s parts talk to each other.** On Linux,
   another program on the computer could send a message that cut Crake’s
-  service off from the app until it restarted. Crake now uses zbus 5.19.1
-  and 6.9.0, which ignore such messages.
+  service off from the app until it restarted, or made it use up to 3 GB of
+  memory. Crake now uses zbus 5.19.2 and 6.11.0, and zvariant 5.15.2, which
+  fix both.
 
 ## 0.22.5 (2026-12-14)
 
