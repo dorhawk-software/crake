@@ -65,6 +65,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_
 system-configuration = "0.8"
 
 [dev-dependencies]
+crake-os = { path = "../crake-os", features = ["test-loopback"] }
 tempfile = "3"
 # Paused time: a held DNS question's seconds pass at once (dns_server's tests).
 tokio = { workspace = true, features = ["test-util"] }

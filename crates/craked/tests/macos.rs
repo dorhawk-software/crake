@@ -332,24 +332,32 @@ fn answer(query: &[u8]) -> Vec<u8> {
 async fn the_connection_table_sees_a_stuck_connection() {
     use craked::conntrack::{Events, Kind, TcpState};
     let mut events = Events::open().unwrap();
-    // TEST-NET-1: nothing answers there.
+    // Reserve both endpoints. Darwin enters SYN_SENT but waits for the
+    // first read/write to send anything. Neither endpoint does either.
+    let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let port = listener.local_addr().unwrap().port();
     let socket = tokio::net::TcpSocket::new_v4().unwrap();
-    let connecting = tokio::spawn(socket.connect("192.0.2.1:9".parse().unwrap()));
+    socket.bind((Ipv4Addr::LOCALHOST, 0).into()).unwrap();
+    let source = socket.local_addr().unwrap().port();
+    crake_os::loopback::deferred_loopback(&socket, port.try_into().unwrap()).unwrap();
     let seen = tokio::time::timeout(std::time::Duration::from_secs(5), async {
         loop {
             let batch = events.next().await.unwrap();
-            if let Some(e) = batch
-                .iter()
-                .find(|e| e.flow.dst == Ipv4Addr::new(192, 0, 2, 1) && e.flow.dport == 9)
-            {
+            if let Some(e) = batch.iter().find(|e| {
+                e.flow.dst == Ipv4Addr::LOCALHOST && e.flow.dport == port && e.flow.sport == source
+            }) {
                 return (e.kind, e.state);
             }
         }
     })
     .await
-    .unwrap_or_else(|_| panic!("the new connection in the table\n{}", layout()));
+    .unwrap_or_else(|_| {
+        panic!(
+            "missing loopback connection {source} -> {port}\n{}",
+            layout(port)
+        )
+    });
     assert_eq!(seen, (Kind::New, Some(TcpState::SynSent)));
-    connecting.abort();
 }
 
 /// Another VPN client's DNS (AnyConnect, openconnect's vpnc-script) is a
@@ -393,7 +401,7 @@ async fn another_vpn_clients_domains_are_seen() {
 /// Where 192.0.2.1 and port 9 sit in the kernel's records, for when the
 /// table can't be read: each record (offset, length, kind), and the
 /// offsets of the address and port within the one that has them.
-fn layout() -> String {
+fn layout(port: u16) -> String {
     let buf = crake_os::macos::sysctl(c"net.inet.tcp.pcblist_n", 65536).unwrap_or_default();
     let mut out = format!("{} bytes\n", buf.len());
     let mut at = 24;
@@ -401,15 +409,18 @@ fn layout() -> String {
         let rec_len = u32::from_ne_bytes(buf[at..at + 4].try_into().unwrap()) as usize;
         let kind = u32::from_ne_bytes(buf[at + 4..at + 8].try_into().unwrap());
         let rec = &buf[at..(at + rec_len).min(buf.len())];
-        if let Some(i) = rec.windows(4).position(|w| w == [192, 0, 2, 1]) {
+        if let Some(i) = rec
+            .windows(4)
+            .position(|w| w == Ipv4Addr::LOCALHOST.octets())
+        {
             let ports: Vec<usize> = rec
                 .windows(2)
                 .enumerate()
-                .filter(|(_, w)| *w == [0, 9])
+                .filter(|(_, w)| *w == port.to_be_bytes())
                 .map(|(i, _)| i)
                 .collect();
             out += &format!(
-                "record at {at}: len {rec_len} kind {kind:#x}: 192.0.2.1 at +{i}, port 9 at {ports:?}\n"
+                "record at {at}: len {rec_len} kind {kind:#x}: loopback at +{i}, port {port} at {ports:?}\n"
             );
             out += &format!("  {:02x?}\n", &rec[..rec.len().min(120)]);
         }

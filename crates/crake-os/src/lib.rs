@@ -7,6 +7,9 @@
 
 #[cfg(target_os = "linux")]
 pub mod linux;
+#[cfg(all(target_os = "macos", feature = "test-loopback"))]
+#[path = "../tests/support/loopback.rs"]
+pub mod loopback;
 #[cfg(target_os = "macos")]
 pub mod macos;
 pub mod neighbour;
