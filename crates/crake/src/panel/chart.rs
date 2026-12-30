@@ -1,6 +1,7 @@
 //! The panel's “Last hour”: direct traffic, and a tick where Crake routed.
 
 use super::*;
+use crate::chart::{CREX_GAP, CREX_SHORT, CREX_TALL, CREX_WIDTH, CrexHeight};
 
 /// The last hour, in minutes; its middle label sits halfway.
 const HOUR: f32 = crate::units::MINUTES_PER_HOUR_F;
@@ -25,7 +26,7 @@ impl Panel {
         let marks = model.marks();
         let mut shape = crate::timeline::LAST_HOUR;
         if marks.iter().any(|m| m.routed && m.count > 1) {
-            const COUNTED_STROKES: [f32; 2] = [29., 21.];
+            const COUNTED_STROKES: [f32; 2] = CrexHeight(29.).strokes();
             shape.tick_heights = COUNTED_STROKES;
         }
         let now_minute = crate::units::epoch_minute();
@@ -117,17 +118,7 @@ impl Panel {
                                 .gap(px(4.))
                                 .child(div().w(px(4.)).h(px(10.)).bg(t.bars))
                                 .child("direct")
-                                .child(
-                                    div()
-                                        .ml(px(8.))
-                                        .flex()
-                                        .items_end()
-                                        .gap(px(2.))
-                                        .child(bar(px(10.), t.accent))
-                                        .child(
-                                            bar(px(9.), t.accent).w(px(2.)).relative().top(px(2.5)),
-                                        ),
-                                )
+                                .child(routed(t.accent).ml(px(8.)))
                                 .child("routed")
                                 .child(
                                     div()
@@ -146,7 +137,18 @@ impl Panel {
     }
 }
 
-/// A bar of the chart, in its legend.
-fn bar(height: gpui_kit::Pixels, color: gpui_kit::Rgba) -> Div {
-    div().w(px(3.)).h(height).rounded_t(px(1.5)).bg(color)
+fn routed(color: gpui_kit::Rgba) -> Div {
+    let bar = |height| {
+        div()
+            .w(px(CREX_WIDTH))
+            .h(px(height))
+            .rounded_t(px(CREX_WIDTH / 2.))
+            .bg(color)
+    };
+    div()
+        .flex()
+        .items_end()
+        .gap(px(CREX_GAP))
+        .child(bar(CREX_TALL).id("crex-tall").test_support())
+        .child(bar(CREX_SHORT).id("crex-short").test_support())
 }

@@ -369,10 +369,13 @@ Crake itself decided to send through, and stays when the user pins it; a
 host the user added, a network, or one sent direct has none (wiki was
 learned by DNS, then pinned, and lost its tick: the user, 2026-10-17).
 
-- **Icon (18 px grid):** `M6 15V4M12 15V8`, stroke 2.4, round caps, accent.
-- **In charts:** two filled bars, **flat bottom sitting exactly on the
-  baseline, rounded top**, accent colour. Widths 3–3.2, gap 4.5–5, second bar
-  about 75 % the height of the first. Use the helper below; never use
+- **Icon and legend:** the production legend before A3.1 (`a5101ad`,
+  user decision 2026-12-24) takes precedence over the HTML. Two 3 px
+  filled bars, 11 and 8 px tall, with a 2 px gap, flat on the same
+  baseline and semicircular tops. Scale the whole 8 × 11 mark uniformly.
+- **Plotted events:** retain each chart's tall height, with the shorter
+  bar exactly 8/11 as high, the same 3 px widths and 2 px gap. Both grow
+  from the baseline. Use the helper below; never use
   `stroke-linecap="round"` for chart bars (round caps poke through the baseline).
 
 ```js
@@ -380,12 +383,13 @@ const bar = (x, top, base, w) =>
   `M${x - w / 2} ${base}V${top + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${base}Z`;
 ```
 
-Related marks in the same family (18 px grid, stroke 2.4, round caps; the
+Related marks in the same family (18 px grid, filled bars for routed,
+stroke 2.4 and round caps for left alone and undone; the
 pin and the gate are from the icon set, 24 px grid, stroke 1.8):
 
 | Meaning | Path | Colour |
 | --- | --- | --- |
-| routed | `M6 15V4M12 15V8` | accent |
+| routed | `bar(6.5, 4, 15, 3)` and `bar(11.5, 7, 15, 3)` | accent |
 | left alone | `M4 9.5h10` | muted |
 | undone | `M7 5L3.5 8.5L7 12M3.5 8.5H11a3.5 3.5 0 0 1 0 7H9` | muted |
 | pinned (kept) | `M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21` | ink |

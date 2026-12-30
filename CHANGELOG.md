@@ -45,6 +45,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **Routed hosts have their familiar mark again.** The two strokes are
+  equally wide and stand on the same line in the tray, charts, log and Settings.
+
 - **Two security fixes for reading network packets.** Crake now uses
   etherparse 0.20.5 and 0.21.2. They fix how the library reads address
   requests and joins fragments of a packet.

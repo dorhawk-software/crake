@@ -32,14 +32,33 @@ struct Stroke {
     dx: f32,
     top: f32,
 }
-// literal: the chart's drawing
-const TICK: [Stroke; 2] = [Stroke { dx: -2.5, top: 23. }, Stroke { dx: 2.5, top: 37. }];
+const HEIGHTS: [f32; 2] = crate::chart::CrexHeight(BASELINE - 23.).strokes();
+const TICK: [Stroke; 2] = [
+    Stroke {
+        dx: -TICK_DX,
+        top: BASELINE - HEIGHTS[0],
+    },
+    Stroke {
+        dx: TICK_DX,
+        top: BASELINE - HEIGHTS[1],
+    },
+];
 /// How far right of its moment a tick's middle is.
-const TICK_DX: f32 = 2.5;
+const TICK_DX: f32 = crate::chart::CREX_OFFSET;
 /// A stroke's width; a ring's radius and its centre above the baseline.
-const STROKE_WIDTH: f32 = 3.;
+const STROKE_WIDTH: f32 = crate::chart::CREX_WIDTH;
 const RING_RADIUS: f32 = 4.5;
 const RING_LIFT: f32 = 8.;
+
+#[test]
+fn crex_log_tick_is_centered_on_the_event() {
+    let [tall, short] = TICK;
+    assert_eq!(STROKE_WIDTH, 3.);
+    assert_eq!(short.dx, -tall.dx);
+    assert_eq!(short.dx - tall.dx - STROKE_WIDTH, 2.);
+    assert_eq!(tall.top, 23.);
+    assert!((BASELINE - short.top - (BASELINE - tall.top) * 8. / 11.).abs() < 0.0001);
+}
 
 impl Log {
     fn end(&self) -> f32 {
@@ -386,7 +405,12 @@ fn paint_day(bounds: gpui_kit::Bounds<gpui_kit::Pixels>, window: &mut Window, p:
             let x = x_of(*m);
             for stroke in TICK {
                 let tip = top + stroke.top - CLEARANCE;
-                if let Some(p) = crate::chart::rounded_bar(x + stroke.dx, tip, baseline, 6.) {
+                if let Some(p) = crate::chart::rounded_bar(
+                    x + stroke.dx,
+                    tip,
+                    baseline,
+                    STROKE_WIDTH + 2. * CLEARANCE,
+                ) {
                     window.paint_path(p, panel);
                 }
             }

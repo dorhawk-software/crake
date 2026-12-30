@@ -17,9 +17,9 @@ const BAR_WIDTH: f32 = 9.;
 const HEADROOM: f32 = 2.;
 /// A tick's two strokes (the panel chart's): their width, heights and the
 /// space between them; the gap in the panel's colour around it.
-const TICK: f32 = 2.4;
-const TICK_HEIGHTS: [f32; 2] = [54., 42.];
-const TICK_APART: f32 = 3.1;
+const TICK: f32 = crate::chart::CREX_WIDTH;
+const TICK_HEIGHTS: [f32; 2] = crate::chart::CrexHeight(54.).strokes();
+const TICK_APART: f32 = crate::chart::CREX_GAP;
 const TICK_GAP: f32 = 1.5;
 /// The baseline's weight.
 const BASELINE: f32 = 1.5;
@@ -178,6 +178,12 @@ pub fn paint(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn crex_traffic_tick_keeps_its_tall_event_height() {
+        assert_eq!((TICK, TICK_APART), (3., 2.));
+        assert_eq!(TICK_HEIGHTS, [54., 54. * 8. / 11.]);
+    }
     use std::time::Duration;
 
     #[test]

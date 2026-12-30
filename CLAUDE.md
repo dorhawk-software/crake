@@ -186,6 +186,12 @@ gtk4 + relm4 or libadwaita (UI), oo7 (Secret Service keyring).
 
 ## UI implementation notes
 
+- **Permanent brand invariant (approved 2026-12-24):** every future design
+  and implementation keeps the Crex crex routed mark in `design/DESIGN.md`:
+  equal 3 px strokes, 11/8 px heights, 2 px gap, semicircular tops and a
+  shared flat baseline. Scale uniformly. Only plotted events keep their
+  chart height, with the 11:8 ratio, 3 px widths and 2 px gap.
+
 - Build the UI from `design/screens/`. They're HTML mockups, not code to ship;
   translate them into the chosen toolkit faithfully (spacing, sizes, copy).
 - The tray panel is Crake's own popover window under the tray icon. The native

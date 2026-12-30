@@ -1,6 +1,21 @@
 use super::*;
 
 #[gpui_kit::test]
+fn crex_legend_uses_the_original_production_bounds(cx: &mut TestAppContext) {
+    let w = open(cx, Prefs::default());
+    cx.update_window(w.window, |_, window, cx| {
+        window.render_frame(cx);
+        let tall = window.find("crex-tall").bounds();
+        let short = window.find("crex-short").bounds();
+        assert_eq!((tall.size.width, short.size.width), (px(3.), px(3.)));
+        assert_eq!((tall.size.height, short.size.height), (px(11.), px(8.)));
+        assert_eq!(tall.bottom(), short.bottom());
+        assert_eq!(short.left() - tall.right(), px(2.));
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
 fn a31_decision_row_opens_once_and_undo_stays_independent(cx: &mut TestAppContext) {
     let w = open(cx, Prefs::default());
     let at = w

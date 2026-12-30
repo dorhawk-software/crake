@@ -2,6 +2,22 @@
 
 use gpui_kit::{PathBuilder, Pixels, point, px};
 
+/// Crex crex, in logical pixels. Plotted events keep the chart's tall
+/// stroke; its companion always has the same 8:11 height ratio.
+pub const CREX_WIDTH: f32 = 3.;
+pub const CREX_GAP: f32 = 2.;
+pub const CREX_TALL: f32 = 11.;
+pub const CREX_SHORT: f32 = 8.;
+pub const CREX_OFFSET: f32 = (CREX_WIDTH + CREX_GAP) / 2.;
+
+pub struct CrexHeight(pub f32);
+
+impl CrexHeight {
+    pub const fn strokes(self) -> [f32; 2] {
+        [self.0, self.0 * CREX_SHORT / CREX_TALL]
+    }
+}
+
 /// The plot's margin inside a chart, each side: the first and last bars stay
 /// clear of the edge. Painting and pointing both go by it.
 pub const INSET: f32 = 2.;
@@ -124,4 +140,32 @@ pub fn circle(cx: f32, cy: f32, r: f32, stroke: Option<f32>) -> Option<gpui_kit:
     p.arc_to(radii, px(0.), false, true, point(px(cx - r), px(cy)));
     p.close();
     p.build().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn crex_icons_have_two_equal_round_tops_and_one_flat_baseline() {
+        let pair = "M0 11V1.5a1.5 1.5 0 0 1 3 0V11ZM5 11V4.5a1.5 1.5 0 0 1 3 0V11Z";
+        for svg in [
+            include_str!("../../../assets/icons/mark-routed.svg"),
+            include_str!("../../../assets/icons/line-routed.svg"),
+            include_str!("../../../assets/icons/tray-routed.svg"),
+            include_str!("../../../assets/icons/log-sent.svg"),
+            include_str!("../../../assets/icons/log-tick.svg"),
+            include_str!("../../../assets/icons/section-learning.svg"),
+        ] {
+            assert!(svg.contains(pair), "incorrect routed mark: {svg}");
+        }
+    }
+
+    #[test]
+    fn crex_timeline_strokes_keep_the_height_ratio() {
+        assert_eq!(super::CREX_OFFSET * 2. - super::CREX_WIDTH, 2.);
+        for shape in [crate::timeline::LAST_HOUR, crate::timeline::TODAY] {
+            assert_eq!(shape.tick, 3.);
+            let [a, b] = shape.tick_heights;
+            assert!((b - a * 8. / 11.).abs() < 0.0001);
+        }
+    }
 }

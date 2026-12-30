@@ -13,7 +13,9 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, PathBuilder, Window, canvas, div, point, px, relative};
 
-use crate::chart::{CLEARANCE, CONTOUR, On, Pointed, Pointing};
+use crate::chart::{
+    CLEARANCE, CONTOUR, CREX_OFFSET, CREX_WIDTH, CrexHeight, On, Pointed, Pointing,
+};
 use crate::model::Mark;
 use crate::theme::{Theme, fonts};
 
@@ -87,8 +89,8 @@ pub const LAST_HOUR: Shape = Shape {
     bar: 3.6,
     bar_min: 3.,
     bar_max: 26.,
-    tick: 3.2,
-    tick_heights: [40., 30.],
+    tick: CREX_WIDTH,
+    tick_heights: CrexHeight(40.).strokes(),
     count_top: 0.,
 };
 
@@ -99,8 +101,8 @@ pub const TODAY: Shape = Shape {
     bar: 7.,
     bar_min: 2.,
     bar_max: 79.,
-    tick: 3.,
-    tick_heights: [65., 49.],
+    tick: CREX_WIDTH,
+    tick_heights: CrexHeight(65.).strokes(),
     count_top: 0.,
 };
 
@@ -159,8 +161,6 @@ impl Shape {
     }
 }
 const HAIRLINE_GAP: f32 = 3.;
-/// Between a tick's two strokes.
-const STROKE_GAP: f32 = 1.8;
 /// The pointer is on a mark within this many pixels of it (on a chart at
 /// least MIN_POINT_WIDTH wide).
 const NEAR_PX: f32 = 6.;
@@ -193,16 +193,6 @@ impl Timeline {
         }
     }
 
-    /// How far right of its first stroke a tick's middle is.
-    fn tick_dx(&self) -> f32 {
-        (self.shape.tick + self.stroke_gap()) / 2.
-    }
-
-    fn stroke_gap(&self) -> f32 {
-        const DAY_GAP: f32 = 4.;
-        if self.shape.hour { STROKE_GAP } else { DAY_GAP }
-    }
-
     pub(crate) fn fraction(&self, mark: &Mark, width: f32) -> f32 {
         self.mark_x(mark, self.plot(width)) / width
     }
@@ -211,7 +201,7 @@ impl Timeline {
     fn mark_x(&self, m: &Mark, plot: Plot) -> f32 {
         plot.x(m.ago)
             + if self.shape.hour && m.routed {
-                self.tick_dx()
+                CREX_OFFSET
             } else {
                 0.
             }
@@ -272,9 +262,12 @@ impl Timeline {
     fn top_of(&self, mark: &Mark, plot: Plot) -> f32 {
         let s = self.shape;
         let [tall, _] = s.tick_heights;
-        let tick = |m: &Mark| match m.count {
-            0 | 1 => s.baseline - tall - CLEARANCE,
-            _ => s.count_top,
+        let tick = |m: &Mark| {
+            if m.count > 1 {
+                s.count_top
+            } else {
+                s.baseline - tall - CLEARANCE
+            }
         };
         if mark.routed {
             return tick(mark).min(s.baseline - tall - CLEARANCE - CONTOUR);
@@ -283,7 +276,7 @@ impl Timeline {
         let x = plot.x(mark.ago);
         self.marks
             .iter()
-            .filter(|m| m.routed && (self.mark_x(m, plot) - x).abs() <= self.tick_dx() + s.tick)
+            .filter(|m| m.routed && (self.mark_x(m, plot) - x).abs() <= CREX_OFFSET + s.tick)
             .map(tick)
             .fold(ring - CLEARANCE - CONTOUR, f32::min)
     }
@@ -429,13 +422,16 @@ impl Timeline {
     fn counts(&self, t: &Theme) -> Div {
         let mut counts = div().absolute().top_0().left_0().size_full();
         for m in self.marks.iter().filter(|m| m.routed && m.count > 1) {
+            let fraction = (self.span - m.ago) / self.span;
+            let inset = INSET * (1. - 2. * fraction);
+            let shift = if self.shape.hour { CREX_OFFSET } else { 0. };
             counts = counts.child(
                 div()
                     .absolute()
                     .top(px(self.shape.count_top))
-                    .left(relative((self.span - m.ago) / self.span))
+                    .left(relative(fraction))
                     .w(px(20.))
-                    .ml(px(-10. + 2. + self.shape.tick * 0.8))
+                    .ml(px(-10. + inset + shift))
                     .flex()
                     .justify_center()
                     .font_family(fonts::MONO)
@@ -514,8 +510,8 @@ impl Paint {
             |height: f32, g: f32| (baseline - height * g).min(baseline - crate::chart::LINE);
         let [tall, short] = s.tick_heights;
         let strokes = |x: f32| {
-            let first = if s.hour { x } else { x - tl.tick_dx() };
-            [(first, tall), (first + s.tick + tl.stroke_gap(), short)]
+            let first = if s.hour { x } else { x - CREX_OFFSET };
+            [(first, tall), (first + 2. * CREX_OFFSET, short)]
         };
         let grown = |i: usize| tl.grown.get(i).copied().unwrap_or([1., 1.]);
         let on = |i: usize| {
