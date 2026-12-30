@@ -207,8 +207,7 @@ impl Manager {
         {
             bail!("{full} isn't {short} with a domain after it.");
         }
-        {
-            let mut store = self.hosts.lock().unwrap();
+        self.hosts.lock().unwrap().edit(|store| {
             for (name, t) in &mut store.tunnels {
                 if name != tunnel {
                     t.short.remove(&short);
@@ -218,8 +217,8 @@ impl Manager {
                 .tunnel(tunnel)
                 .short
                 .insert(short.clone(), (full.clone(), hosts::now()));
-            store.save();
-        }
+            Ok(())
+        })?;
         self.offered.lock().unwrap().remove(&short);
         // The system kept public DNS's "no such name" for it.
         self.resolved.flush().await;
@@ -250,14 +249,34 @@ impl Manager {
     }
 
     /// Forget a short name chosen for `tunnel` (tunnel detail's Forget, the
-    /// panel's Undo); None if it isn't one.
+    /// panel's Undo). Only return a confirmation after a successful save.
     pub(super) async fn forget_short_name(&self, tunnel: &str, short: &str) -> Option<String> {
         let short = dns::normalize(short);
         let (full, _) = {
             let mut store = self.hosts.lock().unwrap();
-            let gone = store.tunnels.get_mut(tunnel)?.short.remove(&short)?;
-            store.save();
-            gone
+            if !store
+                .tunnels
+                .get(tunnel)
+                .is_some_and(|t| t.short.contains_key(&short))
+            {
+                return None;
+            }
+            store
+                .edit(|next| {
+                    Ok(next
+                        .tunnel(tunnel)
+                        .short
+                        .remove(&short)
+                        .expect("checked under lock"))
+                })
+                .map_err(|error| {
+                    self.log.system(
+                        Some(tunnel),
+                        format!("Crake couldn’t confirm the change to {short}."),
+                        Some(error.to_string()),
+                    );
+                })
+                .ok()?
         };
         self.resolved.flush().await;
         let msg = format!("Forgot {short}.");

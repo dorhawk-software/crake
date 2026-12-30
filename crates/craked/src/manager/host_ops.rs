@@ -3,7 +3,31 @@
 
 use super::*;
 use crate::added::What;
-use crate::hosts::Taken;
+use crate::hosts::{Forgot, RouteEdit, Taken};
+
+fn forget_routes(
+    th: &mut TunnelHosts,
+    t: Target,
+    retry: Option<RouteEdit>,
+    label: &str,
+) -> Result<Forgot> {
+    let pinned = th.pinned.remove(&t);
+    let learned = t.is_host() && th.learned.remove(&t.addr()).is_some();
+    if !pinned && !learned {
+        if let Some(RouteEdit::Forget(previous)) = retry {
+            return Ok(previous);
+        }
+        bail!("{t} isn't sent through {label}.");
+    }
+    if t.is_host() {
+        th.names.remove(&t.addr());
+        th.learned_how.remove(&t.addr());
+        for added in &mut th.added {
+            added.addrs.remove(&t.addr());
+        }
+    }
+    Ok(Forgot { pinned, learned })
+}
 
 impl Manager {
     /// Refuse what a managed tunnel's policy doesn't allow, in its words.
@@ -60,13 +84,14 @@ impl Manager {
         }
         let expiry = self.expiry_sentence(name);
         {
-            let mut store = self.hosts.lock().unwrap();
-            let th = store.tunnel(name);
-            if th.pinned.contains(&t) {
+            let store = self.hosts.lock().unwrap();
+            if store
+                .tunnels
+                .get(name)
+                .is_some_and(|th| th.pinned.contains(&t))
+            {
                 bail!("{t} is already pinned to {label}.");
             }
-            // Adding by hand overrides an earlier undo.
-            th.direct.remove(&t.addr());
         }
         self.learn_one(name, t.addr(), None, hosts::How::You)
             .await?;
@@ -90,26 +115,29 @@ impl Manager {
         dns_name: Option<&str>,
         how: hosts::How,
     ) -> Result<()> {
-        let (addr, how) = (addr.into(), how.word());
-        {
-            let mut store = self.hosts.lock().unwrap();
+        let addr = addr.into();
+        let published = self.hosts.lock().unwrap().publish(|store| {
             let th = store.tunnel(name);
-            let now = hosts::now();
-            if !th.learned.contains_key(&addr) || !th.learned_how.contains_key(&addr) {
-                th.learned_how.insert(addr, (now, how.to_owned()));
+            // Only an explicit address addition overrides a direct exception.
+            if how == hosts::How::You {
+                th.direct.remove(&addr);
             }
-            th.learned.insert(addr, now + self.timeout_for(name));
+            th.learn(
+                addr,
+                how.word(),
+                Duration::from_secs(self.timeout_for(name)),
+            );
             if let Some(n) = dns_name {
                 th.names.insert(addr, n.to_owned());
             }
-            store.save();
-        }
+            Ok(())
+        })?;
         if self.is_routed(name) {
             self.routing
                 .add_learned(name, addr, self.timeout_for(name))
                 .await?;
         }
-        Ok(())
+        published.durability
     }
 
     /// Legacy actions have no decision identity. Even an exact address
@@ -170,25 +198,31 @@ impl Manager {
         let t: Target = input.parse()?;
         guard(&label, t, &gw)?;
         self.check_scope(name, &label, t, None)?;
-        let was_learned = {
-            let mut store = self.hosts.lock().unwrap();
-            let th = store.tunnel(name);
-            if !th.pinned.insert(t) {
-                bail!("{t} is already pinned to {label}.");
-            }
-            if t.is_host() {
-                th.direct.remove(&t.addr());
-            }
-            let was = t.is_host() && th.learned.remove(&t.addr()).is_some();
-            store.save();
-            was
-        };
+        let published = self
+            .hosts
+            .lock()
+            .unwrap()
+            .route_edit(name, t, |th, retry| {
+                if !th.pinned.insert(t) {
+                    if let Some(previous @ RouteEdit::Pin { .. }) = retry {
+                        return Ok(previous);
+                    }
+                    bail!("{t} is already pinned to {label}.");
+                }
+                if t.is_host() {
+                    th.direct.remove(&t.addr());
+                }
+                Ok(RouteEdit::Pin {
+                    learned: t.is_host() && th.learned.remove(&t.addr()).is_some(),
+                })
+            })?;
         if self.is_routed(name) {
             self.routing.add_pinned(name, t, &self.pins(name)).await?;
-            if was_learned {
+            if matches!(published.value, RouteEdit::Pin { learned: true }) {
                 self.routing.remove_learned(name, t.addr()).await?;
             }
         }
+        published.durability?;
         let msg = format!("Pinned {t} to {label}.");
         self.record(
             LogKind::Routed,
@@ -219,9 +253,9 @@ impl Manager {
         let _ops = self.ops.lock().await;
         let label = self.prepare(name)?.label;
         let t: Target = input.parse()?;
-        {
-            let mut store = self.hosts.lock().unwrap();
+        let published = self.hosts.lock().unwrap().publish(|store| {
             let th = store.tunnel(name);
+            th.uncertain.remove(&t);
             if !th.pinned.remove(&t) {
                 bail!("{t} isn't pinned to {label}.");
             }
@@ -230,8 +264,8 @@ impl Manager {
                 th.learned
                     .insert(t.addr(), hosts::now() + self.timeout_for(name));
             }
-            store.save();
-        }
+            Ok(())
+        })?;
         if self.is_routed(name) {
             if t.is_host() {
                 self.routing
@@ -242,6 +276,7 @@ impl Manager {
                 .remove_pinned(name, t, &self.pins(name))
                 .await?;
         }
+        published.durability?;
         let msg = format!("Unpinned {t} from {label}.");
         let reason = if t.is_host() {
             self.expiry_sentence(name)
@@ -260,6 +295,9 @@ impl Manager {
         {
             return Ok(msg);
         }
+        if dns::short_name(&dns::normalize(input)) {
+            bail!(crake_proto::forget_uncertain());
+        }
         let what: What = input.parse()?;
         if let Some(gone) = self.forget_added(name, &what).await {
             return gone;
@@ -275,24 +313,15 @@ impl Manager {
     async fn forget_target(&self, name: &str, t: Target) -> Result<String> {
         let _ops = self.ops.lock().await;
         let label = self.prepare(name)?.label;
-        let (was_pinned, was_learned) = {
-            let mut store = self.hosts.lock().unwrap();
-            let th = store.tunnel(name);
-            let p = th.pinned.remove(&t);
-            let l = t.is_host() && th.learned.remove(&t.addr()).is_some();
-            if t.is_host() {
-                th.names.remove(&t.addr());
-                th.learned_how.remove(&t.addr());
-                for added in &mut th.added {
-                    added.addrs.remove(&t.addr());
-                }
-            }
-            store.save();
-            (p, l)
-        };
-        if !was_pinned && !was_learned {
-            bail!("{t} isn't sent through {label}.");
-        }
+        let published = self
+            .hosts
+            .lock()
+            .unwrap()
+            .route_edit(name, t, |th, retry| forget_routes(th, t, retry, &label))?;
+        let Forgot {
+            pinned: was_pinned,
+            learned: was_learned,
+        } = published.value;
         if self.is_routed(name) {
             if was_pinned {
                 self.routing
@@ -312,6 +341,7 @@ impl Manager {
         // Open connections to it end, so apps open new ones (a browser
         // reusing a keep-alive connection would wait on it).
         crate::conntrack::close_to(t).await;
+        published.durability?;
         let msg = format!("Stopped sending {t} through {label}.");
         self.record(
             LogKind::Undone,
@@ -328,16 +358,16 @@ impl Manager {
     pub async fn forget_learned(&self, name: &str) -> Result<String> {
         let _ops = self.ops.lock().await;
         let label = self.prepare(name)?.label;
-        let Taken { learned, direct } = {
-            let mut store = self.hosts.lock().unwrap();
-            let th = store.tunnel(name);
-            let taken = th.take_learned();
-            store.save();
-            taken
-        };
-        if learned.is_empty() && direct.is_empty() {
-            bail!("Crake hasn't learned anything for {label}.");
-        }
+        let hosts::Published {
+            value: Taken { learned, direct },
+            durability,
+        } = self.hosts.lock().unwrap().publish(|store| {
+            let taken = store.tunnel(name).take_learned();
+            if taken.learned.is_empty() && taken.direct.is_empty() {
+                bail!("Crake hasn't learned anything for {label}.");
+            }
+            Ok(taken)
+        })?;
         if self.is_routed(name) {
             for a in &learned {
                 self.routing.remove_learned(name, *a).await?;
@@ -353,6 +383,7 @@ impl Manager {
         for a in &learned {
             crate::conntrack::close_to(Target::host(*a)).await;
         }
+        durability?;
         let n = learned.len();
         let msg = format!(
             "Forgot the {n} host{} Crake learned for {label}.",
@@ -371,7 +402,7 @@ impl Manager {
     pub async fn hosts(&self, name: &str) -> Result<Vec<HostRow>> {
         let _ops = self.ops.lock().await;
         self.entry(name)?;
-        self.sync_learned(name).await;
+        self.sync_learned(name).await?;
         let now = hosts::now();
         let store = self.hosts.lock().unwrap();
         let Some(t) = store.tunnels.get(name) else {

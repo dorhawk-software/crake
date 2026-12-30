@@ -19,6 +19,18 @@ pub fn route_actions_paused() -> &'static str {
     "Moving hosts, Undo and Redo are temporarily unavailable. No routes were changed."
 }
 
+pub fn save_failed() -> &'static str {
+    "Crake couldn’t save the host changes."
+}
+
+pub fn save_uncertain() -> &'static str {
+    "The host file changed, but Crake couldn’t confirm the save. Check the tunnel before using it."
+}
+
+pub fn forget_uncertain() -> &'static str {
+    "Crake couldn’t confirm that the short name was forgotten. Check the tunnel and log."
+}
+
 /// Where craked keeps its state and log, its own alone (craked's
 /// `config::own_state_dir`; Settings → Privacy says it).
 #[cfg(target_os = "linux")]

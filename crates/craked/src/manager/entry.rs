@@ -163,6 +163,10 @@ mod tests {
         include!("entry/hotfix.rs");
     }
 
+    mod saves {
+        include!("entry/saves.rs");
+    }
+
     // practices-allow types: the manager's own table of tunnels, as it holds it
     fn set(tunnels: &Mutex<BTreeMap<String, Entry>>, name: &str, state: TunnelState) {
         tunnels.lock().unwrap().get_mut(name).unwrap().state = state;

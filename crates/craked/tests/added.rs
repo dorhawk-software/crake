@@ -119,7 +119,7 @@ async fn an_added_name_keeps_its_tunnel_whatever_its_addresses_become() {
         .add("acme", &what("dev.nordbank.example"))
         .await
         .unwrap();
-    assert_eq!(said, "Sent dev.nordbank.example through ACME.");
+    assert_eq!(said, "Added dev.nordbank.example to ACME.");
     assert_eq!(addresses(mgr, "dev.nordbank.example"), 0, "no address yet");
     for addr in ["203.0.113.98", "203.0.113.99", "203.0.113.99"] {
         answered(mgr, "dev.nordbank.example", addr).await;

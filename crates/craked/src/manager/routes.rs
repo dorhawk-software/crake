@@ -21,8 +21,7 @@ impl Manager {
         let _ops = self.ops.lock().await;
         let index = self.entry(name)?.index;
         if self.is_routed(name) {
-            // Reconnect: keep what traffic refreshed in the kernel.
-            self.sync_learned(name).await;
+            self.refresh_on_connect(name).await;
         }
         let now = hosts::now();
         let (pinned, learned, skipped) = {
@@ -39,6 +38,8 @@ impl Manager {
                 .filter(|(a, _)| ok(Target::host(*a)))
                 .collect();
             let skipped = t.pinned.len() + t.learned.len() - pinned.len() - learned.len();
+            // This refresh mirrors existing intent. A failed cache write is
+            // logged, but must not prevent installing the saved routes.
             store.save();
             (pinned, learned, skipped)
         };
@@ -171,7 +172,13 @@ impl Manager {
         if !self.is_routed(name) {
             return;
         }
-        self.sync_learned(name).await;
+        if let Err(error) = self.sync_learned(name).await {
+            self.log.system(
+                Some(name),
+                "Crake couldn’t confirm the saved hosts before disconnecting.",
+                Some(error.to_string()),
+            );
+        }
         self.resolved.revert(&self.device_of(name)).await;
         self.dns_misses.lock().unwrap().remove(name);
         if self.dns_down.lock().unwrap().remove(name).is_some() {
@@ -201,28 +208,60 @@ impl Manager {
 
     /// Pull learned hosts' expiry back from the kernel, where traffic refreshes
     /// it. Hosts the kernel has expired are dropped.
-    pub(super) async fn sync_learned(&self, name: &str) {
+    pub(super) async fn sync_learned(&self, name: &str) -> Result<()> {
         if !self.is_routed(name) {
-            return;
+            return Ok(());
+        }
+        if let Some(kernel) = self.kernel_learned(name).await {
+            self.hosts.lock().unwrap().edit(|store| {
+                refresh(&mut store.tunnel(name).learned, kernel);
+                Ok(())
+            })?;
+        }
+        Ok(())
+    }
+
+    async fn refresh_on_connect(&self, name: &str) {
+        if let Some(kernel) = self.kernel_learned(name).await {
+            refresh(&mut self.hosts.lock().unwrap().tunnel(name).learned, kernel);
+        }
+    }
+
+    async fn kernel_learned(&self, name: &str) -> Option<KernelExpiry> {
+        #[cfg(test)]
+        if let Some(given) = TEST_KERNEL.take() {
+            return Some(given);
         }
         match self.routing.read_learned(name).await {
-            Ok(Some(kernel)) => {
-                let now = hosts::now();
-                let mut store = self.hosts.lock().unwrap();
-                let t = store.tunnel(name);
-                let old = std::mem::take(&mut t.learned);
-                for (addr, expires) in kernel {
-                    let exp = if expires > 0 {
-                        now + expires
-                    } else {
-                        old.get(&addr).copied().unwrap_or(now)
-                    };
-                    t.learned.insert(addr, exp);
-                }
-                store.save();
+            Ok(entries) => entries.map(KernelExpiry),
+            Err(e) => {
+                tracing::warn!("reading learned hosts for {name}: {e:#}");
+                None
             }
-            Ok(None) => {}
-            Err(e) => tracing::warn!("reading learned hosts for {name}: {e:#}"),
         }
+    }
+}
+
+// practices-allow types: native read_learned returns address and seconds remaining
+pub(super) struct KernelExpiry(pub(super) Vec<(IpAddr, u64)>);
+
+#[cfg(test)]
+thread_local! {
+    /// What the next read finds: only Linux's kernel keeps an expiry, and
+    /// tests change no kernel.
+    pub(super) static TEST_KERNEL: std::cell::Cell<Option<KernelExpiry>> =
+        const { std::cell::Cell::new(None) };
+}
+
+fn refresh(learned: &mut BTreeMap<IpAddr, u64>, kernel: KernelExpiry) {
+    let now = hosts::now();
+    let old = std::mem::take(learned);
+    for (addr, expires) in kernel.0 {
+        let exp = if expires > 0 {
+            now + expires
+        } else {
+            old.get(&addr).copied().unwrap_or(now)
+        };
+        learned.insert(addr, exp);
     }
 }

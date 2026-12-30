@@ -45,7 +45,10 @@ impl Manager {
             What::Target(target) => self.add_target(name, *target).await?,
             What::Name(_) | What::Like(_) => self.add_names(name, what).await?,
         }
-        let msg = format!("Sent {what} through {label}.");
+        let msg = match what {
+            What::Target(_) => format!("Sent {what} through {label}."),
+            _ => format!("Added {what} to {label}."),
+        };
         self.record_hosts(
             LogKind::Routed,
             name,
@@ -100,38 +103,48 @@ impl Manager {
                 "{target} already goes through {owner}. One address goes through one tunnel at a time: forget it there first."
             );
         }
-        {
-            let mut store = self.hosts.lock().unwrap();
+        let published = self.hosts.lock().unwrap().publish(|store| {
             let th = store.tunnel(name);
+            th.uncertain.remove(&target);
             th.pinned.insert(target);
             th.direct.retain(|a| !target.contains(*a));
             th.added.push(added(What::Target(target)));
-            store.save();
-        }
+            if target.is_host() {
+                th.learn(
+                    target.addr(),
+                    "you",
+                    Duration::from_secs(self.timeout_for(name)),
+                );
+            }
+            Ok(())
+        })?;
         if self.is_routed(name) {
             self.routing
                 .add_pinned(name, target, &self.pins(name))
                 .await?;
+            if target.is_host() {
+                self.routing
+                    .add_learned(name, target.addr(), self.timeout_for(name))
+                    .await?;
+            }
         }
-        if target.is_host() {
-            self.learn_one(name, target.addr(), None, crate::hosts::How::You)
-                .await?;
-        }
-        Ok(())
+        published.durability
     }
 
     /// A name or every name under one: followed from now on. What its names
     /// are known to be already goes through at once.
     async fn add_names(&self, name: &str, what: &What) -> Result<()> {
-        let known = {
-            let mut store = self.hosts.lock().unwrap();
-            let known = store.tunnel(name).take_named(what);
-            store.tunnel(name).added.push(added(what.clone()));
-            store.save();
-            known
-        };
-        for (addr, host) in known.names {
-            self.follow_addrs(name, &host, &[addr]).await;
+        let ops = self.ops.lock().await;
+        let hosts::Published {
+            value: known,
+            durability,
+        } = self.stage_names(name, what)?;
+        for addr in known.names.keys() {
+            if self.is_routed(name) {
+                self.routing
+                    .add_learned(name, *addr, self.timeout_for(name))
+                    .await?;
+            }
         }
         for pin in known.pins {
             if self.is_routed(name) {
@@ -139,13 +152,47 @@ impl Manager {
                 self.routing.remove_pinned(name, pin, &pins).await?;
             }
         }
+        drop(ops);
         // Asked again rather than taken from the system's cache, and over
         // new connections.
         self.resolved.flush().await;
         for addr in self.seen_of(what) {
             crate::conntrack::close_to(Target::host(addr)).await;
         }
-        Ok(())
+        durability
+    }
+
+    fn stage_names(&self, name: &str, what: &What) -> Result<hosts::Published<hosts::Named>> {
+        let Guarded { label, gateways } = self.prepare(name)?;
+        let may = self.by_hand(name);
+        // Check scope and existing owners before changing any pins or
+        // direct exceptions. owner_of also locks the store.
+        let mut current = self
+            .hosts
+            .lock()
+            .unwrap()
+            .tunnels
+            .get(name)
+            .cloned()
+            .unwrap_or_default();
+        for (addr, host) in current.take_named(what).names {
+            guard(&label, Target::host(addr), &gateways)?;
+            if !may.allows(Some(host.as_str()), addr)
+                || self.never(Some(host.as_str()), addr)
+                || self.owner_of(addr, name).is_some()
+            {
+                bail!("Crake couldn’t add {what} to {label}. Check the route for {addr}.");
+            }
+        }
+        self.hosts.lock().unwrap().publish(|store| {
+            let th = store.tunnel(name);
+            let known = th.take_named(what);
+            th.added.push(added(what.clone()));
+            for (addr, host) in &known.names {
+                th.follow(host, *addr, Duration::from_secs(self.timeout_for(name)));
+            }
+            Ok(known)
+        })
     }
 
     /// The addresses of a name just added.
@@ -308,26 +355,30 @@ impl Manager {
             }
             if let Err(e) = self.follow_one(name, host, *addr).await {
                 tracing::error!("following {host} ({addr}) for {name}: {e:#}");
+                self.log.system(
+                    Some(name),
+                    format!("Crake couldn’t confirm the route for {host}."),
+                    Some(e.to_string()),
+                );
             }
         }
     }
 
-    async fn follow_one(&self, name: &str, host: &Name, addr: IpAddr) -> Result<()> {
-        {
-            let mut store = self.hosts.lock().unwrap();
+    pub(super) async fn follow_one(&self, name: &str, host: &Name, addr: IpAddr) -> Result<()> {
+        let published = self.hosts.lock().unwrap().publish(|store| {
             let th = store.tunnel(name);
-            // Yours now, however it was learned: not rechecked.
-            if let Some((_, how)) = th.learned_how.get_mut(&addr) {
-                "you".clone_into(how);
+            if !th.added.iter().any(|a| a.what.fit(host).is_some()) {
+                bail!("{host} is no longer on this tunnel.");
             }
-            for a in &mut th.added {
-                if a.what.fit(host).is_some() {
-                    a.addrs.insert(addr);
-                }
-            }
+            th.follow(host, addr, Duration::from_secs(self.timeout_for(name)));
+            Ok(())
+        })?;
+        if self.is_routed(name) {
+            self.routing
+                .add_learned(name, addr, self.timeout_for(name))
+                .await?;
         }
-        self.learn_one(name, addr, Some(host.as_str()), crate::hosts::How::You)
-            .await
+        published.durability
     }
 
     fn is_direct(&self, name: &str, addr: IpAddr) -> bool {
@@ -341,30 +392,43 @@ impl Manager {
 
     /// Forget something you added; None if you didn't add it.
     pub(super) async fn forget_added(&self, name: &str, what: &What) -> Option<Result<String>> {
-        let gone = {
-            let mut store = self.hosts.lock().unwrap();
-            let th = store.tunnels.get_mut(name)?;
-            let i = th.added.iter().position(|a| a.what == *what)?;
-            let gone = th.added.remove(i);
-            store.save();
-            gone
-        };
-        Some(self.drop_added(name, gone).await)
+        let _ops = self.ops.lock().await;
+        if !self
+            .hosts
+            .lock()
+            .unwrap()
+            .tunnels
+            .get(name)?
+            .added
+            .iter()
+            .any(|a| a.what == *what)
+        {
+            return None;
+        }
+        Some(self.drop_added(name, what).await)
     }
 
-    async fn drop_added(&self, name: &str, gone: Added) -> Result<String> {
-        let _ops = self.ops.lock().await;
+    async fn drop_added(&self, name: &str, what: &What) -> Result<String> {
         let label = self.prepare(name)?.label;
+        let hosts::Published {
+            value: (gone, addrs),
+            durability,
+        } = self.hosts.lock().unwrap().publish(|store| {
+            let th = store.tunnel(name);
+            let i = th
+                .added
+                .iter()
+                .position(|a| a.what == *what)
+                .context("The entry has changed.")?;
+            let gone = th.added.remove(i);
+            let addrs = th.drop_added(&gone);
+            Ok((gone, addrs))
+        })?;
         let pin = match &gone.what {
             What::Target(target) => Some(*target),
             What::Name(_) | What::Like(_) => None,
         };
-        let addrs = {
-            let mut store = self.hosts.lock().unwrap();
-            let addrs = store.tunnel(name).drop_added(&gone);
-            store.save();
-            addrs
-        };
+        self.remember_removal(name, pin, &addrs, durability.is_err());
         if let Some(target) = pin.filter(|_| self.is_routed(name)) {
             self.routing
                 .remove_pinned(name, target, &self.pins(name))
@@ -386,6 +450,7 @@ impl Manager {
         if let Some(network) = pin.filter(|t| !t.is_host()) {
             crate::conntrack::close_to(network).await;
         }
+        durability?;
         let what = gone.what;
         let msg = format!("Stopped sending {what} through {label}.");
         // An address or a network has no Redo, as when it's unpinned.
@@ -396,6 +461,25 @@ impl Manager {
         let reason = "You forgot it. Next time it's needed, Crake finds out again.".into();
         self.record_hosts(LogKind::Undone, name, &msg, reason, redo);
         Ok(msg)
+    }
+
+    fn remember_removal(
+        &self,
+        name: &str,
+        pin: Option<Target>,
+        addrs: &std::collections::BTreeSet<IpAddr>,
+        uncertain: bool,
+    ) {
+        let Some(target) = pin.filter(|_| uncertain) else {
+            return;
+        };
+        self.hosts.lock().unwrap().tunnel(name).uncertain.insert(
+            target,
+            hosts::RouteEdit::Forget(hosts::Forgot {
+                pinned: true,
+                learned: addrs.contains(&target.addr()),
+            }),
+        );
     }
 
     fn by_hand(&self, name: &str) -> Learning {

@@ -319,6 +319,11 @@ impl Manager {
                 .await
             {
                 tracing::error!("learning {dst} for {name}: {e:#}");
+                self.log.system(
+                    Some(name),
+                    format!("Crake couldn’t confirm the route for {dst}."),
+                    Some(e.to_string()),
+                );
                 return false;
             }
             self.note_learned_on(name, dst, &attempt);

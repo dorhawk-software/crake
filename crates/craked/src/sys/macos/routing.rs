@@ -263,6 +263,15 @@ impl Routing {
         Ok(())
     }
 
+    #[cfg(test)]
+    pub(crate) fn has_test_route(&self, name: &str, target: Target) -> bool {
+        self.tunnels
+            .lock()
+            .unwrap()
+            .get(name)
+            .is_some_and(|entry| entry.targets.targets().any(|t| t == target))
+    }
+
     pub async fn add_learned(&self, name: &str, addr: IpAddr, _timeout: u64) -> Result<()> {
         self.add(name, Target::host(addr), Why::Learned).await
     }

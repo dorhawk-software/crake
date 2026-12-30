@@ -126,8 +126,7 @@ impl Manager {
         direct: Vec<(IpAddr, Option<String>, Duration)>,
     ) {
         let _ops = self.ops.lock().await;
-        {
-            let mut store = self.hosts.lock().unwrap();
+        let saved = self.hosts.lock().unwrap().edit(|store| {
             let th = store.tunnel(name);
             for (addr, _, _) in &direct {
                 th.learned.remove(addr);
@@ -136,7 +135,15 @@ impl Manager {
                 th.learned_on.remove(addr);
             }
             th.rechecked_at = Some(hosts::now());
-            store.save();
+            Ok(())
+        });
+        if let Err(e) = saved {
+            self.log.system(
+                Some(name),
+                format!("Crake couldn’t confirm the host changes for {label}."),
+                Some(e.to_string()),
+            );
+            return;
         }
         let mut said: BTreeMap<String, Duration> = BTreeMap::new();
         for (addr, shown, took) in &direct {
@@ -144,6 +151,7 @@ impl Manager {
                 && let Err(e) = self.routing.remove_learned(name, *addr).await
             {
                 tracing::warn!("{name}: {addr}: {e:#}");
+                continue;
             }
             crate::conntrack::close_to(Target::host(*addr)).await;
             said.entry(shown.clone().unwrap_or_else(|| addr.to_string()))

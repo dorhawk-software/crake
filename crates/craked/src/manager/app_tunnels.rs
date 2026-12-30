@@ -201,15 +201,14 @@ impl Manager {
         }
         // A slow one says how slow (CI run 47547346530: over 5 s on Windows).
         tracing::debug!(tunnel = name, "removed: off after {:?}", asked.elapsed());
+        self.hosts.lock().unwrap().edit(|store| {
+            store.tunnels.remove(name);
+            Ok(())
+        })?;
         self.tunnels.lock().unwrap().remove(name);
         let _ = std::fs::remove_file(crate::openvpn::profile_path(&self.cfg.state_path, name));
         let _ = std::fs::remove_file(crate::ipsec::secret_path(&self.cfg.state_path, name));
         let _ = std::fs::remove_file(crate::ipsec::pin_path(&self.cfg.state_path, name));
-        {
-            let mut store = self.hosts.lock().unwrap();
-            store.tunnels.remove(name);
-            store.save();
-        }
         {
             let mut settings = self.settings.lock().unwrap();
             settings.order.retain(|n| n != name);

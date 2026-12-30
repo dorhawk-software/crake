@@ -214,6 +214,10 @@ pub enum LearnedOn {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TunnelHosts {
+    /// A retry can confirm the same visible edit without treating every
+    /// duplicate pin or absent host as a successful request.
+    #[serde(skip)]
+    pub(crate) uncertain: BTreeMap<Target, RouteEdit>,
     #[serde(default)]
     pub pinned: BTreeSet<Target>,
     /// Host -> expiry, seconds since the epoch.
@@ -307,6 +311,34 @@ pub struct Taken {
 }
 
 impl TunnelHosts {
+    /// Why it was learned is returned: a host already learned keeps its own.
+    pub(crate) fn learn(
+        &mut self,
+        addr: IpAddr,
+        description: &str,
+        timeout: std::time::Duration,
+    ) -> &mut String {
+        let now = now();
+        if self.learned.insert(addr, now + timeout.as_secs()).is_none() {
+            self.learned_how.remove(&addr);
+        }
+        let (_, how) = self
+            .learned_how
+            .entry(addr)
+            .or_insert_with(|| (now, description.to_owned()));
+        how
+    }
+
+    pub(crate) fn follow(&mut self, host: &Name, addr: IpAddr, timeout: std::time::Duration) {
+        "you".clone_into(self.learn(addr, "you", timeout));
+        self.names.insert(addr, host.as_str().to_owned());
+        for a in &mut self.added {
+            if a.what.fit(host).is_some() {
+                a.addrs.insert(addr);
+            }
+        }
+    }
+
     /// Drop learned hosts whose time is up.
     pub fn expire(&mut self, now: u64) {
         self.learned.retain(|_, exp| *exp > now);
@@ -466,7 +498,33 @@ impl TunnelHosts {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RouteEdit {
+    Pin { learned: bool },
+    Forget(Forgot),
+}
+
+/// Which of a target's routes were there to forget.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Forgot {
+    pub pinned: bool,
+    pub learned: bool,
+}
+
+impl From<Forgot> for RouteEdit {
+    fn from(forgot: Forgot) -> Self {
+        Self::Forget(forgot)
+    }
+}
+
+/// A failed rename returns no value. After rename, project the visible
+/// change before reporting a possible failure to sync the directory.
+pub(crate) struct Published<T> {
+    pub value: T,
+    pub durability: Result<()>,
+}
+
+#[derive(Debug, Clone)]
 pub struct HostStore {
     path: PathBuf,
     pub tunnels: BTreeMap<String, TunnelHosts>,
@@ -501,20 +559,91 @@ impl HostStore {
         self.tunnels.entry(name.to_owned()).or_default()
     }
 
-    /// Write atomically (temp file plus rename).
-    pub fn save(&self) {
-        let path = &self.path;
-        let res = (|| -> Result<()> {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
-            let tmp = path.with_extension("tmp");
-            std::fs::write(&tmp, serde_json::to_vec_pretty(&self.tunnels)?)?;
-            std::fs::rename(&tmp, path)?;
+    /// Publish the edited store only after a successful save. The caller
+    /// holds the store lock until the edit and rename have both finished.
+    pub(crate) fn edit<T>(&mut self, change: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        self.edit_with_sync(change, |dir| std::fs::File::open(dir)?.sync_all())
+    }
+
+    fn edit_with_sync<T>(
+        &mut self,
+        change: impl FnOnce(&mut Self) -> Result<T>,
+        sync_directory: impl FnOnce(&Path) -> std::io::Result<()>,
+    ) -> Result<T> {
+        let published = self.publish_with_sync(change, sync_directory)?;
+        published.durability?;
+        Ok(published.value)
+    }
+
+    pub(crate) fn publish<T>(
+        &mut self,
+        change: impl FnOnce(&mut Self) -> Result<T>,
+    ) -> Result<Published<T>> {
+        self.publish_with_sync(change, |dir| std::fs::File::open(dir)?.sync_all())
+    }
+
+    pub(crate) fn route_edit<T: Into<RouteEdit> + Copy>(
+        &mut self,
+        name: &str,
+        target: Target,
+        change: impl FnOnce(&mut TunnelHosts, Option<RouteEdit>) -> Result<T>,
+    ) -> Result<Published<T>> {
+        let published = self.publish(|next| {
+            let hosts = next.tunnel(name);
+            let retry = hosts.uncertain.remove(&target);
+            change(hosts, retry)
+        })?;
+        if published.durability.is_err() {
+            self.tunnel(name)
+                .uncertain
+                .insert(target, published.value.into());
+        }
+        Ok(published)
+    }
+
+    fn publish_with_sync<T>(
+        &mut self,
+        change: impl FnOnce(&mut Self) -> Result<T>,
+        sync_directory: impl FnOnce(&Path) -> std::io::Result<()>,
+    ) -> Result<Published<T>> {
+        let mut next = self.clone();
+        let result = change(&mut next)?;
+        next.write().context(crake_proto::save_failed())?;
+        *self = next;
+        // The rename is visible even if the directory sync fails. Keep
+        // memory consistent with that file and report uncertain durability.
+        let durability = if cfg!(unix)
+            && let Some(dir) = self.path.parent()
+        {
+            sync_directory(dir).context(crake_proto::save_uncertain())
+        } else {
             Ok(())
-        })();
-        if let Err(e) = res {
-            tracing::error!("saving {}: {e:#}", path.display());
+        };
+        Ok(Published {
+            value: result,
+            durability,
+        })
+    }
+
+    fn write(&self) -> Result<()> {
+        use std::io::Write;
+        let path = &self.path;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let tmp = path.with_extension("tmp");
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(&serde_json::to_vec_pretty(&self.tunnels)?)?;
+        file.sync_all()?;
+        drop(file);
+        std::fs::rename(tmp, path)?;
+        Ok(())
+    }
+
+    /// Background saves without a requesting client.
+    pub fn save(&self) {
+        if let Err(e) = self.write() {
+            tracing::error!("saving {}: {e:#}", self.path.display());
         }
     }
 }
@@ -579,6 +708,40 @@ mod tests {
         assert!(bad("ff02::1")); // multicast
         assert!(ok("fd00:dead:beef::/48"));
         assert!(ok("2001:db8::1")); // documentation host
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn failed_directory_sync_reports_uncertainty_and_keeps_the_visible_owner() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("hosts.json");
+        let mut store = HostStore::load(&path);
+        store.save();
+        let target: Target = "192.0.2.3".parse().unwrap();
+        let err = store
+            .edit_with_sync(
+                |next| {
+                    next.tunnel("acme").pinned.insert(target);
+                    Ok(())
+                },
+                |parent| {
+                    assert_eq!(parent, dir.path());
+                    assert!(
+                        HostStore::load(&path)
+                            .tunnel("acme")
+                            .pinned
+                            .contains(&target)
+                    );
+                    Err(std::io::Error::other("directory sync failed"))
+                },
+            )
+            .unwrap_err();
+        assert_eq!(err.to_string(), crake_proto::save_uncertain());
+        assert!(store.tunnel("acme").pinned.contains(&target));
+        assert_eq!(
+            serde_json::to_string(&store.tunnels).unwrap(),
+            serde_json::to_string(&HostStore::load(&path).tunnels).unwrap()
+        );
     }
 
     #[test]
