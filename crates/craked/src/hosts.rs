@@ -443,9 +443,9 @@ impl TunnelHosts {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct HostStore {
-    path: Option<PathBuf>,
+    path: PathBuf,
     pub tunnels: BTreeMap<String, TunnelHosts>,
 }
 
@@ -469,7 +469,7 @@ impl HostStore {
             Err(_) => BTreeMap::new(),
         };
         Self {
-            path: Some(path.to_owned()),
+            path: path.to_owned(),
             tunnels,
         }
     }
@@ -480,7 +480,7 @@ impl HostStore {
 
     /// Write atomically (temp file plus rename).
     pub fn save(&self) {
-        let Some(path) = &self.path else { return };
+        let path = &self.path;
         let res = (|| -> Result<()> {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir)?;

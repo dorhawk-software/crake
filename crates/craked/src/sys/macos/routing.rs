@@ -79,11 +79,6 @@ impl Routing {
         self.real
     }
 
-    /// IPv6 hosts and networks are routes too.
-    pub fn routes_ipv6(&self) -> bool {
-        true
-    }
-
     /// Crake's routes go with their devices; its pf anchor and pf's token
     /// don't. At the start (a craked that died left them) and at the end:
     /// the anchor emptied and the token given back, this run's or the one

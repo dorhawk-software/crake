@@ -91,7 +91,7 @@ impl Manager {
             label,
             gateways: gw,
         } = self.prepare(name)?;
-        guard(&label, target, &gw, self.routing.routes_ipv6())?;
+        guard(&label, target, &gw)?;
         if target.is_host()
             && let Some(owner) = self.owner_of(target.addr(), name)
         {
@@ -297,7 +297,7 @@ impl Manager {
             let left = self.is_direct(name, *addr)
                 || !may.allows(Some(host.as_str()), *addr)
                 || self.never(Some(host.as_str()), *addr)
-                || guard(&label, target, &gw, self.routing.routes_ipv6()).is_err();
+                || guard(&label, target, &gw).is_err();
             if left {
                 continue;
             }

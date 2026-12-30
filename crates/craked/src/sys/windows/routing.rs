@@ -75,11 +75,6 @@ impl Routing {
         self.real
     }
 
-    /// IPv6 hosts and networks are routes too.
-    pub fn routes_ipv6(&self) -> bool {
-        true
-    }
-
     /// At startup: Crake's routes went with their adapters; a firewall
     /// rule a crash left goes now.
     pub async fn reset_all(&self) -> Result<()> {

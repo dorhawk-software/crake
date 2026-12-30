@@ -50,7 +50,7 @@ impl Manager {
         if !t.is_host() {
             bail!("Only single hosts are learned. To send {t} through {label}, pin it.");
         }
-        guard(&label, t, &gw, self.routing.routes_ipv6())?;
+        guard(&label, t, &gw)?;
         self.check_scope(name, &label, t, None)?;
         if let Some(owner) = self.owner_of(t.addr(), name) {
             let owner = self.label(&owner);
@@ -132,7 +132,7 @@ impl Manager {
         } = self.prepare(to)?;
         let addrs = hosts_of(inputs, &to_label)?;
         for a in &addrs {
-            guard(&to_label, Target::host(*a), &gw, self.routing.routes_ipv6())?;
+            guard(&to_label, Target::host(*a), &gw)?;
             let known = th_name(&self.hosts.lock().unwrap(), from, *a);
             self.check_scope(to, &to_label, Target::host(*a), known.as_deref())?;
         }
@@ -153,7 +153,7 @@ impl Manager {
         } = self.prepare(name)?;
         let addrs = hosts_of(inputs, &label)?;
         for a in &addrs {
-            guard(&label, Target::host(*a), &gw, self.routing.routes_ipv6())?;
+            guard(&label, Target::host(*a), &gw)?;
             let known = th_name(&self.hosts.lock().unwrap(), name, *a);
             self.check_scope(name, &label, Target::host(*a), known.as_deref())?;
         }
@@ -168,7 +168,7 @@ impl Manager {
             gateways: gw,
         } = self.prepare(name)?;
         let t: Target = input.parse()?;
-        guard(&label, t, &gw, self.routing.routes_ipv6())?;
+        guard(&label, t, &gw)?;
         self.check_scope(name, &label, t, None)?;
         let was_learned = {
             let mut store = self.hosts.lock().unwrap();
@@ -210,7 +210,7 @@ impl Manager {
         t.pinned
             .iter()
             .copied()
-            .filter(|x| guard(&label, *x, &gw, self.routing.routes_ipv6()).is_ok())
+            .filter(|x| guard(&label, *x, &gw).is_ok())
             .collect()
     }
 
@@ -438,20 +438,7 @@ pub(super) fn hosts_of(inputs: &[&str], label: &str) -> Result<Vec<IpAddr>> {
 
 /// Nothing that would break the machine, and nothing that covers the tunnel's
 /// own gateway (that would cut the tunnel off).
-pub(super) fn guard(
-    label: &str,
-    t: Target,
-    gateways: &crate::info::Gateways,
-    ipv6_ok: bool,
-) -> Result<()> {
-    // IPv6 routing is built on Linux; on platforms where it isn't yet, say so
-    // plainly rather than half-route it (the address model carries v6 either
-    // way).
-    if t.is_ipv6() && !ipv6_ok {
-        bail!(
-            "Crake doesn't route IPv6 through a tunnel on this platform yet. For now {t} stays direct."
-        );
-    }
+pub(super) fn guard(label: &str, t: Target, gateways: &crate::info::Gateways) -> Result<()> {
     t.check_routable()?;
     if let Some(gw) = gateways.covered_by(t) {
         bail!(

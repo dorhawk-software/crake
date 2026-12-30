@@ -31,7 +31,7 @@ impl Manager {
             t.gateway = info.gateway.or(t.gateway);
             t.expire(now);
             let gws = info.gateways().or_saved(t.gateway);
-            let ok = |x: Target| guard(label, x, &gws, self.routing.routes_ipv6()).is_ok();
+            let ok = |x: Target| guard(label, x, &gws).is_ok();
             let pinned: Vec<Target> = t.pinned.iter().copied().filter(|x| ok(*x)).collect();
             let learned: Vec<(IpAddr, u64)> = t
                 .learned_remaining(now)

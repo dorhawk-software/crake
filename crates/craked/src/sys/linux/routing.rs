@@ -360,11 +360,6 @@ impl Routing {
         matches!(self, Self::Real)
     }
 
-    /// Linux routes IPv6 through a tunnel (v6 nft sets, `ip -6` rules/routes).
-    pub fn routes_ipv6(&self) -> bool {
-        true
-    }
-
     /// At startup and at shutdown: clear everything Crake sets up (its
     /// nftables table, policy rules and routing tables), whatever is left.
     pub async fn reset_all(&self) -> Result<()> {

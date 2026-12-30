@@ -477,13 +477,13 @@ mod tests {
             "the helper's gateways, all and in order"
         );
         for network in ["198.51.100.0/24", "2001:db8::/64", "192.0.2.10"] {
-            let err = guard("ACME", network.parse().unwrap(), &gws, true).unwrap_err();
+            let err = guard("ACME", network.parse().unwrap(), &gws).unwrap_err();
             assert!(
                 err.to_string().contains("would cut the tunnel off"),
                 "{network} covers a gateway and was let through: {err}"
             );
         }
-        guard("ACME", "203.0.113.0/24".parse().unwrap(), &gws, true)
+        guard("ACME", "203.0.113.0/24".parse().unwrap(), &gws)
             .expect("a network that covers no gateway is routed");
     }
 }
