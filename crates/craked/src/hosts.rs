@@ -277,6 +277,29 @@ pub struct Named {
     pub pins: Vec<Target>,
 }
 
+/// Why a host was learned. Its word is what the hosts' file and tunnel
+/// detail hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum How {
+    Probe,
+    Dns,
+    Inside,
+    Split,
+    You,
+}
+
+impl How {
+    pub(crate) const fn word(self) -> &'static str {
+        match self {
+            Self::Probe => "probe",
+            Self::Dns => "dns",
+            Self::Inside => "inside",
+            Self::Split => "split",
+            Self::You => "you",
+        }
+    }
+}
+
 /// What "Forget all" takes out.
 pub struct Taken {
     pub learned: BTreeSet<IpAddr>,

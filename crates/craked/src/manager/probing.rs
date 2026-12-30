@@ -315,7 +315,7 @@ impl Manager {
             let _ops = self.ops.lock().await;
             let dns_name = self.name_for(dst);
             if let Err(e) = self
-                .learn_one(name, dst, dns_name.as_deref(), "probe")
+                .learn_one(name, dst, dns_name.as_deref(), crate::hosts::How::Probe)
                 .await
             {
                 tracing::error!("learning {dst} for {name}: {e:#}");

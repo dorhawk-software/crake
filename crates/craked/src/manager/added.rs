@@ -114,7 +114,8 @@ impl Manager {
                 .await?;
         }
         if target.is_host() {
-            self.learn_one(name, target.addr(), None, "you").await?;
+            self.learn_one(name, target.addr(), None, crate::hosts::How::You)
+                .await?;
         }
         Ok(())
     }
@@ -325,7 +326,8 @@ impl Manager {
                 }
             }
         }
-        self.learn_one(name, addr, Some(host.as_str()), "you").await
+        self.learn_one(name, addr, Some(host.as_str()), crate::hosts::How::You)
+            .await
     }
 
     fn is_direct(&self, name: &str, addr: IpAddr) -> bool {

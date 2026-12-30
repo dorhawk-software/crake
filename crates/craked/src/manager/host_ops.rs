@@ -68,7 +68,8 @@ impl Manager {
             // Adding by hand overrides an earlier undo.
             th.direct.remove(&t.addr());
         }
-        self.learn_one(name, t.addr(), None, "you").await?;
+        self.learn_one(name, t.addr(), None, hosts::How::You)
+            .await?;
         let msg = format!("Sent {t} through {label}.");
         self.record_hosts(
             LogKind::Routed,
@@ -81,16 +82,15 @@ impl Manager {
     }
 
     /// Put one host in the learned set (fresh expiry). Caller holds `ops`.
-    /// `how`: why it was learned ("probe", "dns", "inside", "split",
-    /// "you"), kept with when, for tunnel detail.
+    /// `how` is kept with when, for tunnel detail.
     pub(super) async fn learn_one(
         &self,
         name: &str,
         addr: impl Into<std::net::IpAddr>,
         dns_name: Option<&str>,
-        how: &str,
+        how: hosts::How,
     ) -> Result<()> {
-        let addr = addr.into();
+        let (addr, how) = (addr.into(), how.word());
         {
             let mut store = self.hosts.lock().unwrap();
             let th = store.tunnel(name);

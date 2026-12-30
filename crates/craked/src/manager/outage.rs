@@ -230,7 +230,11 @@ impl Manager {
                     .tunnels
                     .get(&tunnel)
                     .is_some_and(|t| t.covers(*a));
-                if !covered && let Err(e) = self.learn_one(&tunnel, *a, Some(&qname), "dns").await {
+                if !covered
+                    && let Err(e) = self
+                        .learn_one(&tunnel, *a, Some(&qname), crate::hosts::How::Dns)
+                        .await
+                {
                     tracing::error!("routing {a} for {tunnel}: {e:#}");
                 }
             }

@@ -2784,9 +2784,7 @@ crates/craked/src/manager/host_ops.rs	swap	pub async fn forget(&self, name: &str
 crates/craked/src/manager/host_ops.rs	swap	pub async fn move_hosts(&self, from: &str, to: &str, inputs: &[&str]) -> Result<String> {
 crates/craked/src/manager/host_ops.rs	swap	pub async fn pin(&self, name: &str, input: &str) -> Result<String> {
 crates/craked/src/manager/host_ops.rs	swap	pub async fn unpin(&self, name: &str, input: &str) -> Result<String> {
-crates/craked/src/manager/host_ops.rs	swap	pub(super) async fn learn_one(
 crates/craked/src/manager/host_ops.rs	swap	pub(super) fn check_scope(
-crates/craked/src/manager/host_ops.rs	text	how: &str,
 crates/craked/src/manager/host_ops.rs	text	pub async fn move_hosts(&self, from: &str, to: &str, inputs: &[&str]) -> Result<String> {
 crates/craked/src/manager/ipsec.rs	map	extra: std::collections::BTreeMap<String, String>,
 crates/craked/src/manager/ipsec.rs	number	if_id: u32,

@@ -430,9 +430,9 @@ impl Manager {
                 continue;
             }
             let how = match &why {
-                Why::TunnelDomain => "dns",
-                Why::PublicFailed => "inside",
-                Why::PrivateAddress | Why::OtherAddress => "split",
+                Why::TunnelDomain => crate::hosts::How::Dns,
+                Why::PublicFailed => crate::hosts::How::Inside,
+                Why::PrivateAddress | Why::OtherAddress => crate::hosts::How::Split,
             };
             match self.learn_one(name, *addr, Some(&answer.name), how).await {
                 Ok(()) => sent.push(addr.to_string()),
