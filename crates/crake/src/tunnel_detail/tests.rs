@@ -93,6 +93,7 @@ impl Opened {
 }
 
 mod connection;
+mod opening;
 
 /// Learned hosts, newest first (as the tab shows them).
 fn learned(rows: &[HostRow]) -> Vec<HostRow> {

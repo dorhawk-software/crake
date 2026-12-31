@@ -98,13 +98,14 @@ impl TunnelDetail {
                 body: div()
                     .child(self.add_form(send, t, cx))
                     .child(self.under_the_field(hint_text, t)),
+                opening: Some(self.reveal_add.clone()),
             })
     }
 
     fn toggle_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.adding = !self.adding;
         if self.adding {
-            self.reveal_add = true;
+            self.reveal_add.set(true);
             self.add.update(cx, |field, cx| field.focus(window, cx));
         } else {
             window.focus(&self.focus, cx);

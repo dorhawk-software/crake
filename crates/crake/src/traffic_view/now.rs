@@ -265,6 +265,7 @@ impl Traffic {
                         .child(tables::cell(WAY_COL))
                         .children(numbers(at.tally, t.muted))
                 })),
+                opening: None,
             }))
     }
 

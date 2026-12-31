@@ -219,6 +219,9 @@ pub struct Disclosure {
     pub id: ElementId,
     pub open: bool,
     pub body: Div,
+    /// Set by who opens it, cleared once it has landed: until then what
+    /// scrolls keeps up with it.
+    pub opening: Option<std::rc::Rc<std::cell::Cell<bool>>>,
 }
 
 impl RenderOnce for Disclosure {
@@ -235,6 +238,9 @@ impl RenderOnce for Disclosure {
                 }
             });
         frame.with_spring(self.id, toward(self.open), move |frame, phase| {
+            if let (1., Some(opening)) = (phase.0, &self.opening) {
+                opening.set(false);
+            }
             if !self.open && phase.0 == 0. {
                 return frame;
             }

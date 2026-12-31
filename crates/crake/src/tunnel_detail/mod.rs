@@ -77,7 +77,8 @@ pub struct TunnelDetail {
     started: std::time::Instant,
     details: bool,
     adding: bool,
-    reveal_add: bool,
+    /// "Add a host" was just opened: the window goes down with it.
+    reveal_add: std::rc::Rc<std::cell::Cell<bool>>,
     selected: Option<jiff::Timestamp>,
     /// "Forget all…" asked, waiting for Keep them or Forget all.
     confirm_forget_all: bool,
@@ -287,11 +288,12 @@ impl Render for TunnelDetail {
                 body: div()
                     .pb(px(12.))
                     .child(facts(&tunnel, self.profile_locked, &t, cx)),
+                opening: None,
             })
             .child(self.chart(&tunnel.display, marks, &traffic, &t, cx));
 
         let body_scroll = crate::controls::scroll_handle(BODY, window, cx);
-        if std::mem::take(&mut self.reveal_add) {
+        if self.reveal_add.get() {
             body_scroll.scroll_to_bottom();
         }
         let body = div()
@@ -466,7 +468,7 @@ impl TunnelDetail {
             started: std::time::Instant::now(),
             details: false,
             adding: false,
-            reveal_add: false,
+            reveal_add: std::rc::Rc::default(),
             selected: None,
             // CRAKE_HINT=forget-all in demo mode (development): asked.
             confirm_forget_all: std::env::var_os("CRAKE_DEMO").is_some()

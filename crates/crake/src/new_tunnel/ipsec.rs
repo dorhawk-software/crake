@@ -451,6 +451,7 @@ impl NewTunnel {
                         .child(crate::motion::Disclosure {
                             id: "identity-body".into(),
                             open: self.advanced,
+                            opening: None,
                             body: div()
                                     .pt(px(12.))
                                     .max_w(px(420.))
