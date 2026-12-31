@@ -17,6 +17,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   name means, answer whether to send a host through a tunnel, sign in
   again or see what a lost connection affects.
 
+- **Keep names out of notifications.** Choose “Hide names in
+  notifications” in Settings → General, and alerts name no host, address
+  or tunnel, on the lock screen either. The tray has the details.
+
 - **The retry arrows turn while Crake reconnects.** They stay still
   if you prefer reduced motion.
 

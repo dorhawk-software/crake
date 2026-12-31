@@ -89,10 +89,55 @@ pub enum Telling {
 }
 
 impl Telling {
+    /// All a discreet alert says of it.
+    fn discreet_title(self) -> &'static str {
+        match self {
+            Self::Routed | Self::AlsoAnswered => "Crake changed a route.",
+            _ => "Crake needs your attention.",
+        }
+    }
+
     /// The call goes with a host routed and with a question.
     pub fn calls(self) -> bool {
         matches!(self, Self::Routed | Self::ShortName | Self::Asked)
     }
+}
+
+/// No name, address or tunnel, for a lock screen: it isn't even handed the
+/// entry ("Hide names in notifications").
+pub fn discreet(telling: Telling, requests: async_channel::Sender<Request>) {
+    let mut n = crakes();
+    n.summary(telling.discreet_title())
+        .body("Open the tray for details.");
+    #[cfg(not(target_os = "macos"))]
+    {
+        let shown = match telling {
+            Telling::Routed => ROUTED_SHOWN,
+            Telling::AlsoAnswered => ALSO_ANSWERED_SHOWN,
+            Telling::Asked | Telling::ShortName => ASKED_SHOWN,
+            Telling::Stopped | Telling::LeftRunning => STOPPED_SHOWN,
+        };
+        n.timeout(Timeout::Milliseconds(shown))
+            .action("default", "Open Crake");
+    }
+    std::thread::spawn(move || shown(&n, &requests));
+}
+
+/// Show it; a click on it opens the panel.
+#[cfg(not(target_os = "macos"))]
+fn shown(n: &Notification, requests: &async_channel::Sender<Request>) {
+    let Ok(handle) = n.show() else { return };
+    let _ = handle.wait_for_response(|answer: &NotificationResponse| {
+        if matches!(answer, NotificationResponse::Default) {
+            requests.send_blocking(Request::Panel(None)).ok();
+        }
+    });
+}
+
+/// macOS: plain, as Crake's others there.
+#[cfg(target_os = "macos")]
+fn shown(n: &Notification, _requests: &async_channel::Sender<Request>) {
+    let _ = n.show();
 }
 
 /// What to notify of `entry`, as Settings' "When Crake routes a host" says
@@ -678,11 +723,27 @@ mod tests {
             (entry(LogKind::System, "ACME connected.".into()), vec![]),
         ];
         for (entry, told) in cases {
-            for how in [Notify::Quiet, Notify::Crex] {
+            for how in [Notify::Quiet, Notify::Crex, Notify::Discreet] {
                 assert_eq!(tellings(&entry, how).collect::<Vec<_>>(), told, "{entry:?}");
             }
             let silent: Vec<_> = tellings(&entry, Notify::Nothing).collect();
             assert!(silent.is_empty(), "\"Say nothing\" told {silent:?}");
+        }
+    }
+
+    /// As the approved design says it (notifications, I).
+    #[test]
+    fn a_discreet_alert_says_whether_it_needs_you() {
+        for telling in [Telling::Routed, Telling::AlsoAnswered] {
+            assert_eq!(telling.discreet_title(), "Crake changed a route.");
+        }
+        for telling in [
+            Telling::Stopped,
+            Telling::LeftRunning,
+            Telling::ShortName,
+            Telling::Asked,
+        ] {
+            assert_eq!(telling.discreet_title(), "Crake needs your attention.");
         }
     }
 

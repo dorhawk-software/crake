@@ -93,7 +93,10 @@ pub(super) fn on_update(update: client::Update, cx: &mut App) {
             .flatten();
         match signs_in {
             Some(tunnel) => open_sign_in(tunnel, cx),
-            None => tell(&entry, model.read(cx), &requests, cx),
+            None => {
+                let how = cx.global::<prefs::Prefs>().notify;
+                tell(&entry, model.read(cx), &requests, how);
+            }
         }
         // The tray's "routed" shape is shown for a few seconds.
         cx.spawn(async move |cx| {
@@ -111,31 +114,44 @@ fn tell(
     entry: &crake_proto::LogEntry,
     model: &Model,
     requests: &async_channel::Sender<Request>,
-    cx: &App,
+    how: prefs::Notify,
 ) {
-    let how = cx.global::<prefs::Prefs>().notify;
     for telling in notify::tellings(entry, how) {
         let requests = requests.clone();
-        match telling {
-            Telling::Routed => notify::routed(entry, requests),
-            Telling::Stopped => notify::stopped(entry, requests),
-            Telling::LeftRunning => notify::left_running(entry),
-            Telling::ShortName => {
-                let full = entry.short.iter().flat_map(|s| &s.full);
-                let displays = full.map(|(t, _)| model.display_of(Some(t))).collect();
-                notify::short_name(entry, displays, requests);
-            }
-            Telling::Asked => {
-                let display = model.display_of(entry.tunnel.as_deref());
-                notify::asked(entry, display, requests);
-            }
-            Telling::AlsoAnswered => {
-                let keep = notify::keep_label(entry, model);
-                notify::also_answered(entry, &keep);
-            }
+        if how == prefs::Notify::Discreet {
+            notify::discreet(telling, requests);
+        } else {
+            tell_all(telling, entry, model, requests);
         }
         if how == prefs::Notify::Crex && telling.calls() {
             notify::crex();
+        }
+    }
+}
+
+/// One of them, with its names.
+fn tell_all(
+    telling: Telling,
+    entry: &crake_proto::LogEntry,
+    model: &Model,
+    requests: async_channel::Sender<Request>,
+) {
+    match telling {
+        Telling::Routed => notify::routed(entry, requests),
+        Telling::Stopped => notify::stopped(entry, requests),
+        Telling::LeftRunning => notify::left_running(entry),
+        Telling::ShortName => {
+            let full = entry.short.iter().flat_map(|s| &s.full);
+            let displays = full.map(|(t, _)| model.display_of(Some(t))).collect();
+            notify::short_name(entry, displays, requests);
+        }
+        Telling::Asked => {
+            let display = model.display_of(entry.tunnel.as_deref());
+            notify::asked(entry, display, requests);
+        }
+        Telling::AlsoAnswered => {
+            let keep = notify::keep_label(entry, model);
+            notify::also_answered(entry, &keep);
         }
     }
 }

@@ -39,7 +39,7 @@ impl Settings {
         let notify = select(
             self,
             "notify",
-            px(221.),
+            px(226.),
             &[
                 (Notify::Nothing.word(), "Say nothing"),
                 (Notify::Quiet.word(), "Quiet notification"),
@@ -48,6 +48,7 @@ impl Settings {
                     // practices-allow copy: the escape is an opening quote; the next word is "crex"
                     "Notification and a \u{201c}crex crex\u{201d}",
                 ),
+                (Notify::Discreet.word(), "Hide names in notifications"),
             ],
             prefs.notify.word(),
             t,

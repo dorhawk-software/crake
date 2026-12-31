@@ -202,6 +202,8 @@ pub enum Notify {
     Nothing,
     #[default]
     Quiet,
+    /// Omit names and addresses from routing and recovery alerts.
+    Discreet,
     /// A notification and the call.
     Crex,
 }
@@ -212,6 +214,7 @@ impl Notify {
         match self {
             Self::Nothing => "none",
             Self::Quiet => "quiet",
+            Self::Discreet => "discreet",
             Self::Crex => "crex",
         }
     }
@@ -221,7 +224,7 @@ impl Notify {
 /// lose every preference in the file (`Prefs::load`).
 impl From<String> for Notify {
     fn from(word: String) -> Self {
-        [Self::Nothing, Self::Quiet, Self::Crex]
+        [Self::Nothing, Self::Quiet, Self::Crex, Self::Discreet]
             .into_iter()
             .find(|how| how.word() == word)
             .unwrap_or_default()
@@ -285,6 +288,7 @@ mod tests {
         };
         assert_eq!(read("none").notify, Notify::Nothing);
         assert_eq!(read("quiet").notify, Notify::Quiet);
+        assert_eq!(read("discreet").notify.word(), "discreet");
         assert_eq!(read("crex").notify, Notify::Crex);
         let later = read("a word from later");
         assert_eq!(later.notify, Notify::Quiet);
