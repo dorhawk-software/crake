@@ -13,6 +13,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Better
 
+- **Missed a notification?** Open the tray to choose which company a short
+  name means, answer whether to send a host through a tunnel, sign in
+  again or see what a lost connection affects.
+
+- **The retry arrows turn while Crake reconnects.** They stay still
+  if you prefer reduced motion.
+
 - **Scrollbars stay clear of the text.** They stand in the margin beside a
   list, and nothing moves when they appear. A long list in Traffic ends
   in the middle of a row, so you can see there’s more.

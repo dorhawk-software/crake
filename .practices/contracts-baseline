@@ -253,7 +253,6 @@ crates/crake/src/panel/decisions.rs	decision	if let Some(r) = request(&action, &
 crates/crake/src/panel/decisions.rs	request	(Action::Use, None) => return None,
 crates/crake/src/panel/decisions.rs	request	let (t, full) = s.full.get(choice)?.clone();
 crates/crake/src/panel/decisions.rs	request	let tunnel = entry.tunnel.clone()?;
-crates/crake/src/panel/decisions.rs	short_choices	if let Some(r) = request(&Action::Use, &entry, j) {
 crates/crake/src/panel/first_run.rs	peek	|from: f32, to: f32| crate::motion::ease_out(((f - from) / (to - from)).clamp(0., 1.));
 crates/crake/src/panel/leftover.rs	leftover_notices	.filter(|l| !dismissed.contains(&l.dismiss_key()))
 crates/crake/src/panel/mod.rs	fit_window	.unwrap_or(height);
@@ -261,7 +260,6 @@ crates/crake/src/panel/mod.rs	height	let tunnels = model.tunnels.len().max(1) as
 crates/crake/src/panel/mod.rs	switch	let p = phase.clamp(0. ..=1.);
 crates/crake/src/panel/moments.rs	also_answered	let from = d.entry.tunnel.clone().unwrap_or_default();
 crates/crake/src/panel/moments.rs	first_route_notice	let host = host.or(d.entry.hosts.first().map(String::as_str))?;
-crates/crake/src/panel/question.rs	question_notice	let why = w.entry.reason.clone().unwrap_or_default();
 crates/crake/src/panel/tests.rs	a_leftover_process_says_how_to_stop_it	assert!(!w.shows_element(("leftover", 0usize), cx), "seen: hidden");
 crates/crake/src/panel/tests.rs	an_updated_service_asks_for_a_restart	assert!(!w.shows("version", cx), "nothing to say yet");
 crates/crake/src/panel/tests.rs	click	window.render_frame(cx);

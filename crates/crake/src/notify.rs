@@ -202,14 +202,24 @@ pub fn asked(entry: &LogEntry, display: String, requests: async_channel::Sender<
     let mut n = note(entry, Urgency::Normal, ASKED_SHOWN);
     n.action("send", &format!("Send through {display}"))
         .action("leave", "Leave it");
+    let leave = format!("leave:{}", entry.ts);
     std::thread::spawn(move || {
         let Ok(handle) = n.show() else { return };
         handle.wait_for_action(|action| {
             if action == "send" {
                 requests.send_blocking(Request::Send(tunnel, hosts)).ok();
+            } else if matches!(action, "leave") {
+                requests.send_blocking(Request::Dismiss(leave.clone())).ok();
             }
         });
     });
+}
+
+pub(crate) fn short_title(short_name: &str, choices: usize) -> String {
+    if choices == 1 {
+        return format!("Use {short_name} as a short name?");
+    }
+    format!("Which {short_name} do you mean?")
 }
 
 /// A short name a tunnel's DNS knows ("ACME knows expert as …"): use
@@ -225,6 +235,8 @@ pub fn short_name(
         return;
     };
     let mut n = note(entry, Urgency::Normal, ASKED_SHOWN);
+    n.summary(&short_title(&short.name, displays.len()))
+        .body("Choose a company to open the site.");
     for (i, display) in displays.iter().enumerate() {
         n.action(
             &i.to_string(),
@@ -232,9 +244,14 @@ pub fn short_name(
         );
     }
     n.action("leave", "Not now");
+    let later = crate::model::waiting::key(entry);
     std::thread::spawn(move || {
         let Ok(handle) = n.show() else { return };
         handle.wait_for_action(|action| {
+            if matches!(action, "leave") {
+                requests.send_blocking(Request::Dismiss(later.clone())).ok();
+                return;
+            }
             let chosen = action.parse::<usize>().ok();
             if let Some((tunnel, full)) = chosen.and_then(|i| short.full.get(i)).cloned() {
                 requests
@@ -328,7 +345,15 @@ pub fn stopped(entry: &LogEntry, requests: async_channel::Sender<Request>) {
         return;
     };
     let mut n = note(entry, Urgency::Normal, STOPPED_SHOWN);
-    n.action("on", "Switch on").action("default", "Open Crake");
+    n.action(
+        "on",
+        if entry.is_sign_in_needed() {
+            "Sign in"
+        } else {
+            "Switch on"
+        },
+    )
+    .action("default", "Open Crake");
     std::thread::spawn(move || {
         let Ok(handle) = n.show() else { return };
         handle.wait_for_action(|action| match action {
@@ -419,7 +444,9 @@ mod plain {
         _requests: async_channel::Sender<Request>,
     ) {
         let mut n = crakes();
-        n.summary(&entry.message);
+        let short = entry.short.as_ref().expect("a short name notification");
+        n.summary(&super::short_title(&short.name, _displays.len()))
+            .body("Choose in the tray.");
         std::thread::spawn(move || {
             let _ = n.show();
         });

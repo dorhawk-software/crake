@@ -34,7 +34,9 @@ pub(crate) use self::moments::FIRST_ROUTE;
 #[cfg(test)]
 pub(crate) use self::question::CHOICES as QUESTION_CHOICES;
 mod no_tray;
+mod paths;
 mod question;
+mod recovery;
 mod retry;
 mod status_dot;
 mod staying;
@@ -133,6 +135,7 @@ pub struct Panel {
     retrying: std::collections::BTreeMap<crate::prefs::TunnelName, gpui_kit::Task<()>>,
     /// The explanation on the "What Crake did" heading is open.
     help_open: bool,
+    expanded: std::collections::HashSet<paths::DisclosureId>,
     /// No tunnel yet: the bird peeking out of the grass (`first_run`).
     peek: first_run::Peek,
     /// The leftover OpenVPN 3 process whose command was copied, and when.
@@ -221,6 +224,8 @@ impl Render for Panel {
                         .max_h(px(middle))
                         .overflow_y_scroll()
                         .children(self.question_notices(model, &t, cx))
+                        .children(self.route_questions(model, &t, cx))
+                        .children(self.recovery(model, &t, cx))
                         .children(self.version_notice(model, &t, cx))
                         .children(self.leftover_notices(model, &t, cx))
                         .children(self.staying_notices(model, &t, cx))
@@ -480,14 +485,9 @@ impl Panel {
             upward,
             history,
             retrying: Default::default(),
-            // CRAKE_SHOW=hover:<minutes ago> (development): as if pointing there.
-            chart_hover: crate::timeline::Hover {
-                at: std::env::var("CRAKE_SHOW")
-                    .ok()
-                    .and_then(|v| v.strip_prefix("hover:")?.parse().ok()),
-                ..Default::default()
-            },
+            chart_hover: initial_hover(),
             help_open: false,
+            expanded: Default::default(),
             peek: first_run::Peek::new(),
             leftover_copied: None,
             focus: {
@@ -656,5 +656,15 @@ impl Panel {
                 }))
                 .test_support(),
             )
+    }
+}
+
+fn initial_hover() -> crate::timeline::Hover {
+    // CRAKE_SHOW=hover:<minutes ago> (development): as if pointing there.
+    crate::timeline::Hover {
+        at: std::env::var("CRAKE_SHOW")
+            .ok()
+            .and_then(|v| v.strip_prefix("hover:")?.parse().ok()),
+        ..Default::default()
     }
 }

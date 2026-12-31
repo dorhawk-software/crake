@@ -196,6 +196,7 @@ pub enum Request {
     Dismiss(String),
     /// Open Settings (or bring it to the front).
     Settings,
+    Diagnostics,
     /// A craked setting changed in the Settings window (key, text form).
     Setting(String, String),
     ClearLog,

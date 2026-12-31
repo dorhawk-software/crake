@@ -47,6 +47,7 @@ fn sign_in(path: &str) -> Option<&'static [u8]> {
         "log-arrow.svg",
         "log-direct.svg",
         "log-tick.svg",
+        "retry-loop.svg",
         "signin-code-outline.svg",
         "signin-code-paper.svg",
         "signin-code-teal.svg",

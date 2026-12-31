@@ -33,11 +33,11 @@ impl Panel {
             .and_then(|m| m.split(" through ").next());
         let host = host.or(d.entry.hosts.first().map(String::as_str))?;
         let tunnel = model.display_of(d.entry.tunnel.as_deref());
+        let (link, art) = paths::Paths::route(d, model, None).controls(0, t, cx);
         Some(
             div()
                 .id("first-route")
-                .px(px(14.))
-                .py(px(12.))
+                .p(px(12.))
                 .rounded(px(8.))
                 .bg(t.surface)
                 .child(
@@ -56,6 +56,8 @@ impl Panel {
                              direct. Moving hosts, Undo and Redo are temporarily unavailable."
                         ))),
                 )
+                .child(div().flex().mt(px(4.)).child(link))
+                .child(art)
                 .child(
                     div().flex().mt(px(10.)).child(
                         crate::controls::notice_box("first-route-got-it", "Got it", t.line, t)
@@ -91,6 +93,8 @@ impl Panel {
         };
         let said = format!("{} {verb} for it too.", names.join(" and "));
         let from = d.entry.tunnel.clone().unwrap_or_default();
+        let (link, art) = paths::Paths::route(d, self.model.read(cx), Some(names.join(" and ")))
+            .controls(i, t, cx);
         let actions = div().flex().items_center().gap(px(16.)).mt(px(4.));
         let keep = asked.keep_key;
         let display = self.model.read(cx).display_of(Some(&from));
@@ -105,20 +109,24 @@ impl Panel {
                     .test_support(),
             )
             .child(
-                actions.child(
-                    div()
-                        .id(("keep", i))
-                        .text_size(px(13.))
-                        .text_color(t.muted)
-                        .cursor_pointer()
-                        .child(format!("Keep {display}"))
-                        .keys()
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            cx.stop_propagation();
-                            this.send(Request::Dismiss(keep.clone()));
-                        }))
-                        .test_support(),
-                ),
+                actions
+                    .child(
+                        div()
+                            .id(("keep", i))
+                            .text_size(px(13.))
+                            .text_color(t.muted)
+                            .cursor_pointer()
+                            .child(format!("Keep {display}"))
+                            .keys()
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                this.send(Request::Dismiss(keep.clone()));
+                            }))
+                            .test_support(),
+                    )
+                    .child(div().flex_1())
+                    .child(link),
             )
+            .child(art)
     }
 }

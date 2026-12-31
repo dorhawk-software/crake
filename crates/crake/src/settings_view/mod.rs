@@ -400,6 +400,12 @@ impl Settings {
         }
     }
 
+    /// The panel's "Diagnostics": the section, as a press on it shows it.
+    pub(crate) fn show_diagnostics(&mut self, cx: &mut Context<Self>) {
+        self.section = Section::Diagnostics;
+        cx.notify();
+    }
+
     fn set(&self, key: &str, value: String) {
         self.requests
             .send_blocking(Request::Setting(key.to_owned(), value))

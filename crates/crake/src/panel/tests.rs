@@ -55,6 +55,7 @@ impl Opened {
 
 mod fits;
 mod linked;
+mod notices;
 
 #[gpui_kit::test]
 fn each_switch_turns_its_own_tunnel(cx: &mut TestAppContext) {

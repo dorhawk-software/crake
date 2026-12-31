@@ -333,6 +333,7 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
         }
         Request::Dismiss(key) => dismiss(key, cx),
         Request::Settings => open_settings(cx),
+        Request::Diagnostics => open_diagnostics(cx),
         Request::Setting(key, value) => {
             if cx.global::<Shell>().demo {
                 // No craked in demo mode: the window just shows the change.
@@ -619,6 +620,19 @@ fn demo_counters(live: crake_proto::live::Live) -> Option<crake_proto::live::Liv
         Some(state) => state.counters(live),
         None => Some(live),
     }
+}
+
+fn open_diagnostics(cx: &mut App) {
+    open_settings(cx);
+    let Some(handle) = cx.global::<crate::Shell>().settings else {
+        return;
+    };
+    let _ = handle.update(cx, |view, _, cx| {
+        let settings = view
+            .downcast::<crate::settings_view::Settings>()
+            .expect("Settings window");
+        settings.update(cx, |s, cx| s.show_diagnostics(cx));
+    });
 }
 
 #[cfg(test)]

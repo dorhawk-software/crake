@@ -9,7 +9,7 @@ const HOVER: Duration = Duration::from_millis(160);
 const START: f32 = 0.32;
 
 /// Solve x(t) for the approved cubic-bezier(.2,.8,.2,1), then read y(t).
-fn curve(fraction: f32) -> f32 {
+pub(crate) fn curve(fraction: f32) -> f32 {
     const STEPS: usize = 16;
     const THREE: f32 = 3.;
     const X: f32 = 0.2;
@@ -29,7 +29,7 @@ fn curve(fraction: f32) -> f32 {
 }
 
 #[derive(Clone, Copy)]
-struct Tween {
+pub(crate) struct Tween {
     from: Pixels,
     to: Pixels,
     since: Instant,
@@ -80,17 +80,36 @@ pub(super) struct Motion {
 }
 
 fn track(state: &mut Option<Tween>, to: Pixels, window: &mut Window, moving: bool) -> Pixels {
+    travel(state, to, window, moving.then_some(SLIDE))
+}
+
+pub(crate) fn fold_phase(
+    state: &mut Option<Tween>,
+    open: bool,
+    window: &mut Window,
+    moving: bool,
+) -> f32 {
+    travel(state, px(f32::from(open)), window, moving.then_some(FOLD)).into()
+}
+
+fn travel(
+    state: &mut Option<Tween>,
+    to: Pixels,
+    window: &mut Window,
+    duration: Option<Duration>,
+) -> Pixels {
+    let Some(duration) = duration else {
+        *state = None;
+        return to;
+    };
     let now = Instant::now();
     let tween = state.get_or_insert(Tween {
         from: to,
         to,
         since: now,
     });
-    tween.aim(to, now, SLIDE);
-    if !moving {
-        tween.from = to;
-    }
-    let value = tween.value(now, SLIDE);
+    tween.aim(to, now, duration);
+    let value = tween.value(now, duration);
     if value != to {
         window.request_animation_frame();
     }

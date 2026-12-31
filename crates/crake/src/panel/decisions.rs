@@ -15,7 +15,9 @@ impl Panel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let rows = model.decisions(DECISIONS);
+        let rows = history_rows(model, |key| {
+            cx.global::<crate::prefs::Prefs>().dismissed.contains(key)
+        });
         let mut list = div()
             .flex_none()
             .border_t_1()
@@ -413,25 +415,27 @@ impl Panel {
     /// "Use ACME's", "Use Nordbank's": one for each tunnel that knows a
     /// short name, as moment C offers "Use Nordbank".
     fn short_choices(&self, i: usize, entry: &LogEntry, t: &Theme, cx: &mut Context<Self>) -> Div {
-        let mut actions = div().flex().items_center().gap(px(16.)).mt(px(6.));
-        let short = entry.short.as_ref().expect("a choice of short names");
-        for (j, (tunnel, _)) in short.full.iter().enumerate() {
+        let mut actions = div();
+        let Some(waiting) = self.model.read(cx).answerable(entry) else {
+            return actions;
+        };
+        for (j, (tunnel, full)) in waiting.choices.iter().enumerate() {
             let display = self.model.read(cx).display_of(Some(tunnel));
-            let entry = entry.clone();
+            let request = Request::UseShortName(tunnel.clone(), waiting.name.clone(), full.clone());
             actions = actions.child(
-                crate::controls::action(
-                    ("use-short", i * CHOICES + j),
-                    format!("Use {}", crate::model::waiting::possessive(&display)),
-                    t,
-                )
-                .keys()
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    cx.stop_propagation();
-                    if let Some(r) = request(&Action::Use, &entry, j) {
-                        this.send(r);
-                    }
-                }))
-                .test_support(),
+                question::choice(j, full, t).child(
+                    question::answer(
+                        ("use-short", i * CHOICES + j),
+                        format!("Use {}", crate::model::waiting::possessive(&display)),
+                        t,
+                    )
+                    .keys()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.send(request.clone());
+                    }))
+                    .test_support(),
+                ),
             );
         }
         actions
@@ -488,4 +492,22 @@ pub(super) fn request(action: &Action, entry: &LogEntry, choice: usize) -> Optio
         (Action::Send, _) => Request::Send(tunnel, hosts),
         (Action::Use, None) => return None,
     })
+}
+
+fn history_rows(model: &Model, dismissed: impl Fn(&str) -> bool) -> Vec<Decision> {
+    let rows = model.decisions(DECISIONS);
+    rows.into_iter()
+        .filter_map(|mut d| {
+            if d.action == Some(Action::Send) {
+                if !dismissed(&format!("leave:{}", d.entry.ts)) {
+                    return None;
+                }
+                d.action = None;
+                d.entry.kind = crake_proto::LogKind::LeftAlone;
+                d.entry.message = format!("Left {} alone.", d.entry.hosts[0]);
+                d.entry.reason = Some("You chose to leave it alone.".into());
+            }
+            Some(d)
+        })
+        .collect()
 }

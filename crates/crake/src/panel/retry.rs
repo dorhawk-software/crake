@@ -28,24 +28,29 @@ impl Panel {
                         this.retry(name.clone(), cx);
                     }))
                     .test_support();
-                let notice = div()
-                    .mx(px(16.))
-                    .mt(px(4.))
-                    .mb(px(12.))
-                    .rounded(px(8.))
-                    .p(px(12.))
-                    .bg(t.warning_soft)
+                let off = tunnel.name.clone();
+                let actions = div()
                     .flex()
                     .flex_col()
-                    .items_start()
+                    .items_end()
+                    .max_w(px(155.))
                     .child(
-                        div()
-                            .font_weight(FontWeight::BOLD)
-                            .child(format!("{} lost its connection.", tunnel.display)),
+                        button(
+                            ("stop-retry", i),
+                            format!("Switch off {}", tunnel.display),
+                            t,
+                        )
+                        .min_h(px(30.))
+                        .px(px(10.))
+                        .keys()
+                        .on_click(cx.listener(move |this, _, _, _| {
+                            this.send(Request::Switch(off.clone(), false))
+                        }))
+                        .test_support(),
                     )
-                    .child(explanation(tunnel.hosts))
                     .children((!busy).then_some(action))
                     .children(busy.then(|| status(i)));
+                let notice = self.retry_notice(i, explanation(tunnel.hosts), actions, cx);
                 crate::motion::arrives(("lost-notice", i), notice).into_any_element()
             })
             .collect()
@@ -89,7 +94,7 @@ fn status(i: usize) -> impl IntoElement {
 fn explanation(hosts: u32) -> String {
     match hosts {
         0 => "Crake is trying again.".into(),
-        1 => "Its host may be unreachable. Crake is trying again.".into(),
-        n => format!("Its {n} hosts may be unreachable. Crake is trying again."),
+        1 => "Crake is retrying. One host is waiting.".into(),
+        n => format!("Crake is retrying. {n} hosts are waiting."),
     }
 }
