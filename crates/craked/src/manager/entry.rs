@@ -6,6 +6,9 @@ use super::*;
 pub(super) type Answers = tokio::sync::mpsc::UnboundedSender<(u32, String)>;
 
 pub(super) struct Entry {
+    /// Another one after each change of `config`: what was decided for the
+    /// tunnel before no longer holds.
+    pub(super) generation: Arc<()>,
     pub(super) config: TunnelConfig,
     /// Position in the config; picks the tunnel's mark, rule and table.
     pub(super) index: usize,
@@ -62,6 +65,7 @@ impl Entry {
     /// A tunnel as it starts: off, nothing kept.
     pub(super) fn new(config: TunnelConfig, index: usize) -> Self {
         Self {
+            generation: Arc::new(()),
             config,
             index,
             state: TunnelState::Off,
@@ -165,6 +169,10 @@ mod tests {
 
     mod saves {
         include!("entry/saves.rs");
+    }
+
+    mod decisions {
+        include!("entry/decisions.rs");
     }
 
     // practices-allow types: the manager's own table of tunnels, as it holds it

@@ -33,7 +33,7 @@ impl Manager {
         reason: String,
         hosts: Vec<String>,
     ) {
-        self.log.append(LogEntry {
+        self.issue(LogEntry {
             ts: crate::log::now(),
             kind,
             tunnel: Some(tunnel.to_owned()),
@@ -64,7 +64,7 @@ impl Manager {
 
     /// A host routed because `name` answered for it.
     pub(super) fn record_sent(&self, name: &str, sent: Sent) {
-        self.log.append(LogEntry {
+        self.issue(LogEntry {
             ts: crate::log::now(),
             kind: LogKind::Routed,
             tunnel: Some(name.to_owned()),

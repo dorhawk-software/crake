@@ -249,6 +249,7 @@ impl Manager {
 
     /// Empty the log. Learned hosts stay.
     pub fn clear_log(&self) {
+        *self.issued.lock().unwrap() = decisions::Issued::default();
         self.log.clear();
     }
 }

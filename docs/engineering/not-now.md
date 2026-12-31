@@ -16,7 +16,10 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   craked refuses them on every system and the app says "unavailable";
   they come back before the next feature release, once blocking is proven on
   each system (`route-transfer-proposal.md`). A short name's Undo and Redo
-  still work. Not tested: a split-horizon name whose route isn't saved
+  still work. Already there for that day: `UndoAt` and `MoveAt` name one
+  decision in the log, and craked checks it still holds before it refuses
+  (`manager/decisions.rs`). Left out until then: the transfer itself, and
+  "Switch back" for a host that was moved. Not tested: a split-horizon name whose route isn't saved
   (`Checked::SaveFailed`), as its check needs a tunnel that answers.
 - **ipstack vendored from its main until 1.0.2 (the user, 2026-12-05).**
   1.0.1 carries no half-close, which container and VM tunnels need;

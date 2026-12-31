@@ -227,6 +227,15 @@ async fn legacy_route_actions_keep_the_released_wire_signatures() {
         let text = crate::client::error_text(&reply.unwrap_err()).unwrap();
         assert!(text.contains("temporarily unavailable"), "{text}");
     }
+    // The tunnel is off, so its decision no longer holds.
+    let made = mgr.log().recent(1).pop().unwrap().ts;
+    for reply in [
+        api.call::<_, String>("UndoAt", &(&made,)).await,
+        api.call::<_, String>("MoveAt", &(&made, "initech")).await,
+    ] {
+        let text = crate::client::error_text(&reply.unwrap_err()).unwrap();
+        assert!(text.contains("That route has changed"), "{text}");
+    }
     assert_eq!(mgr.log().recent(100).len(), count);
 }
 

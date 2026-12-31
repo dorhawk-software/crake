@@ -367,7 +367,7 @@ impl Manager {
                     } else {
                         "answer"
                     };
-                    self.log.append(LogEntry {
+                    self.issue(LogEntry {
                         ts: crate::log::now(),
                         kind: LogKind::System,
                         tunnel: Some(name.clone()),

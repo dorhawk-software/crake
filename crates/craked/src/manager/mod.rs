@@ -30,6 +30,7 @@ mod app_tunnels;
 mod attached;
 mod chatter;
 mod clash;
+mod decisions;
 mod diagnostics;
 mod entry;
 mod gone;
@@ -64,6 +65,7 @@ mod unasked;
 // Helpers one part uses and others need too.
 pub use self::added::AddedRow;
 use self::clash::own_net;
+pub use self::decisions::Made;
 use self::entry::Entry;
 use self::host_ops::guard;
 use self::lookup::{Found, Guarded};
@@ -150,6 +152,7 @@ pub struct Manager {
     keep: tokio::sync::Mutex<()>,
     /// Serializes host changes so the store and the kernel sets move together.
     ops: tokio::sync::Mutex<()>,
+    issued: Mutex<decisions::Issued>,
     log: Log,
     net: Net,
     routing: Routing,
@@ -343,6 +346,7 @@ impl Manager {
             keep_serving: std::sync::atomic::AtomicBool::new(false),
             keep: tokio::sync::Mutex::new(()),
             ops: tokio::sync::Mutex::new(()),
+            issued: Mutex::default(),
             log,
             net,
             routing,

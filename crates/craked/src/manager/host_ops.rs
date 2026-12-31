@@ -29,6 +29,12 @@ fn forget_routes(
     Ok(Forgot { pinned, learned })
 }
 
+/// Hosts, and the tunnel that carries them.
+pub(super) struct Carried<'a> {
+    pub from_name: &'a str,
+    pub addrs: &'a [IpAddr],
+}
+
 impl Manager {
     /// Refuse what a managed tunnel's policy doesn't allow, in its words.
     pub(super) fn check_scope(
@@ -154,17 +160,31 @@ impl Manager {
     /// can guarantee that packets stay inside a tunnel.
     pub async fn move_hosts(&self, from: &str, to: &str, inputs: &[&str]) -> Result<String> {
         self.entry(from)?;
-        let Guarded {
-            label: to_label,
-            gateways: gw,
-        } = self.prepare(to)?;
-        let addrs = hosts_of(inputs, &to_label)?;
-        for a in &addrs {
-            guard(&to_label, Target::host(*a), &gw)?;
-            let known = th_name(&self.hosts.lock().unwrap(), from, *a);
-            self.check_scope(to, &to_label, Target::host(*a), known.as_deref())?;
-        }
+        let label = self.prepare(to)?.label;
+        let carried = Carried {
+            from_name: from,
+            addrs: &hosts_of(inputs, &label)?,
+        };
+        self.may_carry(to, &carried)?;
         bail!(crake_proto::route_actions_paused())
+    }
+
+    /// Whether `to_name` may carry these hosts: its scope and policy allow
+    /// them, none is its own gateway, and none is on the never list.
+    pub(super) fn may_carry(&self, to_name: &str, hosts: &Carried<'_>) -> Result<()> {
+        let Guarded { label, gateways } = self.prepare(to_name)?;
+        for &addr in hosts.addrs {
+            let t = Target::host(addr);
+            guard(&label, t, &gateways)?;
+            let known = th_name(&self.hosts.lock().unwrap(), hosts.from_name, addr);
+            if self.never(known.as_deref(), addr) {
+                bail!(
+                    "{t} is on your list of what never goes through a tunnel (Settings, Learning)."
+                );
+            }
+            self.check_scope(to_name, &label, t, known.as_deref())?;
+        }
+        Ok(())
     }
 
     /// A replay could override a newer direct exception or re-add a name.

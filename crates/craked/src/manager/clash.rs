@@ -107,7 +107,7 @@ impl Manager {
         let theirs = th_name(&self.hosts.lock().unwrap(), owner, addr)
             .map(|n| format!(" ({n})"))
             .unwrap_or_default();
-        self.log.append(LogEntry {
+        self.issue(LogEntry {
             ts: crate::log::now(),
             kind: LogKind::System,
             tunnel: Some(owner.to_owned()),

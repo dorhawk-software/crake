@@ -12,7 +12,7 @@ use zbus::message::Header;
 use zbus::object_server::SignalEmitter;
 use zbus::{Connection, OwnedVariant, fdo, interface};
 
-use crate::manager::Manager;
+use crate::manager::{Made, Manager};
 
 // Where the API is served: the system bus, private and app sockets, the
 // loopback port.
@@ -282,6 +282,17 @@ impl Service {
         self.mgr.undo(tunnel, &hosts).await.map_err(failed)
     }
 
+    /// Undo one routed decision: `made` is its time in the log.
+    async fn undo_at(
+        &self,
+        made: Made,
+        #[zbus(header)] hdr: Header<'_>,
+        #[zbus(connection)] conn: &Connection,
+    ) -> fdo::Result<String> {
+        self.authorize(&hdr, conn).await?;
+        self.mgr.undo_at(&made).await.map_err(failed)
+    }
+
     async fn redo(
         &self,
         tunnel: &str,
@@ -424,6 +435,18 @@ impl Service {
         self.authorize(&hdr, conn).await?;
         let hosts: Vec<&str> = hosts.iter().map(String::as_str).collect();
         self.mgr.move_hosts(from, to, &hosts).await.map_err(failed)
+    }
+
+    /// Move the hosts of one "answers too": `made` is its time in the log.
+    async fn move_at(
+        &self,
+        made: Made,
+        to_name: &str,
+        #[zbus(header)] hdr: Header<'_>,
+        #[zbus(connection)] conn: &Connection,
+    ) -> fdo::Result<String> {
+        self.authorize(&hdr, conn).await?;
+        self.mgr.move_at(&made, to_name).await.map_err(failed)
     }
 
     /// The Settings window's values, each in its text form (lists one item

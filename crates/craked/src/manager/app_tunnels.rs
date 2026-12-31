@@ -109,6 +109,7 @@ impl Manager {
                 );
             }
             let was = e.config.learning();
+            e.generation = Arc::new(());
             e.config = own.to_config();
             e.attached = None;
             (was, e.routed, moved)
