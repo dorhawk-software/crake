@@ -340,8 +340,8 @@ impl SignIn {
         &self.stage
     }
 
-    /// Whose sign-in it is (the journeys, Linux's and Windows').
-    #[cfg(all(test, any(target_os = "linux", windows)))]
+    /// Whose sign-in it is (the journeys).
+    #[cfg(test)]
     pub(crate) fn tunnel(&self) -> &str {
         &self.spec.tunnel
     }

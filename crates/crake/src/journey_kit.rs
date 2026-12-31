@@ -213,7 +213,6 @@ pub(crate) fn index(cx: &mut TestAppContext, tunnel: &str) -> usize {
 /// The sign-in window of that tunnel (another's may still be open: a
 /// window that's done closes on a timer, which the test platform runs only
 /// when its clock is moved).
-#[cfg(any(target_os = "linux", windows))]
 pub(crate) fn sign_in_of(
     cx: &mut TestAppContext,
     tunnel: &str,
@@ -239,7 +238,6 @@ pub(crate) fn sign_in_of(
 /// password straight away (its certificate is remembered, never asked
 /// about again), then Cancel, as a person would. Until 2026-10-27 every
 /// sign-in asked about the certificate, and this step said "Don't connect".
-#[cfg(any(target_os = "linux", windows))]
 pub(crate) fn decline(
     cx: &mut TestAppContext,
     w: AnyWindowHandle,
