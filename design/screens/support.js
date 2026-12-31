@@ -9,6 +9,40 @@
  * Props: defaults come from the script's data-props. Override any of them in
  * the URL, e.g. tray-panel.html?dark=true
  */
+/* What a switch looked like before a press, and its slide from there. */
+var switchMotion = (function () {
+  'use strict';
+
+  // A switch's knob slides and its track turns from where they are, as the
+  // app's do (panel/mod.rs, `switch`: about 150 ms, no overshoot).
+  var SLIDES_MS = 150;
+
+  function switches() {
+    var seen = {};
+    document.querySelectorAll('x-dc [role=switch]').forEach(function (el) {
+      seen[el.getAttribute('aria-label')] = {
+        knob: el.firstElementChild.getBoundingClientRect().left,
+        track: getComputedStyle(el).backgroundColor
+      };
+    });
+    return seen;
+  }
+
+  function slide(was) {
+    document.querySelectorAll('x-dc [role=switch]').forEach(function (el) {
+      var from = was[el.getAttribute('aria-label')];
+      if (!from) return;
+      var moved = from.knob - el.firstElementChild.getBoundingClientRect().left;
+      var track = getComputedStyle(el).backgroundColor;
+      var how = { duration: SLIDES_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' };
+      if (moved) el.firstElementChild.animate({ transform: ['translateX(' + moved + 'px)', 'none'] }, how);
+      if (track !== from.track) el.animate({ backgroundColor: [from.track, track] }, how);
+    });
+  }
+
+  return { seen: switches, slide: slide };
+})();
+
 (function () {
   'use strict';
 
@@ -36,8 +70,10 @@
   function show() {
     var selects = !pressed || pressed.closest(SELECTS);
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var was = still ? {} : switchMotion.seen();
     if (selects || still) render();
     else crossFade();
+    switchMotion.slide(was);
   }
 
   // What was there stays drawn underneath until what takes its place has

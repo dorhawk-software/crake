@@ -41,11 +41,20 @@ COPY_LANG=en
 # mocks) stay as they were shown, for the reason UI_BOARDS gives above:
 # they are the record. .practices/pages-before-the-rule lists them and
 # only shrinks; a page changed or shown again leaves it (2026-11-27).
-# Crake is a desktop app, but its owner reads proposals on a phone too, so
-# the widths stay the kit's.
+# Crake is a desktop app, never a phone's, and its proposals are read on a
+# desktop too (the user, 2026-12-30): the pages are measured at the screens'
+# widths. Until then at the kit's phone widths, 375 and 390 px, which had
+# grown 146 phone pictures beside the desktop ones.
+PAGE_WIDTHS='1100 1440'
 UI_PAGES=':(glob)design/proposals/**/*.html :(glob)design/changes/**/*.html'
 while IFS= read -r before; do
     case $before in '' | '#'*) continue ;; esac
     UI_PAGES="$UI_PAGES :(exclude)$before"
 done <.practices/pages-before-the-rule
 unset before
+
+# Pages are served from the repository's root while they're measured. Opened
+# as files, a review's fingerprint held the folder's full path, so it matched
+# in one checkout only, and what a picture shows was never compared. The 166
+# marks it touched were converted, not reviewed anew (the user, 2026-12-31).
+UI_ROOT='.'

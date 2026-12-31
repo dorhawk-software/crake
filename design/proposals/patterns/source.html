@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patterns in Add a host: the pictures' source</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+/* ?m=<mock>&theme=dark. Tokens, rows and the form are design/screens/tunnel-detail.html's; under 480 px the form stacks, so a phone can read it. */
+:root { --panel: #FFFFFF; --line: #E2E2DE; --line-strong: #BDBDB8; --ink: #1A1C1E; --muted: #5A5F64; --accent: #0F766E; --accent-ink: #FFFFFF; --danger: #B42318; }
+:root[data-theme="dark"] { --panel: #1E2022; --line: #33363A; --line-strong: #4A4E53; --ink: #ECEDEE; --muted: #A9AEB4; --accent: #2DD4BF; --accent-ink: #0B1514; --danger: #F97066; }
+body { margin: 0; background: var(--panel); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif }
+button, input { font: inherit }
+.mono { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace }
+#shot { max-width: 900px; box-sizing: border-box; padding: 0 28px; background: var(--panel) }
+.row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 80px 150px; gap: 14px; align-items: center; padding: 13px 0 }
+.name { font-size: 14px; overflow-wrap: anywhere }
+.why, .used { font-size: 13px; color: var(--muted) }
+.why.parts > span { display: block; overflow-wrap: anywhere }
+.why.parts > .sep { display: none }
+.used { text-align: right }
+.acts { display: flex; gap: 8px; justify-content: flex-end }
+.acts button { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font-weight: 600 }
+form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 14px 0 28px; border-top: 1px solid var(--line) }
+label { font-weight: 600 }
+input { height: 36px; box-sizing: border-box; min-width: 0; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--ink); font-size: 13px }
+input::placeholder { color: var(--muted); opacity: 1 }
+form button { height: 36px; padding: 0 14px; border: none; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-weight: 700 }
+.say { grid-column: 2 / 4; padding-left: 1px; font-size: 13px; line-height: 19px; color: var(--muted) }
+.say.red { color: var(--danger) }
+.say .mono { overflow-wrap: anywhere }
+.say > span:not(.mono) { display: block }
+@media (max-width: 480px) {
+  #shot { padding: 0 12px }
+  .row { grid-template-columns: 18px minmax(0, 1fr); gap: 4px 10px; align-items: start }
+  .row svg { margin-top: 1px }
+  .used, .acts { grid-column: 2; text-align: left; justify-content: flex-start }
+  .acts { margin-top: 4px }
+  form { grid-template-columns: minmax(0, 1fr) }
+  .say { grid-column: 1; padding-left: 0 }
+  form button { justify-self: start }
+}
+</style>
+</head>
+<body data-allow="reviewed: its screens are the boards of patterns.html, each reviewed there">
+<div id="shot"></div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+// A name of 28 characters or fewer moves to the next line whole; a longer one breaks after a dot (DESIGN.md).
+const whole = t => `<span style="white-space:nowrap">${t}</span>`;
+const parts = t => t.length <= 28 ? whole(t) : t.split(/(?<=\.)/).map(whole).join('<wbr>');
+const m = t => `<span class="mono">${parts(t)}</span>`;
+const pin = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21"/></svg>';
+// A second line that doesn't fit puts each part on a line of its own, without the dot (below).
+const row = (name, why, used, pinned) => `<div class="row">${pin}<div><div class="name mono">${parts(name)}</div><div class="why">${why.split(' · ').map(p => `<span>${p}</span>`).join('<span class="sep"> · </span>')}</div></div><div class="used">${used}</div><div class="acts">${pinned ? '<button type="button">Unpin</button>' : ''}<button type="button">Forget</button></div></div>`;
+const api = row('test-api.acme.internal', 'Added by you · 3 addresses', 'Used now'), wiki = row('wiki.acme.internal', 'Pinned', '1 h ago', true);
+const db = row('*-db.acme.internal', 'Added by you · names that fit it, not names under them · no address yet', '');
+const long = 'payments.eu-west.k8s-preproduction.acme.internal';
+const form = (typed, say, red) => `<form><label for="h">Add a host</label><input id="h" class="mono" placeholder="name.acme.internal or 10.40.x.x" value="${typed}"><button type="button">Send through ACME</button><span class="say${red ? ' red' : ''}">${say}</span></form>`;
+const net = `${m('10.40.0.0/16')} a network.`, one = `A star (${m('*')}) stays within one part of a name`;
+const rest = `${m('**.acme.internal')} takes ${m('acme.internal')} and every name under it, ${net}`, before = `${m('*.acme.internal')} takes every name under it, ${net}`;
+const M = {
+  'now-rows': row('*.build.acme.internal', 'Added by you · every name under it · 4 addresses', '12 min ago') + api + wiki,
+  'rows': db + row('**.*ppt*.acme.internal', 'Added by you · names that fit it, and names under them · 3 addresses', '4 min ago') + row('**.build.acme.internal', `Added by you · ${m('build.acme.internal')} and every name under it · 4 addresses`, '12 min ago') + api + wiki,
+  'rows-long': row('**.' + long, `Added by you · ${m(long)} and every name under it · 12 addresses`, 'Used now') + db + api,
+  'now-line': form('', before), 'now-line-b': form('', before), 'a-rest': form('', rest),
+  'a-star': form('*', `${one}; two stars (${m('**')}) stand for any number of parts.`),
+  'a-one': form('*.acme.internal', `${one}: ${m('*.acme.internal')} takes names like ${m('api.acme.internal')}, not ${m('eu.api.acme.internal')}. For ${m('acme.internal')} and every name under it, write ${m('**.acme.internal')}.`),
+  'a-typed': form('*ppt*.acme.internal', `${one}: ${m('*ppt*.acme.internal')} takes names like ${m('ppt-web.acme.internal')}, not ${m('api.ppt-web.acme.internal')}. For those and every name under them, write ${m('**.*ppt*.acme.internal')}.`),
+  'a-deep': form('**.*ppt*.acme.internal', `Two stars (${m('**')}) stand for any number of parts: ${m('**.*ppt*.acme.internal')} takes names like ${m('ppt-web.acme.internal')} and every name under them, such as ${m('api.ppt-web.acme.internal')}.`),
+  'b': form('', `<span>${rest}</span><span>A star (${m('*')}) stays within one part: ${m('*.acme.internal')} takes names like ${m('api.acme.internal')}, not ${m('eu.api.acme.internal')}.</span>`),
+  'red': form('*ppt*', `${m('*ppt*')} needs a company’s own domain after it, like ${m('*ppt*.acme.internal')}.`, true),
+  'red-two': form('**ppt.acme.internal', `${m('**ppt.acme.internal')} isn’t a name. Two stars (${m('**')}) stand alone between dots, like ${m('**.acme.internal')}; for letters within a part, one star: ${m('*ppt.acme.internal')}.`, true)
+};
+document.getElementById('shot').innerHTML = M[q.get('m')] || Object.values(M).join('');
+document.fonts.ready.then(() => document.querySelectorAll('.why').forEach(w => w.classList.toggle('parts', w.offsetHeight > 25)));
+</script>
+</body>
+</html>

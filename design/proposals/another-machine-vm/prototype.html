@@ -15,6 +15,7 @@ body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'A
 button, input, select { font: inherit; color: inherit }
 button { cursor: pointer }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.near { white-space: nowrap } @media (max-width: 480px) { .sep { display: none } .near { display: block } .fold.fold { height: auto; min-height: 44px; padding-top: 11px; padding-bottom: 11px } .cmd.long.long { margin-left: -32px; flex-wrap: wrap } .cmd.long.long code { flex: 1 0 100%; font-size: 12px; padding: 5px 7px } .cmd.long.long .box { margin-left: 32px } .cmd.long.long + div { margin: -30px 0 0 62px !important } }
 b.mono, span.mono { overflow-wrap: anywhere }
 .nw { white-space: nowrap; overflow-wrap: normal }
 .mono { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace }
@@ -50,8 +51,8 @@ h2.q { margin: 0; overflow-wrap: anywhere; font-size: 22px; font-weight: 700; mi
 .choice .t i { font-style: normal; margin-left: 8px; font-size: 12px; color: var(--accent) }
 .choice .t > span { display: block; font-size: 13px; line-height: 19px; color: var(--muted); overflow-wrap: anywhere }
 .choice .code { font-size: 12px; color: var(--muted) }
-.grp { padding: 10px 14px 4px 17px; background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted) }
-.fold { width: 100%; height: 44px; border: none; background: var(--surface); display: flex; align-items: center; gap: 12px; padding: 0 14px 0 17px }
+.grp { padding: 10px 14px 4px 14px; background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted) }
+.fold { width: 100%; height: 44px; border: none; background: var(--surface); display: flex; align-items: center; gap: 15px; padding: 0 14px 0 17px }
 .fold b { flex: 1; text-align: left; font-weight: 400 }
 .fold span { font-size: 13px; color: var(--muted) }
 .say { margin: 10px 0 0; font-size: 13px; line-height: 19px; color: var(--muted) }
@@ -185,9 +186,9 @@ function protocols() {
 }
 const HOSTS = [['acme-box', 'dev@192.0.2.11', true], ['build-01', 'ci@198.51.100.20'], ['build-02', 'ci@198.51.100.21'], ['bastion', 'admin@bastion.acme.example'], ['staging', 'deploy@203.0.113.12'], ['nas', '203.0.113.40']];
 const hosts = () => s.hosts === 'none' ? [] : HOSTS;
-const near = '\u00a0· <span style="white-space:nowrap">on a network of this computer</span>';
+const near = '<span class="sep">\u00a0· </span><span class="near">on a network of this computer</span>';
 const slot = svg => `<span class="slot">${svg}</span>`;
-const cmd = c => `<div class="cmd"><code class="mono">${c}</code>${act('', 'Copy', 'box s')}</div>`;
+const cmd = c => `<div class="cmd${c.length > 30 ? ' long' : ''}"><code class="mono"><span>${c.split(' ').map(w => `<span class="nw">${w}</span>`).join(' ')}</span></code>${act('', 'Copy', 'box s')}</div>`;
 const askAgain = () => act('ask', 'Ask again', 'box s');
 const notice = (title, text, extra) => `<div class="warn" role="status" style="margin-top:12px">${ART.head}<div style="flex:1;min-width:0"><b>${title}</b><p>${text}</p>${extra}<div style="margin-top:10px">${askAgain()}</div></div></div>`;
 function sshStatus() {
@@ -196,12 +197,12 @@ function sshStatus() {
     pick: '',
     wait: `<div class="st" role="status" style="margin-top:12px">${slot(head)}<span>Asking ${h} over ssh…</span></div>`,
     found: `<div class="st" role="status" style="margin-top:12px">${slot(`<span class="chk">${check}</span>`)}<span style="color:var(--muted)">${h} answers: Ubuntu 24.04.</span></div><p class="say">While the tunnel is on, Crake runs its helper on ${h} over ssh, copied to ${m('~/.cache/crake-link')} there once for each version of Crake. It needs no administrator rights. Nothing else on ${h} changes, and its VPN client isn’t touched.</p>`,
-    none: notice(`ssh couldn’t sign in to ${h}`, `“Permission denied (publickey).” Crake signs in with your ssh key or agent, never a password. This puts your key there, asking for ${h}’s password once:`, cmd('ssh-copy-id ' + s.host) + `<p>If it says you have no key, run ${m('ssh-keygen')} first.</p>`),
+    none: notice(`ssh couldn’t sign in to ${h}`, `“Permission denied (publickey,password).” Crake signs in with your ssh key or agent, never a password. This puts your key there, asking for ${h}’s password once:`, cmd('ssh-copy-id ' + s.host) + `<p>If it says you have no key, run ${m('ssh-keygen')} first.</p>`),
     unknown: notice(`ssh hasn’t met ${h} before`, `It asks whether to trust it, and Crake leaves that to you. Run this once in a terminal and answer it there:`, cmd('ssh ' + s.host)),
     changed: notice(`${h}’s key changed`, `ssh last saw another key there. If you rebuilt ${h}, this makes ssh forget the old key. Crake never does that for you:`, cmd('ssh-keygen -R 192.0.2.11')),
     closed: notice(`${h} turned ssh away`, `Usually no ssh server runs there. On Ubuntu or Debian, install it inside ${h}:`, cmd('sudo apt install openssh-server')),
     quiet: `<div class="st one" role="status" style="margin-top:12px"><span style="flex:1">${h} (${m('192.0.2.11')}) didn’t answer in 10 seconds. Start it, or check its address in your ssh settings.</span>${askAgain()}</div>`,
-    notlinux: `<p role="status" style="margin:12px 0 0;font-size:13px;line-height:19px">${h} runs macOS. Crake’s helper needs Linux there, for now.</p>`
+    notlinux: `<p role="status" style="margin:12px 0 0;font-size:13px;line-height:19px">${h} runs macOS. Crake’s helper needs Linux there, for now. Pick another machine.</p>`
   }[s.vm];
 }
 const pickHost = h => ({ host: h, vm: 'wait', sugg: false });
@@ -210,7 +211,7 @@ function machines() {
   const vmSet = { machine: 'vm', vm: 'pick', host: '', sugg: false, it: false };
   const off = s.sw === 'G' ? 'Container, not running. Switching the tunnel on starts it.' : 'Container, not running. You start it yourself.';
   const rows = s.docker === 'on'
-    ? choice(s.machine === 'acme-vpn', LONG, `Container, running · ${m('forticlient-acme:7.4')}`, { machine: 'acme-vpn', it: false, ran: false }, { mono: true }) + choice(s.machine === 'nordbank-vpn', 'nordbank-vpn', off, { machine: 'nordbank-vpn', it: false, ran: false }, { mono: true })
+    ? choice(s.machine === 'acme-vpn', LONG, `Container, running<span class="sep"> · </span><span class="near">${m('forticlient-acme:7.4')}</span>`, { machine: 'acme-vpn', it: false, ran: false }, { mono: true }) + choice(s.machine === 'nordbank-vpn', 'nordbank-vpn', off, { machine: 'nordbank-vpn', it: false, ran: false }, { mono: true })
     : '';
   const hs = hosts(), first = hs.filter(h => h[2]), rest = hs.filter(h => !h[2]);
   const hostRow = ([n, a, local], sub) => choice(vmOn && s.host === n, n, sub(a, local), { machine: 'vm', ...pickHost(n) }, { mono: true });

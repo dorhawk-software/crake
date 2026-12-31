@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Added names: the phone pictures' source</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+/* ?m=a|new|window&theme=dark. design/screens/tunnel-detail.html's rows, form and window, stacked so a phone can read them; the wide pictures are drawn on that screen itself. */
+:root { --panel: #FFFFFF; --surface: #F1F1EE; --tint: #F9F9F7; --line: #E2E2DE; --line-strong: #BDBDB8; --ink: #1A1C1E; --muted: #5A5F64; --bars: #D8D9D5; --accent: #0F766E; --accent-ink: #FFFFFF; }
+:root[data-theme="dark"] { --panel: #1E2022; --surface: #2A2D30; --tint: #25282A; --line: #33363A; --line-strong: #4A4E53; --ink: #ECEDEE; --muted: #A9AEB4; --bars: #3E4246; --accent: #2DD4BF; --accent-ink: #0B1514; }
+body { margin: 0; background: var(--panel); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif }
+button, input { font: inherit }
+.mono { font-family: 'Atkinson Hyperlegible Mono', ui-monospace, monospace }
+#shot { max-width: 420px; box-sizing: border-box; padding: 0 12px; background: var(--panel) }
+#shot.win { padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+.in { padding: 0 16px }
+.bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 10px; border-bottom: 1px solid var(--line) }
+.back { display: flex; align-items: center; gap: 4px; flex: 1; font-weight: 600 }
+.x { width: 32px; height: 32px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center }
+h1 { margin: 0; font-size: 28px; line-height: 1.2 } h2 { margin: 0; font-size: 16px }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted) }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent) }
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0 0; padding: 0 0 18px; border-bottom: 1px solid var(--line) }
+dt { font-size: 12px; color: var(--muted) } dd { margin: 2px 0 0; font-size: 15px; font-weight: 600 } .all { grid-column: 1 / 3 }
+.pol { display: flex; gap: 10px; padding: 16px 0 } .pol svg { flex: none; margin-top: 1px } .pol b { display: block } .pol span { font-size: 13px; color: var(--muted) }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 22px; border-bottom: 1px solid var(--line) }
+.tab { height: 38px; display: flex; align-items: center; gap: 4px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font-weight: 600 } .tab i { font-style: normal; font-weight: 400; color: var(--muted) }
+.tab.cur { color: var(--ink); font-weight: 700; border-color: var(--accent) }
+.kept { padding: 10px 0 2px; font-size: 13px; color: var(--muted) }
+.row { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px 10px; align-items: start; padding: 13px 0 }
+.row.new { margin: 0 -8px; padding: 13px 8px; border-radius: 8px; background: var(--tint) }
+.name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.why, .used { font-size: 13px; color: var(--muted) } .why span { display: block }
+.end { grid-column: 2; display: flex; align-items: center; gap: 8px; margin-top: 4px } .end .used { flex: 1 }
+.box { height: 34px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font-weight: 600 }
+form { display: grid; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--line) }
+label { font-weight: 600 }
+input { height: 36px; box-sizing: border-box; min-width: 0; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--ink); font-size: 13px }
+input::placeholder { color: var(--muted); opacity: 1 } input { text-overflow: ellipsis }
+.go { justify-self: start; height: 36px; padding: 0 14px; border: none; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-weight: 700 }
+.say { font-size: 13px; line-height: 19px; color: var(--muted) } .say .mono { white-space: nowrap }
+</style>
+</head>
+<body data-allow="reviewed: its screens are the phone pictures of added-names.html, each reviewed there">
+<div id="shot"></div>
+<script>
+const q = new URLSearchParams(location.search), M = q.get('m') || 'a';
+if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+const pin = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21"/></svg>';
+const row = (name, why, used, { pinned = false, fresh = false } = {}) => `<div class="row${fresh ? ' new' : ''}">${pin}<div style="min-width:0"><div class="name mono">${name}</div><div class="why">${why.map(p => `<span>${p}</span>`).join('')}</div></div><div class="end"><span class="used">${used}</span>${pinned ? '<button type="button" class="box">Unpin</button>' : ''}<button type="button" class="box">Forget</button></div></div>`;
+const wiki = row('wiki.nordbank.internal', ['Pinned'], '', { pinned: true }), dev = row('dev.nordbank.example', ['Added by you · 3 addresses'], 'Used now');
+const rows = M === 'new' ? [row('*.api.nordbank.example', ['Added by you', 'every name under it', 'no address yet'], '', { fresh: true }), dev, wiki]
+  : [row('*.api.nordbank.example', ['Added by you', 'every name under it', '4 addresses'], '12 min ago'), dev, row('id-customer-portal.k8s-preproduction.westeurope.api.nordbank.example', ['Added by you · 1 address'], '2 h ago'), wiki];
+const tab = (l, n, on) => `<span class="tab${on ? ' cur' : ''}">${l} <i>${n}</i></span>`;
+const list = `<div class="tabs">${tab('Learned', 4)}${tab('Pinned', rows.length, true)}${tab('From the gateway', 2)}${tab('Short names', 1)}</div><div class="kept">Pinned hosts and added names are kept until you forget them.</div>${rows.join('')}
+<form><label for="h">Add a host</label><input id="h" class="mono" placeholder="name.nordbank.internal or 10.40.x.x"><button type="button" class="go">Send through Nordbank</button>${M === 'window' ? '<span class="say"><span class="mono">*.nordbank.internal</span> takes every name under it, <span class="mono">10.40.0.0/16</span> a network.</span>' : ''}</form>`;
+function chart() {
+  const W = 277, at = h => Math.min(2 + h / 13.4 * (W - 4), W - 6.5);
+  let s = 9, bars = ''; const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  for (let i = 0; i <= 40; i++) { const h = i * 13.4 / 40; if (h > 8.5) bars += `M${(2 + h / 13.4 * (W - 4)).toFixed(1)} 44V${(42 - rnd() * 16).toFixed(1)}`; }
+  const bar = (x, top) => `M${x - 1.5} 44V${top + 1.5}a1.5 1.5 0 0 1 3 0V44Z`;
+  const ticks = [13.35, 10.78, 9.21, 8.67].map(h => bar(at(h), 10) + bar(at(h) + 5, 19.27)).join('');
+  return `<svg viewBox="0 0 ${W} 60" width="${W}" height="60" role="img" aria-label="Nordbank tunnel use today, from 8 until now" style="display:block;margin-top:8px"><path d="${bars}" stroke="var(--bars)" stroke-width="3"/><path d="${ticks}" fill="var(--accent)" stroke="var(--panel)" stroke-width="3" paint-order="stroke"/><path d="M0 44H${W}" stroke="var(--line-strong)"/><g class="mono" font-size="11" fill="var(--muted)"><text x="${at(9.21) + 2.5}" y="8" text-anchor="middle" fill="var(--accent)">2</text><text x="0" y="58">00:00</text><text x="${at(6)}" y="58" text-anchor="middle">06:00</text><text x="${W}" y="58" text-anchor="end">now</text></g></svg>`;
+}
+const fact = (t, d, c = '', w = '') => `<div class="${w}"><dt>${t}</dt><dd class="${c}">${d}</dd></div>`;
+const top_ = () => `<div class="bar"><span class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tunnels</span><button type="button" class="box" style="height:36px;padding:0 14px">Switch off</button><span class="x"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></span></div><div class="in" style="padding-top:20px"><div style="display:flex;align-items:center;gap:10px"><h1>Nordbank</h1><span class="state"><span class="dot"></span>Connected</span></div><dl>${fact('Connected for', '4 h 53 min')}${fact('Your address', '10.40.12.7', 'mono')}${fact('Protocol', 'AnyConnect · DTLS', '', 'all')}${fact('Gateway', 'vpn.nordbank.example', 'mono', 'all')}</dl><div class="pol"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/></svg><div><b>Crake learns what needs Nordbank.</b><span>A host goes through Nordbank when it only answers through Nordbank, or when only Nordbank’s DNS knows its name. You can pin, forget and add hosts.</span></div></div><h2>Today through Nordbank</h2><div class="mono" style="font-size:12px;color:var(--muted);margin-top:2px">6 hosts · 212 MB</div>${chart()}</div>`;
+const el = document.getElementById('shot');
+if (M === 'window') { el.className = 'win'; el.innerHTML = `${top_()}<div class="in" style="padding-top:14px">${list}</div>`; } else el.innerHTML = list;
+</script>
+</body>
+</html>

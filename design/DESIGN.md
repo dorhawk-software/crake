@@ -277,7 +277,10 @@ when pointed at; nothing changes size. One look for an action in a label's
 row (Import .ovpn…, Edit…, Show, Change…), beside a sentence it acts on
 (Copy for helpdesk) and a link to the web (About's). Never teal: the only
 teal you click is the one primary action. A dismissal ("Not now") stays
-muted and plain, quieter than the action beside it. A command line's Copy
+muted and plain, quieter than the action beside it. "Show the 14 lines
+before your last answer", in the box of a client's own words, is regular,
+not semibold: the client's words come first (kept by the user, 2026-12-30;
+design/proposals/client-words.html). A command line's Copy
 is the leftover notice's segment (a hairline, the clipboard, Copy, then
 the check and Copied in place). "Copied" after a host's name, and after
 Copy for helpdesk for 3 s, is muted with the app's check (an

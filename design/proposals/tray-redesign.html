@@ -69,7 +69,8 @@ figcaption p{color:var(--muted);font-size:15px;margin-top:4px;text-wrap:pretty}
 .legend{gap:12px}
 .legend b{font-weight:600;margin-right:auto;color:var(--ink)}
 .legend i{display:inline-block;width:4px;height:10px;background:var(--bars);margin-right:4px}
-.legend .routed{background:var(--accent);width:3px;border-radius:4px 4px 0 0;box-shadow:5px 3px 0 -0.5px var(--accent);margin-right:10px}
+.legend .routed{position:relative;background:var(--accent);width:3px;height:11px;border-radius:1.5px 1.5px 0 0;margin-right:10px}
+.legend .routed::after{content:"";position:absolute;left:5px;bottom:0;width:3px;height:8px;border-radius:1.5px 1.5px 0 0;background:var(--accent)}
 .legend .left{border:1px solid currentColor;width:9px;height:9px;border-radius:50%;background:none}
 .rows,.section{padding:0 var(--pad)}
 .rows{padding-bottom:8px}
@@ -88,6 +89,8 @@ code,time,button.host,.host-menu button{font:13px/19px Machine,monospace;overflo
 .switch[aria-checked=true] span:before{transform:translateX(20px);background:var(--on)}
 .switch:hover span{outline:2px solid var(--accent);outline-offset:2px}
 .row{position:relative;isolation:isolate}
+/* Highlights end at the margin; the scrollbar has it to itself. */
+:is(.panel,dialog) :is(.row,.event){margin-inline:8px}
 .row:before,.event:after{content:"";position:absolute;inset:0 -8px;z-index:-1;border-radius:6px;transition:background .16s}
 .row:has(.details:hover,.details:focus-visible):before,.event.linked:after{background:var(--wash);transition-duration:0s}
 .row .details{flex:1;display:flex;flex-direction:column;align-items:flex-start;background:none;border:none;text-align:left;white-space:normal;padding:0 16px 0 0;position:relative;font-weight:400}
@@ -118,7 +121,7 @@ time{color:var(--muted);float:right;margin-left:8px}
 .foot button:hover{background:var(--wash)}
 .foot button+button:before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:1px solid var(--edge)}
 .foot button:focus-visible{outline-offset:-3px}
-.notice{margin:4px var(--pad) 12px;border-radius:8px;background:var(--warn);padding:12px}
+.notice{margin:4px var(--pad) 12px;border-radius:8px;background:var(--soft);padding:12px}
 .notice button{margin-top:8px}
 .map{margin:2px var(--pad) 6px;background:var(--soft);border-radius:8px;padding:14px;min-height:148px}
 .map h3{margin-bottom:10px}
@@ -171,13 +174,14 @@ iframe{border:0;position:absolute;transform-origin:top left;width:760px;height:1
 .endpoint .rate{margin-left:auto;font-size:12px}
 .endpoint svg{color:var(--accent);flex:none}
 .endpoint code{font-size:12px}
-.route:is(:hover,[aria-pressed=true]),.destination:hover{background:var(--wash)}
+.route:is(:hover,[aria-pressed=true]){background:var(--wash)}
+.destination:hover{background:var(--soft)}
 .route[aria-pressed=true] strong{color:var(--accent)}
 .rate{font:13px/20px Machine,monospace;white-space:nowrap;color:var(--muted)}
 .wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .wires path{stroke:var(--edge);stroke-width:1.5;fill:none}
 .wires circle{fill:var(--muted)}
-.wires .chosen,.wires g:hover .wire{stroke:var(--accent)}
+.wires .chosen,.wires g:hover .wire{stroke:var(--ink)}
 .wires .hit{stroke:transparent;stroke-width:16;cursor:pointer;pointer-events:stroke}
 .wires circle{pointer-events:none}
 .strip{padding:12px 20px;border-block:1px solid var(--line);--bars:#d8d9d5}
@@ -191,17 +195,24 @@ iframe{border:0;position:absolute;transform-origin:top left;width:760px;height:1
 .strip .legend .routed{background:var(--accent)}
 .strip .axis span:last-child{text-align:right}
 .traffic-body{display:grid;grid-template-columns:1.45fr 1fr}
-.destinations{--host-inset:12px;padding:16px 20px;min-width:0}
-.hostlist{--scroll-clearance:12px;max-height:316px;overflow:auto;scrollbar-gutter:stable;scrollbar-color:var(--muted) transparent;padding-inline-end:var(--scroll-clearance);display:flex;flex-direction:column;gap:8px}
-/* An overlay thumb fits in the panel padding. Don't reserve that space twice. */
-.hostlist.overlay{margin-inline-end:calc(-1 * var(--scroll-clearance))}
+.destinations{--host-inset:12px;--side:20px;container-type:inline-size;position:relative;padding:16px var(--side);min-width:0}
+.hostlist{height:367px;margin-inline-end:calc(-1*var(--side));overflow:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:8px}
+/* The rows end at the panel padding; the scrollbar stands in the middle of it.
+   Five rows and a half: the half says there is more. */
+.scrollbar{position:absolute;right:0;width:var(--side);opacity:0;transition:opacity .3s ease-out .3s;touch-action:none}
+.scrollbar i{position:absolute;inset:0;margin:auto;width:4px;border-radius:2px;background:var(--edge);transition:width .15s ease-out,background .15s ease-out}
+.scrollbar:is(:hover,.held) i{width:6px;border-radius:3px;background:var(--muted)}
+.hostlist:hover~.scrollbar,.scrollbar:is(:hover,.held),.hostlist:has(:focus-visible)~.scrollbar{opacity:1;transition:opacity .15s ease-out}
 .hostlist button:focus-visible{outline-offset:-2px}
 .destinations .heading{margin-bottom:8px;min-height:34px}
 .destinations .heading h3{padding-inline-start:var(--host-inset)}
-.destination{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 80px 84px;border:0;width:100%;border-radius:6px;text-align:left;align-items:center;white-space:normal;padding:10px var(--host-inset);gap:8px;font-weight:400}
+.destination{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 92px 84px;border:0;width:100cqw;border-radius:6px;text-align:left;align-items:center;white-space:normal;padding:10px var(--host-inset);gap:8px;font-weight:400}
 .destination .rate{text-align:right}
+.way{display:flex;align-items:center;gap:6px}
+.way svg{color:var(--accent);flex:none}
+.way:not(:has(svg)){padding-left:20px}
 .destination small{display:block}
-.destination[aria-pressed=true]{background:var(--soft)}
+.destination[aria-pressed=true]{background:var(--wash)}
 .traffic-body .section{border:0;border-left:1px solid var(--line);padding:20px;min-width:0}
 .traffic-body .lane{grid-template-columns:64px 1fr 92px;gap:8px}
 .traffic-body .host{max-width:100%}
@@ -257,18 +268,18 @@ iframe{border:0;position:absolute;transform-origin:top left;width:760px;height:1
   <button id="reset">Reset</button><span>Changes appear in both panels.</span>
 </div>
 <div class="options">
-  <figure data-mock="history" data-reviewed="two-independent-reviewers 2026-12-23 cefbd8fc">
+  <figure data-mock="history" data-reviewed="independent-design-reviewer 2026-12-31 9a891d2c">
     <figcaption><h2>A3.1 · Linked history <span class="pick">My pick</span></h2>
     <p>Point at a mark to find its decision, or the other way round. Click to open the log at that minute.</p></figcaption>
     <div class="panel" id="a"></div>
   </figure>
-  <figure data-mock="routes" data-reviewed="two-independent-reviewers 2026-12-23 08220234">
+  <figure data-mock="routes" data-reviewed="independent-design-reviewer 2026-12-31 258c6d68">
     <figcaption><h2>B · Routes first</h2>
     <p>See the split, then check a particular host. The history moves to Full log to make room for the check.</p></figcaption>
     <div class="panel compact" id="b"></div>
   </figure>
 </div>
-<figure id="traffic" data-mock="traffic" data-reviewed="two-independent-reviewers 2026-12-23 6a5c1306">
+<figure id="traffic" data-mock="traffic" data-reviewed="independent-design-reviewer 2026-12-31 9b67946b">
   <figcaption><div class="heading"><h2>C · Traffic</h2><button id="back">Back to the tray</button></div><p>Choose a path to filter the destinations. Select a host to see why it goes that way.</p></figcaption>
   <div class="panel" id="live"></div>
 </figure>
@@ -293,7 +304,14 @@ const way=i=>active[2]?2:routes[i]===-1?-1:up(routes[i])&&!undone[i]?routes[i]:n
 const routeName=i=>i===-1?'Direct':names[i];
 let active, lost, undone, host, history, retry, filter, paused=false;
 const svg = (paths,w=16,h=w) => `<svg aria-hidden="true" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${paths}"/></svg>`;
+// Crake's mark: two filled bars, 11 and 8 px on one baseline. A branch may lead to it.
+const callMark = (w,h,x,base,branch='') => `<svg aria-hidden="true" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="currentColor">${branch?`<path d="${branch}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`:''}<path d="M${x} ${base}v-9.5a1.5 1.5 0 0 1 3 0v9.5zM${x+5} ${base}v-6.5a1.5 1.5 0 0 1 3 0v6.5z"/></svg>`;
+const sent = callMark(32,20,23,17,'M9 1q0 11 11 11');
 const shield = svg('M7 1.5l5 2v3c0 3-2.5 5-5 6-2.5-1-5-3-5-6v-3z',14);
+const full = svg('M12.5 7a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0M3.2 3.2l7.6 7.6',14);
+// One line: it leaves the timeline and curls back (design/screens/tray-panel.html).
+const undoneSign = svg('M9.4 4.46a7 7 0 0 0 6.35 4.04h5a3.6 3.6 0 0 1 0 7.2h-9M15.3 12.8 12.5 15.7l2.8 2.9',32,20).replace('<svg','<svg style="color:var(--muted)"');
+const eventDot = svg('M12 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',30,20).replace('<svg','<svg style="color:var(--ink);fill:currentColor"');
 const person = svg('M9.5 4a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M2 12.5c0-5.5 10-5.5 10 0',14);
 const lock = svg('M2 5h8v6H2zM3.5 5V3.5a2.5 2.5 0 0 1 5 0V5',12);
 function reset(){
@@ -337,7 +355,7 @@ function hour(){
     <svg viewBox="0 0 416 46" preserveAspectRatio="none" aria-hidden="true">
       ${bars}
       <path class="guide" d="M0 1V45"/>
-      <defs><path id="tick" d="M389 45V6a1.6 1.6 0 0 1 3.2 0v39ZM394 45V16a1.6 1.6 0 0 1 3.2 0v29Z"/></defs>
+      <defs><path id="tick" d="M389 45V6a1.5 1.5 0 0 1 3 0V45ZM394 45V17.05a1.5 1.5 0 0 1 3 0V45Z"/></defs>
       <use class="outline" href="#tick"/>
       <use class="mark" href="#tick" fill="var(--accent)"/>
       <circle cx="262.2" cy="33" r="5" stroke="var(--paper)" stroke-width="4" fill="var(--paper)"/>
@@ -412,34 +430,34 @@ function rows(compact){
     const brief = ['ACME IT · <code>**.acme.internal</code>','Learns as it goes',policies[2],'Learns as it goes'][i];
     return `<div class="row"><button class="details" data-allow="same-look: tunnel rows grow with their policy text on narrow screens" aria-label="Open ${name} details" data-act="detail${i}"><span><strong>${name}</strong><span class="sub">${info}</span>
       ${managed?`<span class="tag">${lock}Managed</span>`:''}</span>
-      <span class="sub policy">${compact?brief:`${managed?shield:person}<span>${policies[i]}</span>`}</span></button>
+      <span class="sub policy">${compact?brief:`${i===2?full:managed?shield:person}<span>${policies[i]}</span>`}</span></button>
       <button class="switch" role="switch" aria-label="${name}" aria-checked="${active[i]}" data-act="switch${i}"><span></span></button></div>`;
   }).join('')}</div>`;
 }
 function log(full=false){
-  const action = undone[0]?'Allow learning':up(0)?'Undo':'';
+  const action = undone[0]?'Redo':up(0)||lost?'Undo':'';
   const stamp=(index,text)=>full?`<time>${text}</time>`:`<button class="jump" aria-label="Open the log at ${text}">${text}</button>`;
   return `<div class="section" data-allow="scale: the timeline reserves the width of its branching mark plus the text gap"><h3>What Crake did</h3>
-    ${history.slice(0,full?history.length:1).map(text=>`<div class="event" data-minute="60">${svg('M6 10h5',30,20)}${stamp(60,'13:24')}${text}</div>`).join('')}
-    <div class="event" data-minute="${undone[0]?60:57}">${svg(undone[0]?'M9 2q0 10 15 10m-4-4 4 4-4 4':'M9 1q0 11 12 11M24 5v10M29 9v6',32,20)}
+    ${history.slice(0,full?history.length:1).map(text=>`<div class="event" data-minute="60">${text.startsWith('Undid')?undoneSign:eventDot}${stamp(60,'13:24')}${text}</div>`).join('')}
+    <div class="event" data-minute="${undone[0]?60:57}">${undone[0]?undoneSign:sent}
     ${stamp(undone[0]?60:57,undone[0]?'13:24':'13:21')}${undone[0]?'Undid the route for':'Sent'} <code>git.acme.internal</code>${undone[0]?'.':' through ACME.'}
     <div class="reason sub"><span>${undone[0]?'Crake won’t learn this host again on its own.':'No direct answer. ACME answered in 38 ms.'}</span>
     ${action?`<button class="inline" data-act="undo0">${action}</button>`:''}</div></div>
-    ${undone[0]?`<div class="event" data-minute="57">${svg('M9 1q0 11 12 11M24 5v10M29 9v6',32,20)}${stamp(57,'13:21')}Sent <code>git.acme.internal</code> through ACME.</div>`:''}
+    ${undone[0]?`<div class="event" data-minute="57">${sent}${stamp(57,'13:21')}Sent <code>git.acme.internal</code> through ACME.</div>`:''}
     <div class="event" data-minute="38">${svg('M2 10h13',30,20)}${stamp(38,'13:02')}Left <code>10.62.0.77</code> alone.
     <div class="sub">No answer directly or through ACME.</div></div></div>`;
 }
 function map(){
-  const path = (label,value,direct=false)=>`<div class="path"><b>${label}</b><i></i><span>${value}</span>${direct?'':svg('M4 2v11M10 6v7',14)}</div>`;
-  return `<div class="map"><h3>Where traffic goes</h3>${active[2]?path('Globex','All traffic'):
-    path('Direct',lost?'Other reachable hosts':total()?'Everything else':'All traffic',true)+names.map((name,i)=>i===2||i===3&&!up(i)?'':path(name,up(i)?hostsLabel(count(i)):lost&&!i?`${count(i)} unreachable`:'Off',!up(i))).join('')}</div>`;
+  const path = (label,value,direct=false)=>`<div class="path"><b>${label}</b><i></i><span>${value}</span>${direct?'':callMark(14,14,3,13)}</div>`;
+  return `<div class="map"><h3>Where traffic goes</h3>${active[2]?path('Globex','All traffic',true):
+    path('Direct',lost?'Other reachable hosts':total()?'Everything else':'All traffic',true)+names.map((name,i)=>i===2||i===3&&!up(i)?'':path(name,up(i)?hostsLabel(count(i)):lost&&!i?`${count(i)} unreachable`:'Off',!up(i)||!count(i))).join('')}</div>`;
 }
 function result(){
   if(active[2]) return 'Globex takes all traffic, including this host.';
   const route=routes[host];
   if(route===-1) return 'This site answers directly. It doesn’t need a tunnel.';
-  if(undone[host]) return `<div class="reason">You undid this route. Crake won’t learn it again.<button class="inline" data-act="undo${host}">Allow learning</button></div>`;
-  if(!up(route)) return `${names[route]} ${lost&&route===0?'lost its connection':'is off'}. This host didn’t answer directly.`;
+  if(undone[host]) return `<div class="reason">You undid this route. Crake won’t learn it again.<button class="inline" data-act="undo${host}">Redo</button></div>`;
+  if(!up(route)) return `${names[route]} ${lost&&route===0?'lost its connection':'is off'}. This host didn’t answer directly.${lost&&route===0?` <button class="inline" data-act="undo${host}">Undo</button>`:''}`;
   if(host>2) return `<div class="reason">Only ${names[route]} knows this name. Crake uses that tunnel.<button class="inline" data-act="undo${host}">Undo</button></div>`;
   return `<div class="lane">Direct<i></i>No reply in 3 s</div><div class="lane ok">${names[route]}<i style="width:${host?48:30}%"></i>${host?61:38} ms</div><div class="reason"><b>This host goes through ${names[route]}.</b><button class="inline" data-act="undo${host}">Undo</button></div>`;
 }
@@ -452,12 +470,12 @@ function trafficStrip(){
   const bars=Array.from({length:60},(_,i)=>{
     const direct=volumes[(i*7)%60]*1.3;
     const tunnel=volumes[(i+21)%60]*.7;
-    return `<rect x="${i*10}" y="${60-tunnel-direct}" width="6" height="${direct}" fill="var(--bars)"/><rect x="${i*10}" y="${60-tunnel}" width="6" height="${tunnel}" fill="var(--muted)"/>`;
+    return `<rect x="${i/.6}%" y="${60-tunnel-direct}" width="1%" height="${direct}" fill="var(--bars)"/><rect x="${i/.6}%" y="${60-tunnel}" width="1%" height="${tunnel}" fill="var(--muted)"/>`;
   }).join('');
   return `<div class="strip"><div class="legend"><b>Last 5 minutes</b><span><i></i>direct</span><span><i class="via"></i>through tunnels</span><span><i class="routed"></i>routed</span></div>
-    <svg viewBox="0 0 600 62" preserveAspectRatio="none" aria-label="Traffic since 13:19. One host routed at 13:21." role="img">
-    ${bars}<path d="M237 60V7a1 1 0 0 1 2 0V60ZM240 60V19a1 1 0 0 1 2 0V60Z" fill="var(--accent)" stroke="var(--paper)" stroke-width="2" paint-order="stroke fill"/>
-    <path d="M0 60.5H600" stroke="var(--edge)"/></svg>
+    <svg aria-label="Traffic since 13:19. One host routed at 13:21." role="img">
+    ${bars}<svg x="40%" overflow="visible"><path d="M-4 60V7.5a1.5 1.5 0 0 1 3 0V60ZM1 60V22.23a1.5 1.5 0 0 1 3 0V60Z" fill="var(--accent)" stroke="var(--paper)" stroke-width="3" paint-order="stroke fill"/></svg>
+    <line x2="100%" y1="60.5" y2="60.5" stroke="var(--edge)"/></svg>
     <div class="axis"><span>13:19</span><span>now</span></div></div>`;
 }
 function traffic(){
@@ -470,18 +488,18 @@ function traffic(){
     const list=connected.filter(i=>way(i)===r).sort((a,b)=>speeds[b]-speeds[a]);
     const groups=list.length>4?[[list[0]],[list[1]],[list[2]],list.slice(3)]:list.map(i=>[i]);
     const endpoints=groups.map(group=>{
-      const label=group.length>1?`and ${group.length} more`:`${r===0||r===1?svg('M4 2v10M10 6v6',14):''}<code>${hosts[group[0]]}</code>`;
+      const label=group.length>1?`and ${group.length} more`:`${r===0||r===1?callMark(14,14,3,13):''}<code>${hosts[group[0]]}</code>`;
       return `<div class="endpoint" data-speed="${speed(group)}">${label}<span class="rate">${speed(group)} KB/s</span></div>`;
     }).join('');
     return `<button class="route" style="grid-row:${j+1}" data-speed="${speed(list)}" data-act="path${r}" aria-pressed="${r===filter}"><strong>${routeName(r)}</strong><span class="rate">${speed(list)} KB/s</span></button>
       <div class="endpoints" style="grid-row:${j+1}">${endpoints}</div>`;
   }).join('');
   const destinations=visible.sort((a,b)=>speeds[b]-speeds[a]).map(i=>`<button class="destination" data-act="host${i}" aria-pressed="${host===i}">
-    <span><code>${hosts[i]}</code><small>TCP · ${i===1?22:443}</small></span><span class="way">${routeName(way(i))}</span><span class="rate">${speeds[i]} KB/s</span></button>`).join('');
+    <span><code>${hosts[i]}</code><small>TCP · ${i===1?22:443}</small></span><span class="way">${way(i)===0||way(i)===1?callMark(14,14,3,13):''}${routeName(way(i))}</span><span class="rate">${speeds[i]} KB/s</span></button>`).join('');
   return `<div class="bar"><h2 tabindex="-1">Traffic</h2><span class="sub">Example</span>${matchMedia('(prefers-reduced-motion: reduce)').matches?'':`<button data-act="motion">${paused?'Show motion':'Pause motion'}</button>`}</div>
     <div class="flow" style="--ways:${paths.length}"><div class="source">This computer</div>${branches}
     <svg class="wires" aria-hidden="true"></svg></div>
-    ${trafficStrip()}<div class="traffic-body"><div class="destinations"><div class="heading"><h3>Right now · ${filter===null?hostsLabel(connected.length):routeName(filter)}</h3>${filter===null?'':'<button data-act="all">Show all</button>'}</div><div class="hostlist">${destinations}</div></div>${check('trafficHost')}</div>`;
+    ${trafficStrip()}<div class="traffic-body"><div class="destinations"><div class="heading"><h3>Right now · ${filter===null?hostsLabel(connected.length):routeName(filter)}</h3>${filter===null?'':'<button data-act="all">Show all</button>'}</div><div class="hostlist">${destinations}</div><div class="scrollbar" aria-hidden="true"><i></i></div></div>${check('trafficHost')}</div>`;
 }
 // No viewBox scaling: each SVG unit is one CSS pixel, including a dot's radius.
 function paintWires(){
@@ -513,20 +531,34 @@ function paintWires(){
   layer.innerHTML=lines.join('')+dots.join('');
 }
 const wireSize=new ResizeObserver(paintWires);
-function alignHostList(list){
-  list.classList.toggle('overlay',list.offsetWidth===list.clientWidth);
+function placeBar(){
+  const list=$('.hostlist'),bar=$('.scrollbar');
+  const part=list.clientHeight/list.scrollHeight;
+  bar.hidden=part>=1;
+  bar.style.top=`${list.offsetTop+list.scrollTop*part+4}px`;
+  bar.style.height=`${list.clientHeight*part-8}px`;
 }
-const hostSize=new ResizeObserver(([entry])=>alignHostList(entry.target));
+function holdBar(event){
+  if(event.button) return;
+  event.preventDefault();
+  const list=$('.hostlist'),bar=event.currentTarget,from=event.clientY,at=list.scrollTop;
+  bar.setPointerCapture(event.pointerId);
+  bar.classList.add('held');
+  bar.onpointermove=move=>{list.scrollTop=at+(move.clientY-from)*list.scrollHeight/list.clientHeight};
+  bar.onpointerup=bar.onpointercancel=()=>{bar.onpointermove=null;bar.classList.remove('held')};
+}
 function drawTraffic(){
   const scroll=$('.hostlist')?.scrollTop||0;
   wireSize.disconnect();
-  hostSize.disconnect();
   updatePanel($('#live'),traffic());
   wireSize.observe($('.flow'));
   const list=$('.hostlist');
-  alignHostList(list);
-  hostSize.observe(list);
   list.scrollTop=scroll;
+  const bar=$('.scrollbar');
+  bar.onpointerdown=holdBar;
+  bar.onwheel=event=>{event.preventDefault();list.scrollTop+=event.deltaY};
+  list.onscroll=placeBar;
+  placeBar();
 }
 function openTraffic(route=null){
   filter=route;
@@ -671,7 +703,7 @@ document.addEventListener('click',async e=>{
   if(act.startsWith('undo')){
     host=Number(act.at(-1));
     undone[host]=!undone[host];
-    if(host) history.unshift(`${undone[host]?'Undid the route':'Allowed learning'} for <code>${hosts[host]}</code>.`);
+    if(host) history.unshift(`${undone[host]?'Undid the route':'Put back the route'} for <code>${hosts[host]}</code>.`);
     if(dialog.open) dialog.close();
   }
   render();

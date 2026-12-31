@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One routed mark, and events with room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+.pair + .pair { margin-top: 16px; }
+</style>
+</head>
+<body data-allow="reviewed: the pictures are captures of the design screens themselves, whose corrections the user approved">
+<main>
+<h1>One routed mark, and events with room</h1>
+<p class="lede">Captures of two design screens, 31 December 2026, before beside after. A switch also slides now when it is pressed, which a still picture can’t show.</p>
+
+<section>
+<h2>The tray panel</h2>
+<p class="where">The panel under the tray icon (design/screens/tray-panel.html)</p>
+<div class="pair">
+<div><div class="tag">Before, light: bars of uneven size</div><img src="2026-12-31-one-mark/panel-light-before.webp" width="452" height="472" alt="The tray panel, before, light: bars of uneven size"></div>
+<div><div class="tag">After, light: one drawing, and room in the chart</div><img src="2026-12-31-one-mark/panel-light-after.webp" width="452" height="472" alt="The tray panel, after, light: one drawing, and room in the chart"></div>
+</div>
+<div class="pair">
+<div><div class="tag">Before, dark: bars of uneven size</div><img src="2026-12-31-one-mark/panel-dark-before.webp" width="452" height="472" alt="The tray panel, before, dark: bars of uneven size"></div>
+<div><div class="tag">After, dark: one drawing, and room in the chart</div><img src="2026-12-31-one-mark/panel-dark-after.webp" width="452" height="472" alt="The tray panel, after, dark: one drawing, and room in the chart"></div>
+</div>
+</section>
+
+<section>
+<h2>The day through a tunnel</h2>
+<p class="where">Tunnel detail, “Today through ACME” (design/screens/tunnel-detail.html)</p>
+<div class="pair">
+<div><div class="tag">Before, light: two events close together run into one block</div><img src="2026-12-31-one-mark/chart-light-before.webp" width="325" height="75" alt="The day through a tunnel, before, light: two events close together run into one block"></div>
+<div><div class="tag">After, light: one mark, with 2 above it</div><img src="2026-12-31-one-mark/chart-light-after.webp" width="325" height="75" alt="The day through a tunnel, after, light: one mark, with 2 above it"></div>
+</div>
+<div class="pair">
+<div><div class="tag">Before, dark: two events close together run into one block</div><img src="2026-12-31-one-mark/chart-dark-before.webp" width="325" height="75" alt="The day through a tunnel, before, dark: two events close together run into one block"></div>
+<div><div class="tag">After, dark: one mark, with 2 above it</div><img src="2026-12-31-one-mark/chart-dark-after.webp" width="325" height="75" alt="The day through a tunnel, after, dark: one mark, with 2 above it"></div>
+</div>
+</section>
+
+<section>
+<h2>Learned hosts</h2>
+<p class="where">Tunnel detail, the Learned tab</p>
+<div class="pair">
+<div><div class="tag">Before, light: thin bars, and “Pinned · kept until you forget it”</div><img src="2026-12-31-one-mark/hosts-light-before.webp" width="350" height="175" alt="Learned hosts, before, light: thin bars, and “Pinned · kept until you forget it”"></div>
+<div><div class="tag">After, light: the same mark as everywhere, and “Pinned”</div><img src="2026-12-31-one-mark/hosts-light-after.webp" width="350" height="175" alt="Learned hosts, after, light: the same mark as everywhere, and “Pinned”"></div>
+</div>
+<div class="pair">
+<div><div class="tag">Before, dark: thin bars, and “Pinned · kept until you forget it”</div><img src="2026-12-31-one-mark/hosts-dark-before.webp" width="350" height="175" alt="Learned hosts, before, dark: thin bars, and “Pinned · kept until you forget it”"></div>
+<div><div class="tag">After, dark: the same mark as everywhere, and “Pinned”</div><img src="2026-12-31-one-mark/hosts-dark-after.webp" width="350" height="175" alt="Learned hosts, after, dark: the same mark as everywhere, and “Pinned”"></div>
+</div>
+</section>
+</main>
+</body>
+</html>

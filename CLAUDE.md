@@ -455,7 +455,10 @@ check, the magic numbers, third-party actions pinned by commit). Read .practices
   written from 2026-11-27 on (the 68 older ones are listed in
   `.practices/pages-before-the-rule`, which only shrinks); copy that
   names no language is English (`COPY_LANG=en`). A new proposal page is
-  phone-wide and its mocks are marked `data-mock` and `data-reviewed`.
+  for a desktop window (measured at 1100 and 1440 px, `PAGE_WIDTHS`): no
+  phone pictures, Crake will never run on a phone (the user, 2026-12-30;
+  until then the pages were phone-wide). Its mocks are marked `data-mock`
+  and `data-reviewed`.
 - Coverage (`.practices/bin/check-coverage`, cargo-llvm-cov, about a minute):
   each crate's share of lines run by the tests stays at or above its floor
   (crake 73%, craked 63%, crake-proto 98%, lint-literals 82% as of Oct 2026;

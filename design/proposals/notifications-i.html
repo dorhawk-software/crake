@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · I · Notifications and recovery</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--bars:#d8d9d5;--edge:#bdbdb8;--accent:#0f766e;--wash:#e2f1ef;--desk:#e9e9e5;--danger:#b42318;--warn:#bf7e12;--amber:#fcf4e4;--rim:#efd9ae;--ease:cubic-bezier(.2,.8,.2,1)}
+:root.dark{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--bars:#3e4246;--edge:#4a4e53;--accent:#2dd4bf;--wash:#17332f;--desk:#121314;--danger:#f97066;--warn:#f5b740;--amber:#2c2618;--rim:#5c4a22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Next,sans-serif}
+main{max-width:912px;margin:auto;padding:20px}
+h1,h2,h3,p,figure{margin:0}
+header,.line,.tools,.actions,.brand,.group,.title,.tunnel,.foot,.axis,.settings{display:flex;align-items:center;gap:12px}
+header,.line,.tools,.title,.axis{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:16px}
+.brand img{width:24px}.dark img{filter:invert(1)}
+h1{font-size:clamp(24px,4vw,30px);line-height:1.15;letter-spacing:-.02em;margin:16px 0 8px}
+.lede{color:var(--muted);max-width:78ch;text-wrap:pretty}
+button,select,.button{font:600 14px/20px Next,sans-serif;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:6px 12px;min-width:0;max-width:100%;cursor:pointer;white-space:nowrap;text-decoration:none}
+button:hover,.button:hover{background-color:var(--wash)}
+button:active{filter:brightness(.94)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.tools{margin:20px 0;gap:12px;flex-wrap:wrap}
+.actions,.settings{gap:8px;flex-wrap:wrap}
+.group{position:relative;isolation:isolate;gap:4px;padding:4px;background:var(--soft);border-radius:10px}
+.group button{background:transparent;border:0}
+.group [aria-pressed=true],.group button:hover{color:var(--accent)}
+.group::before{content:"";position:absolute;left:0;top:4px;width:var(--w);height:calc(100% - 8px);transform:translateX(var(--x));border-radius:6px;background:var(--paper);box-shadow:0 1px 3px #0002;z-index:-1}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,452px);gap:24px;align-items:start}
+.stack{max-width:352px}
+figure,.stack{min-width:0}
+figcaption{margin-bottom:12px}
+h2{font-size:18px;line-height:24px}
+h3{font-size:15px;line-height:21px;font-weight:600}
+small,.muted,.note{color:var(--muted);font-size:13px;line-height:19px}
+code,time{font:13px/20px Machine,monospace;overflow-wrap:anywhere;min-width:0}
+.panel,.toast{background:var(--paper);border-radius:12px;border:1px solid var(--line);box-shadow:0 20px 36px -24px #0005,0 2px 6px #0001;font:14px/20px Next,sans-serif;overflow-anchor:none}
+.panel{padding:12px 16px;border-radius:10px}
+.toast{padding:12px;max-width:352px}
+.toast .title{margin-bottom:6px}
+.toast .title .brand{font-size:14px}
+.toast h3,.panel h3{font-size:14px;line-height:20px}
+.toast p,.notice p{font-size:13px;line-height:18px}
+.toast p{color:var(--muted)}
+.toast .bird{width:20px;height:20px}
+.toast .brand{gap:8px}
+.toast p,.notice p,.entry p{margin-top:4px;text-wrap:pretty}
+.toast .actions,.notice .actions,.entry .actions{margin-top:8px}
+.toast .actions:has(button+button) .action{flex:1}
+.entry .actions:has(button:only-child){justify-content:flex-end}
+.entry .actions [data-act=details],.notice .actions [data-act=details]{margin:0 0 0 auto}
+.inlineAction{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.inlineAction>div:first-child{min-width:0}
+.inlineAction>.actions{margin:0;flex:none}
+.inlineAction>.actions button{min-width:72px;padding-inline:12px}
+.notice .inlineAction>.actions button{min-width:84px}
+.notice .inlineAction>.actions button[data-act=sign],.notice .inlineAction>.actions button[data-act=retry]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.notice .inlineAction>.actions button:hover{filter:brightness(.93)}
+.toast button,.panel button,.button{font-size:13px;padding:4px 10px}
+.toast .close{background:none;border:0;padding:4px;display:grid;place-items:center}
+.close:hover{color:var(--danger)}
+.close svg{width:16px;height:16px}
+.notice{margin-top:12px;padding:12px;border-radius:8px;background:var(--soft)}
+.needs{border:1px solid var(--rim);background:var(--amber)}
+.notice .actions:empty,.entry .actions:empty,.toast .actions:empty{display:none}
+.notice button,.notice .button{border-color:var(--muted)}
+button.quiet{color:var(--muted);background:none;border:none;padding-inline:4px}
+.quiet:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.title .brand{font-size:16px;font-weight:600;gap:8px}
+.bird{width:22px;height:22px;display:block;flex:none;overflow:visible}
+.title .settings a{display:grid;place-items:center;padding:4px;border-radius:6px}
+.settings a:hover{background:var(--wash)}
+.settings img{width:20px}
+.summary{margin-top:12px;font-size:15px;font-weight:600;line-height:20px}
+.hourTitle{margin-top:8px;font-size:13px;font-weight:600;line-height:18px}
+.history{margin:4px 0 12px;cursor:crosshair;touch-action:pan-y}
+.history svg{display:block;width:100%;height:46px}
+.axis{font:11px/18px Machine,monospace;color:var(--muted);margin-top:4px;min-height:18px}
+.axis output{font:13px/18px Next,sans-serif}
+.axis output:empty{display:none}
+.axis:has(output:not(:empty)) span{display:none}
+.section{padding-top:8px;border-top:1px solid var(--line);margin-top:12px}
+.section h3{margin-bottom:4px}
+.entry{display:grid;grid-template-columns:42px 24px minmax(0,1fr);align-items:start;gap:8px;position:relative;padding:8px;border-radius:8px;margin:0 -8px}
+.entry time{color:var(--muted);white-space:nowrap;font-size:12px}
+.entry.linked{background:var(--wash)}
+.entry+.entry{margin-top:8px}
+.entry p{font-size:13px;line-height:19px;color:var(--muted)}
+.entry .mark{width:24px;height:20px}
+.tunnel{justify-content:space-between;padding:9px 0}
+.tunnel strong{font-size:15px;font-weight:700}
+.tunnel.isOff strong{color:var(--muted)}
+.tunnel .who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tunnel .state{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.tunnel .managed{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:4px;background:var(--soft);color:var(--muted)}
+.tunnel .policy{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:13px;color:var(--muted)}
+.tunnel .policy svg{flex:none}
+.tunnel .switch,.tunnel .switch:hover{display:flex;align-items:center;justify-content:flex-start;flex:none;width:46px;height:26px;min-height:0;padding:3px;border:0;border-radius:13px;background:var(--edge)}
+.tunnel .switch[aria-checked=true],.tunnel .switch[aria-checked=true]:hover{background:var(--accent)}
+.tunnel .switch span{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tunnel .switch[aria-checked=true] span{transform:translateX(20px)}
+.entry .choiceRow .mini{display:none}
+.tunnel a{color:inherit;text-underline-offset:3px}
+.foot{margin-top:8px;padding-top:12px;border-top:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.foot small{margin-left:auto}
+.story{display:block;width:100%;max-width:352px;margin:12px auto 4px}
+.story text{font:600 15px Next,sans-serif;fill:var(--ink);stroke:none}
+.story .label{font:14px Next,sans-serif;fill:var(--muted)}
+.story .selected{fill:var(--accent)}
+.details{margin-top:12px}
+.details p{font-size:13px;line-height:19px}
+.choiceRow{display:flex;align-items:center;gap:8px;margin-top:8px;justify-content:space-between}
+.choiceRow button{min-width:118px;flex:none}
+.choiceRow code{font-size:12px;flex:1}
+.mini{width:42px;height:38px;flex:none;display:block;overflow:visible}
+.noticeHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.noticeHead .quiet{flex:none}
+.noticeHead h3{margin:0}
+.briefArt{display:flex;gap:12px;align-items:center;min-width:0}
+.briefArt>div{min-width:0}
+.briefArt .mini{width:52px;height:48px}
+.panel .notice .actions .quiet:hover{background:none}
+.notice [data-act=details],.entry [data-act=details]{border:0;background:none;text-decoration:underline;text-underline-offset:3px;padding:0;color:var(--muted);margin-top:4px}
+.notice [data-act=details]:hover,.entry [data-act=details]:hover{color:var(--ink)}
+.notice .inlineAction>.actions [data-act=stop]{min-width:0}
+.notice .errorTitle{margin:0}
+.explain{margin-top:24px;max-width:402px}
+.explain p{margin-top:8px;font-size:15px;text-wrap:pretty}
+.explain .actions{margin-top:16px}
+.empty{max-width:402px;border-bottom:1px solid var(--edge);padding:16px 0 20px}
+.empty p{color:var(--muted);font-size:14px;margin-top:4px}
+.empty svg{width:112px;display:block;margin-bottom:12px}
+.hint{font-size:14px;line-height:20px;color:var(--muted);margin:24px 0}
+.clip{overflow:clip}
+.pending{width:20px;height:20px;flex:none}
+.retryLoop{transform-origin:169px 30px}
+.axis output{overflow-wrap:anywhere}
+.failed{color:var(--danger)}
+.errorTitle{display:flex;align-items:center;gap:8px}
+.service{margin:16px 0}
+.service p{margin-top:8px}
+.mobileNote{display:none}
+@media(prefers-reduced-motion:no-preference){
+  /* practices-allow motion: one highlight travels behind fixed labels */
+  .moving::before{transition:transform 220ms var(--ease),width 220ms var(--ease)}
+  .pending path{animation:wait 1.4s linear infinite}
+  .retryLoop{animation:spin 2.8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes wait{to{stroke-dashoffset:-32}}
+}
+@media(max-width:940px){.board{gap:24px;grid-template-columns:1fr 1.15fr}.tools{justify-content:start}}
+@media(max-width:760px){
+  main{padding:16px 12px;max-width:500px}
+  .board{grid-template-columns:1fr;gap:24px}
+  .stack,.empty,.explain{max-width:none}
+  .settings{width:100%}
+  .title .settings{width:auto}
+  .tools .settings select{flex:1}
+  .group{width:100%}.group button{flex:1;padding-inline:6px}
+  .tools{margin:16px 0}
+  .explain{margin-top:12px}.explain .actions{margin-top:12px}
+  .explain p,.explain h3{display:none}
+  .mobileNote{display:block;margin-top:16px}
+  .lede{font-size:15px}
+  .panel{padding:12px}
+  .entry{grid-template-columns:40px 18px minmax(0,1fr)}
+  .entry .mark{width:18px}
+  .foot small{margin-left:0}
+}
+@media(max-width:490px),(min-width:761px) and (max-width:880px){
+  .choiceRow{display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;gap:4px 8px}
+  .choiceRow svg{grid-row:1/3}
+  .choiceRow code{grid-column:2}
+  .choiceRow:not(:has(svg)){grid-template-columns:minmax(0,1fr)}
+  .choiceRow:not(:has(svg)) code{grid-column:1}
+  .briefArt{gap:8px}
+  .briefArt .mini{width:36px}
+  .inlineAction{gap:8px}
+  .notice .inlineAction>.actions button{min-width:70px;padding-inline:8px}
+}
+@media(max-width:490px){
+  header{padding-bottom:8px}
+  h1{font-size:20px;margin-top:12px}
+  .lede{display:none}
+  .tools{margin:12px 0;gap:8px}
+  .tools .settings{display:grid;grid-template-columns:1fr auto}
+  #scenario{grid-column:1/-1}
+  .story text{font-size:16px}.story .label{font-size:15px}
+}
+</style>
+<link rel="stylesheet" href="crake-picker.css">
+</head>
+<body data-allow="icon: Crake uses words for actions and symbols for states">
+<main>
+<header><div class="brand"><img src="../icons/tray-head-listening.svg" alt=""><strong>Crake · Notifications</strong></div><button id="theme" class="boardButton">Dark</button></header>
+<h1>What if I missed the notification?</h1>
+<p class="lede">Dismiss the notification, then try the same decision in the tray. Both views follow one example. Nothing leaves this page when you answer.</p>
+<div class="tools" data-allow="pop: theme and selection change immediately">
+  <div class="group" data-allow="gap: one segmented layout choice"><button class="variant" data-view="story">I1 · Illustrated</button><button class="variant" data-view="brief">I2 · Brief</button></div>
+  <div class="settings" data-allow="scale: allow for the inset chevrons">
+    <select id="scenario" aria-label="What happens"></select>
+    <select id="desktop" aria-label="Notification style"><option value="actions">Desktop with actions</option><option value="plain">macOS · No actions</option><option value="discreet">Discreet preview</option><option value="quiet">Say nothing</option></select>
+    <button id="reset" class="boardButton">Replay</button>
+  </div>
+</div>
+<div class="board" data-allow="pop: the simulation controls and status reflect state immediately while the two surfaces fold with Web Animations">
+  <div class="stack">
+    <figure data-mock="notification" data-reviewed="two-independent-reviewers 2026-12-14 77762b08">
+      <figcaption class="line"><h2>Desktop notification</h2><small id="timing"></small></figcaption>
+      <div id="desktopView" data-allow="pop: the desktop controls notification lifetime and appearance"></div>
+    </figure>
+    <section class="explain"><h3 id="question"></h3><p id="lesson"></p><div id="simulate" class="actions"></div></section>
+  </div>
+  <figure data-mock="tray" data-reviewed="independent-design-reviewer 2026-12-31 955262ca">
+    <figcaption class="line"><h2>In the tray</h2><small id="status" role="status"></small></figcaption>
+    <div id="panel" class="panel" tabindex="-1" aria-label="Crake tray" data-allow="pop: chart tracking is immediate and panel folds use Web Animations"></div>
+    <p class="mobileNote muted"></p>
+  </figure>
+</div>
+<p class="hint">Interactive proposal · Fictional events. The desktop draws its own notifications and decides how long they stay. These examples pause until you act.</p>
+</main>
+<script>
+const $=q=>document.querySelector(q);
+const params=new URLSearchParams(location.search);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const scenarios={
+  short:['Two meanings for “expert”','Which company did you mean?','A name without a domain can point to two different places. Try Not now, then choose from the tray.','20 s'],
+  both:['Two tunnels answer','Which tunnel is in use?','Both tunnels answered. ACME is already carrying the traffic. Keeping it and switching are different decisions.','15 s'],
+  route:['First route','What actually changed?','Only one destination moved. Dismiss the notification and try Undo, then Redo, beside the host.','8 s'],
+  ask:['Ask before routing','Has anything moved yet?','ACME answered the test. The route waits for you. Dismissing the notification leaves the choice open.','20 s'],
+  lost:['Gateway lost','Who needs to act?','Crake is already trying again. Let the gateway come back, or see what happens if the tunnel stops.',''],
+  expired:['Sign-in expired','What needs me?','The tunnel needs a fresh sign-in. Try a refusal and a second attempt. Both happen here with sample data.','Until dismissed'],
+  stopped:['Tunnel stopped','What stopped working?','Switch ACME back on. Try a failed connection, then retry. Nordbank stays connected.','Until dismissed'],
+  service:['Service unavailable','Can I trust the last reading?','Crake cannot read the service. Old routes and traffic figures disappear until the service answers again.','']
+};
+let key=Object.hasOwn(scenarios,params.get('case'))?params.get('case'):'short';
+let view=params.get('view')==='brief'?'brief':'story',state=key,shown=true,expanded=false,first=true,timer,elapsed=0,dismissed=false;
+const timeAt=offset=>{const m=13*60+21+elapsed+offset;return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`};
+const panel=$('#panel'),desktop=$('#desktopView');
+$('#scenario').innerHTML=Object.entries(scenarios).map(([id,[label]])=>`<option value="${id}">${label}</option>`).join('');
+$('#scenario').value=key;
+if(['quiet','plain','discreet'].includes(params.get('desktop')))$('#desktop').value=params.get('desktop');
+const btn=(id,label,style='action')=>`<button class="${['hour','back','break','restore','fail'].includes(id)?'simulate':style}" data-act="${id}">${label}</button>`;
+const quiet=(id,label)=>btn(id,label,'quiet');
+// The tray head and warning badge, inline so file previews need no external CSS masks.
+const bird=(warn,broken)=>`<svg class="bird" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+  <path fill-rule="evenodd" d="M4.82 15.30L3.09 12.73C1.16 7.45 2.73 4.08 6.61 2.67L9.78 1.52C11.19 1 12.77 1.63 13.52 3.03L19.35 2.58L15 4.89L15.25 5.59L19.81 4.73L15.32 7.96L14.81 9.42L14.94 12.41L14.62 16.88C14.62 19.88 19.5 21.38 21.75 24H11.25L6.75 15H5.25L9.75 24H1.5L3.38 16.5ZM10 4h2v2h-2Z"/>
+  ${warn?'<path d="M18.5 12.22L24.43 23H12.57Z" fill="var(--warn)" stroke="var(--paper)" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/><path d="M18 17h1v3h-1zm0 4h1v1h-1z" fill="#1a1408"/>':''}${broken?'<circle cx="18.75" cy="18.75" r="5.25" fill="var(--danger)" stroke="var(--paper)" stroke-width="1.5" paint-order="stroke"/><path d="M18 15.75h1.5v3.75H18zm0 5.25h1.5v1.5H18z" fill="var(--paper)"/>':''}</svg>`;
+const pending='<svg class="pending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20Q0 6 10 3Q15 1 17 6L23 5L18 9Q14 15 20 21H4Z" stroke-linejoin="round" stroke-dasharray="5 3"/></svg>';
+const host='<code>git.acme.internal</code>';
+const shortName='<code>expert</code>';
+const names={ACME:'expert.corp.acme.internal',Nordbank:'expert.nordbank.internal'};
+const bothActions=()=>btn('switch','Use Nordbank')+quiet('keep','Keep ACME');
+const askActions=()=>btn('send','Send through ACME')+btn('leave','Leave it');
+const useActions=()=>btn('ACME','Use ACME’s')+btn('Nordbank','Use Nordbank’s');
+const isWaiting=()=>['lost','connecting','checking'].includes(state);
+const attention=()=>['short','ask','expired','signin'].includes(state);
+// Something broke: the red badge, never amber.
+const broken=()=>['stopped','refused','failed'].includes(state);
+const down=()=>['expired','stopped','signin','checking','refused','failed','connecting','lost'].includes(state);
+function notification(){
+  const copy={
+    short:[`Which ${shortName} do you mean?`,'Choose a company to open the site.',useActions()+quiet('later','Not now')],
+    both:[`${host} goes through ACME.`,'Nordbank can reach it too.',bothActions()],
+    route:[`Sent ${host} through ACME.`,'It didn’t answer directly. ACME answered in 38 ms.',btn('undo','Undo')],
+    ask:[`Send ${host} through ACME?`,'Only ACME answered. Nothing has changed yet.',askActions()],
+    expired:['ACME sign-in expired.','Five hosts need ACME.',btn('sign','Sign in')],
+    stopped:['ACME stopped.',`Five hosts need ACME.${nordbank?' Nordbank is still connected.':''}`,btn('retry','Switch on')]
+  }[state];
+  const quietMode=$('#desktop').value==='quiet',plain=$('#desktop').value==='plain';
+  const visible=shown&&copy&&!quietMode;
+  $('#timing').textContent=visible?(plain?'macOS':scenarios[state][3]):'';
+  if(!visible){
+    const [title,text]=quietMode?['Notifications are off.','The tray still shows decisions and questions.']:state==='lost'?['No interruption while Crake retries.','The tunnel stays switched on. The tray shows what’s affected.']:state==='service'?['No new decisions to announce.','Open the tray to check the service.']:dismissed?['Notification dismissed.','Closing a notification doesn’t choose an answer.']:['No further notification.','The result is in the tray.'];
+    return `<div class="empty"><svg aria-hidden="true" viewBox="0 0 112 46" fill="none" stroke="var(--muted)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M3 39h106M15 44h24m34 0h17M19 39l-6-21m7 21 6-14m-5 14 10-7m63 7 6-20m-7 20-5-14M42 13h26m-20 6h12" stroke="var(--edge)"/><path d="M34 34V8q0-4 4-4h39q4 0 4 4v26M29 34h57l-4 5H33z"/></svg><h3>${title}</h3><p>${text}</p></div>`;
+  }
+  const [title,text,actions]=$('#desktop').value==='discreet'?
+    [attention()||broken()?'Crake needs your attention.':'Crake changed a route.','Open the tray for details.',btn('open','Open Crake')]:copy;
+  const solo=!plain&&actions.split('<button').length===2;
+  return `<div class="toast"><div class="title"><div class="brand">${bird(false)}Crake <small>now</small></div><button data-act="dismiss" class="close" aria-label="Dismiss notification"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div><div class="${solo?'inlineAction':''}"><div><h3>${title}</h3><p>${plain&&state==='short'?'ACME and Nordbank both know this name. Choose in the tray.':text}</p></div><div class="actions">${plain?'':actions}</div></div></div>`;
+}
+const device='<path d="M8 53V28q0-3 3-3h39q3 0 3 3v25M4 53h53l-5 5H9z"/><path d="M17 35l5 5-5 5m10 0h9"/>';
+const office='<path d="M1 37h46M6 37V9l21-6v34m0-23h15v23M12 14h2m5-2h2m-9 8h2m5-2h2m-9 8h2m5-2h2m12-3h3m-3 6h3M16 37v-6h5v6"/>';
+const bank='<path d="M1 37h46M5 33h38M4 13h40L24 2zM7 17h34M10 17v16m5-16v16m6-16v16m6-16v16m6-16v16m5-16v16"/><circle cx="24" cy="9" r="1.5"/>';
+// A sign stands beside the building, never over it.
+function mini(t,badge=''){
+  const sign=badge==='lock'?'<rect x="32" y="26" width="17" height="14" rx="3"/><path d="M35 26v-4a5.5 5.5 0 0 1 11 0v4m-5.5 6v3"/>':
+    badge==='retry'?'<g class="retryLoop" style="transform-origin:40px 30px"><path d="M48 26a9 9 0 0 0-17 3m0-6v6l5-2m-4 7a9 9 0 0 0 17-3m0 6v-6l-5 2"/></g>':
+    '<path d="M34 24l12 12m0-12L34 36" stroke="var(--danger)" stroke-width="2.4"/>';
+  return `<svg class="mini" aria-hidden="true" viewBox="-2 -2 ${badge?74:56} 46" ${badge?'style="width:74px"':''} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t==='ACME'?office:bank}${badge?`<g transform="translate(21 -10)">${sign}</g>`:''}</svg>`;
+}
+const label=(x,y,text,cls='')=>`<text x="${x}" y="${y}" class="${cls}" text-anchor="middle">${text}</text>`;
+function art(type){
+  const svg=(height,drawing)=>`<svg class="story" viewBox="0 0 340 ${height}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg>`;
+  const fault=['lost','expired','stopped','failed','refused','signin','connecting','checking'].includes(type);
+  const two=type==='both',test=type==='ask';
+  const upper=fault?'ACME':two?'ACME · 38 ms':'Direct';
+  const lower=fault?'Nordbank':two?'Nordbank · 51 ms':'Through ACME';
+  const line=(y,active)=>`<path d="M57 62H68C80 62 80 ${y} 100 ${y}H235C255 ${y} 253 62 268 62H277" stroke="var(--${active?'accent':'muted'})" ${active?'':'stroke-dasharray="2 5"'}/>
+    ${active?`<circle class="signal" cx="230" cy="${y}" r="4.5" fill="var(--accent)" stroke="none"/>`:''}`;
+  const signIn=['expired','refused'].includes(type);
+  const interruption=signIn?'<rect x="159" y="26" width="20" height="15" rx="3"/><path d="M163 26v-3a6 6 0 0 1 12 0v3m-6 6v3"/>':
+    type==='lost'?'<g class="retryLoop"><path d="M177 26a9 9 0 0 0-17 3m0-6v6l5-2m-4 7a9 9 0 0 0 17-3m0 6v-6l-5 2"/></g>':
+    '<path d="M163 24l12 12m0-12-12 12" stroke="var(--danger)" stroke-width="2.3"/>';
+  if(fault)return svg(128,`<g transform="translate(0 21)">${device}</g>${label(31,107,'You')}
+    <path d="M57 62H68C80 62 80 30 100 30H150M189 30H272" stroke="var(--muted)" stroke-dasharray="2 5"/>
+    ${interruption}
+    <path d="M57 62H68C80 62 80 94 100 94H272" stroke="var(--${nordbank?'accent':'muted'})" ${nordbank?'':'stroke-dasharray="2 5"'}/>
+    ${nordbank?'<circle cx="230" cy="94" r="4.5" fill="var(--accent)" stroke="none"/>':''}
+    <g transform="translate(280 9)">${office}</g><g transform="translate(280 73)">${bank}</g>
+    ${label(169,12,upper)}${label(169,58,signIn?'Sign in to continue':type==='lost'?'Crake is retrying':hostsWord(count.ACME)+' waiting','label')}${label(169,82,lower,nordbank?'selected':'')}${label(169,116,nordbank?'Still connected':'Off','label')}`);
+  return svg(128,`<g transform="translate(0 21)">${device}</g>${label(31,107,'You')}
+    ${line(30,two)}${line(94,!two&&!test)}
+    <rect x="283" y="42" width="40" height="40" rx="3"/><path d="M283 55h40m-40 13h40M290 49h4m8 0h13m-25 13h4m8 0h13m-25 13h4m8 0h13"/>
+    ${label(303,107,'Git')}${label(165,17,upper,two?'selected':'')}${label(165,50,two?'In use':'No reply','label')}${label(165,82,lower,two||test?'':'selected')}${label(165,116,two?'Also answers':test?'Test only · 38 ms':'In use · 38 ms','label')}`);
+}
+const pathsButton=()=>btn('details',expanded?'Hide paths':'Show paths','disclose');
+function notice(title,text,actions='',type='',warn=false){
+  if(['lost','expired','stopped','refused','failed'].includes(type)){
+    const solo=['expired','stopped','lost'].includes(type);
+    const icon=type==='lost'?'retry':['expired','refused'].includes(type)?'lock':'failed';
+    const visual=view==='story'?mini('ACME',icon):'';
+    return `<section class="notice ${warn?'needs':''}"><div class="${solo?'inlineAction':''}"><div class="briefArt">${visual}<div><h3>${title}</h3><p>${text}</p>${btn('details',expanded?'Hide impact':'What’s affected?','disclose')}</div></div><div class="actions">${actions}</div></div>
+      ${expanded?art(type):''}</section>`;
+  }
+  return `<section class="notice ${warn?'needs':''}"><h3 class="errorTitle">${isWaiting()?pending:''}${title}</h3>${text?`<p>${text}</p>`:''}<div class="actions">${actions}${type?pathsButton():''}</div>${type&&expanded?art(type):''}</section>`;
+}
+function choice(){
+  return `<div data-allow="stack: each equally weighted answer is paired with its own full name">${Object.entries(names).map(([t,name])=>`<div class="choiceRow">${view==='story'?mini(t):''}<code>${name}</code>${btn(t,`Use ${t}’s`)}</div>`).join('')}</div>`;
+}
+function issue(){
+  switch(state){
+    case 'short':return `<section class="notice needs"><div class="noticeHead"><h3>Which ${shortName} do you mean?</h3>${quiet('later','Not now')}</div><p>The site won’t open until you choose.</p>${choice()}</section>`;
+    case 'ask':return notice(`Send ${host} through ACME?`,'Only ACME answered the test. No route has changed.',askActions(),'ask',true);
+    case 'lost':return notice('ACME lost its gateway.','Crake is retrying. Five hosts are waiting.',btn('stop','Switch off ACME'),'lost');
+    case 'expired':return notice('ACME sign-in expired.','Five hosts need ACME.',btn('sign','Sign in'),'expired',true);
+    case 'stopped':return notice('<span class="failed">ACME stopped.</span>','The gateway closed the connection.',btn('retry','Switch on'),'stopped');
+    case 'signin':return notice('Finish signing in to ACME.','In this example, choose the result of the browser sign-in.',btn('signed','Sign-in succeeds')+btn('refuse','Sign-in refused')+quiet('cancel','Cancel'),'',true);
+    case 'refused':return notice('<span class="failed">ACME didn’t accept the sign-in.</span>','The tunnel is off. Check which account you used in the browser.',btn('sign','Try again')+quiet('stop','Leave off'),'refused');
+    case 'failed':return notice('<span class="failed">ACME didn’t answer.</span>',`The tunnel is off. ${nordbank?'Nordbank still works. ':''}If this keeps happening, check the gateway with your helpdesk.`,btn('retry','Try again')+'<a class="button" href="settings-h.html?section=diagnostics">Diagnostics</a>'+quiet('stop','Leave off'),'failed');
+    case 'connecting':case 'checking':return notice(state==='checking'?'Finishing sign-in…':'Connecting to ACME…',nordbank?'Nordbank is still connected.':'Nordbank is off.',btn('cancel','Cancel'));
+    default:return '';
+  }
+}
+function entry(title,reason='',actions='',mark='routed',illustration=''){
+  const sign={routed:'<path d="M8 16V6.5a1.5 1.5 0 0 1 3 0V16ZM13 16V9.5a1.5 1.5 0 0 1 3 0V16Z" fill="var(--accent)" stroke="none"/>',pinned:'<path transform="translate(2.4 -.5) scale(.8)" d="M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21" stroke-width="2.25"/>',undone:'<path stroke="var(--muted)" d="M4 5h11a4 4 0 0 1 0 8H5m4-4-4 4 4 4"/>',event:'<circle cx="12" cy="10" r="3" fill="currentColor"/>',left:'<path stroke="var(--muted)" d="M4 10h16"/>',question:'<path stroke="var(--muted)" d="M8 7a4 4 0 1 1 6 3q-2 1-2 3m0 4h.1"/>'}[mark];
+  return `<div class="entry"><time>${state==='later'?'13:21':timeAt(0)}</time><svg class="mark" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${sign}</svg><div><span class="decision">${title}</span>${reason?`<p>${reason}</p>`:''}${illustration}<div class="actions">${actions}</div></div></div>`;
+}
+function decision(){
+  switch(state){
+    case 'route':return entry(`Sent ${host} through ACME.`,'No direct answer. ACME replied in 38 ms.',btn('undo','Undo'))+(first?`<section class="notice"><div class="inlineAction"><div><h3>Crake’s first route.</h3><p>Only this host goes through ACME. Undo puts it back on the direct path.</p>${btn('details',expanded?'Hide paths':'Show paths','disclose')}</div><div class="actions">${btn('got','Got it')}</div></div>${expanded?art('route'):''}</section>`:'');
+    case 'both':return entry(`Sent ${host} through ACME.`,'Nordbank answers for it too.',bothActions()+pathsButton())+(expanded?art('both'):'');
+    case 'undo':return entry(`${host} goes direct again.`,'Crake won’t learn this host again on its own.',btn('redo','Redo'),'undone');
+    case 'switched':return entry(`${host} goes through Nordbank.`,'You switched from ACME.',btn('keep','Switch back to ACME'));
+    case 'kept':case 'sent':return entry(`${host} goes through ACME.`,'You chose this route.',btn('undo','Undo'));
+    case 'left':return entry(`Left ${host} alone.`,'Nothing was changed.',btn('reopen','Undo'),'left');
+    case 'later':return entry(`Which ${shortName} do you mean?`,'Choose here or in the log today.','','question',choice());
+    case 'ACME':case 'Nordbank':return entry(`${shortName} is <code>${names[state]}</code> now.`,`You chose ${state}’s name.`,btn('undo','Undo'),'pinned');
+    case 'forgot':return entry(`Forgot ${shortName}.`,'Crake asks again the next time you open it.',btn('redo','Redo'),'undone');
+    case 'back':return entry('ACME is back.',(gone?'Gone for 42 seconds. ':'')+its('ACME','go through it again','goes through it again'),'','event');
+    case 'nordbankOff':return entry('Nordbank is off.',its('Nordbank','may be unreachable','may be unreachable'),btn('resumeNordbank','Switch on'),'event');
+    case 'nordbankOn':return entry('Nordbank is connected.',its('Nordbank','go through it again','goes through it again'),'','event');
+    case 'restored':return entry('Crake’s service is back.','Both tunnels are connected.','','event');
+    case 'off':return entry('ACME is off.',its('ACME','may be unreachable','may be unreachable'),btn('resume','Switch on'),'event');
+    default:return '';
+  }
+}
+function summary(){
+  const acme=state!=='off'&&!down();
+  const title=acme&&nordbank?'Two tunnels connected.':acme||nordbank?`Only ${acme?'ACME':'Nordbank'} is connected.`:'No tunnel is connected.';
+  return `<div class="summary">${title}</div><div class="hourTitle">Last hour</div><div class="history" role="slider" tabindex="0" aria-label="Last hour of traffic" aria-valuemin="0" aria-valuemax="59" aria-valuenow="59"><svg aria-hidden="true"></svg><div class="axis"><span>${timeAt(-59)}</span><span>${timeAt(-29)}</span><span>now</span><output></output></div></div>`;
+}
+// The panel's own rows (design/screens/tray-panel.html): each tunnel with its switch.
+const acmeOn=()=>!['off','expired','stopped','refused','failed'].includes(state);
+const hostsWord=n=>`${n} ${n===1?'host':'hosts'}`;
+const hosts=n=>`Connected · ${hostsWord(n)}`;
+const head='<svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M6.42 20.39L4.11 16.98C1.55 9.93 3.64 5.44 8.81 3.56L13.04 2.02C14.92 1.34 17.03 2.17 18.03 4.04L26.27 4.76L20.42 10.62L19.75 12.56L19.92 16.55L19.50 22.50C19.50 26.50 26.00 28.50 29.00 32.00L2.00 32.00L4.50 22.00Z" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="4 3"/></svg>';
+const sign=d=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function tunnel(t){
+  const acme=t==='ACME',on=acme?acmeOn():nordbank;
+  const text=!on?'Off':!acme?hosts(count.Nordbank):!down()?hosts(count.ACME):state==='lost'?'Lost the gateway · trying again…':state==='connecting'?'Connecting…':'Signing in…';
+  const managed='<span class="managed"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Managed</span>';
+  const policy=acme?sign('M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z')+'<span>ACME IT allows learning for <code>**.acme.internal</code></span>':sign('M12 4.7a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 1 0 0-7.6zM5 20a7 7 0 0 1 14 0')+'<span>Your profile · Learn as it goes</span>';
+  return `<div class="tunnel${on?'':' isOff'}"><div><div class="who"><strong>${t}</strong><span class="state">${acme&&isWaiting()?head:''}${text}</span>${acme?managed:''}</div><div class="policy">${policy}</div></div><button class="switch" type="button" role="switch" aria-checked="${on}" aria-label="${t}" data-act="turn${t}"><span></span></button></div>`;
+}
+function tray(){
+  const top=`<div class="title"><div class="brand">${bird(attention(),broken())}Crake</div><div class="settings"><a href="settings-h.html?section=general" aria-label="Notification settings"><img src="../../assets/icons/section-general.svg" alt=""></a></div></div>`;
+  if(state==='service')return top+`<div class="service"><h3>Crake can’t reach its service.</h3><p>Crake can’t check your tunnels or routes right now. This panel fills in by itself once the service answers.</p></div>`;
+  const rows=decision();
+  return top+issue()+summary()+(rows?`<section class="section"><h3>What Crake did</h3>${rows}</section>`:'')+`<section class="section"><h3>Tunnels</h3>${tunnel('ACME')}${tunnel('Nordbank')}</section><div class="foot"><a class="button" href="decision-log-g.html">Full log</a><a class="button" href="settings-h.html?section=tunnels">Tunnels</a><small>Sample data · ${timeAt(0)}</small></div>`;
+}
+const volumes=Array.from({length:60},(_,i)=>Math.round(3+17*Math.sin(i*.22)**4+11*Math.cos(i*.51)**6));
+function chart(){
+  const area=$('.history');if(!area)return;
+  const width=area.clientWidth,step=width/60;
+  const event=$('.entry'),routed=event&&['route','both','kept','sent','switched'].includes(state);
+  const mid=width-8;
+  let at=null;
+  function inspect(i){
+    at=i;const hit=i===59&&routed;
+    event?.classList.toggle('linked',!!hit);
+    const bars=volumes.map((v,n)=>`<rect x="${step*(n+.18)}" y="${45-v}" width="${step*.64}" height="${v}" fill="var(--${n===i&&!hit?'muted':'bars'})"/>`).join('');
+    const mark=routed?`<g transform="translate(${mid} 0)">${(hit?['edge']:[]).concat('paper','accent').map(c=>`<path d="M-4 45V7a1.5 1.5 0 0 1 3 0V45ZM1 45V17.77a1.5 1.5 0 0 1 3 0V45Z" fill="var(--${c})" stroke="var(--${c})" stroke-width="${c==='accent'?0:c==='paper'?3:7}"/>`).join('')}</g>`:'';
+    const guide=i===null?'':`<path d="M${hit?mid:step*(i+.5)} 0V${hit?2:43-volumes[i]}" stroke="var(--edge)" stroke-dasharray="2 3"/>`;
+    area.querySelector('svg').innerHTML=bars+guide+mark+`<path d="M0 45.5H${width}" stroke="var(--edge)"/>`;
+    const time=timeAt((i??59)-59);
+    const line=hit?event.querySelector('.decision').textContent:`${(volumes[i]*.3).toFixed(1)} MB in this minute`;
+    area.querySelector('output').textContent=i===null?'':`${time} · ${line}`;
+    area.setAttribute('aria-valuenow',i??59);area.setAttribute('aria-valuetext',i===null?'Now':`${time} ${line}`);
+  }
+  // The mark is wider than its minute: anywhere on it reads the decision.
+  const onMark=x=>routed&&Math.abs(x-mid)<=5.5;
+  area.onpointermove=e=>{const x=e.clientX-area.getBoundingClientRect().left;inspect(onMark(x)?59:Math.max(0,Math.min(59,Math.floor(x/step))))};
+  area.onpointerleave=area.onblur=()=>inspect(null);
+  area.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();inspect(Math.max(0,Math.min(59,(at??59)+(e.key==='ArrowLeft'?-1:1))))}
+    if(e.key==='Escape')inspect(null);
+  };
+  if(routed){event.onpointerenter=()=>inspect(59);event.onpointerleave=()=>inspect(null)}
+  inspect(null);
+}
+function align(move){
+  const group=$('.group');
+  for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.view===view));
+  const active=group.querySelector('[aria-pressed=true]');
+  group.classList.toggle('moving',move);
+  group.style.setProperty('--x',active.offsetLeft+'px');group.style.setProperty('--w',active.offsetWidth+'px');
+}
+function paint(el,html,move){
+  if(el.dataset.html===html)return;
+  const before=el.getBoundingClientRect().height;
+  el.getAnimations().forEach(a=>a.cancel());el.classList.remove('clip');
+  el.innerHTML=html;el.dataset.html=html;
+  if(!move||reduce.matches)return;
+  const after=el.getBoundingClientRect().height;
+  if(before!==after){
+    el.classList.add('clip');
+    const fold=el.animate([{height:before+'px'},{height:after+'px'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+    fold.onfinish=()=>el.classList.remove('clip');
+  }
+  const part=el.querySelector('.notice,.entry,.toast,.empty,.service');
+  part?.animate([{opacity:.35},{opacity:1}],{duration:190,easing:'ease-out'});
+  el.querySelector('.signal')?.animate([{transform:'translateX(-118px)'},{transform:'none'}],{duration:270,easing:'cubic-bezier(.2,.8,.2,1)'});
+}
+function draw(move=true){
+  const focus=document.activeElement,scope=focus.closest('#desktopView,#panel,#simulate');
+  align(move);
+  const [,q,lesson]=scenarios[key];
+  $('#question').textContent=q;$('#lesson').textContent=lesson;$('.mobileNote').textContent=lesson;
+  $('#status').textContent=attention()||broken()?'Needs you':isWaiting()?'Working…':state==='service'?'Unavailable':state==='later'?'Deferred':'';
+  $('#simulate').innerHTML=state==='lost'?btn('back','Gateway returns')+btn('break','Tunnel stops'):state==='service'?btn('restore','Service returns'):state==='connecting'?btn('back','Gateway answers')+btn('fail','Simulate failure'):state==='short'?btn('hour','An hour passes'):'';
+  const were=[...panel.querySelectorAll('.switch')].map(b=>b.ariaChecked);
+  paint(desktop,notification(),move);paint(panel,tray(),move);chart();
+  if(move&&!reduce.matches)panel.querySelectorAll('.switch').forEach((b,i)=>{
+    if(were[i]===undefined||were[i]===b.ariaChecked)return;
+    const on=b.ariaChecked==='true',slide={duration:150,easing:'cubic-bezier(.2,.8,.2,1)'};
+    b.firstChild.animate([{transform:`translateX(${on?0:20}px)`},{transform:`translateX(${on?20:0}px)`}],slide);
+    b.animate([{backgroundColor:`var(--${on?'edge':'accent'})`},{backgroundColor:`var(--${on?'accent':'edge'})`}],slide);
+  });
+  if(scope&&!focus.isConnected){
+    const next=focus.dataset.act&&scope.querySelector(`[data-act="${focus.dataset.act}"]`);
+    (next||panel).focus({preventScroll:true});
+  }
+}
+function replay(){
+  clearTimeout(timer);key=$('#scenario').value;state=key;reset();expanded=false;shown=true;first=true;elapsed=0;dismissed=false;draw();
+}
+function act(id){
+  if(id==='open'){shown=false;draw();panel.focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});return}
+  if(id==='dismiss'){shown=false;dismissed=true;draw();return}
+  if(id==='details'){expanded=!expanded;draw();return}
+  if(id==='got'){first=false;draw();return}
+  if(id==='turnNordbank'||id==='resumeNordbank'){
+    nordbank=!nordbank;
+    // Off, whatever rested on Nordbank is over. ACME's own trouble stays in front.
+    if(nordbank?state==='nordbankOff':['short','both','later','switched','Nordbank','restored','nordbankOn'].includes(state)){
+      state=nordbank?'nordbankOn':'nordbankOff';shown=false;expanded=false;
+    }
+    draw();return;
+  }
+  if(id==='turnACME')id=acmeOn()?'stop':['expired','refused'].includes(state)?'sign':'resume';
+  clearTimeout(timer);
+  if(id==='hour')elapsed=60;
+  if(id==='back'){elapsed+=1;gone=state==='lost'}
+  recount(id);
+  const next={reopen:'ask',later:'later',hour:'later',ACME:'ACME',Nordbank:'Nordbank',send:'sent',leave:'left',keep:'kept',switch:'switched',undo:Object.hasOwn(names,state)?'forgot':'undo',redo:key==='route'?'route':previous,back:'back',restore:'restored',break:'stopped',sign:'signin',signed:'checking',refuse:'refused',stop:'off',cancel:'off',resume:key==='expired'?'signin':'connecting',retry:'connecting',fail:'failed'};
+  if(id==='undo'){previous=state;first=false}
+  state=next[id];shown=id==='break';expanded=false;dismissed=false;
+  draw();
+  if(state==='checking')timer=setTimeout(()=>act('back'),1400);
+}
+let previous='route',gone=false,nordbank,count;
+function reset(){
+  // Crake's first route: one host, and Nordbank was never switched on (tray-panel.html).
+  nordbank=key!=='route';count=key==='route'?{ACME:1,Nordbank:0}:{ACME:5,Nordbank:2};
+}
+reset();
+// What an answer changes in the two counts.
+function recount(id){
+  const by=(acme,nord)=>{count.ACME+=acme;count.Nordbank+=nord};
+  const chosen=was=>was==='Nordbank'?[0,1]:[1,0];
+  if(id==='send'||id==='ACME')by(1,0);
+  if(id==='Nordbank')by(0,1);
+  if(id==='switch')by(-1,1);
+  if(id==='keep'&&state==='switched')by(1,-1);
+  if(id==='undo')by(...chosen(state).map(n=>-n));
+  if(id==='redo')by(...chosen(previous));
+}
+const words=['no','one','two','three','four','five','six'];
+// "Its five hosts may be unreachable.": nothing to say when it has none.
+const its=(t,many,one)=>count[t]?`Its ${words[count[t]]} ${count[t]===1?'host '+one:'hosts '+many}.`:'';
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.view){view=b.dataset.view;expanded=false;draw()}
+  if(b.dataset.act)act(b.dataset.act);
+});
+function theme(dark){document.documentElement.classList.toggle('dark',dark);$('#theme').textContent=dark?'Light':'Dark'}
+$('#theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+$('#scenario').onchange=$('#reset').onclick=replay;
+$('#desktop').onchange=()=>{shown=true;dismissed=false;draw()};
+window.onresize=()=>{align(false);chart()};
+theme(params.get('dark')==='true');draw(false);document.fonts.ready.then(()=>{align(false);chart()});
+</script>
+</body>
+</html>

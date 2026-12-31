@@ -14,6 +14,7 @@ body{margin:0}
 a{color:#0F766E}a:hover{text-decoration:underline}
 button,input,select{font:inherit}
 .mono{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace}
+#addh::placeholder{color:var(--hint);opacity:1}
 </style>
 </helmet>
 <div data-allow="icon: Crake's buttons are words only, as DESIGN.md's Buttons says (the user, 2026-11-16)" style="min-height: 1040px; box-sizing: border-box; padding: 40px 16px; background: {{c.desk}}; font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif; color: {{c.ink}}; font-size: 14px; line-height: 1.45">
@@ -52,9 +53,9 @@ button,input,select{font:inherit}
 </div>
 <svg viewBox="0 0 840 60" role="img" aria-label="ACME tunnel use today, busiest between 9 and 1" style="display: block; width: 100%; height: auto; margin-top: 8px">
 <path d="{{bars}}" stroke="{{c.bars}}" stroke-width="3"></path>
-<path d="{{ticks}}" fill="{{c.accent}}"></path>
+<path d="{{ticks}}" fill="{{c.accent}}" stroke="{{c.panel}}" stroke-width="3" paint-order="stroke"></path>
 <line x1="0" y1="44" x2="840" y2="44" stroke="{{c.lineStrong}}" stroke-width="1"></line>
-<g font-family="Atkinson Hyperlegible Mono, monospace" font-size="11" fill="{{c.muted}}"><text x="0" y="58">00:00</text><text x="376" y="58" text-anchor="middle">06:00</text><text x="840" y="58" text-anchor="end">now</text></g>
+<g font-family="Atkinson Hyperlegible Mono, monospace" font-size="11" fill="{{c.muted}}"><text x="{{twoX}}" y="8" text-anchor="middle" fill="{{c.accent}}">2</text><text x="0" y="58">00:00</text><text x="376" y="58" text-anchor="middle">06:00</text><text x="840" y="58" text-anchor="end">now</text></g>
 </svg>
 </div>
 </div>
@@ -71,7 +72,7 @@ button,input,select{font:inherit}
 
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
 <div style="display: grid; grid-template-columns: 18px minmax(0, 1fr) 80px 150px; gap: 14px; align-items: center; padding: 13px 0">
-<svg width="18" height="18" viewBox="{{r.box}}" aria-hidden="true"><path d="{{r.icon}}" stroke="{{r.iconColor}}" stroke-width="{{r.stroke}}" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
+<svg width="18" height="18" viewBox="{{r.box}}" aria-hidden="true"><path d="{{r.icon}}" stroke="{{r.iconColor}}" stroke-width="{{r.stroke}}" stroke-linecap="round" stroke-linejoin="round" fill="{{r.fill}}"></path></svg>
 <div style="min-width: 0"><div class="mono" style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.host}}</div><div style="font-size: 13px; color: {{c.muted}}">{{r.lead}}<span class="mono">{{r.name}}</span>{{r.how}}</div></div>
 <div style="font-size: 13px; color: {{c.muted}}; text-align: right">{{r.used}}</div>
 <div style="display: flex; gap: 8px; justify-content: flex-end">
@@ -93,7 +94,7 @@ button,input,select{font:inherit}
 
 <form style="display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 14px 0 28px; border-top: 1px solid {{c.line}}">
 <label for="addh" style="font-weight: 600">Add a host</label>
-<input id="addh" type="text" placeholder="name.acme.internal or 10.40.x.x" class="mono" style="flex: 1 1 240px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px">
+<input id="addh" type="text" placeholder="name.acme.internal or 10.40.x.x" class="mono" style="--hint: {{c.muted}}; flex: 1 1 240px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{c.lineStrong}}; border-radius: 6px; background: {{c.panel}}; color: {{c.ink}}; font-size: 13px">
 <button type="button" class="primary" style="height: 36px; padding: 0 14px; border: none; border-radius: 6px; background: {{c.accent}}; color: {{c.accentInk}}; font-weight: 700; cursor: pointer">Send through ACME</button>
 <!-- Until a star is typed (design/proposals/patterns.html, A). Once one is: the rule alone ("A star (*) stays within one part of a name; two stars (**) stand for any number of parts.") until it is a pattern Crake would take; then the rule with what is typed and names made from it, e.g. "A star (*) stays within one part of a name: *.acme.internal takes names like api.acme.internal, not eu.api.acme.internal. For acme.internal and every name under it, write **.acme.internal." -->
 <!-- Or, in red in its place when sent, why Crake can’t take what is typed, which stays: "*ppt* needs a company’s own domain after it, like *ppt*.acme.internal." / "*.com covers too much. Use a company’s own domain, like **.acme.internal." -->
@@ -120,7 +121,7 @@ class Component extends DCLogic {
       ink: '#1A1C1E', muted: '#5A5F64', accent: '#0F766E', accentInk: '#FFFFFF', accentSoft: '#E2F1EF', bars: '#D8D9D5'
     };
     const st = this.state;
-    const tick = 'M6 15V4M12 15V8', gate = 'M6 20V6M18 20V6M3.5 6h17M12 11v9', pinIcon = 'M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21';
+    const tick = 'M5 15V5.5a1.5 1.5 0 0 1 3 0V15ZM10 15V8.5a1.5 1.5 0 0 1 3 0V15Z', gate = 'M6 20V6M18 20V6M3.5 6h17M12 11v9', pinIcon = 'M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21';
     const hosts = [
       // Added by hand: kept, only Forget; the newest first, over the pinned ones.
       // A pattern's row says which names it takes (design/proposals/patterns.html): **.x names x; another pattern "names that fit it, not names under them" (or ", and names under them" with **).
@@ -149,8 +150,8 @@ class Component extends DCLogic {
     const rows = live.filter(h => inTab(h, st.tab)).map(h => {
       const p = pinned(h), gw = h.src === 'gateway', sh = h.src === 'short', ad = h.src === 'added', kept = p || sh || ad;
       return {
-        host: h.host, lead: p ? '' : (h.lead || ''), name: p ? '' : (h.name || ''), how: p ? 'Pinned · kept until you forget it' : h.how, used: h.used,
-        icon: gw ? gate : (kept ? pinIcon : tick), box: gw || kept ? '0 0 24 24' : '0 0 18 18', stroke: gw || kept ? '1.8' : '2.4', iconColor: gw ? c.muted : (kept ? c.ink : c.accent),
+        host: h.host, lead: p ? '' : (h.lead || ''), name: p ? '' : (h.name || ''), how: p ? 'Pinned' : h.how, used: h.used,
+        icon: gw ? gate : (kept ? pinIcon : tick), box: gw || kept ? '0 0 24 24' : '0 0 18 18', stroke: gw || kept ? '1.8' : '0', fill: gw || kept ? 'none' : c.accent, iconColor: gw ? c.muted : (kept ? c.ink : c.accent),
         editable: !gw, locked: gw, pinnable: !gw && !sh && !ad,
         pinAria: p ? 'true' : 'false', pinLabel: p ? 'Unpin' : 'Pin',
         pinBg: c.panel, pinFg: c.ink, pinBorder: c.line,
@@ -167,10 +168,13 @@ class Component extends DCLogic {
     }
     const bar = (x, top, base, w) => 'M' + (x - w / 2).toFixed(2) + ' ' + base + 'V' + (top + w / 2).toFixed(2) + 'a' + (w / 2) + ' ' + (w / 2) + ' 0 0 1 ' + w + ' 0V' + base + 'Z';
     let ticks = '';
-    [13.35, 10.78, 9.23, 9.2, 8.67].forEach(h => { const x = 2 + h / 13.4 * 836; ticks += bar(x, 10, 44, 3) + bar(x + 4.5, 18, 44, 3); });
+    // The routed mark at the chart's height: 11:8, 3 px strokes, a 2 px gap, whole at the right edge. Two hosts minutes apart are one mark with its count.
+    const at = h => Math.min(2 + h / 13.4 * 836, 833.5);
+    [13.35, 10.78, 9.21, 8.67].forEach(h => { ticks += bar(at(h), 10, 44, 3) + bar(at(h) + 5, 19.27, 44, 3); });
+    const twoX = (at(9.21) + 2.5).toFixed(1);
     // What keeps each kind of host, said once over the list (7 days: Settings → Learning, "Forget hosts unused for").
     const lifetime = { learned: 'Crake forgets a learned host after 7 days unused.', pinned: 'Pinned hosts and those you added are kept until you forget them.', gateway: 'ACME’s gateway sent these when it connected.', short: 'Short names are kept until you forget them.' }[st.tab];
-    return { c, tabs, rows, lifetime, empty: rows.length === 0, bars: bars || 'M0 0', ticks };
+    return { c, tabs, rows, lifetime, empty: rows.length === 0, bars: bars || 'M0 0', ticks, twoX };
   }
 }
 </script>

@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · H · Settings</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--wash:#e2f1ef;--hover:#f9f9f7;--desk:#e9e9e5;--danger:#b42318;--ease:cubic-bezier(.2,.8,.2,1)}
+:root.dark{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--wash:#17332f;--hover:#242729;--desk:#121314;--danger:#f97066}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.4 Next,sans-serif}
+main{max-width:1088px;margin:auto;padding:24px}
+h1,h2,h3,p,figure,pre{margin:0}
+header,.line,.tools,.actions,.choice,.group,.brand,.lead,.form,.name,.tag{display:flex;align-items:center;gap:12px}
+header,.line,.tools,.choice{justify-content:space-between}
+header{border-bottom:1px solid var(--edge);padding-bottom:16px}
+.brand img{width:24px}.dark img{filter:invert(1)}
+a{color:inherit;text-underline-offset:3px;font-size:14px}
+h1{font-size:clamp(28px,4vw,36px);line-height:1.15;letter-spacing:-.02em;margin:20px 0 8px}
+.lede,figcaption{color:var(--muted);max-width:80ch;text-wrap:pretty}
+button,select,input,.button{font:600 14px/20px Next,sans-serif;color:inherit;background:var(--paper);border:1px solid var(--edge);border-radius:6px;padding:6px 12px;min-width:0;max-width:100%}
+button,select,.button{cursor:pointer;white-space:nowrap;text-decoration:none}
+button:hover,.button:hover{background:var(--soft)}
+button:active{filter:brightness(.94)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tools{margin:20px 0 12px;gap:8px;flex-wrap:wrap}
+.actions,.form,.name,.tag{gap:8px;flex-wrap:wrap}
+.tools small,figcaption{font-size:14px;line-height:20px}
+.tools small{display:flex;align-items:center;gap:12px}
+figcaption{margin-top:16px}
+.window{font:14px/20px Next,sans-serif;background:var(--paper);border-radius:12px;border:1px solid var(--line);box-shadow:0 24px 48px -26px #0005,0 2px 6px #0001;display:grid;grid-template-columns:224px minmax(0,1fr);overflow-anchor:none}
+aside{background:var(--soft);border-radius:12px 0 0 12px;padding:20px 12px}
+h2{font-size:21px;line-height:28px}
+aside h2{margin:0 12px 16px}
+h3{font-size:15px;line-height:22px;font-weight:600}
+small,.muted,.note{color:var(--muted);font-size:13px;line-height:19px}
+code,pre{font:13px/20px Machine,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.window button,.window select,.button{font-size:13px}
+input{font-weight:400;width:100%}
+input::placeholder{color:var(--muted);opacity:1}
+.search{position:relative;margin:0 4px 16px}
+.search svg{position:absolute;top:9px;left:8px;color:var(--muted);pointer-events:none}
+#search{padding-left:34px}
+#menu{display:grid;gap:8px}
+#menu button{display:flex;gap:12px;align-items:center;text-align:left;background:transparent;padding:10px 12px;font-size:14px;font-weight:600;border:0}
+#menu button:not([aria-current=page]) span{font-weight:400}
+#menu small{display:block;white-space:normal;font-weight:400}
+#mobile{display:none}
+#menu img{width:20px;height:20px}
+#menu button:hover{background:var(--hover)}
+#menu button[aria-current=page]{background:var(--paper);font-weight:600}
+#menu p{padding:8px}
+article{padding:24px 24px 12px;min-width:0}
+.name{flex-wrap:nowrap}
+.help{flex:none}
+.lead{justify-content:space-between;align-items:start;margin-bottom:8px}
+.lead p{color:var(--muted);margin-top:4px}
+.row{padding:16px 0}
+.row+.row{border-top:1px solid var(--line)}
+.choice{gap:20px}
+.choice>div:first-child{min-width:0}
+.note{margin-top:4px;text-wrap:pretty}
+.help{border:0;background:var(--soft);color:var(--muted);width:22px;height:22px;padding:0}
+.help[aria-expanded=true]{background:var(--wash);color:var(--accent)}
+.group{position:relative;isolation:isolate;gap:4px;padding:4px;background:var(--soft);border-radius:10px;flex:none}
+.group button{background:transparent;border:0;padding:6px 16px}
+.group button[aria-pressed=true]{color:var(--paper)}
+.group button:not([aria-pressed=true]):hover{background:var(--hover)}
+.group::before{content:"";position:absolute;left:0;top:4px;width:var(--w);height:calc(100% - 8px);transform:translateX(var(--x));border-radius:6px;background:var(--accent);z-index:-1}
+.tools .group{background:var(--soft)}
+.group [aria-pressed=true]{color:var(--accent)}
+.toggle{height:24px;width:42px;border:0;padding:0;flex:none;border-radius:12px;background:var(--edge);position:relative}
+.toggle:hover{background:var(--edge)}
+.toggle:before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002}
+.toggle[aria-checked=true]{background:var(--accent)}
+.toggle[aria-checked=true]:before{transform:translateX(18px)}
+.dark .toggle[aria-checked=true]:before{background:#0b1514}
+button:disabled{opacity:.5;cursor:default}
+.sample{margin-top:16px;padding:16px 20px;background:var(--soft);border-radius:8px}
+.exampleHead{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
+.exampleHead .yours{margin-left:auto}
+.sample .exampleHead .actions{margin-top:0}
+.exampleBody{display:flex;align-items:center;gap:24px;min-height:100px}
+.sample svg{display:block;width:40%;max-width:260px;flex:none;overflow:visible}
+.exampleBody>div{flex:1;min-width:0}
+.sample p{margin:4px 0;text-wrap:pretty}
+.sample strong{font-size:15px;font-weight:600}
+.sample small{display:block}
+.sample code{font-size:13px}
+.sample .actions{margin-top:8px}
+.sample .actions small{flex:none}
+.sample .actions button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.compact .sample{background:var(--paper);border:1px solid var(--edge)}
+.compact .sample svg{width:28%}
+.compact article{padding-top:20px}
+.compact .row{padding:12px 0}
+.sample svg.routes{width:348px;max-width:100%}
+.routes text{font:600 14px Next,sans-serif;fill:var(--ink);stroke:none}
+.routes text.outcome{font:14px Next,sans-serif}
+.routes text.chosen{font-weight:700}
+.routes .movingDot{fill:var(--ink);stroke:none}
+.dnsPair{display:grid;grid-template-columns:1fr 1fr;width:48%;max-width:348px;gap:12px}
+.sample .dnsPair svg{width:100%;max-width:150px;margin:0 auto 4px}
+.recipient{text-align:center;min-width:0}
+.recipient b{font-weight:600;display:block}
+.sample .recipient small{color:var(--ink)}
+.exampleBody>.dnsPair{flex:none}
+.managedMark{vertical-align:-2px;width:16px;margin-left:8px}
+.sample .actions{gap:8px}
+.sample .actions button{padding-inline:10px}
+.routeList{margin-top:16px;display:grid;gap:8px}
+.tunnel{border-radius:8px;position:relative;min-width:0}
+.tunnel:hover,.tunnel:focus-within,.tunnel.expanded{background:var(--hover)}
+.tunnel.destination{background:var(--wash)}
+.tunnel.lifted{opacity:.48}
+.tunnelLine{display:flex;align-items:center;padding:12px;gap:12px}
+.grip,.openTunnel{border:0;background:none;display:flex;align-items:center;padding:0;gap:12px}
+.grip{color:var(--muted);height:40px;cursor:grab;touch-action:none;padding:0 4px;gap:8px}
+.grip:active{cursor:grabbing}
+.grip svg{width:12px}
+.openTunnel{flex:1;text-align:left;white-space:normal;min-width:0}
+.openTunnel:hover{background:none}
+.place{width:92px;flex:none}
+.openTunnel span{display:block;min-width:0;flex:1}
+.openTunnel strong{font:600 16px/22px Next,sans-serif}
+.openTunnel code{display:block;color:var(--muted);margin-top:4px}
+.openTunnel .arrow{width:18px;flex:none;transition:transform .2s var(--ease)}
+.expanded .arrow{transform:rotate(90deg)}
+.status{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;min-width:64px}
+.status svg{width:16px;height:18px}
+.tunnelMore{margin:0 16px;padding:12px 0 16px;border-top:1px solid var(--line)}
+.tunnelMore .actions{margin-top:12px}
+.orderPreview{border-top:1px solid var(--line);margin-top:16px;padding:20px 0 12px}
+.orderPreview .sample{background:var(--soft);border:0}
+.orderPreview .line{margin-bottom:8px}
+.orderHelp{margin-top:20px}
+.routeList .toggle{margin-left:4px}
+@media(max-width:980px){
+  .exampleBody:has(.routes){flex-direction:column;align-items:stretch}
+  .sample svg.routes,.sample .dnsPair{width:100%;align-self:center}
+  .tunnelLine{flex-wrap:wrap;gap:8px}
+  .openTunnel{flex-basis:70%}
+  .status{margin-left:auto}
+}
+.form,.tags,.confirm,pre{margin-top:12px}
+.form input{flex:1;max-width:340px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:var(--soft);border-radius:6px;padding:4px 8px}
+.tag button{background:none;border:none;padding:0;width:20px;font-size:18px}
+.tag button:hover,.danger,[role=alert]{color:var(--danger)}
+.confirm,pre{padding:16px;background:var(--soft);border-radius:8px}
+.confirm .actions{margin-top:12px}
+.bird{width:18px}
+.line+.line{margin-top:12px}
+.line{gap:8px;flex-wrap:wrap}
+.clip{overflow:clip;align-content:start}
+.window.clip{grid-template-rows:minmax(0,1fr)}
+.row.clip{overflow-clip-margin:3px}
+::selection{background:var(--wash);color:var(--ink)}
+@media(max-width:900px){
+  .window{grid-template-columns:196px minmax(0,1fr)}
+  article{padding:20px}
+  .choice{flex-wrap:wrap;gap:12px}
+  .sample{padding:16px}.exampleBody{gap:16px}
+}
+@media(max-width:740px){
+  main{padding:16px 12px}
+  .window{display:block}
+  aside{border-radius:12px 12px 0 0;padding:12px 16px}
+  aside h2{margin:0;font-size:18px}
+  aside{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+  #mobile{display:block;justify-self:end}
+  .search{grid-column:1/-1;margin:0}
+  #menu{grid-column:1/-1}
+  aside:has(#search:placeholder-shown) #menu{display:none}
+  #menu button{padding:6px 8px;gap:8px;font-size:13px}
+  #menu img{width:16px;height:16px}
+  article{padding:16px}
+  header a{display:none}
+  .tools small{display:flex;align-items:center;justify-content:space-between;width:100%}
+  .group button{padding:6px 12px}
+  .choice:has(.toggle){display:grid;grid-template-columns:1fr auto}
+  .exampleBody{flex-direction:column;align-items:start;gap:8px}
+  .sample svg,.compact .sample svg{width:85%;max-width:224px;align-self:center}
+  .tools .group{width:100%}
+  .tools .group button{flex:1;padding-inline:4px}
+  .lede{font-size:15px}
+  .lead{flex-wrap:wrap}
+  .place{width:60px}
+  .place .scenery{display:none}
+  .routes text{font-size:15px}
+  .routes text.outcome{font-size:14px}
+  .tunnelLine{padding:8px}
+  .openTunnel{gap:8px}
+  .sample:has(.routes){padding:12px}
+  .sample .actions small{flex-basis:100%}
+  .grip{gap:4px}
+  .orderPreview .choice{align-items:flex-start}
+}
+@media(prefers-reduced-motion:no-preference){
+  /* practices-allow motion: one highlight travels behind fixed labels */
+  .moving::before{transition:transform 220ms var(--ease),width 220ms var(--ease)}
+  .toggle{transition:background-color 180ms var(--ease)}
+  .toggle:before{transition:transform 200ms var(--ease)}
+}
+</style>
+<link rel="stylesheet" href="crake-picker.css">
+</head>
+<body data-allow="icon: Crake uses words for actions and drawings for sections">
+<main>
+<header><div class="brand"><img src="../icons/tray-head-listening.svg" alt=""><strong>Crake · Settings</strong></div><div class="actions"><a id="original" href="../screens/settings.html">Current design</a><button class="board" id="theme">Dark</button></div></header>
+<h1>What changes if I wait a little longer?</h1>
+<p class="lede"></p>
+<div class="tools" data-allow="pop: theme colours switch immediately"><div class="group" data-allow="gap: one segmented layout choice"><button class="variant" data-layout="story">H1 · Illustrated</button><button class="variant" data-layout="compact">H2 · On request</button></div><small>Sample settings only <button class="board" id="reset">Reset example</button></small></div>
+<figure data-mock="settings" data-reviewed="independent-design-reviewer 2026-12-31 96bc919e">
+<div class="window" data-allow="pop: theme switches immediately and row folds use Web Animations">
+<aside><h2>Settings</h2><select id="mobile" class="section" aria-label="Settings section" data-allow="scale: reserve the inset chevron"></select>
+<div class="search"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7.5" cy="7.5" r="5.5"/><path d="M12 12l4 4"/></svg><input id="search" type="search" placeholder="Find a setting" aria-label="Find a setting" data-allow="scale: reserve the lens and its gap"></div>
+<nav id="menu" aria-label="Settings sections"></nav></aside>
+<article></article>
+</div>
+<figcaption></figcaption>
+</figure>
+<p class="lede" id="spec">This would change DESIGN.md in two places. The Learning example draws a public site, which “The internet is never drawn” rules out today. A tunnel’s row carries its picture, and Settings rows have none today.</p>
+</main>
+<script>
+const $=q=>document.querySelector(q),params=new URLSearchParams(location.search);
+const sections={
+  tunnels:['Tunnels','Crake skips tunnels that are off.','order gateway priority edit new remove'],
+  general:['General','How Crake starts and how it tells you things.','start login log in notification sound bird tray version appearance dark light updates'],
+  learning:['Learning','How Crake decides what needs a tunnel.','wait direct answer faster order forget hosts pinned never send routing route exceptions'],
+  names:['Names','DNS looks up the address of a site. Whoever does the lookup sees its name.','dns private internal domain unknown name lookup provider'],
+  privacy:['Privacy & log','What Crake remembers, and for how long.','retention hide clear history names addresses sharing copy helpdesk redact'],
+  managed:['Managed by IT','Tunnels your organisation set up for you.','policy rules managed scope'],
+  diagnostics:['Diagnostics','What to share with someone helping you.','report problems troubleshooting helpdesk'],
+  about:['About','Named after the corncrake, Crex crex.','source github website']
+};
+const defaults=()=>({wait:3,both:'Ask me',forget:'7 days',never:['**.mybank.example'],private:true,unknown:true,hide:true,keep:'30 days',startup:true,reconnect:false,tray:true,notify:'Quiet notification',updates:true,appearance:'Follow the system',order:['ACME','Nordbank'],online:false,slow:true,cleared:false});
+let s=defaults(),layout=params.get('layout')==='compact'?'compact':'story';
+const profiles={ACME:{gateway:'vpn.acme.example',protocol:'AnyConnect'},Nordbank:{gateway:'vpn.nordbank.example',protocol:'OpenVPN'}};
+let connected=new Set(Object.keys(profiles)),detail='',editing=false,removing=false;
+let page=Object.hasOwn(sections,params.get('section'))?params.get('section'):'learning',opened=new Set(),confirming=false,report=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),ease='cubic-bezier(.2,.8,.2,1)';
+const bird='../icons/tray-head-listening.svg';
+const esc=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function menu(){
+  const words=$('#search').value.toLowerCase().trim().split(/\s+/);
+  $('#mobile').innerHTML=Object.entries(sections).map(([id,[name]])=>`<option value="${id}" ${id===page?'selected':''}>${name}</option>`).join('');
+  const keys={learning:['wait','both','forget','never'],names:['private','unknown'],privacy:['keep','hide'],general:['startup','reconnect','tray','notify','updates','appearance']};
+  const match=t=>words.every(w=>t.toLowerCase().includes(w));
+  $('#menu').innerHTML=Object.entries(sections).map(([id,data])=>{
+    const hit=words[0]&&keys[id]?.find(k=>match(k+' '+labels[k]));
+    if(!hit&&!match(data.join(' ')))return '';
+    return `<button class="sectionLink" data-page="${id}" data-hit="${hit||''}" aria-current="${page===id?'page':'false'}"><img alt="" src="${id==='about'?bird:`../../assets/icons/section-${id}.svg`}"><span>${data[0]}${hit?`<small>${labels[hit]}</small>`:''}</span></button>`;
+  }).join('')||'<p>No matching section.</p>';
+}
+// The two paths meet at one site. DNS questions instead have two distinct recipients.
+const drawings={
+  computer:'<path d="M3 32V6q0-3 3-3h36q3 0 3 3v26M0 32h48l-4 5H4z"/><path d="M9 9h30v17H9z" fill="var(--soft)" stroke="none"/><path d="M15 14l4 4-4 4m9 0h8"/>',
+  public:'<rect x="2" y="2" width="44" height="35" rx="3"/><path d="M2 11h44M8 6.5h.2m4 0h.2m4 0h.2M9 17h12v13H9zM27 17h12m-12 6h12m-12 6h8"/>',
+  ACME:'<path d="M1 37h46M6 37V9l21-6v34m0-23h15v23M12 14h2m5-2h2m-9 8h2m5-2h2m-9 8h2m5-2h2m12-3h3m-3 6h3M16 37v-6h5v6"/>',
+  Nordbank:'<path d="M1 37h46M5 33h38M4 13h40L24 2zM7 17h34M10 17v16m5-16v16m6-16v16m6-16v16m6-16v16m5-16v16"/><circle cx="24" cy="9" r="1.5"/>',
+  provider:'<rect x="4" y="18" width="40" height="16" rx="4"/><path d="M10 18V7m28 11V7M11 26h1m5 0h1m11 0h8M17 7q7-7 14 0m-11 4q4-4 8 0"/>',
+  shared:'<rect x="7" y="2" width="34" height="35" rx="3"/><path d="M7 14h34M7 26h34M13 8h2m9 0h10M13 20h2m9 0h10M13 31h2m9 0h10"/>'
+};
+function landscape(t){
+  return `<svg class="place" viewBox="0 0 100 66" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path class="scenery" d="M3 56h94M12 61h27m29 0h12M16 56l-4-16m5 16 6-10m58 10 5-18m-5 18-3-10m5 10 8-7M6 17h28M11 17a6 6 0 0 1 7-6 7 7 0 0 1 13 3M67 9h14m-8 5h17" stroke="var(--edge)" stroke-width="1.4"/>
+    <g transform="translate(26 15)">${drawings[t]}</g></svg>`;
+}
+function recipients(lanes){
+  return `<div class="dnsPair">${lanes.map(([title,reason,state,end])=>{
+    const sees=state!=='off';
+    const name=sees?'<path d="M8 19h27l9 10-9 10H8z" fill="var(--paper)"/><path d="M15 26h15m-15 6h9M48 29h15m-5-5 5 5-5 5"/>':
+      '<path d="M8 19h27l9 10-9 10H8z" fill="var(--paper)"/><path d="M15 26h15m-15 6h9M48 29h7m3-6v12"/>';
+    return `<div class="recipient ${sees?'sees':''}"><svg viewBox="0 0 128 62" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 52h116M21 57h18m41 0h19M64 52l-3-9m4 9 4-6" stroke="var(--edge)" stroke-width="1.4"/>
+      <g transform="translate(70 11)">${drawings[end]}</g><g stroke="${sees?'currentColor':'var(--muted)'}">${name}</g>
+      </svg><b>${title}</b><small>${reason}</small></div>`;
+  }).join('')}</div>`;
+}
+function routes(target,lanes){
+  const label=(x,y,text,cls='')=>`<text class="${cls}" x="${x}" y="${y}" text-anchor="middle">${text}</text>`;
+  const icon=(name,x,y)=>`<g transform="translate(${x} ${y})">${drawings[name]}</g>`;
+  const paths=lanes.map(([title,reason,state],i)=>{
+    const active=state==='chosen',off=state==='off',y=i?112:38;
+    const silent=state==='silent';
+    const line=silent?`M59 75H68Q80 75 87 ${i?92:58}T109 ${y}H202`:`M59 75H68Q80 75 87 ${i?92:58}T109 ${y}H225Q240 ${y} 247 ${i?92:58}T266 75H275`;
+    return `<path d="${line}" fill="none" stroke="var(--${active?'ink':off?'edge':'muted'})" stroke-width="${active?2.6:1.6}" ${off||silent?'stroke-dasharray="1 5"':state==='probe'?'stroke-dasharray="7 5"':''}/>
+      ${label(165,y-10,title,active?'chosen':'')}${label(165,y+20,reason,active?'chosen':'outcome')}
+      ${silent?`<path d="M211 ${y-4}l8 8m0-8-8 8" stroke="var(--muted)"/>`:active?`<circle class="movingDot" cx="215" cy="${y}" r="4.5"/>`:off?`<path d="M215 ${y-5}v10" stroke="var(--muted)"/>`:`<circle cx="215" cy="${y}" r="4" fill="var(--soft)" stroke="var(--muted)"/>`}`;
+  });
+  if(lanes[0][2]==='chosen')paths.reverse();
+  return `<svg class="routes" aria-hidden="true" viewBox="0 0 346 140" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 101h65m-56 5h25m13-5-3-10m5 10 5-7M9 39h37M14 39a6 6 0 0 1 8-5 9 9 0 0 1 17 2M278 101h56m-44 5h28" stroke="var(--edge)" stroke-width="1.3"/>
+    ${icon('computer',10,55)}${label(34,124,'You')}${paths.join('')}
+    ${icon(target,281,55)+label(305,124,({public:'Public site',shared:'The host',ACME:'Internal site',Nordbank:'Internal site'})[target])}
+  </svg>`;
+}
+function comparison(order){
+  const [first,other]=order;
+  const both=v('both');
+  const chosen=both==='Use the faster one'?'Nordbank':first;
+  const time={ACME:54,Nordbank:31};
+  return sample(routes('shared',order.map(t=>[t,`${time[t]} ms · ${both==='Ask me'?t===chosen?'used first':'you can switch':t===chosen?'used':'not used'}`,t===chosen?'chosen':'reply'])),
+    both==='Ask me'?`${chosen} would carry it until you choose.`:`${chosen} would carry it.`,
+    `Say both tunnels reach <code>files.acme.internal</code>. ${both==='Ask me'?`Crake would start with ${first}. The panel and a notification would offer Use ${other}.`:both==='Use the faster one'?'Nordbank would reply 23 ms sooner. The order wouldn’t matter.':`${first} comes first in your list. Reply times wouldn’t matter.`}`,
+    '','',head('both'));
+}
+function scene(type,mode){
+  const laptop='<path d="M12 75V46q0-3 3-3h41q3 0 3 3v29M7 75h57l-5 6H12z"/><path d="M18 49h35v20H18z" stroke="none" fill="var(--paper)"/><path d="M24 55l4 4-4 4m9 0h8"/>';
+  const server='<rect x="216" y="34" width="34" height="47" rx="3"/><path d="M216 50h34m-34 15h34M222 42h4m9 0h9m-22 15h4m9 0h9m-22 15h4m9 0h9"/>';
+  const gate='<path d="M116 54h44m-39-5h34m-32 5v27m30-27v27m-35 0h10m20 0h10"/>';
+  if(type==='log')return `<svg viewBox="0 0 264 100" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M34 88H230M62 93h30m82 0h24M68 87l-6-21m8 21 5-15m-4 15 11-9m115 9-4-14m5 14 8-20" stroke="var(--edge)"/>
+    <path d="M94 83V11h60l16 16v56zM154 11v16h16M105 25h28m-28 11h49m-49 20h35m-35 15h22"/>
+    <path d="M105 46h47m-47 19h40" stroke-width="${mode==='hidden'?6:1.8}" stroke="${mode==='hidden'?'var(--ink)':'var(--muted)'}"/></svg>`;
+  return `<svg viewBox="0 0 264 100" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g stroke="var(--edge)" stroke-width="1.4"><path d="M3 86h258M30 91h28m126 0h42M71 86l-4-16m5 16 5-10m-2 10 8-5m111 5-2-9m4 9 5-15m-4 15 8-5M31 25h45M37 25a7 7 0 0 1 8-7 11 11 0 0 1 21 3h4m99 5h24m-20-5h8"/></g>
+    ${laptop}${server}${gate}
+    <path d="M60 61Q80 61 88 69H122M154 69H174Q185 69 192 61H215" stroke="var(--muted)"/>
+    <path d="M134 75V65.5a1.5 1.5 0 0 1 3 0V75ZM139 75V68.5a1.5 1.5 0 0 1 3 0V75Z" fill="var(--accent)" stroke="none"/>
+  </svg>`;
+}
+// What the example shows. It never changes the setting itself.
+let peek={};
+const v=k=>k in peek?peek[k]:s[k];
+const choices={wait:[1,2,3,5],both:['Ask me','Use the faster one','Use the first in order'],private:[true,false],unknown:[true,false],hide:[true,false]};
+const word=(k,x)=>k==='wait'?`${x} s`:x===true?'On':x===false?'Off':x;
+const head=k=>`<div class="exampleHead"><strong>Example</strong><div class="actions"><small>See it with</small>${choices[k].map(x=>`<button class="scenario" data-peek="${k}" data-value="${x}" aria-pressed="${v(k)===x}">${word(k,x)}</button>`).join('')}</div><small class="yours"${v(k)===s[k]?'':' style="color:var(--ink)"'}>Your setting: ${word(k,s[k])}</small></div>`;
+const sample=(art,title,body,more='',actions='',top='')=>`<div class="sample">${top}<div class="exampleBody">${art}<div><strong>${title}</strong><p>${body}</p>${more?`<small>${more}</small>`:''}${actions}</div></div></div>`;
+const exampleSwitch=(key,a,b)=>`<div class="actions"><small>In this example:</small><button class="scenario" data-example="${key}" aria-pressed="${s[key]}">${a}</button><button class="scenario" data-example="${key}" aria-pressed="${!s[key]}">${b}</button></div>`;
+function example(key){
+  const [first]=s.order;
+  switch(key){
+    case 'wait':{
+      const wait=v('wait'),direct=s.slow&&wait>=3;
+      // IT lets ACME learn only its own names, so a public site could go only through Nordbank.
+      const via=s.slow?'Nordbank':first;
+      const art=routes(s.slow?'public':first,[
+        ['Direct',direct?'Reply in 2.5 s':`No reply in ${wait} s`,direct?'chosen':'silent'],
+        [`Via ${via}`,direct?'Not tried':s.slow?`Tried after ${wait} s`:'Answers',direct?'off':s.slow?'probe':'chosen']
+      ]);
+      return sample(art,direct?'The public site would stay direct.':s.slow?`Crake would try ${via} too.`:`Only ${first} would reach this site.`,
+        s.slow?`Say <code>news.example</code> takes 2.5 seconds to reply. ${direct?`Within ${wait} s it answers directly, so no tunnel would see it.`:`After ${wait} s Crake would try ${via}. ${via} would see the site’s address, and carry the site if it answered.`}`:`<code>builds.${first==='ACME'?'acme.internal':'nordbank.example'}</code> is inside ${first}’s network. Crake would wait ${wait} s, then try ${first}. A longer wait would only delay that.`,
+        '',exampleSwitch('slow','Public site','Internal site'),head('wait'));
+    }
+    case 'both':return comparison(exampleOrder());
+    case 'private':{
+      const on=v('private'),exposed=!s.online&&!on;
+      return sample(recipients([
+        ['Provider DNS',exposed?'Might see the name':'Not asked',exposed?'chosen':'off','provider'],
+        ['ACME DNS',s.online?'Gets the name':'Tunnel off',s.online?'chosen':'off','ACME']
+      ]),s.online?'Only ACME would get the name.':on?'The name would stay on your computer.':'Your provider might see the name.',
+      `<code>wiki.acme.internal</code> is a company name. ${s.online?'ACME would look it up inside the tunnel. This setting only matters while ACME is off.':on?'With ACME off, the lookup would stop here. The wiki wouldn’t open.':'With ACME off, the name could leave your computer, and the wiki still wouldn’t open.'}`,
+      '',exampleSwitch('online','ACME is on','ACME is off'),head('private'));
+    }
+    case 'unknown':return sample(recipients([
+      ['Provider DNS','Sees the name first','reply','provider'],
+      [`${first} DNS`,v('unknown')?'Sees the name next':'Not asked',v('unknown')?'chosen':'off',first]
+    ]),v('unknown')?`${first} would get the name too.`:'Only your provider would see the name.',`<code>builds.example</code> isn’t on the internal list. Say your provider doesn’t know it. ${v('unknown')?`Crake would ask ${first} next and find the address.`:'Crake would stop there, so the site wouldn’t open.'}`,'','',head('unknown'));
+    case 'hide':{const on=v('hide');return sample(scene('log',on?'hidden':'visible'),'A line in Copy for helpdesk',`<code>13:21 · ${on?'[host]':'git.acme.internal'} through ACME · 38 ms</code>`,'Nothing is sent. You paste it where you choose.','',head('hide'))}
+    case 'forget':return `<p class="confirm">${s.forget==='Never'?'Learned hosts stay until you forget them.':`After ${s.forget} without traffic, Crake forgets the route. Next time it tries the host directly first.`}</p>`;
+    case 'never':return '<p class="confirm">Use <code>*.example</code> for one part of a name, or <code>**.example</code> for any depth, including <code>example</code> itself.</p>';
+  }
+}
+const labels={wait:'Wait for a direct answer',both:'When two tunnels answer',forget:'Forget hosts unused for',never:'Never send through a tunnel',private:'Keep internal names private',unknown:'Find unknown names through your tunnels',hide:'Hide names and addresses when sharing',keep:'Keep the log for',startup:'Start when you log in',reconnect:'Switch on the tunnels you left on',tray:'Show the bird in the tray',notify:'When Crake routes a host',updates:'Tell me when there’s a new version',appearance:'Appearance'};
+const toggle=k=>`<button role="switch" class="toggle" aria-label="${labels[k]}" aria-checked="${s[k]}" data-toggle="${k}" ${k==='reconnect'&&!s.startup?'disabled':''}></button>`;
+const picker=(k,options)=>`<select data-select="${k}" aria-label="${labels[k]}" data-allow="scale: space for the inset chevron">${options.map(v=>`<option ${s[k]===v?'selected':''}>${v}</option>`).join('')}</select>`;
+const preferred={learning:'wait',names:'private',privacy:'hide'};
+function row(k,note,control=toggle(k),extra=''){
+  const help=['wait','both','forget','never','private','unknown','hide'].includes(k);
+  const show=help&&opened.has(k);
+  return `<section class="row" data-row="${k}"><div class="choice"><div><div class="name"><h3>${labels[k]}</h3>${k==='tray'?`<img class="bird" src="${bird}" alt="">`:''}${help?`<button class="help" aria-label="Example: ${labels[k]}" data-help="${k}" aria-expanded="${show}">?</button>`:''}</div>${note?`<p class="note">${note}</p>`:''}</div>${control}</div>${extra}${show?example(k):''}</section>`;
+}
+const textRow=(name,body,control='')=>`<section class="row"><div class="choice"><div><h3>${name}</h3><p class="note">${body}</p></div>${control}</div></section>`;
+const days=['1 day','7 days','30 days'];
+const exampleOrder=()=>s.order.length===2?s.order:Object.keys(profiles);
+function tunnelRow(t,i){
+  const {gateway,protocol}=profiles[t],on=connected.has(t),managed=t==='ACME',expanded=detail===t;
+  const grip=`<svg viewBox="0 0 12 20" fill="currentColor" aria-hidden="true">${[4,10,16].map(y=>`<circle cx="3" cy="${y}" r="1.5"/><circle cx="9" cy="${y}" r="1.5"/>`).join('')}</svg>`;
+  const controls=managed?'<button data-page="managed">View IT rules</button>':'<button data-edit>Edit gateway</button><button data-remove-tunnel>Remove…</button>';
+  const move=s.order.length>1?`<button data-move="${t}">Move ${i?'up':'down'}</button>`:'';
+  let more=`<p>${managed?'IT manages ACME. You can change its position or switch it off.':'You set up this tunnel. You can edit its gateway or remove it.'}</p><div class="actions">${move}${controls}</div>`;
+  if(expanded&&removing)more='<h3>Remove Nordbank?</h3><p class="note">Its learned hosts and saved sign-in go too.</p><div class="actions"><button data-keep>Keep Nordbank</button><button class="danger" data-delete>Remove</button></div>';
+  if(expanded&&editing)more=`<form id="gatewayForm"><label for="gateway">Nordbank gateway</label><div class="form"><input id="gateway" required value="${gateway}" pattern="[a-zA-Z0-9.\\-]+" aria-label="Nordbank gateway"><button>Save</button><button type="button" data-keep>Cancel</button></div><p role="alert"></p></form>`;
+  return `<section class="tunnel ${expanded?'expanded':''}" data-tunnel="${t}">
+    <div class="tunnelLine">
+      <button class="grip" data-grip="${t}" ${s.order.length<2?'disabled':''} title="Drag or press to move ${t} ${i?'up':'down'}" aria-label="Move ${t} ${i?'up':'down'}">${grip}<code>${i+1}</code></button>
+      <button class="openTunnel" data-detail="${t}" aria-expanded="${expanded}">${landscape(t)}
+        <span><strong>${t}</strong>${managed?'<img class="managedMark" src="../../assets/icons/section-managed.svg" alt=""> Managed by IT':''}<code>${gateway}</code><small>${protocol}</small></span>
+        <svg class="arrow" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M7 4l5 5-5 5"/></svg>
+      </button>
+      <span class="status">${on?'Connected':'Off'}</span>
+      <button role="switch" class="toggle" aria-checked="${on}" aria-label="${t}" data-connect="${t}"></button>
+    </div>${expanded?`<div class="tunnelMore">${more}</div>`:''}</section>`;
+}
+function tunnels(){
+  const active=s.order.filter(t=>connected.has(t));
+  const one=active[0];
+  const result=active.length===2?comparison(active):active.length?sample(routes('shared',s.order.map(t=>[t,t===one?'Answers':'Off',t===one?'chosen':'off'])),`Only ${one} could carry it.`,`Say <code>files.acme.internal</code> needs a tunnel. ${s.order.length===1?`${one} is your only tunnel.`:`The other tunnel is off, so Crake would try ${one}.`}`,'','','<div class="exampleHead"><strong>Example</strong></div>'):'<p class="confirm">No tunnels are on. A site that needs a tunnel won’t open.</p>';
+  return `<div class="line orderHelp"><div><h3>Try tunnels in this order</h3><p class="note">${s.order.length===2?'Drag a grip or press it to swap positions.':'One tunnel left.'}</p></div><div class="actions">${s.order.length===1?'<button data-restore>Restore example</button>':''}<a class="button" href="new-tunnel-d.html">New tunnel</a></div></div>
+    <div class="routeList">${s.order.map(tunnelRow).join('')}</div>
+    <section class="orderPreview"><div class="choice"><div><h3>When two tunnels answer</h3><p class="note">This choice also appears in Learning.</p></div>${picker('both',['Ask me','Use the faster one','Use the first in order'])}</div>
+    <div aria-live="polite">${result}</div></section>`;
+}
+function content(){
+  switch(page){
+    case 'learning':return row('wait','A shorter wait tries your tunnels sooner. A longer wait gives slow public sites more time. Each tunnel tried sees the site’s address.',
+      `<div class="group" aria-label="Direct wait" data-allow="gap: one segmented wait choice">${[1,2,3,5].map(n=>`<button class="seconds" data-wait="${n}" aria-pressed="${s.wait===n}">${n} s</button>`).join('')}</div>`)+
+      row('both','Crake tries your tunnels when a site doesn’t answer directly.',picker('both',['Ask me','Use the faster one','Use the first in order']))+
+      row('forget','After that, Crake tries the host directly first again. Pinned hosts stay.',picker('forget',[...days,'Never']))+
+      row('never','Crake leaves these alone even if they don’t answer.','',`<div class="tags">${s.never.map((v,i)=>`<span class="tag"><code>${esc(v)}</code><button class="remove" data-remove="${i}" aria-label="Remove ${esc(v)}">×</button></span>`).join('')}</div>
+      <form class="form"><input id="exception" placeholder="Host, network or **.name" aria-label="Never send through a tunnel" required><button>Add</button></form><p role="alert"></p>`);
+    case 'names':return row('private','On, a name such as <code>wiki.acme.internal</code> never goes to your provider’s DNS, even when ACME is off. Off, your provider might see it.')+
+      row('unknown','If your usual DNS doesn’t know a name, Crake asks your tunnels in order. Each one asked sees the name, even a typo.')+
+      textRow('Ask a tunnel’s DNS for these names','Your gateways supply these names when they connect.')+
+      s.order.map(t=>`<div class="line"><code>**.${t.toLowerCase()}.example</code><span>${t}’s DNS</span></div>`.replace('acme.example','acme.internal')).join('');
+    case 'privacy':return row('hide','Leaves out the hosts you reached. Reports still show the addresses of this computer, its router and its VPNs.',toggle('hide'))+
+      row('keep','“Don’t keep a log” keeps only the current session in memory.',picker('keep',[...days,'Don’t keep a log']))+
+      (confirming?'<section class="row"><h3>Clear the log?</h3><p class="note">Learned hosts stay. Only the history goes.</p><div class="form"><button data-clear="no">Keep it</button><button class="danger" data-clear="yes">Clear log</button></div></section>':textRow('Clear the log',s.cleared?'Example log cleared. Learned hosts stay.':'Learned hosts stay. Only the history goes.',s.cleared?'':'<button data-clear="ask">Clear log…</button>'))+
+      textRow('What stays on this machine','Crake keeps its decisions here. Your gateways see what passes through them, as with any VPN.');
+    case 'general':return row('startup','The bird is there when you need it.')+row('reconnect',s.startup?'Some may ask you to sign in.':'Turn on Start when you log in first.')+row('tray','Without it, open Crake from your apps.')+row('notify','Undo stays in the panel either way.',picker('notify',['Say nothing','Quiet notification','Notification and a “crex crex”']))+row('appearance','',picker('appearance',['Follow the system','Light','Dark']))+row('updates','Once a day Crake asks dorhawk.software which version is the newest.');
+    case 'tunnels':return tunnels();
+    case 'managed':return textRow('ACME · Managed','Learning allowed for <code>**.acme.internal</code> and <code>10.40.0.0/16</code>.')+textRow('What you can change','You can switch ACME on and off. Only your organisation can edit its rules.')+'<code>/etc/crake/managed.d/acme.toml</code>';
+    case 'diagnostics':return textRow('Save a report for someone helping you','Network settings, connectivity checks and Crake’s logs. Never passwords, sign-ins or keys.','<button data-save-report>Save report…</button>')+
+      textRow('Names and addresses',s.hide?'The hosts you reached are left out. Addresses of this computer, its router and its VPNs stay.':'The report names the hosts you reached. It also has the addresses of this computer, its router and its VPNs.','<button data-page="privacy">Privacy & log</button>')+
+      `<div class="form"><button data-report>${report?'Close preview':'Preview sample report'}</button></div>${report?`<p class="note" style="margin-top:12px">Sample data. Nothing is sent. You choose who gets the saved report.</p><pre>Crake · Example report\nThis computer: 192.0.2.24\nRouter: 192.0.2.1\nACME: connected, address 198.51.100.7\nInternet: answered\nWait for a direct answer: ${s.wait} s\nLog: ${s.cleared?'empty':s.keep==='Don’t keep a log'?'current session only':s.keep}\n${s.cleared?'':`13:21 · ${s.hide?'[host]':'git.acme.internal'} through ACME · 38 ms`}</pre>`:''}`;
+    case 'about':return sample(scene('path','via'),'Crake','A VPN client that routes only what needs routing.','Built on openconnect.')+'<div class="form"><a href="https://github.com/dorhawk-software/crake">Source on GitHub</a><a href="https://dorhawk.software">dorhawk.software</a></div>';
+  }
+}
+function align(move){
+  for(const g of document.querySelectorAll('.group')){
+    const b=g.querySelector('[aria-pressed=true]');
+    g.classList.toggle('moving',move);
+    g.style.setProperty('--x',b.offsetLeft+'px');g.style.setProperty('--w',b.offsetWidth+'px');
+  }
+}
+function draw(focus='',motion=true){
+  const box=$('.window'),panel=$('article'),before=box.getBoundingClientRect().height;
+  const rows=new Map([...panel.querySelectorAll('[data-row]')].map(r=>[r.dataset.row,r.getBoundingClientRect().height]));
+  for(const r of panel.querySelectorAll('.row.clip')){
+    r.getAnimations().forEach(a=>a.cancel());r.classList.remove('clip');
+  }
+  const query=$('#exception')?.value;
+  const prev=panel.dataset.page;
+  box.getAnimations().forEach(a=>a.cancel());box.classList.remove('clip');
+  box.classList.toggle('compact',layout==='compact');
+  for(const b of document.querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',b.dataset.layout===layout);
+  menu();
+  panel.dataset.page=page;
+  const html=`<div class="lead"><div><h2>${sections[page][0]}</h2><p>${sections[page][1]}</p></div></div>${content()}`;
+  // Keep the actual controls mounted: an interrupted slide reverses from its current frame.
+  if(prev===page&&rows.size&&(page!=='privacy'||focus.startsWith('[data-toggle'))){
+    const next=document.createElement('template');next.innerHTML=html;
+    for(const fresh of next.content.querySelectorAll('[data-row]')){
+      const current=panel.querySelector(`[data-row="${fresh.dataset.row}"]`);
+      const sw=current.querySelector('.toggle');
+      if(sw){
+        const updated=fresh.querySelector('.toggle');
+        sw.setAttribute('aria-checked',updated.getAttribute('aria-checked'));
+        sw.disabled=updated.disabled;
+        if(current.querySelector('.note'))current.querySelector('.note').innerHTML=fresh.querySelector('.note').innerHTML;
+      }
+      current.querySelectorAll('[data-wait]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.wait)===s.wait));
+      const help=current.querySelector('.help');
+      if(help)help.setAttribute('aria-expanded',opened.has(fresh.dataset.row));
+      const select=current.querySelector('select');
+      if(select)select.value=s[fresh.dataset.row];
+      if(!sw&&!current.querySelector('.group')&&!select)current.replaceChildren(...fresh.childNodes);
+      else{
+        current.querySelectorAll(':scope > :not(.choice)').forEach(el=>el.remove());
+        current.append(...fresh.querySelectorAll(':scope > :not(.choice)'));
+      }
+    }
+  }else panel.innerHTML=html;
+  if(query&&$('#exception'))$('#exception').value=query;
+  align(motion);
+  const intro={
+    tunnels:['Which tunnel gets the connection?','Swap the tunnels, then look at “Use the faster one” in the example. Your own choice stays as it is.'],
+    names:['Who sees the name of a site?','Look at the example with the setting on and off, and with ACME on and off. Compare who would see the name.'],
+    learning:['What changes if I wait a little longer?','Look at 1 second, then 3, in the example. Your own setting stays as it is until you change it.']
+  }[page]||['How should Crake work for you?','Compare both layouts using the same sample settings. Changes last until you reload this page.'];
+  $('h1').textContent=intro[0];$('.lede').textContent=intro[1];
+  $('figcaption').textContent=page==='tunnels'?'Try dragging a tunnel, pressing its grip or using the arrow keys on the grip. Open its name for more options.':layout==='story'?'H1 · Illustrated. Learning, Names and Privacy each open with a worked example. Press ? to compare another one.':'H2 · On request. The same choices take less room. Press a question mark when you need an example.';
+  if(focus)$(focus)?.focus({preventScroll:true});
+  if(!motion||reduced.matches)return;
+  const after=box.getBoundingClientRect().height;
+  function fold(el,from,to){
+    if(!from||from===to)return;
+    el.classList.add('clip');
+    const a=el.animate([{height:from+'px'},{height:to+'px'}],{duration:240,easing:ease});
+    a.onfinish=()=>{if(!el.getAnimations().some(a=>a.playState==='running'))el.classList.remove('clip')};
+  }
+  const target=focus&&$(focus)?.closest('.row');
+  const reveal=prev!==page?panel:target?target.querySelector('.sample,.confirm'):panel.querySelector('.tunnelMore,pre,.sample');
+  reveal?.animate([{opacity:.4},{opacity:1}],{duration:200,easing:ease});
+  const dot=reveal?.querySelector('.movingDot');
+  if(dot)dot.animate([{transform:'translateX(-100px)'},{transform:'none'}],{duration:270,easing:ease});
+  if(prev===page)for(const r of panel.querySelectorAll('[data-row]')){
+    fold(r,rows.get(r.dataset.row),r.getBoundingClientRect().height);
+  }
+  fold(box,before,after);
+}
+function theme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  $('#theme').textContent=dark?'Light':'Dark';
+  $('#original').href='../screens/settings.html?dark='+dark;
+}
+function initialExamples(open){
+  return new Set(open?[open]:layout==='story'&&preferred[page]?[preferred[page]]:[]);
+}
+function go(id,open='',hit=''){
+  detail='';editing=removing=false;
+  page=id;peek={};opened=initialExamples(open);confirming=false;report=false;$('#search').value='';
+  draw(matchMedia('(max-width:740px)').matches?'#mobile':`#menu [data-page="${page}"]`);
+  if(hit){
+    const target=$(`[data-row="${hit}"]`);
+    target.querySelector('select,.toggle,.group button[aria-pressed=true],input')?.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest'});
+  }
+}
+$('#mobile').onchange=e=>go(e.target.value);
+$('#search').oninput=menu;
+$('#search').onkeydown=e=>{if(e.key==='Enter')$('#menu button')?.click()};
+$('#theme').onclick=()=>theme(!document.documentElement.classList.contains('dark'));
+$('#reset').onclick=()=>{
+  s=defaults();connected=new Set(s.order);profiles.Nordbank.gateway='vpn.nordbank.example';
+  if($('#exception'))$('#exception').value='';
+  go(page);
+};
+function swap(t){
+  if(s.order.length<2)return;
+  const bounds=new Map([...document.querySelectorAll('.tunnel')].map(el=>[el.dataset.tunnel,el.getBoundingClientRect().top]));
+  s.order.reverse();draw(`[data-grip="${t}"]`);
+  if(!reduced.matches)for(const el of document.querySelectorAll('.tunnel')){
+    const dy=bounds.get(el.dataset.tunnel)-el.getBoundingClientRect().top;
+    el.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:230,easing:ease});
+  }
+}
+let drag;
+document.addEventListener('pointerdown',e=>{
+  const grip=e.target.closest('[data-grip]:not(:disabled)');
+  if(!grip||e.button!==0)return;
+  grip.setPointerCapture(e.pointerId);
+  drag={grip,row:grip.closest('.tunnel'),y:e.clientY};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag||!drag.grip.hasPointerCapture(e.pointerId))return;
+  if(!drag.moved&&Math.abs(e.clientY-drag.y)<5)return;
+  drag.moved=true;
+  drag.row.classList.add('lifted');
+  const over=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tunnel');
+  for(const row of document.querySelectorAll('.tunnel'))row.classList.toggle('destination',row===over&&row!==drag.row);
+});
+function endDrag(e){
+  if(!drag)return;
+  const {grip,moved}=drag;drag=null;
+  const drop=$('.destination');
+  for(const row of document.querySelectorAll('.tunnel'))row.classList.remove('lifted','destination');
+  if(!moved)return;
+  grip.onclick=event=>{event.stopPropagation();grip.onclick=null};
+  setTimeout(()=>grip.onclick=null,0);
+  if(drop&&e.type==='pointerup')swap(grip.dataset.grip);
+}
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',endDrag);
+document.addEventListener('keydown',e=>{
+  const t=e.target.dataset.grip;
+  if(t&&['ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault();
+    if(s.order.indexOf(t)===(e.key==='ArrowDown'?0:1))swap(t);
+  }
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const d=b.dataset;
+  if(d.page)return go(d.page,d.open,d.hit);
+  if(d.layout){layout=d.layout;opened=initialExamples();return draw()}
+  if(d.help){if(opened.has(d.help))opened.delete(d.help);else opened.add(d.help)}
+  else if(d.peek)peek[d.peek]=choices[d.peek].find(x=>String(x)===d.value);
+  else if(d.wait){s.wait=Number(d.wait);delete peek.wait;if(layout==='story')opened.add('wait')}
+  else if(d.toggle){s[d.toggle]=!s[d.toggle];delete peek[d.toggle];if(layout==='story')opened.add(d.toggle)}
+  else if(d.example)s[d.example]=b===b.parentNode.querySelector('button');
+  else if(d.remove!==undefined){s.never.splice(Number(d.remove),1);return draw('#exception')}
+  else if(d.clear){confirming=d.clear==='ask';s.cleared=d.clear==='yes';return draw(confirming?'[data-clear=no]':'[data-clear=ask]')}
+  else if(d.grip||d.move)return swap(d.grip||d.move);
+  else if(d.detail){
+    detail=detail===d.detail?'':d.detail;editing=removing=false;
+    return draw(`[data-detail="${d.detail}"]`);
+  }
+  else if(d.connect){
+    if(connected.has(d.connect))connected.delete(d.connect);else connected.add(d.connect);
+    return draw(`[data-connect="${d.connect}"]`);
+  }
+  else if('edit' in d){editing=true;return draw('#gateway')}
+  else if('removeTunnel' in d){removing=true;return draw('[data-keep]')}
+  else if('keep' in d){editing=removing=false;return draw('[data-detail=Nordbank]')}
+  else if('delete' in d){removing=false;detail='';s.order=['ACME'];connected.delete('Nordbank');return draw('[data-restore]')}
+  else if('restore' in d){s.order.push('Nordbank');connected.add('Nordbank');return draw('[data-detail=Nordbank]')}
+  else if('saveReport' in d){b.closest('.row').querySelector('.note').textContent='Crake asks where to save the report. This example saves nothing.';return}
+  else if('report' in d){report=!report;return draw('[data-report]')}
+  else return;
+  const key=Object.keys(d)[0];
+  draw(`[data-${key}="${d[key]}"]${d.example||d.peek?'[aria-pressed=true]':''}`);
+});
+document.addEventListener('change',e=>{
+  const k=e.target.dataset.select;if(!k)return;
+  s[k]=e.target.value;delete peek[k];
+  if(k==='appearance')theme(s[k]==='Dark'||s[k]==='Follow the system'&&matchMedia('(prefers-color-scheme:dark)').matches);
+  if(layout==='story'&&['both','forget'].includes(k))opened.add(k);
+  draw(`[data-select="${k}"]`);
+});
+function validRule(value){
+  const [addr,bits,...rest]=value.split('/');
+  if(rest.length)return false;
+  if(addr.includes(':')){
+    try{new URL(`http://[${addr}]/`)}catch{return false}
+    return /^[a-f0-9:.]+$/.test(addr)&&(bits===undefined||/^\d{1,3}$/.test(bits)&&Number(bits)<=128);
+  }
+  if(/^[\d.]+$/.test(addr))return addr.split('.').length===4&&addr.split('.').every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&Number(n)<=255)&&(bits===undefined||/^\d{1,2}$/.test(bits)&&Number(bits)<=32);
+  return bits===undefined&&addr.length<=253&&addr.split('.').every(n=>n==='**'||/^(?!-)(?!.*\*\*)[a-z0-9*-]{1,63}(?<!-)$/.test(n));
+}
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='gatewayForm'){
+    const name=$('#gateway').value.trim().toLowerCase();
+    if(!validRule(name)){$('[role=alert]').textContent='Enter a gateway such as vpn.nordbank.example.';return}
+    profiles.Nordbank.gateway=name;editing=false;draw('[data-detail=Nordbank]');return;
+  }
+  const value=$('#exception').value.trim().toLowerCase();
+  if(!validRule(value)||s.never.includes(value)){
+    $('[role=alert]').textContent=s.never.includes(value)?'Already on the list.':'Try a host name such as home.example.';return;
+  }
+  s.never.push(value);$('#exception').value='';draw('#exception');
+});
+opened=initialExamples();theme(params.get('dark')==='true');draw('',false);
+document.fonts.ready.then(()=>align(false));
+window.onresize=()=>align(false);
+</script>
+</body>
+</html>
