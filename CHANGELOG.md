@@ -69,6 +69,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **Quitting Crake ends a tunnel through a container or virtual machine.**
+  It went on by itself, with Crake’s helper still in there. Restarting
+  Crake after an update brings it back.
+
 - **An odd certificate can’t close Crake.** Typing the address of a gateway
   whose certificate ends on a date that doesn’t exist could crash the app.
 - **A gateway you trusted isn’t asked about twice.** Crake now knows it’s

@@ -72,7 +72,7 @@ pub fn closes_window(e: &KeyDownEvent) -> bool {
 }
 
 /// ⌘Q on a Mac quits Crake from any of its windows, as the menu's Quit
-/// does (craked and its tunnels stay). Crake has no menu bar of its own
+/// does (`requests::quit`). Crake has no menu bar of its own
 /// there, so nothing did (2026-10-26).
 pub fn quit_key(cx: &mut App) {
     if !cfg!(target_os = "macos") {
@@ -82,7 +82,7 @@ pub fn quit_key(cx: &mut App) {
         let m = &e.keystroke.modifiers;
         if m.platform && !m.control && !m.alt && e.keystroke.key == "q" {
             cx.stop_propagation();
-            cx.quit();
+            crate::requests::quit::quit(cx);
         }
     })
     .detach();

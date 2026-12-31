@@ -755,6 +755,12 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     added, and again after a restart; E, the amber notice with Continue
     open, no tick; G, switching on starts a stopped container (never a
     virtual machine). Not built; the page lists what is answered only then.
+  - **An app that is killed or crashes leaves such a tunnel up** (found
+    2026-12-31, with issue #33: Quit and Restart end it, these can't): it
+    works on, helper and all, until switched off or its machine stops.
+    craked could end it when the app that opened it leaves D-Bus; that is
+    a different watch on Linux (the system bus) than on Windows and macOS
+    (the app's own connection).
   - **Nothing for the person to do in the container** (the user, 2026-12-01:
     "i would not want to do the user anything in the container, crake should
     communicate with it through cli on its own"; agreed the same day):

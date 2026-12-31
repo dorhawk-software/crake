@@ -309,6 +309,9 @@ struct Shell {
     detail: Option<(String, AnyWindowHandle)>,
     /// Started at login: switch on the tunnels left on, once craked is reached.
     autostart_pending: bool,
+    /// Restarted: tunnels that ended with the Crake before, not on again yet
+    /// (`requests::quit`).
+    bring_back: requests::quit::Names,
     /// Started at login (--autostart): no tray is said in a notification.
     started_at_login: bool,
     /// A tunnel being added (New tunnel): its certificate for the keyring,
@@ -634,6 +637,7 @@ pub(crate) fn start(cx: &mut App, setup: Setup) -> bool {
         settings: None,
         detail: None,
         autostart_pending: autostart,
+        bring_back: requests::quit::Names::handed_over(),
         started_at_login: autostart,
         adding: None,
         new_tunnel: None,
