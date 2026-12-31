@@ -644,8 +644,8 @@ fn mark(show: Show, t: &Theme) -> Option<(&'static str, gpui_kit::Rgba)> {
     match show {
         Show::Everything => None,
         Show::Routed => Some(("crake/log-sent.svg", t.accent)),
-        Show::LeftAlone => Some(("crake/log-left.svg", t.ink)),
-        Show::Undone => Some(("crake/log-undo.svg", t.ink)),
+        Show::LeftAlone => Some(("crake/log-left.svg", t.muted)),
+        Show::Undone => Some(("crake/log-undo.svg", t.muted)),
         Show::Tunnels => Some(("crake/log-event.svg", t.ink)),
     }
 }

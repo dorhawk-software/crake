@@ -275,7 +275,11 @@ impl Traffic {
         if moving && (self.flows.any_moving() || painted.iter().any(|p| p.drawn < 1.)) {
             window.request_animation_frame();
         }
-        let (line, accent) = (t.line_strong, t.accent);
+        let inks = graph::Inks {
+            rest: t.line_strong,
+            chosen: t.ink,
+            routed: t.accent,
+        };
         let origin = self.wires.origin.clone();
         let mut g = self
             .wires
@@ -287,7 +291,7 @@ impl Traffic {
                 canvas(
                     move |bounds, _, _| origin.set(bounds.origin),
                     move |bounds, _, window, _| {
-                        graph::paint(&painted, line, accent, bounds.origin, !moving, window);
+                        graph::paint(&painted, inks, bounds.origin, !moving, window);
                     },
                 )
                 .absolute()
@@ -400,9 +404,6 @@ impl Traffic {
                             .text_size(px(HOST_SIZE))
                             // practices-allow pop: "and N more" is a row of its own, never a host's
                             .text_color(if dest.more { t.muted } else { t.ink })
-                            .overflow_hidden()
-                            .text_ellipsis()
-                            .whitespace_nowrap()
                             // A host's name copies on a click, as in the
                             // tables below (`full_name`); "and N more" isn't one.
                             .map(|d| {

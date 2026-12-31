@@ -453,6 +453,29 @@ fn host(name: String) -> Div {
         .child(name)
 }
 
+/// The way it goes, with the mark where Crake learned it.
+fn way(row: &Row, routed: gpui_kit::Rgba) -> Div {
+    let label = if row.to.tunnel_name.is_none() {
+        "Direct".to_owned()
+    } else {
+        row.way_label.clone()
+    };
+    div()
+        .w(px(96.))
+        .flex()
+        .items_center()
+        .gap(px(8.))
+        // practices-allow pop: a live host keeps its own mark, as in the graph above
+        .children(row.learned.then(|| {
+            gpui_kit::svg()
+                .path("crake/mark-routed.svg")
+                .flex_none()
+                .size(px(14.))
+                .text_color(routed)
+        }))
+        .child(div().min_w_0().truncate().child(label))
+}
+
 fn destination(
     i: usize,
     row: &Row,
@@ -485,16 +508,7 @@ fn destination(
                     .child(format!("{protocol} · {}", to.port)),
             ),
         )
-        .child(
-            div()
-                .w(px(80.))
-                .truncate()
-                .child(if to.tunnel_name.is_none() {
-                    "Direct".to_owned()
-                } else {
-                    row.way_label.clone()
-                }),
-        )
+        .child(way(row, t.accent))
         .child(
             div()
                 .w(px(84.))
@@ -509,7 +523,7 @@ fn destination(
             cx.notify();
         }))
         .feedback()
-        .fill(if selected { t.surface } else { t.panel }, t.accent_soft)
+        .fill(if selected { t.accent_soft } else { t.panel }, t.surface)
         .test_support()
 }
 

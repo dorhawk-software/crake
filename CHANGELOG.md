@@ -17,6 +17,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   list, and nothing moves when they appear. A long list in Traffic ends
   in the middle of a row, so you can see there’s more.
 
+- **See which hosts Crake sent through a tunnel in Traffic.** They carry
+  the same two strokes as in the tray and the log. In the log, the arrow
+  of an undone route now grows out of the day’s line.
+
 - **See why a host took the tunnel.** Open a log entry to compare the
   direct and tunnel attempts. Repeated misses stay together. You can
   review the day’s matching entries before copying them for helpdesk.

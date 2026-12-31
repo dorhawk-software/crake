@@ -444,11 +444,18 @@ impl Flows {
     }
 }
 
+/// The paths' inks: at rest, chosen, and growing as Crake routes a host.
+#[derive(Clone, Copy)]
+pub struct Inks {
+    pub rest: Rgba,
+    pub chosen: Rgba,
+    pub routed: Rgba,
+}
+
 /// Paints the paths and their dots. `still`: no motion, thickness by rate.
 pub fn paint(
     painted: &[Painted],
-    line: Rgba,
-    accent: Rgba,
+    inks: Inks,
     origin: Point<Pixels>,
     still: bool,
     window: &mut Window,
@@ -467,7 +474,7 @@ pub fn paint(
         ..
     } in painted
     {
-        let line = if *highlighted { accent } else { line };
+        let line = if *highlighted { inks.chosen } else { inks.rest };
         let drawn = *drawn;
         if still {
             let w = LINE + STILL_EXTRA * (p.rate / busiest) as f32;
@@ -482,7 +489,7 @@ pub fn paint(
         if drawn < 1.
             && let Some(path) = p.curve.stroke(origin, LINE, drawn)
         {
-            window.paint_path(path, accent);
+            window.paint_path(path, inks.routed);
         }
     }
     if still {

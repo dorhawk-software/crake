@@ -448,8 +448,8 @@ fn row(
     // A question is a sign beside the line.
     let (mark, color, on_line) = match r.kind {
         LogKind::Routed => ("crake/log-sent.svg", t.accent, true),
-        LogKind::LeftAlone => ("crake/log-left.svg", t.ink, true),
-        LogKind::Undone => ("crake/log-undo.svg", t.ink, true),
+        LogKind::LeftAlone => ("crake/log-left.svg", t.muted, true),
+        LogKind::Undone => ("crake/line-undone.svg", t.muted, true),
         LogKind::System => ("crake/log-event.svg", t.ink, true),
         // A short name's question needs you while its notice shows;
         // nothing was decided, so it's never teal (waiting-for-you.html).
@@ -459,8 +459,18 @@ fn row(
             None => ("crake/help.svg", t.accent, false),
         },
     };
-    let branch = matches!(r.kind, LogKind::Routed | LogKind::Undone);
-    let mark = if on_line {
+    let branch = r.kind == LogKind::Routed;
+    let mark = if r.kind == LogKind::Undone {
+        // One line, off the day's and back to it.
+        svg()
+            .path(mark)
+            .absolute()
+            .left(px(TIME))
+            .top(px(10.))
+            .w(px(46.))
+            .h(px(20.))
+            .text_color(color)
+    } else if on_line {
         svg()
             .path(mark)
             .absolute()
