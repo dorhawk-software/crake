@@ -146,7 +146,6 @@ pub struct Traffic {
     wires: wires::Wires,
     chart_hover: crate::timeline::Hover,
     inspection: inspect::Inspection,
-    requests: async_channel::Sender<Request>,
     paused: bool,
     details: bool,
     model: Entity<Model>,
@@ -183,7 +182,6 @@ impl Traffic {
         // The counters every second, and each tunnel's hosts every few,
         // for as long as the window is there.
         let tunnels = model.clone();
-        let actions = requests.clone();
         cx.spawn(async move |this, cx| {
             let mut n = 0u32;
             loop {
@@ -209,7 +207,6 @@ impl Traffic {
         Self {
             wires: Default::default(),
             chart_hover: Default::default(),
-            requests: actions,
             inspection: inspect::Inspection::default(),
             paused: false,
             details: at_start() == Tab::Rules,

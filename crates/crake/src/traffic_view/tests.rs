@@ -86,30 +86,26 @@ fn filtering_a_way_and_picking_another_host(cx: &mut TestAppContext) {
     let w = open(cx);
     w.feed(cx);
     assert!(w.shows("traffic-host", cx));
-    assert!(w.shows("traffic-undo", cx));
+    assert!(w.shows("traffic-paused", cx));
     w.click(name("way:ACME"), cx);
     assert!(w.shows("show-all", cx));
     w.click("traffic-host", cx);
     w.click(("pick-host", 1_usize), cx);
     assert!(!w.shows("show-all", cx));
-    assert!(!w.shows("traffic-undo", cx));
+    assert!(!w.shows("traffic-paused", cx));
     w.click(("inspect", 0_usize), cx);
-    w.click("traffic-undo", cx);
-    let (tunnel, hosts) = std::iter::from_fn(|| w.requests.try_recv().ok())
-        .find_map(|r| match r {
-            Request::Undo(t, hosts) => Some((t, hosts)),
-            _ => None,
-        })
-        .expect("Undo for the inspected route");
-    assert_eq!(tunnel, "acme");
-    assert_eq!(hosts, ["10.40.1.10"]);
+    assert!(w.shows("traffic-paused", cx));
+    // Undo is refused for now: a press there asks nothing of craked.
+    while w.requests.try_recv().is_ok() {}
+    w.click("traffic-paused", cx);
+    assert!(w.requests.try_recv().is_err());
 }
 
 #[gpui_kit::test]
-fn a_disconnected_tunnel_cannot_undo_a_stale_live_row(cx: &mut TestAppContext) {
+fn a_disconnected_tunnel_says_nothing_of_undo(cx: &mut TestAppContext) {
     let w = open(cx);
     w.feed(cx);
-    assert!(w.shows("traffic-undo", cx));
+    assert!(w.shows("traffic-paused", cx));
     w.model.update(cx, |m, cx| {
         m.tunnels
             .iter_mut()
@@ -119,7 +115,7 @@ fn a_disconnected_tunnel_cannot_undo_a_stale_live_row(cx: &mut TestAppContext) {
             .state = "off".into();
         cx.notify();
     });
-    assert!(!w.shows("traffic-undo", cx));
+    assert!(!w.shows("traffic-paused", cx));
 }
 
 #[gpui_kit::test]
@@ -191,7 +187,7 @@ fn an_open_picker_stays_in_order_while_rates_change(cx: &mut TestAppContext) {
     });
     w.click(("pick-host", 0_usize), cx);
     assert!(
-        w.shows("traffic-undo", cx),
+        w.shows("traffic-paused", cx),
         "the first option must still be Git"
     );
 }
@@ -216,7 +212,7 @@ fn keyboard_picks_and_cancels_without_closing_traffic(cx: &mut TestAppContext) {
         window.press("enter", cx);
     })
     .unwrap();
-    assert!(!w.shows("traffic-undo", cx));
+    assert!(!w.shows("traffic-paused", cx));
     assert!(!w.shows(("pick-host", 0_usize), cx));
     w.click("traffic-host", cx);
     cx.update_window(w.window, |_, window, cx| {
@@ -224,7 +220,7 @@ fn keyboard_picks_and_cancels_without_closing_traffic(cx: &mut TestAppContext) {
         window.press("escape", cx);
     })
     .unwrap();
-    assert!(!w.shows("traffic-undo", cx));
+    assert!(!w.shows("traffic-paused", cx));
     assert!(!w.shows(("pick-host", 0_usize), cx));
 }
 

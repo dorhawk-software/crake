@@ -401,29 +401,18 @@ impl Traffic {
         let Some(entry) = decision(row, &model.log) else {
             return body.child(sentence);
         };
-        let undone = entry.kind == LogKind::Undone;
+        let action = if entry.kind == LogKind::Undone {
+            "Redo"
+        } else {
+            "Undo"
+        };
+        let paused = div()
+            .id("traffic-paused")
+            .text_size(px(13.))
+            .text_color(t.muted)
+            .child(format!("{action} unavailable"))
+            .test_support();
         let reason = entry.reason.clone();
-        let hosts = entry.hosts.clone();
-        let name = tunnel.clone();
-        let button = small_button(
-            "traffic-undo",
-            if undone { "Redo" } else { "Undo" },
-            t.ink,
-            None,
-            t,
-        )
-        .h(px(30.))
-        .px(px(10.))
-        .keys()
-        .on_click(cx.listener(move |this, _, _, _| {
-            let request = if undone {
-                Request::Redo(name.clone(), hosts.clone())
-            } else {
-                Request::Undo(name.clone(), hosts.clone())
-            };
-            let _ = this.requests.try_send(request);
-        }))
-        .test_support();
         let text = if entry.race.is_some() {
             sentence
         } else {
@@ -437,7 +426,7 @@ impl Traffic {
                     .gap(px(12.))
                     .mt(px(2.))
                     .child(div().flex_1().font_weight(FontWeight::SEMIBOLD).child(text))
-                    .child(button),
+                    .child(paused),
             )
     }
 }
