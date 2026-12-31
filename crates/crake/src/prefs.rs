@@ -12,11 +12,11 @@ use serde::{Deserialize, Serialize};
 pub struct Prefs {
     /// Gateway → user agent, for gateways that only let Cisco's client in.
     #[serde(default)]
-    pub user_agents: BTreeMap<String, String>,
+    pub user_agents: BTreeMap<GatewayAddress, String>,
     /// Gateway → the certificate the user trusted there ("Trust it"), for
     /// gateways no authority vouches for (`signin::trust`).
     #[serde(default)]
-    pub trusted: BTreeMap<String, Trusted>,
+    pub trusted: BTreeMap<GatewayAddress, Trusted>,
     /// Tunnel → the hosts its container's client opened sign-in pages
     /// on, "Open the page" said once (`signin_view::page`).
     #[serde(default)]
@@ -77,6 +77,21 @@ pub struct Trusted {
     pub pin: String,
     /// The day it was trusted ("2026-10-27").
     pub on: String,
+}
+
+/// A gateway's address, the same however it was written: New tunnel leaves
+/// "https://" out since December 2026, and tunnels made before, or set up
+/// by IT, may have it.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(from = "String")]
+pub struct GatewayAddress(String);
+
+impl<T: AsRef<str>> From<T> for GatewayAddress {
+    fn from(written: T) -> Self {
+        let written = written.as_ref();
+        let bare = written.strip_prefix("https://").unwrap_or(written);
+        Self(bare.trim_end_matches('/').to_owned())
+    }
 }
 
 /// A tunnel, by the name craked knows it by.
@@ -268,7 +283,7 @@ impl Prefs {
 
     /// The tunnel's "acts as AnyConnect" notice, while it should show.
     pub fn acting_as(&self, tunnel: &str, gateway: &str) -> Option<&str> {
-        let ua = self.user_agents.get(gateway)?;
+        let ua = self.user_agents.get(&gateway.into())?;
         (!self.dismissed.contains(&format!("anyconnect:{tunnel}"))).then_some(ua.as_str())
     }
 }
@@ -295,6 +310,18 @@ mod tests {
         assert!(later.hide_hosts);
         let written = serde_json::to_value(Notify::Crex).expect("written");
         assert_eq!(written, "crex");
+    }
+
+    /// A second tunnel to a gateway trusted before asked about the same
+    /// certificate again when one address had "https://" and one hadn't
+    /// (the journey, 2026-12-31). Another port or path is another gateway.
+    #[test]
+    fn a_gateway_is_known_with_https_and_without() {
+        let file = r#"{"user_agents": {"https://vpn.acme.example/": "AnyConnect"}}"#;
+        let prefs: Prefs = serde_json::from_str(file).unwrap();
+        let knows = |written: &str| prefs.user_agents.contains_key(&written.into());
+        assert!(knows("vpn.acme.example") && knows("https://vpn.acme.example"));
+        assert!(!knows("vpn.acme.example:8443") && !knows("vpn.acme.example/staff"));
     }
 
     /// Windows sets neither XDG_STATE_HOME nor HOME: until 2026-12-06 the

@@ -1293,8 +1293,6 @@ crates/crake/src/place.rs	swap	fn dash_to_panel(positions: &str, sizes: &str) ->
 crates/crake/src/place.rs	swap	pub fn top_keeping_bottom(top: i32, height: u32, new_height: u32) -> i32 {
 crates/crake/src/place.rs	text	fn dash_to_panel(positions: &str, sizes: &str) -> Bar {
 crates/crake/src/place.rs	text	let read = |key: &str| {
-crates/crake/src/prefs.rs	map	pub trusted: BTreeMap<String, Trusted>,
-crates/crake/src/prefs.rs	map	pub user_agents: BTreeMap<String, String>,
 crates/crake/src/prefs.rs	number	pub versions_checked_at: u64,
 crates/crake/src/prefs.rs	swap	pub fn acting_as(&self, tunnel: &str, gateway: &str) -> Option<&str> {
 crates/crake/src/prefs.rs	text	pub appearance: String,

@@ -328,7 +328,7 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
         }
         Request::ActsAs(gateway, user_agent) => {
             let prefs = cx.global_mut::<prefs::Prefs>();
-            prefs.user_agents.insert(gateway, user_agent);
+            prefs.user_agents.insert(gateway.into(), user_agent);
             prefs.save();
         }
         Request::Dismiss(key) => dismiss(key, cx),

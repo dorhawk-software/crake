@@ -153,7 +153,7 @@ fn the_anyconnect_notice_can_be_dismissed(cx: &mut TestAppContext) {
         .find(|(_, t)| !t.gateway.is_empty())
         .expect("a tunnel with a gateway");
     let prefs = Prefs {
-        user_agents: [(t.gateway.clone(), crate::signin::ANYCONNECT.into())].into(),
+        user_agents: [((&t.gateway).into(), crate::signin::ANYCONNECT.into())].into(),
         ..Prefs::default()
     };
     let w = open(cx, prefs);

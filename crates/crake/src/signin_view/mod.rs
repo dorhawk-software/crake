@@ -593,7 +593,7 @@ impl SignIn {
             self.spec.trusted = Some(trusted.clone());
             let gateway = self.spec.gateway.clone();
             cx.update_global::<crate::prefs::Prefs, _>(|prefs, _| {
-                prefs.trusted.insert(gateway, trusted);
+                prefs.trusted.insert(gateway.into(), trusted);
                 prefs.save();
             });
         }

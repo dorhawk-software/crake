@@ -427,6 +427,8 @@ pub(super) fn open_sign_in(tunnel: client::Tunnel, cx: &mut App) {
     to_front(cx);
     let shell = cx.global::<Shell>();
     let (model, requests) = (shell.model.clone(), shell.requests.clone());
+    let kept = cx.global::<prefs::Prefs>();
+    let gateway = prefs::GatewayAddress::from(&tunnel.gateway);
     let spec = signin::Spec {
         tunnel: tunnel.name.clone(),
         display: tunnel.display.clone(),
@@ -435,19 +437,11 @@ pub(super) fn open_sign_in(tunnel: client::Tunnel, cx: &mut App) {
         user: tunnel.user.clone(),
         auth_args: tunnel.auth_args.clone(),
         extra_args: tunnel.extra_args.clone(),
-        user_agent: cx
-            .global::<prefs::Prefs>()
-            .user_agents
-            .get(&tunnel.gateway)
-            .cloned(),
+        user_agent: kept.user_agents.get(&gateway).cloned(),
         keyring: !shell.demo,
         certificate_kept: tunnel.certificate() == Some(client::Certificate::Kept),
         openconnect: None,
-        trusted: cx
-            .global::<prefs::Prefs>()
-            .trusted
-            .get(&tunnel.gateway)
-            .cloned(),
+        trusted: kept.trusted.get(&gateway).cloned(),
         command: tunnel.command(),
     };
     let bounds = centered(signin_view::WIDTH, SIGNIN_HEIGHT, cx);
