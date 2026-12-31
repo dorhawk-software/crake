@@ -9,6 +9,8 @@ const START: f32 = 114.;
 const CENTER: f32 = 48.;
 const RADIUS: f32 = 3.;
 const FAINT: f32 = 0.55;
+/// The drawings leave this much empty above their objects; it is cut off.
+const SKY: f32 = 20.;
 
 fn layer(name: &'static str, color: Rgba) -> impl IntoElement {
     svg()
@@ -40,11 +42,10 @@ impl SignIn {
                 .child(layer("crake/signin-lock-teal.svg", t.accent))
         };
         let mut picture = div()
-            .relative()
-            .flex_none()
+            .absolute()
+            .top(px(-SKY))
             .w(px(298.))
             .h(px(96.))
-            .mb(px(16.))
             .child(layer("crake/signin-land-fine.svg", t.line_strong))
             .child(layer("crake/signin-land-teal.svg", t.accent))
             .child(layer("crake/signin-land-outline.svg", t.ink))
@@ -60,16 +61,24 @@ impl SignIn {
                 }),
             );
         if failed {
-            return picture
+            picture = picture
                 .child(layer("crake/signin-break-path.svg", t.muted))
                 .child(layer("crake/signin-break-danger.svg", t.danger));
+        } else {
+            picture = picture.child(layer("crake/signin-line-path.svg", t.muted));
         }
-        picture = picture.child(layer("crake/signin-line-path.svg", t.muted));
         if moving {
             let clock = crate::motion::enabled(cx).then_some(self.reaching_since);
             picture = picture.child(flight(clock, t.accent));
         }
-        picture
+        div()
+            .relative()
+            .flex_none()
+            .w(px(298.))
+            .h(px(70.))
+            .mb(px(12.))
+            .overflow_hidden()
+            .child(picture)
     }
 }
 

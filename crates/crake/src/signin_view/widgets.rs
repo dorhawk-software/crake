@@ -131,16 +131,19 @@ pub(super) fn waiting(browser_words: &str, page: Option<&Page>) -> Div {
         .child(format!("Waiting for you in {browser_words}"))
         .children(page.map(Page::host).map(|host| {
             div()
-                .font_family(fonts::MONO)
-                .text_size(px(13.))
+                .flex()
+                .flex_wrap()
+                .items_baseline()
+                .gap_x(px(4.))
                 .font_weight(FontWeight::NORMAL)
+                .child("on")
                 .child(
                     div()
                         .id("page-host")
                         .min_w_0()
                         .font_family(fonts::MONO)
                         .text_size(px(13.))
-                        .child(format!("on {}", crate::theme::breakable(host)))
+                        .child(crate::theme::breakable(host))
                         .test_support(),
                 )
         }))
@@ -149,17 +152,22 @@ pub(super) fn waiting(browser_words: &str, page: Option<&Page>) -> Div {
 /// "Reaching vpn.acme.example"; a name too long for the row goes under its
 /// word.
 fn named(word: &'static str, gateway: gpui_kit::SharedString) -> Div {
-    div().flex().flex_wrap().gap_x(px(4.)).child(word).child(
-        div()
-            .id("step-gateway")
-            .pt(px(1.))
-            .font_weight(FontWeight::NORMAL)
-            .min_w_0()
-            .font_family(fonts::MONO)
-            .text_size(px(13.))
-            .child(gateway)
-            .test_support(),
-    )
+    div()
+        .flex()
+        .flex_wrap()
+        .items_baseline()
+        .gap_x(px(4.))
+        .child(word)
+        .child(
+            div()
+                .id("step-gateway")
+                .font_weight(FontWeight::NORMAL)
+                .min_w_0()
+                .font_family(fonts::MONO)
+                .text_size(px(13.))
+                .child(gateway)
+                .test_support(),
+        )
 }
 
 /// The tinted block of what happened so far (tone, not outlines).
@@ -283,9 +291,7 @@ pub(super) fn button(
             b.cursor_pointer()
         })
         .when(look == Look::Opening, |b| {
-            b.cursor_default()
-                .border_color(t.line_strong)
-                .text_color(t.ink)
+            b.cursor_default().border_color(t.line).text_color(t.ink)
         })
         .when(look == Look::Disabled, |b| {
             b.border_color(t.line).bg(t.surface).text_color(t.muted)
@@ -298,13 +304,13 @@ pub(super) fn button(
         })
         // practices-allow pop: a button keeps the look it was made with
         .when(look == Look::Quiet, |b| {
-            b.border_color(t.line_strong)
+            b.border_color(t.line)
                 .bg(t.panel)
                 .text_color(t.ink)
                 .fill(t.panel, t.accent_soft)
                 .active(|s| {
                     s.bg(bright(t.accent_soft, PRESSED))
-                        .border_color(bright(t.line_strong, PRESSED))
+                        .border_color(bright(t.line, PRESSED))
                         .text_color(bright(t.ink, PRESSED))
                 })
         })

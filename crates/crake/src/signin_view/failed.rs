@@ -141,26 +141,24 @@ fn check_list(rows: Vec<CheckRow>, t: &Theme) -> Div {
         } else {
             t.ink
         };
-        list = list.child(
-            said_row(Some(r.mark), color)
-                .when(r.mark != Mark::Done, |d| {
-                    d.font_weight(FontWeight::SEMIBOLD)
-                })
-                .child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap(px(4.))
-                        .child(r.words)
-                        .children(r.fact.map(|f| {
-                            div()
-                                .pt(px(1.))
-                                .font_family(fonts::MONO)
-                                .text_size(px(13.))
-                                .child(f)
-                        })),
-                ),
-        );
+        list =
+            list.child(
+                said_row(Some(r.mark), color)
+                    .when(r.mark != Mark::Done, |d| {
+                        d.font_weight(FontWeight::SEMIBOLD)
+                    })
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_baseline()
+                            .gap(px(4.))
+                            .child(r.words)
+                            .children(r.fact.map(|f| {
+                                div().font_family(fonts::MONO).text_size(px(13.)).child(f)
+                            })),
+                    ),
+            );
     }
     list
 }

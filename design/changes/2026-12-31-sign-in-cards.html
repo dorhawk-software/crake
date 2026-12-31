@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign-in shows the way to the gateway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --desk: #DCDCD8; --panel: #FFFFFF; --surface: #F1F1EE; --line: #E2E2DE;
+  --ink: #1A1C1E; --muted: #5A5F64;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+    --ink: #ECEDEE; --muted: #A9AEB4;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #121314; --panel: #1E2022; --surface: #2A2D30; --line: #33363A;
+  --ink: #ECEDEE; --muted: #A9AEB4;
+}
+body { margin: 0; background: var(--desk); color: var(--ink); font: 14px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif; }
+main { max-width: 1192px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 24px; }
+section { background: var(--panel); border-radius: 8px; padding: 16px 16px 20px; margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.where { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.pair { display: grid; gap: 20px; }
+ul { margin: 0; padding-left: 20px; } li { margin: 4px 0; } h3 { font-size: 14px; margin: 14px 0 2px; }
+.tag { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+img { display: block; width: 100%; height: auto; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Sign-in shows the way to the gateway</h1>
+<p class="lede">Before and after, captured from the design screen.</p>
+
+<section>
+<h2>Light</h2>
+<p class="where">The three sign-in cards (design/screens/sign-in.html)</p>
+<div class="pair" data-mock="light" data-reviewed="independent-review 2026-12-31 1fa680d2">
+<div><div class="tag">Before</div><img src="2026-12-31-sign-in-cards/light-before.png" alt="The three sign-in cards before, light: words only"></div>
+<div><div class="tag">After</div><img src="2026-12-31-sign-in-cards/light-after.png" alt="The three sign-in cards after, light: each with a drawing of the way to the gateway"></div>
+</div>
+</section>
+<section>
+<h2>Dark</h2>
+<p class="where">The three sign-in cards (design/screens/sign-in.html)</p>
+<div class="pair" data-mock="dark" data-reviewed="independent-review 2026-12-31 f1c750a1">
+<div><div class="tag">Before</div><img src="2026-12-31-sign-in-cards/dark-before.png" alt="The three sign-in cards before, dark: words only"></div>
+<div><div class="tag">After</div><img src="2026-12-31-sign-in-cards/dark-after.png" alt="The three sign-in cards after, dark: each with a drawing of the way to the gateway"></div>
+</div>
+</section>
+<section>
+<h2>What changed</h2>
+<h3>All three cards</h3>
+<ul>
+<li>A drawing above the title. The cards are 20 to 80 px taller, and their buttons sit 25 to 85 px lower.</li>
+<li>The main button is 34 px tall, was 36, and its label is 13 px, was 14.</li>
+<li>The steps have no lines between them, and their ticks are thinner. The card’s padding is 20 px, was 22.</li>
+</ul>
+<h3>Single sign-on</h3>
+<ul>
+<li>The title names the browser: “Sign in to Nordbank in Firefox”, was “Sign in to Nordbank”. The line below says “the tab”, was “the browser tab”.</li>
+<li>A dot moves along the way while Crake waits. With reduced motion, it and the three waiting points stand still, as in these pictures.</li>
+</ul>
+<h3>Code from the gateway</h3>
+<ul>
+<li>The gateway’s own words are in the text colour, were grey.</li>
+<li>The six boxes fill the card’s width, and “Passcode” starts at their left edge.</li>
+</ul>
+<h3>When it can’t connect</h3>
+<ul>
+<li>The way there is whole. A red cross stands at the gate, and the gate fades.</li>
+<li>“It may be down or blocked on this network.” replaces “Your internet works, so it’s either down or blocked on this network.” The first step still says the internet is up.</li>
+<li>“Other tunnels are unaffected.” is gone. “ACME is still connected.” stays.</li>
+<li>“Review helpdesk report” replaces “Copy for helpdesk”, and is underlined instead of a button.</li>
+</ul>
+<h3>What changes in DESIGN.md</h3>
+<ul>
+<li>“The internet is never drawn” gets one exception, this drawing. It also allows teal in it, and says what the gate’s lock means.</li>
+<li>“Review helpdesk report” is written down as this card’s action. “Copy for helpdesk” stays everywhere else.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

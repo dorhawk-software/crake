@@ -42,7 +42,7 @@ impl SignIn {
                     .when_some(prompt.words.clone(), |b, w| {
                         b.child(para(
                             format!("The gateway\u{2019}s own words: \u{201c}{w}\u{201d}"),
-                            t.muted,
+                            t.ink,
                         ))
                     });
                 return self.choices(body, options, t, cx);
@@ -154,14 +154,10 @@ impl SignIn {
                         )
                     })
                     .when_some(prompt.words.clone(), |b, w| {
-                        b.child(
-                            para(
-                                format!("The gateway\u{2019}s own words: \u{201c}{w}\u{201d}"),
-                                t.muted,
-                            )
-                            .text_size(px(13.))
-                            .line_height(px(19.)),
-                        )
+                        b.child(para(
+                            format!("The gateway\u{2019}s own words: \u{201c}{w}\u{201d}"),
+                            t.ink,
+                        ))
                     });
             }
         }

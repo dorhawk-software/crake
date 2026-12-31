@@ -43,6 +43,7 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **See where sign-in stopped.** Crake shows which step needs you and
   lets you review the helpdesk report and hide names and addresses
   before copying it. Tick “Remember the password” to save a new one.
+  When the gateway doesn’t answer, the cross stands at its gate.
 
 - **Follow a tunnel’s connection.** Tunnel detail shows the path from
   your computer to the gateway and the network beyond it. Pick a mark

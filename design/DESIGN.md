@@ -375,8 +375,14 @@ The code also writes other values (Known gaps).
 - 1 px hairlines. No heavy borders, no offset shadows, no gradients.
 - Switches are the standard rounded pill; that's the platform's language.
 - The internet is never drawn. There's no map; the log and charts carry it.
-  One exception (`proposals/settings-h.html`, December 2026): an example in
+  Two exceptions. One (`proposals/settings-h.html`, December 2026): an example in
   Settings may draw a public site as one page at the end of its route.
+- **The other exception: the drawing on sign-in's three cards** (the owner,
+  2026-12-30, after a review found it against the rule above). It shows the
+  way from what you have (the browser, the code, this computer) to the
+  gateway, drawn as a gate. Only in this drawing may `primary` and
+  `accent-soft` be used as its colours, and the gate's lock means "you sign
+  in here", not "managed". The words below say the same without it.
 
 ## The signature: the two-stroke tick
 
@@ -577,7 +583,9 @@ mark as dorhawk.software/crake's.
 - Name the actor: "ACME IT allows learning for **.acme.internal", "Full tunnel
   required by Globex IT. Crake won't learn here."
 - Buttons name the action, not the state: Pin / Unpin, Undo / Redo,
-  "Send it direct instead", "Copy for helpdesk".
+  "Send it direct instead", "Copy for helpdesk". Sign-in's card, when it
+  can't connect, has "Review helpdesk report" (underlined) instead: it opens
+  the report to read before it's copied (the owner, 2026-12-30).
 - The way out names what stays: New tunnel's "Don’t add it", the sign-in
   window's "Don’t connect" (the trust question's word too). Until
   2026-11-16 both said "Cancel", which could answer either question
