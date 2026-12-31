@@ -329,16 +329,22 @@ fn a_container_s_command_comes_back_on_edit(cx: &mut TestAppContext) {
     );
     w.click("next", cx);
     assert_eq!(w.read(cx, |t| t.step), 2);
-    w.retype(
-        |t| t.machine_fields.command.clone(),
-        "nbvpn connect --quiet",
-        cx,
-    );
+    // Windows has no field for it yet (machine_sign_in): kept as it was.
+    let want = if cfg!(unix) {
+        w.retype(
+            |t| t.machine_fields.command.clone(),
+            "nbvpn connect --quiet",
+            cx,
+        );
+        "nbvpn connect --quiet"
+    } else {
+        "nbvpn connect"
+    };
     w.click("next", cx);
     w.click("next", cx);
     let fields = w.saved();
     // practices-allow types: the fields, as craked's API carries them
-    assert_eq!(fields["command"], "nbvpn connect --quiet");
+    assert_eq!(fields["command"], want);
 }
 
 // Unix only: Windows has no client's command yet, so no list either
