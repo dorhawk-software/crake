@@ -270,6 +270,9 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
         window::<signin_view::SignIn>(cx).is_none()
     });
 
+    // 6b. What may go through it, changed from its window.
+    crate::journey_kit::what_may_go_through(cx, "globex");
+
     // 7. Switched off from Settings → Tunnels (switched on from the panel
     //    in step 1): its interface and routes go.
     request(cx, Request::Settings);

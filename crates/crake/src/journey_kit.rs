@@ -9,6 +9,8 @@ use gpui_kit::test::TestWindowExt;
 use gpui_kit::{AnyWindowHandle, AppContext, Entity, Render, TestAppContext};
 
 use crate::model::{Model, RowKind};
+use crate::new_tunnel::NewTunnel;
+use crate::tunnel_detail::TunnelDetail;
 use crate::{Request, Shell, panel, signin_view};
 
 /// Let the app and craked work until `done` holds; `what` names the step.
@@ -604,4 +606,60 @@ fn found(cx: &mut TestAppContext, w: AnyWindowHandle, id: impl Into<gpui_kit::El
         window.try_find(id).is_some()
     })
     .unwrap()
+}
+
+/// "Only what I list" chosen in Edit for Globex (`tunnel`, off), then "Change
+/// the list…" in its window: Edit opens at the lists, and a host left out
+/// is saved (design/proposals/what-may-go-through.html).
+// practices-allow types: a tunnel's name, as the journeys' other steps take it
+pub(crate) fn what_may_go_through(cx: &mut TestAppContext, tunnel: &str) {
+    let closed = |cx: &mut TestAppContext| {
+        until(cx, "Edit closed", Duration::from_secs(10), |cx| {
+            window::<NewTunnel>(cx).is_none()
+        });
+    };
+    closed(cx);
+    request(cx, Request::NewTunnel(Some(tunnel.into())));
+    let edit = wait_window::<NewTunnel>(cx, "Edit opens").0;
+    // The height a full HD screen grants, as in the journeys' New tunnel.
+    let tall = gpui_kit::size(gpui_kit::px(720.), gpui_kit::px(1000.));
+    cx.simulate_window_resize(edit, tall);
+    click(cx, edit, "next");
+    click(cx, edit, "next");
+    click(cx, edit, ("mode", 2usize));
+    list(cx, "add-listed", "10.40.1.0/24");
+    click(cx, edit, "next");
+    closed(cx);
+
+    request(cx, Request::OpenDetail(tunnel.into(), None));
+    let detail = wait_window::<TunnelDetail>(cx, "its window opens").0;
+    click(cx, detail, "change-list");
+    let edit = wait_window::<NewTunnel>(cx, "Edit opens at the lists").0;
+    cx.simulate_window_resize(edit, tall);
+    list(cx, "add-never", "10.40.1.12");
+    click(cx, edit, "next");
+    until(cx, "both lists saved", Duration::from_secs(10), |cx| {
+        let tunnels = model(cx).tunnels;
+        let own = tunnels
+            .into_iter()
+            .find(|t| t.name == tunnel)
+            .map(|t| t.own);
+        // practices-allow types: the tunnel's fields as craked's API carries them
+        let saved = |field: &str| own.as_ref().and_then(|own| own.get(field).cloned());
+        saved("list").as_deref() == Some("10.40.1.0/24")
+            && saved("except").as_deref() == Some("10.40.1.12")
+    });
+    closed(cx);
+}
+
+/// Typed into the list that "Add" button opens in Edit, then Enter.
+// practices-allow types: an element's name and what's typed, in a test
+fn list(cx: &mut TestAppContext, add: &'static str, entry: &str) {
+    let (edit, view) = wait_window::<NewTunnel>(cx, "Edit is open");
+    click(cx, edit, add);
+    let field = view.read_with(cx, |v, _| v.list_field_for_tests());
+    type_into(cx, edit, field, entry);
+    cx.update_window(edit, |_, window, cx| window.press("enter", cx))
+        .unwrap();
+    cx.run_until_parked();
 }

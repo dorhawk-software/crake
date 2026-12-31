@@ -14,18 +14,19 @@ const UNTOUCHED: &str = "10.40.1.12";
 /// The test network's public web server: it answers direct only.
 const PUBLIC_WEB: &str = "203.0.113.80";
 
+/// The tunnel's own fields, as Edit gets them.
+// practices-allow types: the tunnel's fields as craked's API carries them
+fn own_fields(up: &Up) -> std::collections::HashMap<String, String> {
+    let mut tunnels = up.app.model.tunnels.iter();
+    let tunnel = tunnels.find(|t| t.name == up.name).expect("the tunnel");
+    tunnel.own.clone()
+}
+
 /// The tunnel's mode changed as Edit changes it (its own fields, sent
 /// back with the new mode and list), applied at once.
 async fn set_mode(up: &mut Up, mode: &str, list: &str) {
     let name = up.name;
-    let mut own = up
-        .app
-        .model
-        .tunnels
-        .iter()
-        .find(|t| t.name == name)
-        .map(|t| t.own.clone())
-        .expect("the tunnel's own fields");
+    let mut own = own_fields(up);
     own.insert("mode".into(), mode.into());
     own.insert("list".into(), list.into());
     up.app.send(Command::UpdateTunnel(name.into(), own));
@@ -37,6 +38,24 @@ async fn set_mode(up: &mut Up, mode: &str, list: &str) {
                     && t.own.get("mode") == Some(&mode)
                     && t.own.get("list").map(String::as_str).unwrap_or("") == list
             })
+        })
+        .await;
+}
+
+/// What Edit's "Never send through ACME" has, saved: `GIT` or nothing.
+async fn leave_out_git(up: &mut Up, on: bool) {
+    let own = own_fields(up);
+    let except_text = if on { GIT } else { "" };
+    let own = own
+        .into_iter()
+        .chain([("except".to_owned(), except_text.to_owned())])
+        .collect();
+    up.app.send(Command::UpdateTunnel(up.name.into(), own));
+    up.app
+        .within(WAIT, "what's left out", |m| {
+            // practices-allow types: the tunnel's fields as craked's API carries them
+            let saved = m.tunnels.iter().find_map(|t| t.own.get("except"));
+            saved.is_some_and(|text| text == except_text)
         })
         .await;
 }
@@ -156,6 +175,34 @@ pub(crate) async fn only_what_is_listed_goes_through(up: &mut Up) {
     up.app.send(Command::Add(up.name.into(), UNTOUCHED.into()));
     until_through(up, UNTOUCHED).await;
     assert!(answers(UNTOUCHED).await, "{UNTOUCHED} added by hand");
+}
+
+/// "Never send through ACME" (issue #36): of a listed network, the host left
+/// out goes direct at once and the rest goes on through; no longer left
+/// out, it's let through again when it's needed.
+pub(crate) async fn a_host_left_out_goes_direct(up: &mut Up) {
+    let (_, wiki) = WIKI;
+    set_mode(up, "list", "10.40.1.0/24").await;
+    for ip in [GIT, wiki] {
+        answers(ip).await;
+        until_through(up, ip).await;
+    }
+    leave_out_git(up, true).await;
+    let end = Instant::now() + AT_ONCE;
+    while way(GIT) == up.device {
+        assert!(Instant::now() < end, "{GIT}, left out, still goes through");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    stays_unanswered(GIT, "it's left out").await;
+    assert_ne!(way(GIT), up.device, "{GIT}, left out, learned again");
+    assert_eq!(way(wiki), up.device, "{wiki} isn't left out");
+    leave_out_git(up, false).await;
+    let end = Instant::now() + WAIT;
+    while !answers(GIT).await {
+        assert!(Instant::now() < end, "{GIT}, listed again, never answered");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    until_through(up, GIT).await;
 }
 
 /// A name that failed (the system keeps that it doesn't exist) works at

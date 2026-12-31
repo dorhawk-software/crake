@@ -443,6 +443,7 @@ macro_rules! every_scenario {
                 hosts::traffic_lists_a_host_through_the_tunnel,
                 modes::asking_first_sends_a_host_only_when_told,
                 modes::only_what_is_listed_goes_through,
+                modes::a_host_left_out_goes_direct,
                 modes::a_name_that_failed_is_found_once_listed,
                 modes::every_name_under_an_added_one_goes_through,
                 modes::a_pattern_added_takes_the_names_it_fits,
