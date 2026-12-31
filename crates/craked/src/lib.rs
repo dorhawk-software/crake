@@ -26,6 +26,8 @@ pub mod pattern;
 pub mod plan;
 pub mod policy;
 pub mod probe;
+#[cfg(test)]
+mod protection;
 pub mod service_log;
 pub mod settings;
 pub mod stand_in;

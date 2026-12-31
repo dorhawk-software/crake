@@ -175,6 +175,10 @@ mod tests {
         include!("entry/decisions.rs");
     }
 
+    mod today {
+        include!("entry/today.rs");
+    }
+
     // practices-allow types: the manager's own table of tunnels, as it holds it
     fn set(tunnels: &Mutex<BTreeMap<String, Entry>>, name: &str, state: TunnelState) {
         tunnels.lock().unwrap().get_mut(name).unwrap().state = state;

@@ -19,8 +19,23 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   still work. Already there for that day: `UndoAt` and `MoveAt` name one
   decision in the log, and craked checks it still holds before it refuses
   (`manager/decisions.rs`). Left out until then: the transfer itself, and
-  "Switch back" for a host that was moved. Not tested: a split-horizon name whose route isn't saved
+  "Switch back" for a host that was moved. That code
+  is unfinished, proven in simulation only, and kept whole in the
+  maintainer's private archive ("crake-native-transfer", 2026-12-31). Not tested: a split-horizon name whose route isn't saved
   (`Checked::SaveFailed`), as its check needs a tunnel that answers.
+- **What a tunnel owned never goes direct by itself: a model, not enforced
+  (the user's rules, 2026-12-25).** `crates/craked/src/protection/` is
+  compiled for tests only. craked enforces none of it: a tunnel that goes
+  off, Forget, Unpin and expiry still let a host go direct
+  (`manager/entry/today.rs`, tests that fail until then, run with
+  `--ignored`). Next is an independent review by a person, then the user's
+  yes; until both, nothing builds on it. For the review: how far a gateway
+  may be trusted, DNS while the records are lost, the way out when nothing
+  survives, and the limit on how much one tunnel may cover.
+  Also three checks taken out as already ruled out elsewhere (2026-12-31):
+  `settle` stops on a span nobody held instead of refusing, `restart_with`
+  doesn't ask whether records were ever set up, and `covers` doesn't ask
+  whether they are lost.
 - **ipstack vendored from its main until 1.0.2 (the user, 2026-12-05).**
   1.0.1 carries no half-close, which container and VM tunnels need;
   upstream fixed it in November, unreleased. Once 1.0.2 is on crates.io,

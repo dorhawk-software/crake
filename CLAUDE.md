@@ -276,6 +276,8 @@ one line each:
 
 - Move, Undo and Redo of hosts: refused until blocking is proven on each
   system; they return before the next feature release.
+- Protection of what a tunnel owned: a model in tests only, waiting for an
+  independent human review; nothing enforces or builds on it yet.
 - ipstack vendored from its main (the half-close container tunnels need)
   until its 1.0.2 is released: then drop `vendor/ipstack`.
 - Zed upstream, GPUI change 3 (Xft.dpi at runtime): the branch is ready;
