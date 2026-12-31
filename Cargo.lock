@@ -1562,7 +1562,7 @@ dependencies = [
  "tracing-subscriber",
  "tray-icon",
  "url",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "x11rb 0.14.0",
  "zbus 6.11.0",
 ]
@@ -1596,7 +1596,7 @@ dependencies = [
  "raw-window-handle",
  "system-configuration 0.8.0",
  "tokio",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -1636,7 +1636,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "windows-service",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
  "zbus 6.11.0",
 ]
 
