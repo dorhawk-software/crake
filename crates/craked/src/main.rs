@@ -415,7 +415,7 @@ async fn command(mgr: &Manager, tunnel: &str, line: &str) {
                         (None, true) => "direct (you undid it)".to_owned(),
                         (None, false) => "pinned".to_owned(),
                     };
-                    let name = r.name.as_deref().unwrap_or("");
+                    let name = r.names.first.as_deref().unwrap_or("");
                     format!("  {:<18} {:<28} {what}", r.target.to_string(), name)
                 }))
                 .collect::<Vec<_>>()

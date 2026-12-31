@@ -102,8 +102,9 @@ pub struct Snapshot {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostRow {
     pub target: Target,
-    /// The DNS name it was learned under, if any.
-    pub name: Option<String>,
+    /// The name it was learned under, or one its DNS gave since; and the
+    /// others at its address.
+    pub names: crate::host_names::Names,
     pub pinned: bool,
     /// Seconds until a learned host goes direct again; `None` when pinned or direct.
     pub expires_in: Option<u64>,

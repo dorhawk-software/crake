@@ -432,7 +432,8 @@ impl Manager {
         let Some(t) = store.tunnels.get(name) else {
             return Ok(Vec::new());
         };
-        let named = |a: IpAddr| t.names.get(&a).cloned();
+        let seen = crate::host_names::SeenNames::of(t, now);
+        let named = |a: IpAddr| seen.names(a, t.names.get(&a));
         let how = |a: IpAddr| t.learned_how.get(&a).cloned();
         let forgets = self.forget_after(name).is_some();
         let timeout = self.timeout_for(name);
@@ -440,7 +441,11 @@ impl Manager {
         let added = |p: &&Target| !t.added.iter().any(|a| a.what == What::Target(**p));
         let pinned = t.pinned.iter().filter(added).map(|p| HostRow {
             target: *p,
-            name: if p.is_host() { named(p.addr()) } else { None },
+            names: if p.is_host() {
+                named(p.addr())
+            } else {
+                crate::host_names::Names::default()
+            },
             pinned: true,
             expires_in: None,
             direct: false,
@@ -453,7 +458,7 @@ impl Manager {
             .filter(|(a, _)| !yours.contains(a))
             .map(|(a, left)| HostRow {
                 target: Target::host(a),
-                name: named(a),
+                names: named(a),
                 pinned: false,
                 expires_in: Some(left),
                 direct: false,
@@ -462,7 +467,7 @@ impl Manager {
             });
         let direct = t.direct.iter().map(|a| HostRow {
             target: Target::host(*a),
-            name: named(*a),
+            names: named(*a),
             pinned: false,
             expires_in: None,
             direct: true,

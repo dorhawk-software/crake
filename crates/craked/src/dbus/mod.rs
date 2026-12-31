@@ -12,6 +12,7 @@ use zbus::message::Header;
 use zbus::object_server::SignalEmitter;
 use zbus::{Connection, OwnedVariant, fdo, interface};
 
+use crate::added::Name;
 use crate::manager::{Made, Manager};
 
 // Where the API is served: the system bus, private and app sockets, the
@@ -552,7 +553,8 @@ impl Service {
     /// Tunnel detail's host list: one dictionary per host, with `target`,
     /// `name`, `kind` (pinned | learned | direct), `learned_at` (seconds
     /// since the epoch), `how` (probe | dns | inside | split | you),
-    /// `used_ago` and `expires_in` (seconds), each only when known. What you
+    /// `used_ago` and `expires_in` (seconds), each only when known; `also`,
+    /// the other names at its address, one per line. What you
     /// added first: `kind` added, `addresses` how many a name has now. Last,
     /// its short names: `target` the short name, `name` its full name,
     /// `kind` short, `learned_at` when you chose it.
@@ -580,9 +582,11 @@ impl Service {
                 };
                 d.insert("target".to_owned(), r.target.to_string());
                 d.insert("kind".to_owned(), kind.to_owned());
-                if let Some(n) = r.name {
+                if let Some(n) = r.names.first {
                     d.insert("name".to_owned(), n);
                 }
+                let also: Vec<_> = r.names.also.iter().map(Name::as_str).collect();
+                d.insert("also".to_owned(), also.join("\n"));
                 if let Some((at, how)) = r.learned {
                     d.insert("learned_at".to_owned(), at.to_string());
                     d.insert("how".to_owned(), how);
@@ -666,7 +670,7 @@ impl Service {
                 } else {
                     "learned"
                 };
-                let name = r.name.unwrap_or_default();
+                let name = r.names.first.unwrap_or_default();
                 (
                     r.target.to_string(),
                     name,

@@ -711,7 +711,7 @@ async fn names_only_the_tunnel_knows_are_routed_before_the_first_packet() {
     let rows = mgr.hosts("acme").await.unwrap();
     assert!(
         rows.iter()
-            .any(|r| r.name.as_deref() == Some("git.acme.internal"))
+            .any(|r| r.names.first.as_deref() == Some("git.acme.internal"))
     );
 
     mgr.shutdown().await;

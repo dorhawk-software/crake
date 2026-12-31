@@ -9,6 +9,7 @@ pub mod dns_ask;
 pub mod dns_tcp;
 pub mod flows;
 pub mod hook_server;
+pub mod host_names;
 pub mod hosts;
 pub mod hush;
 pub mod info;
