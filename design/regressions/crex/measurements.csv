@@ -1,0 +1,13 @@
+theme,build,window,left width,right width,left height,right height,gap,bottom delta
+light,defective,panel,6,4,20,18,4,5
+light,defective,merged,6,4,20,18,4,5
+light,defective,animate,6,4,20,18,4,5
+light,final,panel,6,6,22,16,4,0
+light,final,merged,6,6,22,16,4,0
+light,final,animate,6,6,22,16,4,0
+dark,defective,panel,6,4,20,18,4,5
+dark,defective,merged,6,4,20,18,4,5
+dark,defective,animate,6,4,20,18,4,5
+dark,final,panel,6,6,22,16,4,0
+dark,final,merged,6,6,22,16,4,0
+dark,final,animate,6,6,22,16,4,0

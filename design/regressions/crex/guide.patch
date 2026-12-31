@@ -1,0 +1,20 @@
+diff --git a/design/DESIGN.md b/design/DESIGN.md
+index af1f518..51df99c 100644
+--- a/design/DESIGN.md
++++ b/design/DESIGN.md
+@@ -383,12 +383,13 @@ const bar = (x, top, base, w) =>
+   `M${x - w / 2} ${base}V${top + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${base}Z`;
+ ```
+ 
+-Related marks in the same family (18 px grid, stroke 2.4, round caps; the
++Related marks in the same family (18 px grid, filled bars for routed,
++stroke 2.4 and round caps for left alone and undone; the
+ pin and the gate are from the icon set, 24 px grid, stroke 1.8):
+ 
+ | Meaning | Path | Colour |
+ | --- | --- | --- |
+-| routed | `M6 15V4M12 15V8` | accent |
++| routed | `bar(6.5, 4, 15, 3)` and `bar(11.5, 7, 15, 3)` | accent |
+ | left alone | `M4 9.5h10` | muted |
+ | undone | `M7 5L3.5 8.5L7 12M3.5 8.5H11a3.5 3.5 0 0 1 0 7H9` | muted |
+ | pinned (kept) | `M8 4h8M10 4v6l-3.5 3.5h11L14 10V4M12 13.5V21` | ink |
