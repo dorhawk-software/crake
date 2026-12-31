@@ -1464,7 +1464,6 @@ crates/crake/src/scenarios/platform/linux.rs	pair	pub(crate) fn tunnel_dns_is_cr
 crates/crake/src/scenarios/platform/linux.rs	text	pub(crate) fn diagnose(device: &str) -> String {
 crates/crake/src/scenarios/platform/linux.rs	text	pub(crate) fn left_behind(device: &str) -> String {
 crates/crake/src/scenarios/platform/linux.rs	text	pub(crate) fn rewrite_tunnel_dns(dev: &str) -> String {
-crates/crake/src/scenarios/platform/linux.rs	text	pub(crate) fn silence(ip: &str) -> Silenced {
 crates/crake/src/scenarios/platform/linux.rs	text	pub(crate) fn tunnel_dns_is_crakes(dev: &str) -> (bool, String) {
 crates/crake/src/scenarios/platform/linux.rs	text	pub(crate) fn way(ip: &str) -> String {
 crates/crake/src/scenarios/platform/macos.rs	const	const TEST_ANCHOR: &str = "com.apple/251.CrakeTest";
@@ -1479,7 +1478,6 @@ crates/crake/src/scenarios/platform/macos.rs	pair	pub(crate) fn tunnel_dns_is_cr
 crates/crake/src/scenarios/platform/macos.rs	text	pub(crate) fn diagnose(device: &str) -> String {
 crates/crake/src/scenarios/platform/macos.rs	text	pub(crate) fn left_behind(device: &str) -> String {
 crates/crake/src/scenarios/platform/macos.rs	text	pub(crate) fn rewrite_tunnel_dns(_dev: &str) -> String {
-crates/crake/src/scenarios/platform/macos.rs	text	pub(crate) fn silence(ip: &str) -> Silenced {
 crates/crake/src/scenarios/platform/macos.rs	text	pub(crate) fn tunnel_dns_is_crakes(dev: &str) -> (bool, String) {
 crates/crake/src/scenarios/platform/macos.rs	text	pub(crate) fn way(ip: &str) -> String {
 crates/crake/src/scenarios/platform/mod.rs	index	u16::from_be_bytes([rr[0], rr[1]]),
@@ -1512,7 +1510,6 @@ crates/crake/src/scenarios/platform/windows.rs	text	pub(crate) fn acme_dns_answe
 crates/crake/src/scenarios/platform/windows.rs	text	pub(crate) fn diagnose(device: &str) -> String {
 crates/crake/src/scenarios/platform/windows.rs	text	pub(crate) fn left_behind(device: &str) -> String {
 crates/crake/src/scenarios/platform/windows.rs	text	pub(crate) fn rewrite_tunnel_dns(dev: &str) -> String {
-crates/crake/src/scenarios/platform/windows.rs	text	pub(crate) fn silence(ip: &str) -> Silenced {
 crates/crake/src/scenarios/platform/windows.rs	text	pub(crate) fn tunnel_dns_is_crakes(dev: &str) -> (bool, String) {
 crates/crake/src/scenarios/platform/windows.rs	text	pub(crate) fn way(ip: &str) -> String {
 crates/crake/src/scenarios/several.rs	const	const ACME_GIT: &str = "10.40.1.10";

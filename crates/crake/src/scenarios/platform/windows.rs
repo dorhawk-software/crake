@@ -72,18 +72,23 @@ pub(crate) fn left_behind(device: &str) -> String {
 /// The test's firewall rule's name.
 const TEST_RULE: &str = "CrakeTestSilenced";
 
-/// Packets to `ip` dropped on their way out by a firewall rule, until
+/// Packets to `ips` dropped on their way out by a firewall rule, until
 /// it's dropped (a tunnel's DNS that stopped answering).
 pub(crate) struct Silenced;
 
-pub(crate) fn silence(ip: &str) -> Silenced {
+pub(crate) fn silence(ips: &[std::net::IpAddr]) -> Silenced {
+    let ips = ips
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
     let out = sh(&format!(
         "Remove-NetFirewallRule -Name {TEST_RULE} -ErrorAction SilentlyContinue; \
-         New-NetFirewallRule -Name {TEST_RULE} -DisplayName 'Crake test: {ip} silent' \
-         -Direction Outbound -RemoteAddress {ip} -Action Block | Out-Null; \
+         New-NetFirewallRule -Name {TEST_RULE} -DisplayName 'Crake test: {ips} silent' \
+         -Direction Outbound -RemoteAddress {ips} -Action Block | Out-Null; \
          Get-NetFirewallProfile | Format-Table Name,Enabled | Out-String"
     ));
-    println!("silenced {ip}; the firewall's profiles:{out}");
+    println!("silenced {ips}; the firewall's profiles:{out}");
     Silenced
 }
 
