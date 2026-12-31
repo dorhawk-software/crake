@@ -42,6 +42,7 @@ const IDLE: Duration = Duration::from_secs(10);
 
 /// Serve on `addr`, UDP and TCP, for the daemon's lifetime.
 pub fn spawn(mgr: Arc<Manager>, addr: SocketAddrV4) -> Result<()> {
+    afresh();
     let std_sock = std::net::UdpSocket::bind(addr)?;
     std_sock.set_nonblocking(true)?;
     let sock = Arc::new(UdpSocket::from_std(std_sock)?);
@@ -73,6 +74,15 @@ pub fn spawn(mgr: Arc<Manager>, addr: SocketAddrV4) -> Result<()> {
         }
     });
     Ok(())
+}
+
+/// Nothing is known of the system's DNS yet, whatever an earlier craked in
+/// this process found: its wait to stand in again (`RETRY`) ended with it
+/// (the scenarios' Mac, 2026-12-31: no name was rescued after the one
+/// with a silent DNS).
+fn afresh() {
+    *watch() = crate::stand_in::Watch::afresh();
+    super::dns_links::set_given_back(false);
 }
 
 /// One TCP client's questions, each with its two-byte length, until it
@@ -404,6 +414,13 @@ mod tests {
         fn asked(&self) -> u32 {
             self.asked.load(Ordering::SeqCst)
         }
+    }
+
+    #[test]
+    fn a_craked_that_starts_stands_in_for_the_systems_dns() {
+        crate::sys::dns_links::set_given_back(true);
+        afresh();
+        assert!(!crate::sys::dns_links::given_back());
     }
 
     /// Initech's gateway passed nothing for about 12 s after a browser
