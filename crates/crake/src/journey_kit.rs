@@ -450,6 +450,32 @@ pub(crate) fn show_in(cx: &mut TestAppContext, log: AnyWindowHandle, host: &str)
     });
 }
 
+/// Two names at git's address, asked of ACME's DNS by `ask`: its row says
+/// "and 1 more", and opens (issue #38; every name under git.acme.internal
+/// is answered alike).
+pub(crate) fn every_name_of_git(cx: &mut TestAppContext, ask: &dyn Fn(&'static str)) {
+    ask("git.acme.internal");
+    ask("code.git.acme.internal");
+    request(cx, Request::OpenDetail("acme".into(), None));
+    let detail = wait_window::<TunnelDetail>(cx, "tunnel detail opens").0;
+    click(cx, detail, ("tab", 0usize));
+    // As the open window asks by itself every few seconds.
+    request(cx, Request::Detail("acme".into()));
+    let more = |cx: &mut TestAppContext| {
+        let mut rows = 0..20usize;
+        rows.find(|row| found(cx, detail, ("names-more", *row)))
+    };
+    until(cx, "and 1 more", Duration::from_secs(10), |cx| {
+        more(cx).is_some()
+    });
+    let row = more(cx).unwrap();
+    click(cx, detail, ("names-more", row));
+    until(cx, "the other name", Duration::from_secs(10), |cx| {
+        found(cx, detail, ("also-name", 0usize))
+    });
+    click(cx, detail, ("names-more", row));
+}
+
 /// What `name` resolves to, asked as an app asks the system.
 #[cfg(not(target_os = "linux"))]
 pub(crate) fn look_up(name: &'static str) -> Vec<String> {

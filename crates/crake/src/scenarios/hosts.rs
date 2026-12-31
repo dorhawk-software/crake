@@ -261,6 +261,29 @@ pub(crate) async fn tunnel_detail_lists_what_was_learned(up: &mut Up) {
         .await;
 }
 
+/// One address, two names, both asked of the tunnel's DNS: tunnel detail's
+/// one row says both (issue #38). The second is any name under the first:
+/// the test gateways' DNS answers it alike.
+pub(crate) async fn a_hosts_row_says_every_name_at_its_address(up: &mut Up) {
+    let names = ["git.acme.internal", "code.git.acme.internal"];
+    for name in names {
+        assert!(!super::platform::look_up(name).await.is_empty(), "{name}");
+    }
+    until_way(up, GIT, true).await;
+    let tunnel = up.name;
+    up.app.send(Command::Hosts(tunnel.into()));
+    up.app
+        .within(WAIT, "both names in its row", |m| {
+            let mut rows = m.host_rows.get(tunnel).into_iter().flatten();
+            rows.any(|row| {
+                let said: Vec<_> = row.name.iter().chain(&row.also).collect();
+                // practices-allow types: the address as craked sends it
+                row.target == GIT && names.iter().all(|name| said.contains(&&(*name).to_owned()))
+            })
+        })
+        .await;
+}
+
 /// Traffic lists a connection to a host through the tunnel, with its way
 /// (the user's Mac, 2026-12-01: a tunnel's speed moved, no hosts under it).
 pub(crate) async fn traffic_lists_a_host_through_the_tunnel(up: &mut Up) {

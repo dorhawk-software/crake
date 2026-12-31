@@ -218,6 +218,7 @@ fn a_day_with_crake_on_macos(cx: &mut TestAppContext) {
     assert!(copied.contains("Sent 10.40.1.10 through ACME."), "{copied}");
     // A routed row's "Show in ACME": tunnel detail, on that host.
     crate::journey_kit::show_in(cx, l, "10.40.1.10");
+    crate::journey_kit::every_name_of_git(cx, &|name| drop(crate::journey_kit::look_up(name)));
     let report = crate::journey_kit::save_a_report(cx);
     assert!(report.contains("Sent 10.40.1.10 through ACME."), "{report}");
     assert!(

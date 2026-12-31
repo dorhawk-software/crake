@@ -169,7 +169,7 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
     add_a_host(cx);
 
     // 5. The log: Copy for helpdesk, Save report….
-    the_log(cx);
+    the_log(cx, &craked);
 
     // 5b. Traffic, from the panel's footer.
     traffic_window(cx);
@@ -347,8 +347,9 @@ fn add_a_host(cx: &mut TestAppContext) {
     assert!(copied.starts_with("10.40.1.1"), "copied {copied:?}");
 }
 
-/// The log, its Copy for helpdesk and its Save report….
-fn the_log(cx: &mut TestAppContext) {
+/// The log, its Copy for helpdesk and its Save report…. No resolved here:
+/// git's names reach craked as its DNS watch hands them over.
+fn the_log(cx: &mut TestAppContext, craked: &Daemon) {
     crate::journey_kit::linked_log(cx);
     request(cx, Request::Log);
     let (l, _) = wait_window::<crate::log_view::Log>(cx, "the log opens");
@@ -356,6 +357,14 @@ fn the_log(cx: &mut TestAppContext) {
     assert!(copied.contains("Sent 10.40.1.10 through ACME."), "{copied}");
     // A routed row's "Show in ACME": tunnel detail, on that host.
     crate::journey_kit::show_in(cx, l, "10.40.1.10");
+    let (mgr, rt) = (&craked.mgr, craked.rt.handle());
+    crate::journey_kit::every_name_of_git(cx, &|name| {
+        let answer = craked::dns::Answer {
+            name: name.into(),
+            addrs: vec!["10.40.1.10".parse().unwrap()],
+        };
+        assert!(rt.block_on(mgr.learn_from_dns("acme", answer)));
+    });
     // Settings → Diagnostics → Save report…: the same decisions, and
     // craked's side of the computer, ACME's name tried through ACME.
     let report = crate::journey_kit::save_a_report(cx);

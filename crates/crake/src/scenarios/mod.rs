@@ -440,6 +440,7 @@ macro_rules! every_scenario {
                 hosts::the_never_list_keeps_a_host_direct,
                 hosts::the_never_list_wins_over_what_goes_through,
                 hosts::tunnel_detail_lists_what_was_learned,
+                hosts::a_hosts_row_says_every_name_at_its_address,
                 hosts::traffic_lists_a_host_through_the_tunnel,
                 modes::asking_first_sends_a_host_only_when_told,
                 modes::only_what_is_listed_goes_through,
