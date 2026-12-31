@@ -17,6 +17,7 @@ use crate::config::{Protocol, TunnelConfig};
 use crate::hosts::Target;
 use crate::pattern::Entry;
 use crate::policy::Learning;
+use crate::settings::Never;
 
 /// What should go through it (new-tunnel.html, step 3).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -99,6 +100,11 @@ pub struct OwnTunnel {
     /// For "only what I list": names ("*.nordbank.example") and networks.
     #[serde(default)]
     pub list: Vec<String>,
+    /// What of that never goes through it ("Never send through Nordbank",
+    /// design/proposals/what-may-go-through.html, 2, B): names and networks.
+    #[serde(default)]
+    // practices-allow types: as the user typed them, as `list` is; `excepted` reads them
+    pub except: Vec<String>,
     /// Domains whose names belong to it, on top of what its gateway hands
     /// over: an IPsec gateway's can't reach Crake (strongSwan passes on no
     /// INTERNAL_DNS_DOMAIN), so whoever sets it up names them.
@@ -199,18 +205,8 @@ impl OwnTunnel {
             "full" => Mode::Full,
             other => bail!("{other:?} isn't a routing mode"),
         };
-        let list: Vec<String> = get("list")
-            .unwrap_or("")
-            .lines()
-            .map(str::trim)
-            .filter(|l| !l.is_empty())
-            .map(str::to_owned)
-            .collect();
-        for item in &list {
-            if item.parse::<Target>().is_err() && Entry::read(item).is_none() {
-                bail!("{item:?} is neither a name nor a network.");
-            }
-        }
+        let list = names_and_networks(get("list"))?;
+        let except = names_and_networks(get("except"))?;
         let mut domains: Vec<String> = Vec::new();
         for d in get("domains").unwrap_or("").split([',', '\n', ' ']) {
             let d = crate::dns::normalize(d.trim());
@@ -244,6 +240,7 @@ impl OwnTunnel {
             certificate: safe("certificate")?,
             mode,
             list,
+            except,
             domains,
             forget_after_days,
             weak_ciphers: flag("weak_ciphers"),
@@ -277,6 +274,7 @@ impl OwnTunnel {
         );
         m.insert("mode".into(), self.mode.as_str().into());
         m.insert("list".into(), self.list.join("\n"));
+        m.insert("except".into(), self.except.join("\n"));
         m.insert("domains".into(), self.domains.join("\n"));
         m.insert(
             "forget_after_days".into(),
@@ -321,8 +319,21 @@ impl OwnTunnel {
                         names.push(entry);
                     }
                 }
-                Learning::Only { names, nets }
+                Learning::Only {
+                    names,
+                    nets,
+                    except: self.excepted(),
+                }
             }
+        }
+    }
+
+    /// What never goes through it, kept but unused in every other mode:
+    /// only "Only what I list" has the second list.
+    pub fn excepted(&self) -> Never {
+        match self.mode {
+            Mode::List => Never::of(&self.except),
+            Mode::Learn | Mode::Ask | Mode::Full => Never::default(),
         }
     }
 
@@ -415,6 +426,20 @@ pub fn save(path: &Path, tunnels: &[OwnTunnel]) {
             let _ = std::fs::rename(tmp, path);
         }
     }
+}
+
+/// One of a tunnel's lists as the app sends it: a name or a network a line.
+// practices-allow types: a list as the user typed it, read here once
+fn names_and_networks(text: Option<&str>) -> Result<Vec<String>> {
+    let items = text.unwrap_or_default().lines().map(str::trim);
+    // practices-allow types: as the user typed them, checked just below
+    let items: Vec<String> = items.filter(|l| !l.is_empty()).map(str::to_owned).collect();
+    for item in &items {
+        if item.parse::<Target>().is_err() && Entry::read(item).is_none() {
+            bail!("{item:?} is neither a name nor a network.");
+        }
+    }
+    Ok(items)
 }
 
 #[cfg(test)]
@@ -525,6 +550,8 @@ mod tests {
                 ("certificate", "keyring"),
                 ("mode", "list"),
                 ("list", "*.nordbank.example\n172.22.0.0/16"),
+                // practices-allow types: craked's field names over D-Bus, as the app sends them
+                ("except", "status.nordbank.example"),
                 ("forget_after_days", "never"),
                 ("weak_ciphers", "true"),
             ]),
@@ -533,7 +560,9 @@ mod tests {
         let c = t.to_config();
         assert_eq!(c.auth_args, ["--authgroup=Contractors"]);
         assert_eq!(c.extra_args, ["--allow-insecure-crypto"]);
-        assert!(matches!(c.learning(), Learning::Only { .. }));
+        let ip: std::net::Ipv4Addr = "172.22.0.9".parse().unwrap();
+        assert!(c.learning().allows(Some("git.nordbank.example"), ip));
+        assert!(!c.learning().allows(Some("status.nordbank.example"), ip));
         let back = OwnTunnel::from_map("nordbank", &t.to_map().into_iter().collect()).unwrap();
         assert_eq!(back, t);
         assert!(
@@ -552,7 +581,8 @@ mod tests {
             empty.learning(),
             Learning::Only {
                 names: vec![],
-                nets: vec![]
+                nets: vec![],
+                except: Never::default(),
             },
             "only what I list, nothing listed yet: nothing goes through"
         );

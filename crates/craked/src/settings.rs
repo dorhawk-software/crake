@@ -176,15 +176,7 @@ impl Settings {
     }
 
     pub fn never(&self) -> Never {
-        let mut n = Never::default();
-        for item in &self.never {
-            match Never::parse_one(item) {
-                Ok(Ok(t)) => n.targets.push(t),
-                Ok(Err(entry)) => n.names.push(entry),
-                Err(_) => {}
-            }
-        }
-        n
+        Never::of(&self.never)
     }
 }
 
@@ -193,8 +185,10 @@ pub fn path_for(state_path: &Path) -> PathBuf {
     state_path.with_file_name("settings.json")
 }
 
-/// The "never send through a tunnel" list, ready to check.
-#[derive(Debug, Default, Clone)]
+/// A list of what never goes through a tunnel, ready to check: the one in
+/// Settings, which holds for every tunnel, or a tunnel's own
+/// (`OwnTunnel::except`).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Never {
     pub targets: Vec<Target>,
     /// "**.mybank.example" (it and every name under it), "router.home"
@@ -203,6 +197,28 @@ pub struct Never {
 }
 
 impl Never {
+    /// The list as it's kept; what can't be read is left out.
+    // practices-allow types: entries as the user typed them, read here once
+    pub fn of(items: &[String]) -> Self {
+        let mut n = Self::default();
+        for item in items {
+            match Never::parse_one(item) {
+                Ok(Ok(t)) => n.targets.push(t),
+                Ok(Err(entry)) => n.names.push(entry),
+                Err(_) => {}
+            }
+        }
+        n
+    }
+
+    /// What either list names.
+    pub fn and(&self, other: &Self) -> Self {
+        Self {
+            targets: [&self.targets[..], &other.targets].concat(),
+            names: [&self.names[..], &other.names].concat(),
+        }
+    }
+
     /// A host or network (Ok(Ok)), or a name or a pattern (Ok(Err)).
     // practices-allow types: an entry of the list as the user typed it, read here once
     fn parse_one(item: &str) -> Result<std::result::Result<Target, Entry>> {

@@ -51,6 +51,7 @@ use crate::added::What;
 use crate::config::{Protocol, TunnelConfig};
 use crate::hosts::Target;
 use crate::pattern::{Entry, Pattern};
+use crate::settings::Never;
 
 /// What may go through a tunnel.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -63,6 +64,8 @@ pub enum Learning {
     Only {
         names: Vec<Entry>,
         nets: Vec<Target>,
+        /// But never these ("Never send through Nordbank"); none in IT's.
+        except: Never,
     },
     /// Everything goes through; nothing to learn.
     FullTunnel,
@@ -75,11 +78,21 @@ impl Learning {
         match self {
             Self::Anything => true,
             Self::FullTunnel => false,
-            Self::Only { names, nets } => {
-                nets.iter().any(|n| n.contains(addr))
-                    || name.is_some_and(|n| names.iter().any(|e| e.takes(n)))
+            Self::Only {
+                names,
+                nets,
+                except,
+            } => {
+                let listed = nets.iter().any(|n| n.contains(addr))
+                    || name.is_some_and(|n| names.iter().any(|e| e.takes(n)));
+                listed && !except.covers(name, addr)
             }
         }
+    }
+
+    /// Whether `name` is one you left out of the list.
+    pub fn leaves_out(&self, name: &str) -> bool {
+        matches!(self, Self::Only { except, .. } if except.lists(name))
     }
 
     /// May a whole network (or host) be pinned? Only inside the scope's networks.
@@ -96,7 +109,7 @@ impl Learning {
     /// May `what` be added? A name whose addresses may be inside the scope's
     /// networks too: each address is checked as it's found.
     pub fn allows_added(&self, what: &What) -> bool {
-        let Self::Only { names, nets } = self else {
+        let Self::Only { names, nets, .. } = self else {
             return *self == Self::Anything;
         };
         match what {
@@ -108,24 +121,17 @@ impl Learning {
             }
         }
     }
+}
 
-    /// The scope in a few words: "*.acme.internal and 10.40.0.0/16".
-    pub fn scope(&self) -> String {
-        match self {
-            Self::Only { names, nets } => {
-                let all: Vec<String> = names
-                    .iter()
-                    .map(Entry::to_string)
-                    .chain(nets.iter().map(Target::to_string))
-                    .collect();
-                match all.as_slice() {
-                    [] => "nothing".into(),
-                    [one] => one.clone(),
-                    [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-                }
-            }
-            _ => String::new(),
-        }
+/// What a list allows, in a few words: "*.acme.internal and 10.40.0.0/16".
+pub fn scope(names: &[Entry], nets: &[Target]) -> String {
+    let names = names.iter().map(Entry::to_string);
+    // practices-allow types: the entries as they're read out in one sentence
+    let all: Vec<String> = names.chain(nets.iter().map(Target::to_string)).collect();
+    match all.as_slice() {
+        [] => "nothing".into(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
     }
 }
 
@@ -166,8 +172,8 @@ impl Managed {
         let org = &self.organisation;
         match &self.learning {
             Learning::Anything => format!("{org} lets Crake learn what needs {label}"),
-            Learning::Only { .. } => {
-                format!("{org} allows learning for {}", self.learning.scope())
+            Learning::Only { names, nets, .. } => {
+                format!("{org} allows learning for {}", scope(names, nets))
             }
             Learning::FullTunnel => {
                 format!("Full tunnel required by {org}. Crake won\u{2019}t learn here.")
@@ -252,7 +258,11 @@ pub fn load_file(path: &Path) -> Result<TunnelConfig> {
                 );
             }
         }
-        Learning::Only { names, nets }
+        Learning::Only {
+            names,
+            nets,
+            except: Never::default(),
+        }
     };
     if let Some(s) = &f.sign_in
         && !["browser", "password", "certificate"].contains(&s.as_str())
@@ -576,10 +586,16 @@ mod tests {
                 .map(|e| Entry::read(e).unwrap())
                 .into(),
             nets: vec!["10.40.0.0/16".parse().unwrap()],
+            except: Never::of(&["nina.acme.internal".into(), "10.40.9.0/24".into()]),
         };
         let ip = |s: &str| s.parse::<std::net::Ipv4Addr>().unwrap();
         let named = |n: &str| l.allows(Some(n), ip("172.16.0.9"));
         assert!(named("jira.acme.internal"));
+        // Left out by its name, whatever its address, or by its address.
+        assert!(!named("nina.acme.internal"));
+        assert!(!l.allows(Some("nina.acme.internal"), ip("10.40.1.10")));
+        assert!(!l.allows(Some("jira.acme.internal"), ip("10.40.9.1")));
+        assert!(l.leaves_out("nina.acme.internal") && !l.leaves_out("jira.acme.internal"));
         assert!(named("GIT.acme.com."));
         // One star is one part (since 2026-12-02), two any number, none too.
         assert!(!named("a.jira.acme.internal"));

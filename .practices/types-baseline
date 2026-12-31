@@ -3077,7 +3077,6 @@ crates/craked/src/openvpn/mod.rs	text	pub token: String,
 crates/craked/src/openvpn/mod.rs	text	pub url: Option<String>,
 crates/craked/src/openvpn/mod.rs	text	pub user: String,
 crates/craked/src/own.rs	key	assert_eq!(t.to_map()["domains"], "acme.internal\nacme.example");
-crates/craked/src/own.rs	list	let list: Vec<String> = get("list")
 crates/craked/src/own.rs	list	let mut domains: Vec<String> = Vec::new();
 crates/craked/src/own.rs	list	pub domains: Vec<String>,
 crates/craked/src/own.rs	list	pub fn name_for(display: &str, taken: &[String]) -> String {
@@ -3109,7 +3108,6 @@ crates/craked/src/own.rs	table	("gateway", "gw.nordbank.example"),
 crates/craked/src/own.rs	table	("gateway", "vpn.acme.example"),
 crates/craked/src/own.rs	table	("gateway", "vpn.acme.example"),
 crates/craked/src/own.rs	table	("group", "Contractors"),
-crates/craked/src/own.rs	table	("list", "*.nordbank.example\n172.22.0.0/16"),
 crates/craked/src/own.rs	table	("mode", "list"),
 crates/craked/src/own.rs	table	("protocol", "gp"),
 crates/craked/src/own.rs	table	("protocol", "ipsec"),
@@ -3162,7 +3160,6 @@ crates/craked/src/policy.rs	index	assert!(all[1].is_err(), "broken.toml, in name
 crates/craked/src/policy.rs	list	dns_domains: Vec<String>,
 crates/craked/src/policy.rs	list	extra_args: Vec<String>,
 crates/craked/src/policy.rs	list	learn: Vec<String>,
-crates/craked/src/policy.rs	list	let all: Vec<String> = names
 crates/craked/src/policy.rs	literal	.filter(|p| p.extension().is_some_and(|x| x == "toml"))
 crates/craked/src/policy.rs	literal	if f.sign_in.as_deref().is_some_and(|s| s != "password") {
 crates/craked/src/policy.rs	number	fn key(dir: &Path, name: &str, mode: u32) -> PathBuf {

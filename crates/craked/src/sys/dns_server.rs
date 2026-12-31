@@ -140,27 +140,39 @@ async fn answer(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> 
     match device.as_str() {
         crate::hush::DEVICE => crate::hush::refuse(query),
         crate::keep::DEVICE => mgr.keep_answer(query).await,
-        _ => {
-            // A tunnel that just came up may pass nothing yet: asked again
-            // until it answers (`Manager::dns_held_until`).
-            let held_until = mgr
-                .dns_held_until(&device)
-                .map(tokio::time::Instant::from_std);
-            let reply = held(held_until, || async {
-                if tcp {
-                    ask_tcp(query, Some(&device), &servers).await
-                } else {
-                    ask(query, Some(&device), &servers).await
-                }
-            })
-            .await;
-            let Some(reply) = reply else {
-                // SERVFAIL: the tunnel's DNS didn't answer.
-                return crate::hush::reply_code(query, 2);
-            };
-            mgr.tunnel_reply(&device, query, reply).await
-        }
+        // One you left out of what goes through it: its DNS may give an
+        // address only the tunnel reaches.
+        _ if mgr.goes_around(&device, &name) => public(mgr, &name, query, tcp).await,
+        _ => through(mgr, (&device, &servers), query, tcp).await,
     }
+}
+
+/// A tunnel's name: asked of its DNS servers through its device.
+async fn through(
+    mgr: &Arc<Manager>,
+    (device, servers): (&str, &[IpAddr]),
+    // practices-allow types: a DNS message as it came
+    query: &[u8],
+    tcp: bool,
+    // practices-allow types: a DNS message as it goes out
+) -> Option<Vec<u8>> {
+    // A tunnel that just came up may pass nothing yet: asked again until
+    // it answers (`Manager::dns_held_until`).
+    let held_until = mgr
+        .dns_held_until(device)
+        .map(tokio::time::Instant::from_std);
+    let reply = held(held_until, || async {
+        if tcp {
+            ask_tcp(query, Some(device), servers).await
+        } else {
+            ask(query, Some(device), servers).await
+        }
+    })
+    .await;
+    let Some(reply) = reply else {
+        return crate::hush::reply_code(query, SERVFAIL);
+    };
+    mgr.tunnel_reply(device, query, reply).await
 }
 
 /// `ask_once` until it answers, while `until` hasn't passed; with no

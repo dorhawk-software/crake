@@ -46,10 +46,7 @@ impl Manager {
         dns_name: Option<&str>,
     ) -> Result<()> {
         use crate::policy::Learning;
-        let never = self.settings.lock().unwrap().never();
-        if never.keeps(t, dns_name).contains(&t) {
-            bail!("{t} is on your list of what never goes through a tunnel (Settings, Learning).");
-        }
+        self.refuse_never(name, &t, |never| never.keeps(t, dns_name).contains(&t))?;
         let (learning, org) = {
             let map = self.tunnels.lock().unwrap();
             let Some(m) = map.get(name).and_then(|e| e.config.managed.clone()) else {
@@ -63,9 +60,13 @@ impl Manager {
             learning.allows_target(t)
         };
         match learning {
+            Learning::Anything => Ok(()),
             _ if ok => Ok(()),
             Learning::FullTunnel => bail!("Everything already goes through {label} (full tunnel)."),
-            _ => bail!("{org} only allows {} through {label}.", learning.scope()),
+            Learning::Only { names, nets, .. } => {
+                let scope = crate::policy::scope(&names, &nets);
+                bail!("{org} only allows {scope} through {label}.")
+            }
         }
     }
 
@@ -256,7 +257,7 @@ impl Manager {
     /// The tunnel's pins that are routed (`apply_routing` leaves out those
     /// that would cover its gateway), less what the never list keeps direct.
     pub(super) fn pins(&self, name: &str) -> Result<Vec<Target>> {
-        let never = self.settings.lock().unwrap().never();
+        let never = self.never_through(name);
         self.pins_under(name, &never)
     }
 

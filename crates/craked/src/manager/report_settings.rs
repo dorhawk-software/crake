@@ -68,7 +68,9 @@ fn takes(tunnel: &TunnelConfig) -> String {
     }
     match (tunnel.learning(), tunnel.asks()) {
         (Learning::FullTunnel, _) => "takes everything".to_owned(),
-        (learning @ Learning::Only { .. }, _) => format!("takes only {}", learning.scope()),
+        (Learning::Only { names, nets, .. }, _) => {
+            format!("takes only {}", crate::policy::scope(&names, &nets))
+        }
         (Learning::Anything, true) => "asks you first".to_owned(),
         (Learning::Anything, false) => "learns as it goes".to_owned(),
     }

@@ -63,11 +63,7 @@ impl Manager {
     fn may_add(&self, name: &str, what: &What) -> Result<String> {
         let label = self.entry(name)?.label;
         self.check_added(name, what)?;
-        if self.settings.lock().unwrap().never().covers_added(what) {
-            bail!(
-                "{what} is on your list of what never goes through a tunnel (Settings, Learning)."
-            );
-        }
+        self.refuse_never(name, what, |never| never.covers_added(what))?;
         let store = self.hosts.lock().unwrap();
         let has = |t: &TunnelHosts| t.added.iter().any(|a| a.what == *what);
         if store.tunnels.get(name).is_some_and(has) {
@@ -163,6 +159,7 @@ impl Manager {
     fn stage_names(&self, name: &str, what: &What) -> Result<hosts::Published<hosts::Named>> {
         let Guarded { label, gateways } = self.prepare(name)?;
         let may = self.by_hand(name);
+        let never = self.never_through(name);
         // Check scope and existing owners before changing any pins or
         // direct exceptions. owner_of also locks the store.
         let mut current = self
@@ -176,7 +173,7 @@ impl Manager {
         for (addr, host) in current.take_named(what).names {
             guard(&label, Target::host(addr), &gateways)?;
             if !may.allows(Some(host.as_str()), addr)
-                || self.never(Some(host.as_str()), addr)
+                || never.covers(Some(host.as_str()), addr)
                 || self.owner_of(addr, name).is_some()
             {
                 bail!("Crake couldn’t add {what} to {label}. Check the route for {addr}.");
@@ -262,13 +259,8 @@ impl Manager {
             });
             fits.max_by_key(|(fit, _)| *fit)?
         };
-        if self
-            .settings
-            .lock()
-            .unwrap()
-            .never()
-            .covers_added(&What::Name(name.clone()))
-        {
+        let never = self.never_through(&tunnel);
+        if never.covers_added(&What::Name(name.clone())) {
             return None;
         }
         self.open_way(&tunnel)
@@ -338,12 +330,13 @@ impl Manager {
             return false;
         };
         let may = self.by_hand(name);
+        let never = self.never_through(name);
         let mut confirmed = true;
         for addr in addrs {
             let target = Target::host(*addr);
             let left = self.is_direct(name, *addr)
                 || !may.allows(Some(host.as_str()), *addr)
-                || self.never(Some(host.as_str()), *addr)
+                || never.covers(Some(host.as_str()), *addr)
                 || guard(&label, target, &gw).is_err();
             if left {
                 continue;
@@ -500,10 +493,11 @@ impl Manager {
         let map = self.tunnels.lock().unwrap();
         let config = &map.get(name).context("no such tunnel")?.config;
         let label = config.display();
-        match &config.managed {
-            Some(it) if may != Learning::FullTunnel => {
+        match (&config.managed, &may) {
+            (Some(it), Learning::Only { names, nets, .. }) => {
                 let org = &it.organisation;
-                bail!("{org} only allows {} through {label}.", may.scope())
+                let scope = crate::policy::scope(names, nets);
+                bail!("{org} only allows {scope} through {label}.")
             }
             _ => bail!("Everything already goes through {label} (full tunnel)."),
         }

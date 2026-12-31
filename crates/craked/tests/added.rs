@@ -422,6 +422,7 @@ async fn an_it_profile_with_one_star_in_front_is_told_once_in_the_log() {
         learning: Learning::Only {
             names: names.iter().map(|n| Entry::read(n).unwrap()).collect(),
             nets: Vec::new(),
+            except: Default::default(),
         },
         sign_in: None,
     });

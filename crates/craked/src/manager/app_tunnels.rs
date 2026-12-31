@@ -93,6 +93,7 @@ impl Manager {
             crate::ipsec::Secret::read(&crate::ipsec::secret_path(&self.cfg.state_path, name)).ok();
         let secret = take_secret(&mut fields, kept.as_ref())?;
         let own = crate::own::OwnTunnel::from_map(name, &fields)?.with_secret(secret.as_ref());
+        let left_out = self.excepted(name);
         let (was, routed, moved) = {
             let mut map = self.tunnels.lock().unwrap();
             let e = map
@@ -125,6 +126,9 @@ impl Manager {
             }
         }
         self.save_own();
+        if left_out != own.excepted() {
+            self.excepted_changed(name, &left_out).await?;
+        }
         // A new scope or a full tunnel: rebuild its routing now.
         if routed && was != own.learning() {
             let info = self
@@ -141,6 +145,9 @@ impl Manager {
                 // as public DNS said, minutes after the name was back.
                 self.resolved.flush().await;
             }
+            // Tried before the change, when it might not go through:
+            // until 2026-12-31 it wasn't tried again for ten minutes.
+            self.probed.lock().unwrap().clear();
         }
         let _ = self.changes.send(name.to_owned());
         if moved {

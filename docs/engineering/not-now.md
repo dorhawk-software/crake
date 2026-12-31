@@ -1157,3 +1157,18 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
     runner got a 403 from packages.microsoft.com, a source the runner's
     image brings and Crake doesn't use. Run again, it passed. Way: take that
     source out before `apt-get update`.
+
+- **On Linux, a name you left out of a tunnel is still asked of its DNS
+  when the gateway hands over the whole domain (2026-12-31).** "Never send
+  through Nordbank" keeps the host out of the tunnel everywhere. Where
+  craked answers the system's DNS (macOS, Windows) it also asks public DNS
+  about a left-out name in a domain the gateway pushed (`goes_around` in
+  `dns_server.rs`). systemd-resolved sends a question by its domain alone,
+  so on Linux the tunnel's DNS answers `status.nordbank.example`, perhaps
+  with an address that only answers inside. Way: craked's own answer for
+  such a name, as short names have, or a routing domain for it on
+  crake-hush that forwards.
+- **A listed name and an added one are asked of the tunnel's DNS
+  differently (2026-12-31).** Both go through; which DNS answers first
+  can differ for a name with a public and an internal address. Seen while
+  building the above; no failure reported.

@@ -24,7 +24,7 @@ impl Manager {
             self.refresh_on_connect(name).await;
         }
         let now = hosts::now();
-        let never = self.settings.lock().unwrap().never();
+        let never = self.never_through(name);
         let (pinned, learned, skipped) = {
             let mut store = self.hosts.lock().unwrap();
             let t = store.tunnel(name);

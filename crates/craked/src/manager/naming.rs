@@ -81,6 +81,15 @@ impl Manager {
         Some(reply)
     }
 
+    /// Whether a list of what never goes through the tunnel on `device` has
+    /// `name`: public DNS is asked then, though its domain is the tunnel's.
+    #[cfg(any(target_os = "macos", windows, test))]
+    // practices-allow types: a device's name, and a DNS question's
+    pub fn goes_around(&self, device: &str, name: &str) -> bool {
+        self.tunnel_of_device(device)
+            .is_some_and(|tunnel| self.never_through(&tunnel).lists(name))
+    }
+
     /// Called with each DNS answer from a tunnel's DNS servers, before the
     /// answer is let through. Names outside the tunnel's domains are ignored.
     /// False means an attempted route failed: withhold the whole reply.
@@ -152,6 +161,9 @@ impl Manager {
             let learning = self.learning(&tunnel);
             if learning == crate::policy::Learning::FullTunnel {
                 continue; // its DNS answers everything already
+            }
+            if learning.leaves_out(&failure.name) {
+                continue;
             }
             let started = Instant::now();
             let reply = ask_within(&device, &servers, &failure.name, failure.qtype, RESCUE_WAIT);
@@ -270,7 +282,9 @@ impl Manager {
         let mut asked = Asked::AllAnswered;
         for (tunnel, device, servers) in tunnels {
             let learning = self.learning(&tunnel);
-            if learning == crate::policy::Learning::FullTunnel {
+            if learning == crate::policy::Learning::FullTunnel
+                || learning.leaves_out(&question.name)
+            {
                 continue;
             }
             let Some(reply) = ask(&device, &servers, &question.name, question.qtype).await else {

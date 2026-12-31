@@ -9,11 +9,44 @@ use std::collections::BTreeSet;
 use super::*;
 use crate::settings::Never;
 
-/// Why something stopped going through its tunnel, and what becomes of it
-/// if you pinned or added it.
-const LISTED: &str = "Your list of what never goes through a tunnel (Settings, Learning) says so.";
+/// What becomes of something that stopped going through its tunnel, if you
+/// pinned or added it.
 const PINS_WAIT: &str = "What you pinned or added is kept, and works again once you take it off \
      that list.";
+
+/// Whose list it is: Settings', for every tunnel, or the tunnel's own
+/// ("Never send through Nordbank", issue #36).
+#[derive(Debug, Clone, Copy)]
+enum Whose {
+    Everywhere,
+    Tunnel,
+}
+
+impl Whose {
+    /// The list, in a sentence about the tunnel `label`.
+    fn list(self, label: &str) -> String {
+        match self {
+            Self::Everywhere => "your list of what never goes through a tunnel".into(),
+            Self::Tunnel => format!("your list of what never goes through {label}"),
+        }
+    }
+
+    /// Where it's changed.
+    fn place(self) -> &'static str {
+        match self {
+            Self::Everywhere => "Settings, Learning",
+            Self::Tunnel => "Edit, Routing",
+        }
+    }
+}
+
+/// What a change of a list did to a tunnel's destinations.
+struct Changed {
+    stopped: BTreeSet<String>,
+    /// Some of them are pinned or added: kept, unused.
+    pins_wait: bool,
+    back: BTreeSet<String>,
+}
 
 /// `pins` less what the never list keeps direct: a pinned network goes
 /// around a listed host in it.
@@ -37,11 +70,53 @@ fn left(pin: Target, direct: &BTreeSet<Target>) -> BTreeSet<Target> {
 }
 
 impl Manager {
+    /// On the "never send through a tunnel" list?
+    pub(super) fn never(&self, name: Option<&str>, addr: impl Into<IpAddr>) -> bool {
+        self.settings.lock().unwrap().never().covers(name, addr)
+    }
+
+    /// What never goes through `tunnel`: Settings' list, which holds for
+    /// every tunnel, and its own.
+    // practices-allow types: a tunnel's name, the key every Manager call takes
+    pub(super) fn never_through(&self, tunnel: &str) -> crate::settings::Never {
+        let everywhere = self.settings.lock().unwrap().never();
+        everywhere.and(&self.excepted(tunnel))
+    }
+
+    /// What you left out of `tunnel`'s own list.
+    // practices-allow types: a tunnel's name, the key every Manager call takes
+    pub(super) fn excepted(&self, tunnel: &str) -> crate::settings::Never {
+        let map = self.tunnels.lock().unwrap();
+        map.get(tunnel)
+            .and_then(|e| e.config.own.as_ref())
+            .map(crate::own::OwnTunnel::excepted)
+            .unwrap_or_default()
+    }
+
     /// The part of `pin` the never list keeps direct.
     pub(super) fn never_keeps(&self, name: &str, pin: Target) -> BTreeSet<Target> {
         let known = th_name(&self.hosts.lock().unwrap(), name, pin.addr());
-        let never = self.settings.lock().unwrap().never();
-        never.keeps(pin, known.as_deref())
+        self.never_through(name).keeps(pin, known.as_deref())
+    }
+
+    /// Refuses `what` when a list of what never goes through `name` has it,
+    /// and says which list.
+    pub(super) fn refuse_never(
+        &self,
+        name: &str,
+        what: &dyn std::fmt::Display,
+        has: impl Fn(&Never) -> bool,
+    ) -> Result<()> {
+        let everywhere = self.settings.lock().unwrap().never();
+        let whose = if has(&everywhere) {
+            Whose::Everywhere
+        } else if has(&self.excepted(name)) {
+            Whose::Tunnel
+        } else {
+            return Ok(());
+        };
+        let list = whose.list(&self.label(name));
+        bail!("{what} is on {list} ({}).", whose.place())
     }
 
     /// A pin just made, routed. Caller holds `ops`.
@@ -72,7 +147,9 @@ impl Manager {
         let now = self.settings.lock().unwrap().never();
         let tunnels = self.hosts.lock().unwrap().tunnels.clone();
         for name in tunnels.keys() {
-            self.keep_direct(name, was, &now).await?;
+            let own = self.excepted(name);
+            self.keep_direct(name, (&was.and(&own), &now.and(&own)), Whose::Everywhere)
+                .await?;
         }
         // Asked again rather than taken from the system's cache: a name's
         // address in the tunnel is no use now.
@@ -80,7 +157,24 @@ impl Manager {
         Ok(())
     }
 
-    async fn keep_direct(&self, name: &str, was: &Never, now: &Never) -> Result<()> {
+    /// The tunnel's own list changed from `was`, as Settings' does.
+    pub(super) async fn excepted_changed(&self, name: &str, was: &Never) -> Result<()> {
+        let _ops = self.ops.lock().await;
+        let everywhere = self.settings.lock().unwrap().never();
+        let now = self.never_through(name);
+        self.keep_direct(name, (&everywhere.and(was), &now), Whose::Tunnel)
+            .await?;
+        self.resolved.flush().await;
+        Ok(())
+    }
+
+    /// What the lists name changed (from, to), for the tunnel `name`.
+    async fn keep_direct(
+        &self,
+        name: &str,
+        (was, now): (&Never, &Never),
+        whose: Whose,
+    ) -> Result<()> {
         let pins: Vec<Target> = {
             let store = self.hosts.lock().unwrap();
             let pinned = store.tunnels.get(name).map(|t| t.pinned.clone());
@@ -113,31 +207,35 @@ impl Manager {
         }
         durability?;
         let listed = newly.difference(&left).map(Target::to_string);
-        let stopped: BTreeSet<String> = gone.into_values().chain(listed).collect();
-        if !stopped.is_empty() {
+        let changed = Changed {
+            stopped: gone.into_values().chain(listed).collect(),
+            pins_wait: !newly.is_empty(),
+            back: before.difference(&after).map(Target::to_string).collect(),
+        };
+        self.say_changed(name, &changed, whose);
+        Ok(())
+    }
+
+    /// In the log: what goes direct now, and what goes through again.
+    fn say_changed(&self, name: &str, changed: &Changed, whose: Whose) {
+        let label = self.label(name);
+        let list = whose.list(&label);
+        if !changed.stopped.is_empty() {
             let msg = format!(
-                "Stopped sending {} through {}.",
-                together(&stopped),
-                self.label(name)
+                "Stopped sending {} through {label}.",
+                together(&changed.stopped)
             );
-            let why = if newly.is_empty() {
-                LISTED.to_owned()
-            } else {
-                format!("{LISTED} {PINS_WAIT}")
-            };
+            let mut why = format!("It\u{2019}s on {list} ({}).", whose.place());
+            if changed.pins_wait {
+                why = format!("{why} {PINS_WAIT}");
+            }
             self.record(LogKind::Undone, name, &msg, why);
         }
-        let back: BTreeSet<String> = before.difference(&after).map(Target::to_string).collect();
-        if !back.is_empty() {
-            let msg = format!(
-                "Sending {} through {} again.",
-                together(&back),
-                self.label(name)
-            );
-            let why = "You took it off your list of what never goes through a tunnel.";
-            self.record(LogKind::Routed, name, &msg, why.into());
+        if !changed.back.is_empty() {
+            let msg = format!("Sending {} through {label} again.", together(&changed.back));
+            let why = format!("It\u{2019}s no longer on {list}.");
+            self.record(LogKind::Routed, name, &msg, why);
         }
-        Ok(())
     }
 
     /// What `never` keeps direct of `pins`.

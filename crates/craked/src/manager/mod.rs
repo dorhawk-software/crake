@@ -523,11 +523,6 @@ impl Manager {
             .unwrap_or(settings.order.len() + index)
     }
 
-    /// On the "never send through a tunnel" list?
-    fn never(&self, name: Option<&str>, addr: impl Into<IpAddr>) -> bool {
-        self.settings.lock().unwrap().never().covers(name, addr)
-    }
-
     /// The tunnel is set to "Ask me first".
     fn asks(&self, name: &str) -> bool {
         self.tunnels

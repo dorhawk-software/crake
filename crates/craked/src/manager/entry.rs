@@ -175,6 +175,10 @@ mod tests {
         include!("entry/decisions.rs");
     }
 
+    mod excepted {
+        include!("entry/excepted.rs");
+    }
+
     mod never {
         include!("entry/never.rs");
     }

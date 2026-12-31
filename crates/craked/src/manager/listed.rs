@@ -70,20 +70,20 @@ impl Manager {
     }
 
     /// Whether you listed `name`, or added it, for a tunnel that's up.
+    /// Settings' never list is `rescue_answer`'s to keep (`asks_tunnels`).
     #[cfg(any(target_os = "macos", windows, test))]
     fn lists(&self, name: &Name) -> bool {
         if self.following(name).is_some() {
             return true;
         }
-        let never = self.settings.lock().unwrap().never();
-        if never.covers_added(&What::Name(name.clone())) {
-            return false;
-        }
         let map = self.tunnels.lock().unwrap();
         map.values()
             .filter(|e| e.routed)
             .any(|e| match e.config.learning() {
-                Learning::Only { names, .. } => names.iter().any(|own| own.takes(name.as_str())),
+                Learning::Only { names, except, .. } => {
+                    let listed = names.iter().any(|own| own.takes(name.as_str()));
+                    listed && !except.lists(name.as_str())
+                }
                 Learning::Anything | Learning::FullTunnel => false,
             })
     }
@@ -167,29 +167,26 @@ mod tests {
     async fn only_what_i_list_is_listed() {
         let dir = tempfile::tempdir().unwrap();
         let m = manager(dir.path());
-        let names = vec![crate::pattern::Entry::read("**.initech.example").unwrap()];
-        let managed = crate::policy::Managed {
-            organisation: "Initech IT".into(),
-            learning: Learning::Only {
-                names,
-                nets: Vec::new(),
-            },
-            sign_in: None,
-            file: std::path::PathBuf::new(),
-        };
+        let own: crate::own::OwnTunnel = serde_json::from_str(
+            r#"{"name": "initech", "display_name": "Initech", "gateway": "vpn.initech.example",
+                "protocol": "anyconnect", "mode": "list", "list": ["**.initech.example"],
+                "except": ["nina.initech.example"]}"#,
+        )
+        .unwrap();
         for entry in m.tunnels.lock().unwrap().values_mut() {
-            entry.config.managed = Some(managed.clone());
+            entry.config.own = Some(own.clone());
         }
         assert!(!m.lists(&name("git.initech.example")), "its tunnel is off");
         m.set_routed("initech", true);
         assert_eq!(m.listed_domains(), ["initech.example"]);
         assert!(m.lists(&name("git.initech.example")));
         assert!(!m.lists(&name("www.example.org")));
-        m.set_setting("never", "nina.initech.example")
+        assert!(!m.lists(&name("nina.initech.example")), "left out");
+        m.set_setting("never", "wiki.initech.example")
             .await
             .unwrap();
-        assert!(!m.lists(&name("nina.initech.example")));
-        assert!(m.lists(&name("git.initech.example")));
+        assert!(!m.asks_tunnels("wiki.initech.example"));
+        assert!(m.asks_tunnels("git.initech.example"));
     }
 
     /// A public name is never asked of a company because the network's DNS

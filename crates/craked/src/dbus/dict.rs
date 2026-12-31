@@ -41,7 +41,7 @@ pub(super) fn to_dict(s: &Snapshot) -> HashMap<String, OwnedVariant> {
     );
     // What a managed tunnel may learn: names and networks (Settings, Managed by IT).
     let learn = match s.config.learning() {
-        crate::policy::Learning::Only { names, nets } => names
+        crate::policy::Learning::Only { names, nets, .. } => names
             .iter()
             .map(ToString::to_string)
             .chain(nets.iter().map(|n| n.to_string()))
