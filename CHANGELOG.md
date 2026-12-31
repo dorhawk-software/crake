@@ -13,6 +13,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Better
 
+- **Scrollbars stay clear of the text.** They stand in the margin beside a
+  list, and nothing moves when they appear. A long list in Traffic ends
+  in the middle of a row, so you can see there’s more.
+
 - **See why a host took the tunnel.** Open a log entry to compare the
   direct and tunnel attempts. Repeated misses stay together. You can
   review the day’s matching entries before copying them for helpdesk.

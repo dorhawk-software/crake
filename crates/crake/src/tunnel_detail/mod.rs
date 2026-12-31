@@ -303,7 +303,8 @@ impl Render for TunnelDetail {
             .test_support()
             .child(top)
             .child(self.hosts(&tunnel, &rows, failed, &t, window, cx));
-        let body = crate::controls::over("body", body, &body_scroll, window, cx);
+        let bar = crate::controls::Bar::in_margin(&body_scroll, px(24.));
+        let body = crate::controls::over("body", body, bar, window, cx);
 
         let card = div()
             .id("tunnel-detail")

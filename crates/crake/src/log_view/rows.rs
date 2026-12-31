@@ -24,7 +24,7 @@ impl Outgoing {
             .top_0()
             .left_0()
             .w_full()
-            .px(px(LIST_INSET))
+            .px(px(LIST_INSET + ROW_INSET))
             .pt(px(8.));
         for (i, r) in self.entries.iter().enumerate() {
             let edges = Edges {
@@ -149,8 +149,7 @@ impl Log {
         let height = previous.map(|h| self.motion.height(&key, h, window, cx));
         let handle = cx.weak_entity();
         div()
-            .mx(px(-12.))
-            .px(px(12.))
+            .px(px(ROW_INSET))
             .when_some(height, |frame, h| frame.h(h).overflow_y_hidden())
             .on_children_prepainted(move |children, window, _| {
                 let h = children[0].size.height;
@@ -353,8 +352,11 @@ struct Routed {
     host: String,
 }
 
-/// The rows' inset from the window's edges (px).
-const LIST_INSET: f32 = 20.;
+/// The rows' inset from the window's edges (px); the scrollbar stands in
+/// the middle of the right one.
+pub(super) const LIST_INSET: f32 = 20.;
+/// A row's text from the ends of its highlight.
+const ROW_INSET: f32 = 12.;
 
 /// Which row: the same one while new rows come in above it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -392,8 +394,8 @@ pub(super) fn raced(model: &Model) -> std::collections::HashSet<RowKey> {
 fn tint(color: gpui_kit::Rgba) -> Div {
     div()
         .absolute()
-        .left(px(-12.))
-        .right(px(-12.))
+        .left(px(-ROW_INSET))
+        .right(px(-ROW_INSET))
         .top(px(4.))
         .bottom(px(4.))
         .rounded(px(8.))

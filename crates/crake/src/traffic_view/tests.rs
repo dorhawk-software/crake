@@ -123,6 +123,31 @@ fn a_disconnected_tunnel_cannot_undo_a_stale_live_row(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn the_list_ends_where_its_button_does_and_shows_half_a_row_more(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    cx.update(|cx| cx.set_reduce_motion(true));
+    cx.update_window(w.window, |_, window, cx| {
+        window.render_frame(cx);
+        let list = window.find("destinations").bounds();
+        let row = window.find(("inspect", 5_usize)).bounds();
+        assert!(
+            row.top() < list.bottom() && row.bottom() > list.bottom(),
+            "the sixth host {row:?} is cut by {list:?}"
+        );
+        assert_eq!(list.right() - row.right(), px(20.), "the bar's margin");
+    })
+    .unwrap();
+    w.click(name("way:ACME"), cx);
+    cx.update_window(w.window, |_, window, cx| {
+        window.render_frame(cx);
+        let row = window.find(("inspect", 0_usize)).bounds();
+        assert_eq!(row.right(), window.find("show-all").bounds().right());
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
 fn picking_the_last_host_reveals_its_row(cx: &mut TestAppContext) {
     let w = open(cx);
     w.feed(cx);

@@ -50,6 +50,12 @@ mod tests_update;
 
 pub const WIDTH: f32 = 452.;
 
+/// The panel's sides: the rows' highlights end there, and the scrollbar
+/// stands in the middle of the right one.
+const SIDE: f32 = 16.;
+/// A row's text from the ends of its highlight.
+const ROW_INSET: f32 = 8.;
+
 /// Initial estimate before the measured fit, including the routing summary.
 const HEADER: f32 = 52.;
 const CHART: f32 = 124.;
@@ -222,8 +228,9 @@ impl Render for Panel {
                         .child(self.chart(model, &t, window, cx))
                         .child(self.tunnels(model, &t, cx))
                         .child(self.decisions(model, &t, window, cx))
-                        .track_scroll(&panel_middle_scroll),
-                    &panel_middle_scroll,
+                        .track_scroll(&panel_middle_scroll)
+                        .test_support(),
+                    crate::controls::Bar::in_margin(&panel_middle_scroll, px(SIDE)),
                     window,
                     cx,
                 ))

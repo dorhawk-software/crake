@@ -210,7 +210,7 @@ impl Render for Log {
                         .child(body)
                         .track_scroll(&days_scroll)
                         .test_support(),
-                    &days_scroll,
+                    crate::controls::Bar::in_margin(&days_scroll, px(rows::LIST_INSET)),
                     window,
                     cx,
                 )

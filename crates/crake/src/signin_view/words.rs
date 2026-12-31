@@ -13,6 +13,8 @@ use super::*;
 const LINES_SHOWN: f32 = 12.;
 /// A line of the client's words.
 const LINE: f32 = 19.;
+/// The box's sides; the scrollbar stands in the middle of the right one.
+const SIDE: f32 = 14.;
 /// A gradient's angle: from the top down.
 const DOWN: f32 = 180.;
 
@@ -34,6 +36,7 @@ impl SignIn {
         }
         let mut lines = div()
             .id("client-words")
+            .pr(px(SIDE))
             .max_h(px(LINE * LINES_SHOWN))
             .overflow_y_scroll()
             .track_scroll(&self.words_scroll)
@@ -53,10 +56,12 @@ impl SignIn {
         if let Some(question) = question {
             lines = lines.child(line(question, t.ink).font_weight(FontWeight::BOLD));
         }
+        let bar = crate::controls::Bar::in_margin(&self.words_scroll, px(SIDE));
+        let lines = crate::controls::over("client-words", lines, bar, window, cx).mr(px(-SIDE));
         let shown = div()
             .mt(px(14.))
             .py(px(10.))
-            .px(px(14.))
+            .px(px(SIDE))
             .rounded(px(8.))
             .bg(t.surface)
             .flex()
@@ -64,18 +69,7 @@ impl SignIn {
             .when(!before.is_empty(), |b| {
                 b.child(self.fold(words.fold_label(self.earlier), t.ink, cx))
             })
-            .child(
-                div()
-                    .relative()
-                    .child(crate::controls::over(
-                        "client-words",
-                        lines,
-                        &self.words_scroll,
-                        window,
-                        cx,
-                    ))
-                    .child(self.fade(t.surface)),
-            );
+            .child(div().relative().child(lines).child(self.fade(t.surface)));
         Some(shown)
     }
 

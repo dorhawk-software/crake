@@ -118,6 +118,12 @@ fn a_tray_time_reveals_the_row_even_after_a_search(cx: &mut TestAppContext) {
         window.render_frame(cx);
         let row = window.find("log-destination").bounds();
         let list = window.find("days").bounds();
+        assert_eq!(
+            list.right() - row.right(),
+            px(20.),
+            "the scrollbar's margin"
+        );
+        assert_eq!(row.left() - list.left(), px(20.));
         assert!(
             row.top() >= list.top() - px(1.) && row.bottom() <= list.bottom() + px(1.),
             "target {row:?} outside log {list:?}"
@@ -442,7 +448,7 @@ fn a_press_opens_a_rows_race(cx: &mut TestAppContext) {
         let summary = window.find(row.clone()).bounds();
         assert_eq!(
             summary.left(),
-            window.find("days").bounds().left() + px(116.),
+            window.find("days").bounds().left() + px(128.),
             "time and rail are outside the button"
         );
         let badge = window.find(show_in.clone()).bounds();

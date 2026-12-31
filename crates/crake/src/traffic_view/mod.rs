@@ -77,8 +77,16 @@ use crate::focus::Keys as _;
 use crate::motion::HoverExt as _;
 
 pub const WIDTH: f32 = 920.;
+/// The window's height with its whole list, and with a host less where the
+/// screen is lower: the list scrolls, the window around it needn't.
+const HEIGHT: f32 = 957.;
+const LOWER: f32 = HEIGHT - inspect::STEP;
+
 /// The window's height, at most the screen's.
-pub const HEIGHT: f32 = 905.;
+pub fn height() -> f32 {
+    let fits = crate::place::window_height(HEIGHT);
+    if fits < HEIGHT { fits.min(LOWER) } else { fits }
+}
 /// craked is asked this often while the window is open.
 const POLL: Duration = Duration::from_secs(1);
 /// Each tunnel's hosts ("Where things go"), every this many looks.
@@ -210,7 +218,7 @@ impl Traffic {
             flows: Flows::default(),
             settled: false,
             unfolded: HashSet::new(),
-            max_height: crate::place::window_height(HEIGHT),
+            max_height: height(),
             // Focused as it opens: the keyboard reaches it (Tab, Escape).
             focus: {
                 let focus = cx.focus_handle();
@@ -617,7 +625,13 @@ impl Render for Traffic {
             .child(div().pt(px(1.)).child(graph))
             .child(self.strip(&model, &t, cx))
             .child(lower);
-        let body = crate::controls::over("body", body, &body_scroll, window, cx);
+        let body = crate::controls::over(
+            "body",
+            body,
+            crate::controls::Bar::in_margin(&body_scroll, px(20.)),
+            window,
+            cx,
+        );
         div()
             .id("traffic")
             .track_focus(&self.focus)

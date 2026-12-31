@@ -260,7 +260,7 @@ impl Render for SignIn {
                     .track_scroll(&card_scroll)
                     .child(card.child(fit_window(room)))
                     .test_support(),
-                &card_scroll,
+                crate::controls::Bar::in_margin(&card_scroll, px(20.)),
                 window,
                 cx,
             ))

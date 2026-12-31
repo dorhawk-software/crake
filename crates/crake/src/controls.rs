@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use gpui_kit::component::scroll::ScrollableElement as _;
+use gpui_kit::component::scroll::{Scrollbar, ScrollbarThumbStyle};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Animation, AnimationExt as _, App, DispatchPhase, Div, ElementId, Entity, FontWeight,
@@ -300,6 +300,57 @@ const BAR_IN: Duration = Duration::from_millis(150);
 const BAR_HOLD: Duration = Duration::from_millis(300);
 const BAR_OUT: Duration = Duration::from_millis(300);
 
+/// A thumb in a margin, and once it's pointed at or held.
+const THUMB: Pixels = px(4.);
+const THUMB_HELD: Pixels = px(6.);
+
+/// What an area's scrollbar moves, and where it stands.
+pub struct Bar<'a> {
+    scroll: &'a ScrollHandle,
+    margin: Option<Pixels>,
+}
+
+impl<'a> From<&'a ScrollHandle> for Bar<'a> {
+    fn from(scroll: &'a ScrollHandle) -> Self {
+        Self {
+            scroll,
+            margin: None,
+        }
+    }
+}
+
+impl<'a> Bar<'a> {
+    /// In the middle of the margin the area has past its rows: as far from
+    /// them as from the edge, and all of the margin takes hold of it
+    /// (DESIGN.md, Scrollbars).
+    pub fn in_margin(scroll: &'a ScrollHandle, margin: Pixels) -> Self {
+        Self {
+            scroll,
+            margin: Some(margin),
+        }
+    }
+
+    fn drawn(self) -> Scrollbar {
+        let bar = Scrollbar::vertical(self.scroll);
+        let Some(margin) = self.margin else {
+            return bar;
+        };
+        let centred = move |thumb: ScrollbarThumbStyle, width: Pixels| {
+            thumb
+                .width(width)
+                .inset((margin - width) / 2.)
+                .radius(width / 2.)
+        };
+        bar.styles(|styles| {
+            styles
+                .track(|track| track.width(margin))
+                .thumb(|thumb| centred(thumb, THUMB))
+                .thumb_hover(|thumb| centred(thumb, THUMB_HELD))
+                .thumb_active(|thumb| centred(thumb, THUMB_HELD))
+        })
+    }
+}
+
 /// Whether the pointer is over a scrolling area, since when, and how many
 /// times it came or went (each turn starts its fade afresh).
 #[derive(Clone, Copy, Default)]
@@ -316,10 +367,10 @@ struct Pointed {
 /// the bar's thin strip, not at what scrolls (the user saw it stay on
 /// after leaving the window over it, 2026-10-21): the bar is drawn always
 /// (`Theme::sync_components`), and shown here.
-pub fn over(
+pub fn over<'a>(
     id: &'static str,
     area: impl IntoElement,
-    scroll: &ScrollHandle,
+    bar: impl Into<Bar<'a>>,
     window: &mut Window,
     cx: &mut App,
 ) -> Stateful<Div> {
@@ -341,7 +392,7 @@ pub fn over(
                 .inset_0()
                 .test_support(),
         )
-        .vertical_scrollbar(scroll);
+        .child(bar.into().drawn());
     let fading = pointed
         .at
         .is_some_and(|at| at.elapsed() < BAR_HOLD + BAR_OUT);
@@ -427,5 +478,5 @@ pub fn over_shown(area: impl IntoElement, scroll: &ScrollHandle) -> Div {
         .flex_col()
         .min_h_0()
         .child(area)
-        .vertical_scrollbar(scroll)
+        .child(Bar::from(scroll).drawn())
 }

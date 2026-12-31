@@ -3,6 +3,10 @@ use super::families::{FAMILIES, Family, Protocol, Scene};
 use super::*;
 use crate::motion::HoverExt as _;
 
+/// Between the apps and the chosen one's guide; the list's scrollbar
+/// stands in the middle of it.
+const GAP: f32 = 20.;
+
 struct FamilyList {
     list: Stateful<Div>,
     empty: bool,
@@ -312,17 +316,20 @@ impl NewTunnel {
                 div()
                     .mt(px(16.))
                     .flex()
-                    .gap(px(20.))
+                    .gap(px(GAP))
                     .items_start()
-                    .child(div().flex_1().min_w_0().child(self.search_box(t)).child(
-                        crate::controls::over(
-                            "families",
-                            list.test_support(),
-                            &self.family_scroll,
-                            window,
-                            cx,
+                    .child(
+                        div().flex_1().min_w_0().child(self.search_box(t)).child(
+                            crate::controls::over(
+                                "families",
+                                list.pr(px(GAP)).test_support(),
+                                crate::controls::Bar::in_margin(&self.family_scroll, px(GAP)),
+                                window,
+                                cx,
+                            )
+                            .mr(px(-GAP)),
                         ),
-                    ))
+                    )
                     .child(div().flex_1().min_w_0().child(guide)),
             )
     }

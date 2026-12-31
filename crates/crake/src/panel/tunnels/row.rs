@@ -104,8 +104,8 @@ impl RenderOnce for TunnelRow {
             .child(switch(("track", i), self.on, &t));
         div()
             .relative()
-            .mx(px(8.))
-            .px(px(8.))
+            .mx(px(SIDE))
+            .px(px(ROW_INSET))
             .py(px(8.))
             .min_h(px(58.))
             // practices-allow pop: fixed spacing between rows, independent of tunnel state

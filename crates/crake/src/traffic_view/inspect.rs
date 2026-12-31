@@ -8,6 +8,15 @@ use crake_proto::{
 };
 use gpui_kit::ScrollHandle;
 
+/// The list's sides; its scrollbar stands in the middle of the right one.
+const MARGIN: f32 = 20.;
+const ROW: f32 = 59.;
+const ROWS_APART: f32 = 8.;
+/// From one host to the next.
+pub(super) const STEP: f32 = ROW + ROWS_APART;
+/// Five hosts and a half: the half says there are more.
+const ROWS_SHOWN: f32 = 5.5;
+
 #[derive(Default)]
 pub(super) struct Inspection {
     trigger: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
@@ -139,6 +148,16 @@ impl Traffic {
         div().flex().child(left).child(right)
     }
 
+    /// A host less where the screen is too low for the whole window.
+    fn list_height(&self) -> f32 {
+        let shown = if self.max_height < HEIGHT {
+            ROWS_SHOWN - 1.
+        } else {
+            ROWS_SHOWN
+        };
+        shown * STEP
+    }
+
     fn list(&self, rows: &[Row], row: &Row, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let state = &self.inspection;
         let t = Theme::current(cx);
@@ -167,10 +186,10 @@ impl Traffic {
             ));
         let list = div()
             .id("destinations")
-            .h(px(316.))
+            .h(px(self.list_height()))
             .overflow_y_scroll()
             .track_scroll(&state.scroll)
-            .pr(px(27.))
+            .pr(px(MARGIN))
             .children(
                 rows.iter()
                     .enumerate()
@@ -182,16 +201,19 @@ impl Traffic {
         div()
             .w(px(543.))
             .flex_none()
-            .px(px(20.))
+            .px(px(MARGIN))
             .py(px(16.))
             .child(heading)
-            .child(crate::controls::over(
-                "hosts-live",
-                list,
-                &state.scroll,
-                window,
-                cx,
-            ))
+            .child(
+                crate::controls::over(
+                    "hosts-live",
+                    list,
+                    crate::controls::Bar::in_margin(&state.scroll, px(MARGIN)),
+                    window,
+                    cx,
+                )
+                .mr(px(-MARGIN)),
+            )
     }
     fn picker(&self, rows: &[Row], dest: &Destination, t: &Theme, cx: &mut Context<Self>) -> Div {
         let to = dest.clone();
@@ -461,8 +483,8 @@ fn destination(
         .items_center()
         .px(px(12.))
         .gap(px(8.))
-        .h(px(59.))
-        .mb(px(8.))
+        .h(px(ROW))
+        .mb(px(ROWS_APART))
         .rounded(px(6.))
         .cursor_pointer()
         .keys()

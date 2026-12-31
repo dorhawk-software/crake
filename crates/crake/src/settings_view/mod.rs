@@ -331,7 +331,7 @@ impl Render for Settings {
                                 }),
                         )
                         .track_scroll(&settings_main_scroll),
-                    &settings_main_scroll,
+                    crate::controls::Bar::in_margin(&settings_main_scroll, px(16.)),
                     window,
                     cx,
                 )

@@ -125,6 +125,12 @@ fn a31_details_wash_includes_the_independent_switch(cx: &mut TestAppContext) {
         let detail = window.find(("panel-detail", 0_usize)).bounds();
         assert_eq!(wash.left(), detail.left() - px(8.));
         assert_eq!(wash.right(), switch.right() + px(8.));
+        let middle = window.find("panel-middle").bounds();
+        assert_eq!(
+            middle.right() - wash.right(),
+            px(16.),
+            "the scrollbar's margin"
+        );
         assert_eq!(switch.left() - detail.right(), px(10.));
         assert_eq!(switch.size.height, px(36.));
         assert_eq!(wash.center().y, switch.center().y);

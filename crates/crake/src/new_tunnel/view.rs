@@ -244,7 +244,7 @@ impl Render for NewTunnel {
                     })
                     .track_scroll(&new_tunnel_body_scroll)
                     .test_support(),
-                &new_tunnel_body_scroll,
+                crate::controls::Bar::in_margin(&new_tunnel_body_scroll, px(24.)),
                 window,
                 cx,
             ))

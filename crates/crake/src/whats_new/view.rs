@@ -274,7 +274,7 @@ impl Render for WhatsNew {
                         .track_scroll(&self.scroll)
                         .child(body)
                         .test_support(),
-                    &self.scroll,
+                    crate::controls::Bar::in_margin(&self.scroll, px(20.)),
                     window,
                     cx,
                 )

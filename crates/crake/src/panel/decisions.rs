@@ -56,7 +56,7 @@ impl Panel {
                     .child(
                         div()
                             .relative()
-                            .mx(px(16.))
+                            .mx(px(SIDE + ROW_INSET))
                             .pl(px(GUTTER))
                             .pb(px(14.))
                             .when(i != last, |d| {
@@ -284,7 +284,7 @@ impl Panel {
                 cx.notify();
             }))
             .relative()
-            .mx(px(16.))
+            .mx(px(SIDE + ROW_INSET))
             .pl(px(GUTTER))
             .pr(px(4.))
             .py(px(10.))
@@ -293,8 +293,8 @@ impl Panel {
                     div()
                         .id(("linked-history", i))
                         .absolute()
-                        .left(px(-8.))
-                        .right(px(-8.))
+                        .left(px(-ROW_INSET))
+                        .right(px(-ROW_INSET))
                         .top_0()
                         .bottom_0()
                         .rounded(px(6.))

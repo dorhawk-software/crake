@@ -559,7 +559,7 @@ pub(super) fn open_traffic(cx: &mut App) {
     }
     let shell = cx.global::<Shell>();
     let (model, requests) = (shell.model.clone(), shell.requests.clone());
-    let height = place::window_height(traffic_view::HEIGHT);
+    let height = traffic_view::height();
     let bounds = centered(traffic_view::WIDTH, height, cx);
     let opened = cx.open_window(
         WindowOptions {

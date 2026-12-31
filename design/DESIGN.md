@@ -300,6 +300,19 @@ content, never taking its width (`controls::over`,
 `Theme::sync_components`). Not gpui-kit's own "hover", which means
 pointing at the bar's strip, not at what scrolls.
 
+The bar belongs to the margin (approved by the user, 2026-12-31, from
+design/proposals/tray-redesign.html, Traffic): it stands exactly in the
+middle of the margin past the rows, so its room is there whether it shows
+or not and the rows never move. A 4 px thumb, 6 px once pointed at or
+held; the whole margin takes hold of it. The rows end where the heading's
+button ends. A list that scrolls is cut in the middle of a row, so it says
+there's more before the bar does; rows that all fit have no bar
+(`controls::Bar::in_margin`). In every window that scrolls (approved the
+same day). Highlights end at the margin, never in it: a row's text stands
+12 px inside its highlight in the Log and Traffic, 8 px in the tray panel,
+so the panel's tunnels and decisions start 8 px in from its headings.
+Drop-downs, which have no margin, keep the bar over their rows.
+
 **What's new** (design/proposals/whats-new.html, chosen by the user
 2026-10-21): after an update, the panel's notice, neutral (the surface
 tint: nothing needs you, nothing was decided). The window: every window's
@@ -604,7 +617,7 @@ mark as dorhawk.software/crake's.
   connected."), so the list doesn't move between tabs. An empty tab names
   its tunnel: "Nothing learned through ACME yet."
 - The log's routed row, pointed at or focused, shows **Show in ACME** in its
-  badge's place (a small action), tinted `navHover` to the window's edges;
+  badge's place (a small action), tinted `navHover` up to the margin;
   it opens tunnel detail on that host's row.
 - The panel's moments (`tray-panel.html?moment=…`): Crake's **first route**
   gets a notice under its row, once per install ("Crake's first route." /
