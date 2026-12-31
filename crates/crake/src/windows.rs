@@ -715,6 +715,11 @@ mod tests {
     fn start_app(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
         cx.update(|cx| {
+            // As main does before it starts; never written to the disk.
+            cx.set_global(crate::prefs::Prefs {
+                scratch: true,
+                ..Default::default()
+            });
             crate::start(
                 cx,
                 crate::Setup {

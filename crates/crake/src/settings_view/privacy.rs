@@ -14,7 +14,7 @@ impl Settings {
         let keep = select(
             self,
             "keep",
-            px(142.),
+            px(148.),
             &[
                 ("1", "1 day"),
                 ("7", "7 days"),
@@ -27,7 +27,10 @@ impl Settings {
             |this, value, _| this.set("log_days", value),
         );
         let clear = if self.confirm_clear {
-            asked(t)
+            div()
+                .py(px(16.))
+                .border_t_1()
+                .border_color(t.line)
                 .child(
                     div()
                         .text_size(px(15.))
@@ -78,64 +81,26 @@ impl Settings {
             )
             .into_any_element()
         };
-        let keep_title = self.title(Titled::KeepLog, t, cx);
-        div()
-            .child(
-                div()
-                    .mt(px(14.))
-                    .py(px(12.))
-                    .px(px(14.))
-                    .rounded(px(8.))
-                    // A statement, not a decision: surface, no icon.
-                    .bg(t.surface)
-                    .child(
-                        div()
-                            .text_size(px(15.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child("Everything Crake decides stays on this machine."),
-                    )
-                    .child(sub(
-                        "It sends nothing to anyone, including the people who make it. Your tunnels\u{2019} gateways see what passes through them, as with any VPN.",
-                        t,
-                    )),
-            )
-            .child(
-                group()
-                    .mt(px(4.))
-                    .child(
-                        div()
-                            .py(px(16.))
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(16.))
-                                    .child(
-                                        div().flex_1().child(keep_title.line).child(
-                                            div()
-                                                .mt(px(2.))
-                                                .font_family(fonts::MONO)
-                                                .text_size(px(13.))
-                                                .text_color(t.muted)
-                                                .child(crake_proto::LOG_PATH),
-                                        ),
-                                    )
-                                    .child(keep),
-                            )
-                            .children(keep_title.card),
-                    )
+        group()
                     .child(row(
                         self.title(Titled::HideNames, t, cx),
-                        Some("Copy for helpdesk and reports leave out the hosts you reached."),
+                        Some("Leaves out the hosts you reached. Reports still show the addresses of this computer, its router and its VPNs."),
                         toggle("hide-hosts", hide, t)
-                            .on_click(cx.listener(move |_, _, _, cx| {
+                            .map(|b|self.focus_match(Titled::HideNames,b))
+                            .keys()
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.follow(Titled::HideNames);
                                 Self::pref(cx, |p| p.hide_hosts = !hide);
                             }))
                             .test_support(),
-                        true,
+                        false,
                         t,
                     ))
-                    .child(clear),
-            )
+                    .child(row(self.title(Titled::KeepLog,t,cx),Some("“Don’t keep a log” keeps only the current session in memory."),keep,true,t))
+                    .child(clear)
+                    .child(div().border_t_1().border_color(t.line).py(px(16.))
+                        .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child("What stays on this machine"))
+                        .child(sub("Crake keeps its decisions here. Your gateways see what passes through them, as with any VPN.",t))
+                        .child(div().mt(px(4.)).font_family(fonts::MONO).text_size(px(13.)).text_color(t.muted).child(crake_proto::LOG_PATH)))
     }
 }

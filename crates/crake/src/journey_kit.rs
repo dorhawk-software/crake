@@ -268,7 +268,7 @@ pub(crate) fn sign_in(cx: &mut TestAppContext) {
     click(cx, w, "continue");
 }
 
-/// Settings → Diagnostics → "Save a report…": the file the platform's
+/// Settings → Diagnostics → "Save report…": the file the platform's
 /// dialog gives, written once craked has said its part. Its text; Settings
 /// closed again.
 pub(crate) fn save_a_report(cx: &mut TestAppContext) -> String {

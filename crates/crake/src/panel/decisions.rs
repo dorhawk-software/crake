@@ -318,7 +318,7 @@ impl Panel {
                             .min_w_0()
                             .text_size(px(14.))
                             .line_height(px(20.))
-                            .child(crate::said::said(&d.entry.message).tray_message()),
+                            .child(crate::said::said(&d.entry.message).small_hosts()),
                     )
                     .child(time)
                     .test_support(),

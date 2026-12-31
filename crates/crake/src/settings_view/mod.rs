@@ -18,12 +18,18 @@ use crate::theme::{Theme, fonts};
 
 mod about;
 mod diagnostics;
+mod examples;
 mod general;
 mod learning;
 mod managed;
 mod names;
+mod peek;
+mod preview;
 mod privacy;
+mod reveal;
+mod search;
 mod titles;
+mod transitions;
 mod tray_row;
 mod tunnels;
 mod widgets;
@@ -32,7 +38,7 @@ mod widgets;
 mod tests;
 
 // What the sections share.
-use self::about::{about, bird};
+use self::about::about;
 use self::managed::managed;
 use self::titles::Titled;
 use self::widgets::{Title, group, row, row_below, select, sub, toggle};
@@ -56,7 +62,7 @@ pub enum Section {
 }
 
 /// Above the sidebar's heading (settings.html), where no window buttons sit.
-const NAV_TOP: f32 = 16.;
+const NAV_TOP: f32 = 20.;
 
 impl Section {
     const ALL: [Section; 8] = [
@@ -85,7 +91,7 @@ impl Section {
         match self {
             Self::Tunnels => (
                 "Tunnels",
-                "The VPNs Crake can use, in the order it tries them.",
+                "Crake skips tunnels that are off.",
                 "crake/section-tunnels.svg",
             ),
             Self::General => (
@@ -100,7 +106,7 @@ impl Section {
             ),
             Self::Names => (
                 "Names",
-                "Which DNS answers which names.",
+                "DNS looks up the address of a site. Whoever does the lookup sees its name.",
                 "crake/section-names.svg",
             ),
             Self::Privacy => (
@@ -115,7 +121,7 @@ impl Section {
             ),
             Self::Diagnostics => (
                 "Diagnostics",
-                "When something isn\u{2019}t working and someone is looking into it with you.",
+                "What to share with someone helping you.",
                 "crake/section-diagnostics.svg",
             ),
             Self::About => (
@@ -169,21 +175,30 @@ pub struct Settings {
     model: Entity<Model>,
     requests: async_channel::Sender<Request>,
     section: Section,
+    transitions: transitions::Transitions,
+    search: Entity<InputState>,
+    scroll: gpui_kit::ScrollHandle,
+    internal: bool,
+    online: bool,
+    sample_report: bool,
     /// The select whose options are showing.
     open_select: Option<&'static str>,
-    /// Add was pressed on the never list.
-    adding_never: bool,
+    rule_error: Option<&'static str>,
     never_input: Entity<InputState>,
     /// "Clear log…" was pressed once: ask before clearing.
     confirm_clear: bool,
     /// "Remove…" was pressed on this tunnel: ask before removing.
     removing: Option<String>,
     /// The setting whose plain-words explanation is showing.
-    hint: Option<Titled>,
+    hints: std::collections::HashSet<Titled>,
+    /// What the examples are looked at with, where it isn't the setting.
+    peeks: std::collections::HashMap<Titled, peek::Choice>,
     /// Diagnostics' report: where it stands, said under its row while
     /// Diagnostics is shown (`Report::left`).
     report: diagnostics::Report,
     focus: FocusHandle,
+    target: FocusHandle,
+    found: Option<Titled>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -194,12 +209,13 @@ impl gpui_kit::EventEmitter<Close> for Settings {}
 
 impl Render for Settings {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let settings_main_scroll = crate::controls::scroll_handle("settings-main", window, cx);
+        let settings_main_scroll = self.scroll.clone();
         let t = Theme::current(cx);
         let model = self.model.read(cx).clone();
         let (title, lede, _) = self.section.info();
+        self.update_transitions(window, cx);
         let body: AnyElement = match self.section {
-            Section::Tunnels => self.tunnels(&model, &t, cx).into_any_element(),
+            Section::Tunnels => self.tunnels(&model, &t, window, cx).into_any_element(),
             Section::General => self.general(&t, cx).into_any_element(),
             Section::Learning => self.learning(&model, &t, window, cx).into_any_element(),
             Section::Names => self.names(&model, &t, cx).into_any_element(),
@@ -232,9 +248,14 @@ impl Render for Settings {
                 if crate::focus::closes_window(e) {
                     cx.emit(Close);
                 } else if e.keystroke.key == "escape" {
-                    if this.open_select.is_some() || this.adding_never || this.confirm_clear {
+                    if this.open_select.is_some()
+                        || this.rule_error.is_some()
+                        || this.confirm_clear
+                        || this.removing.is_some()
+                    {
                         this.open_select = None;
-                        this.adding_never = false;
+                        this.rule_error = None;
+                        this.removing = None;
                         this.confirm_clear = false;
                         cx.notify();
                     } else {
@@ -252,10 +273,10 @@ impl Render for Settings {
                         .min_w_0()
                         .h_full()
                         .overflow_y_scroll()
-                        .pt(px(14.))
-                        .pr(px(16.))
+                        .pt(px(24.))
+                        .pr(px(24.))
                         .pb(px(32.))
-                        .pl(px(36.))
+                        .pl(px(24.))
                         .child(
                             // No title bar: the window moves by this top strip
                             // and the heading (not by its controls: a drag
@@ -263,6 +284,9 @@ impl Render for Settings {
                             // With macOS's own buttons (`chrome`) it stays, empty:
                             // the page keeps its place.
                             div()
+                                .absolute()
+                                .top(px(8.))
+                                .right(px(8.))
                                 .h(px(32.))
                                 .flex()
                                 .justify_end()
@@ -280,12 +304,12 @@ impl Render for Settings {
                         )
                         .child(
                             div()
-                                .max_w(px(660.))
-                                .pr(px(20.))
+                                .w_full()
+                                .opacity(self.transitions.page_opacity())
                                 .child(
                                     div()
-                                        .text_size(px(26.))
-                                        .line_height(px(38.))
+                                        .text_size(px(21.))
+                                        .line_height(px(28.))
                                         .font_weight(FontWeight::BOLD)
                                         .on_mouse_down(
                                             gpui_kit::MouseButton::Left,
@@ -352,27 +376,19 @@ impl Settings {
     ) -> Self {
         let never_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("Host, network or **.name"));
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Find a setting"));
         let subscriptions = vec![
+            cx.subscribe_in(
+                &search,
+                window,
+                |this, _, event: &InputEvent, window, cx| this.find(event, window, cx),
+            ),
             cx.observe(&model, |_, _, cx| cx.notify()),
             cx.observe_global::<Prefs>(|_, cx| cx.notify()),
             cx.subscribe_in(
                 &never_input,
                 window,
-                |this, input, event: &InputEvent, window, cx| {
-                    if let InputEvent::PressEnter { .. } = event {
-                        let item = input.read(cx).value().trim().to_owned();
-                        if !item.is_empty() {
-                            let mut list = this.model.read(cx).setting_list("never");
-                            if !list.contains(&item) {
-                                list.push(item);
-                                this.set("never", list.join("\n"));
-                            }
-                        }
-                        input.update(cx, |f, cx| f.set_value("", window, cx));
-                        this.adding_never = false;
-                        cx.notify();
-                    }
-                },
+                |this, _, event: &InputEvent, window, cx| this.edit_rule(event, window, cx),
             ),
             cx.observe_window_appearance(window, |_, _, cx| {
                 Theme::current(cx).sync_components(cx);
@@ -385,17 +401,23 @@ impl Settings {
             model,
             requests,
             section,
+            transitions: Default::default(),
+            search,
+            scroll: gpui_kit::ScrollHandle::new(),
+            online: false,
+            sample_report: false,
+            internal: false,
             open_select: crate::controls::opened(),
-            adding_never: false,
+            rule_error: None,
             never_input,
             confirm_clear: false,
             removing: None,
-            // CRAKE_HINT=<setting> (development): that explanation shows.
-            hint: std::env::var("CRAKE_HINT")
-                .ok()
-                .and_then(|h| Titled::named(&h)),
+            hints: section.initial_examples(),
+            peeks: Default::default(),
             report: diagnostics::Report::shown(),
             focus,
+            target: cx.focus_handle().tab_index(0).tab_stop(true),
+            found: None,
             _subscriptions: subscriptions,
         }
     }
@@ -429,7 +451,8 @@ impl Settings {
         };
         let mut nav = div()
             .id("nav")
-            .w(px(222.))
+            .w(px(224.))
+            .overflow_y_scroll()
             .flex_none()
             .h_full()
             .pt(px(top))
@@ -447,57 +470,87 @@ impl Settings {
                     .flex()
                     .items_center()
                     .gap(px(10.))
-                    .pt(px(4.))
-                    .px(px(10.))
+                    .px(px(12.))
                     .pb(px(16.))
-                    .child(bird(px(22.), "crake/bird.svg", "crake/call.svg", t))
                     .child(
                         div()
-                            .text_size(px(17.))
+                            .text_size(px(21.))
+                            .line_height(px(28.))
                             .font_weight(FontWeight::BOLD)
                             .child("Settings"),
                     )
                     .test_support(),
             );
+        nav = nav.child(
+            div()
+                .id("find-setting")
+                .mx(px(4.))
+                .mb(px(16.))
+                .h(px(34.))
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .px(px(8.))
+                .bg(t.panel)
+                .rounded(px(6.))
+                .border_1()
+                .border_color(t.line_strong)
+                .child(
+                    svg()
+                        .path("crake/search.svg")
+                        .size(px(20.))
+                        .mx(px(-2.))
+                        .text_color(t.muted),
+                )
+                .child(Input::new(&self.search).appearance(false).px(px(0.)))
+                .test_support(),
+        );
+        let query = self.search.read(cx).value();
+        let mut found = false;
         for (i, section) in Section::ALL.into_iter().enumerate() {
+            let Some(hit) = section.hit(&query) else {
+                continue;
+            };
+            found = true;
             let (label, _, icon) = section.info();
             let selected = self.section == section;
             nav = nav.child(
                 div()
                     .id(("section", i))
                     .w_full()
-                    .h(px(34.))
-                    .px(px(10.))
-                    .mb(px(2.))
+                    .py(px(10.))
+                    .px(px(12.))
+                    .mb(px(8.))
                     .flex()
                     .items_center()
-                    .gap(px(10.))
+                    .gap(px(12.))
                     .rounded(px(6.))
                     .when(selected, |b| {
                         b.bg(t.panel).font_weight(FontWeight::SEMIBOLD)
                     })
                     .feedback()
                     .when(!selected, |b| {
-                        b.font_weight(FontWeight::MEDIUM)
+                        b.font_weight(FontWeight::NORMAL)
                             .fill(t.surface, t.nav_hover)
                     })
                     .cursor_pointer()
-                    .child(svg().path(icon).size(px(18.)).text_color(t.ink))
-                    .child(label)
+                    .child(svg().path(icon).size(px(20.)).flex_none().text_color(t.ink))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(label)
+                            .children(hit.map(|s| sub(s.title(), t))),
+                    )
                     .keys()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if this.section == Section::Diagnostics && section != Section::Diagnostics {
-                            this.report.left();
-                        }
-                        this.section = section;
-                        this.open_select = None;
-                        this.adding_never = false;
-                        this.confirm_clear = false;
-                        cx.notify();
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.visit(section, hit, window, cx);
                     }))
                     .test_support(),
             );
         }
-        nav
+        nav.when(!found, |d| {
+            d.child(div().p(px(8.)).child("No matching section."))
+        })
     }
 }

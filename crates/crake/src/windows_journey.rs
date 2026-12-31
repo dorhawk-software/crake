@@ -217,7 +217,7 @@ fn a_day_with_crake_on_windows(cx: &mut TestAppContext) {
     assert!(copied.contains("Sent 10.40.1.10 through ACME."), "{copied}");
     // A routed row's "Show in ACME": tunnel detail, on that host.
     crate::journey_kit::show_in(cx, l, "10.40.1.10");
-    // Settings → Diagnostics → Save a report…: the same decisions, and
+    // Settings → Diagnostics → Save report…: the same decisions, and
     // craked's side of the computer, ACME's name tried through ACME.
     let report = crate::journey_kit::save_a_report(cx);
     assert!(report.contains("Sent 10.40.1.10 through ACME."), "{report}");

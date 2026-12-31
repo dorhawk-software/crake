@@ -32,6 +32,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   the same two strokes as in the tray and the log. In the log, the arrow
   of an undone route now grows out of the day’s line.
 
+- **Find a setting by name, and see what it would do.** Search Settings,
+  then look at an example with another value: who would see a site’s
+  name, or when Crake would try a tunnel. Your setting stays as it is.
+
 - **See why a host took the tunnel.** Open a log entry to compare the
   direct and tunnel attempts. Repeated misses stay together. You can
   review the day’s matching entries before copying them for helpdesk.

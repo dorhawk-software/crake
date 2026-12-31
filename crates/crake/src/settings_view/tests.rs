@@ -62,11 +62,13 @@ impl Opened {
         .unwrap()
     }
 
+    #[track_caller]
     fn request(&self) -> Request {
         self.requests.try_recv().expect("a request")
     }
 
     /// The setting a control asked craked to change.
+    #[track_caller]
     fn setting(&self) -> (String, String) {
         match self.request() {
             Request::Setting(key, value) => (key, value),
@@ -97,8 +99,131 @@ fn every_section_opens(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn rejected_exception_stays_editable(cx: &mut TestAppContext) {
+    let w = open(cx, Section::Learning);
+    for text in [
+        "bad..example",
+        "192.0.2.0/33",
+        "2001:db8::/129",
+        "bad**.example",
+        "192.0.2.0/+1",
+    ] {
+        let input = w.view.read_with(cx, |s, _| s.never_input.clone());
+        cx.update_window(w.window, |_, window, cx| {
+            input.update(cx, |f, cx| f.set_value(text, window, cx));
+        })
+        .unwrap();
+        w.click("add-never", cx);
+        w.quiet();
+        assert!(
+            w.view.read_with(cx, |s, _| s.rule_error.is_some()),
+            "{text}"
+        );
+        assert_eq!(input.read_with(cx, |f, _| f.value()).as_str(), text);
+        cx.update_window(w.window, |_, window, cx| {
+            window.press("backspace", cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+        assert!(
+            w.view.read_with(cx, |s, _| s.rule_error.is_none()),
+            "editing {text} left the old warning"
+        );
+    }
+}
+
+#[gpui_kit::test]
+fn preview_does_not_save_or_send(cx: &mut TestAppContext) {
+    let w = open(cx, Section::Diagnostics);
+    w.click("sample-report", cx);
+    assert!(w.view.read_with(cx, |s, _| s.sample_report));
+    w.click("report-privacy", cx);
+    assert!(w.shown("sharing-example", cx));
+    w.quiet();
+}
+
+#[gpui_kit::test]
+fn grip_moves_only_the_requested_tunnel(cx: &mut TestAppContext) {
+    let w = open(cx, Section::Tunnels);
+    let mut names = w.model.read_with(cx, |m, _| {
+        m.try_order()
+            .iter()
+            .map(|t| t.name.clone())
+            .collect::<Vec<_>>()
+    });
+    names.swap(0, 1);
+    w.click(("move-tunnel", 1usize), cx);
+    assert_eq!(w.setting(), pair("order", &names.join("\n")));
+    w.quiet();
+}
+
+mod examples;
+
+#[gpui_kit::test]
+fn illustrated_examples_are_local(cx: &mut TestAppContext) {
+    let w = open(cx, Section::Learning);
+    w.click("Internal site", cx);
+    w.quiet();
+    w.click(("section", Section::Names.position()), cx);
+    w.click("ACME is on", cx);
+    w.quiet();
+    w.click(("section", Section::Privacy.position()), cx);
+    assert!(w.shown("sharing-example", cx));
+}
+
+/// "See it with" shows another value and changes nothing; the setting
+/// itself, changed, takes the example back to it.
+#[gpui_kit::test]
+fn an_example_is_seen_with_another_value_and_the_setting_stays(cx: &mut TestAppContext) {
+    let w = open(cx, Section::Learning);
+    assert!(w.shown("The public site would stay direct.", cx), "at 3 s");
+    w.click("see:Wait for a direct answer:1 s", cx);
+    assert!(w.shown("Crake would try Nordbank too.", cx));
+    w.quiet();
+    w.click(("wait", 3usize), cx);
+    assert_eq!(w.setting(), pair("probe_wait_secs", "5"));
+    assert!(w.shown("The public site would stay direct.", cx));
+
+    w.click(("section", Section::Names.position()), cx);
+    assert!(w.shown("The name would stay on your computer.", cx));
+    w.click("see:Keep internal names private:Off", cx);
+    assert!(w.shown("Your provider might see the name.", cx));
+    w.click(("section", Section::Learning.position()), cx);
+    w.click(("section", Section::Names.position()), cx);
+    assert!(
+        w.shown("The name would stay on your computer.", cx),
+        "back at the setting after leaving"
+    );
+    w.quiet();
+}
+
+#[gpui_kit::test]
+fn find_a_setting_by_keyboard(cx: &mut TestAppContext) {
+    let w = open(cx, Section::General);
+    w.click("find-setting", cx);
+    cx.update_window(w.window, |_, window, cx| {
+        window.input("direct answer", cx);
+        window.render_frame(cx);
+        window.press("enter", cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(w.shown("Public site", cx));
+    let target = w.view.read_with(cx, |s, _| {
+        assert_eq!(s.found, Some(Titled::DirectWait));
+        s.target.clone()
+    });
+    cx.update_window(w.window, |_, window, _| assert!(target.is_focused(window)))
+        .unwrap();
+    w.quiet();
+}
+
+#[gpui_kit::test]
 fn learning(cx: &mut TestAppContext) {
     let w = open(cx, Section::Learning);
+    // Choosing opens that setting's example, and what's below slides down:
+    // a click on it meanwhile missed, on a busy machine (2026-12-31).
+    cx.update(|cx| cx.set_reduce_motion(true));
     // Wait for a direct answer: 1 s.
     w.click(("wait", 0usize), cx);
     assert_eq!(w.setting(), pair("probe_wait_secs", "1"));
@@ -194,6 +319,8 @@ fn privacy(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn general(cx: &mut TestAppContext) {
     let w = open(cx, Section::General);
+    // Check the settled controls immediately, including removal from tab order.
+    cx.update(|cx| cx.set_reduce_motion(true));
     let bird = cx.read(|cx| cx.global::<Prefs>().show_bird);
     w.click("bird", cx);
     assert!(matches!(w.request(), Request::ShowBird(on) if on == !bird));
@@ -355,6 +482,7 @@ fn a_question_mark_only_where_its_card_says_more() {
         Titled::KeepPrivate,
         Titled::FindUnknown,
         Titled::KeepLog,
+        Titled::Never,
     ] {
         assert!(kept.help().is_some(), "{kept:?}");
     }
@@ -362,7 +490,6 @@ fn a_question_mark_only_where_its_card_says_more() {
         Titled::StartAtLogin,
         Titled::LeftOn,
         Titled::NewVersion,
-        Titled::Never,
         Titled::Appearance,
     ] {
         assert!(dropped.help().is_none(), "{dropped:?}");
@@ -381,7 +508,7 @@ fn every_choice_of_when_two_tunnels_answer_stands_out() {
     }
 }
 
-/// craked for Save a report…, as a test has it: what it says arrives when
+/// craked for Save report…, as a test has it: what it says arrives when
 /// the test sends it.
 fn stand_in(cx: &mut TestAppContext) -> async_channel::Sender<crate::report::Gathered> {
     let (tx, rx) = async_channel::unbounded();

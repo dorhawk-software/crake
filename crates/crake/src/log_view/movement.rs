@@ -79,7 +79,12 @@ pub(super) struct Motion {
     leaving: rows::Outgoing,
 }
 
-fn track(state: &mut Option<Tween>, to: Pixels, window: &mut Window, moving: bool) -> Pixels {
+pub(crate) fn track(
+    state: &mut Option<Tween>,
+    to: Pixels,
+    window: &mut Window,
+    moving: bool,
+) -> Pixels {
     travel(state, to, window, moving.then_some(SLIDE))
 }
 
@@ -92,7 +97,7 @@ pub(crate) fn fold_phase(
     travel(state, px(f32::from(open)), window, moving.then_some(FOLD)).into()
 }
 
-fn travel(
+pub(crate) fn travel(
     state: &mut Option<Tween>,
     to: Pixels,
     window: &mut Window,

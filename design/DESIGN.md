@@ -375,6 +375,8 @@ The code also writes other values (Known gaps).
 - 1 px hairlines. No heavy borders, no offset shadows, no gradients.
 - Switches are the standard rounded pill; that's the platform's language.
 - The internet is never drawn. There's no map; the log and charts carry it.
+  One exception (`proposals/settings-h.html`, December 2026): an example in
+  Settings may draw a public site as one page at the end of its route.
 
 ## The signature: the two-stroke tick
 
@@ -598,6 +600,10 @@ mark as dorhawk.software/crake's.
   with ACME off, looking up git.acme.internal simply fails at once."). VPN, DNS
   ("the internet's phone book") and the like are explained the first time.
   Requested by the user: some settings read as jargon.
+- A tunnel's row in Settings carries a picture of a building, one for a
+  tunnel IT set up and one for the rest (`proposals/settings-h.html`).
+- An example in Settings starts with "Example" and says what *would*
+  happen. "See it with" shows another value; the setting stays as it is.
 - Settings rows carry no icons, with one exception: the bird's own row
   ("Show the bird in the tray", "…in the menu bar" on macOS; never "top
   bar" or "panel", which is Crake's popover) shows the bird after its

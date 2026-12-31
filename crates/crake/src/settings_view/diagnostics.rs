@@ -90,14 +90,14 @@ impl Settings {
     pub(super) fn diagnostics(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let hide = cx.global::<Prefs>().hide_hosts;
         let hosts = if hide {
-            "The places you connected to are left out (Privacy & log)."
+            "The hosts you reached are left out. Addresses of this computer, its router and its VPNs stay."
         } else {
-            "It names the places you connected to; Privacy & log can leave them out."
+            "The report names the hosts you reached. It also has the addresses of this computer, its router and its VPNs."
         };
         let saving = matches!(self.report, Report::Saving(_));
         let button = small_button(
             "report",
-            "Save a report\u{2026}",
+            "Save report\u{2026}",
             if saving { t.muted } else { t.ink },
             None,
             t,
@@ -114,42 +114,130 @@ impl Settings {
                     .border_color(t.line)
                     .child(
                         div()
-                            .text_size(px(15.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child("Save a report for someone helping you"),
+                            .flex()
+                            .items_center()
+                            .gap(px(20.))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(
+                                        div()
+                                            .text_size(px(15.))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .child("Save a report for someone helping you"),
+                                    )
+                                    .child(sub(
+                                        "Network settings, connectivity checks and Crake’s logs. Never passwords, sign-ins or keys.",
+                                        t,
+                                    )),
+                            )
+                            .child(div().flex_none().child(button)),
                     )
-                    .child(sub(
-                        "A text file showing how this computer connects to networks (Crake\u{2019}s rules among it), whether the internet answers, and Crake\u{2019}s logs.",
-                        t,
-                    ))
-                    .child(div().mt(px(6.)).child(sub(
-                        &format!(
-                            "Never passwords, sign-ins or keys. {hosts} It stays on this computer: open it and read it before you send it."
-                        ),
-                        t,
-                    )))
-                    .child(div().mt(px(12.)).flex().child(button))
-                    .children(self.report_status(t)),
+                    .child(sub("The report stays on this computer. Read it before you send it.", t))
+                    .children(self.report_status(t))
+                    .child(Self::names_row(hosts, t, cx))
+                    .child(self.preview_button(t, cx))
+                    .child(self.sample(hide, t, cx)),
             )
+            .child(Self::terminal(t.muted))
+    }
+
+    fn terminal(muted: gpui_kit::Rgba) -> Div {
+        div()
+            .mt(px(14.))
+            .flex()
+            .flex_wrap()
+            .gap(px(6.))
+            .text_size(px(13.))
+            .text_color(muted)
+            .child("Or in a terminal:")
+            .child(div().font_family(fonts::MONO).child(in_a_terminal()))
+    }
+
+    fn names_row(text: &str, t: &Theme, cx: &Context<Self>) -> Div {
+        div()
+            .mt(px(16.))
+            .border_t_1()
+            .border_color(t.line)
+            .py(px(16.))
+            .flex()
+            .items_center()
             .child(
                 div()
-                    .mt(px(14.))
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(6.))
-                    .text_size(px(13.))
-                    .text_color(t.muted)
-                    .child("Or in a terminal:")
+                    .flex_1()
                     .child(
                         div()
-                            .font_family(fonts::MONO)
-                            .child(in_a_terminal()),
-                    ),
+                            .text_size(px(15.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Names and addresses"),
+                    )
+                    .child(sub(text, t)),
+            )
+            .child(
+                small_button("report-privacy", "Privacy & log", t.ink, None, t)
+                    .keys()
+                    .on_click(
+                        cx.listener(|this, _, w, cx| this.visit(Section::Privacy, None, w, cx)),
+                    )
+                    .test_support(),
             )
     }
 
-    /// The box under the row: the ring turning and what's happening, then
-    /// the file with Open and Show in folder, or why it wasn't written.
+    fn preview_button(&self, t: &Theme, cx: &Context<Self>) -> Div {
+        let label = if self.sample_report {
+            "Close preview"
+        } else {
+            "Preview sample report"
+        };
+        div().mt(px(12.)).flex().child(
+            small_button("sample-report", label, t.ink, None, t)
+                .keys()
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.sample_report = !this.sample_report;
+                    cx.notify()
+                }))
+                .test_support(),
+        )
+    }
+
+    fn sample(&self, hide: bool, t: &Theme, cx: &Context<Self>) -> impl IntoElement {
+        let model = self.model.read(cx);
+        let wait = model.setting("probe_wait_secs");
+        let days = model.setting("log_days");
+        let keep = if matches!(days, "never") {
+            "current session only".to_owned()
+        } else if matches!(days, "1") {
+            "1 day".to_owned()
+        } else {
+            format!("{days} days")
+        };
+        let host = if hide { "[host]" } else { "git.acme.internal" };
+        let text = format!(
+            "Crake · Example report\nThis computer: 192.0.2.24\nRouter: 192.0.2.1\nACME: connected, address 198.51.100.7\nInternet: answered\nWait for a direct answer: {wait} s\nLog: {keep}\n13:21 · {host} through ACME · 38 ms"
+        );
+        super::reveal::Reveal {
+            id: "report-example".into(),
+            open: self.sample_report,
+            body: div()
+                .mt(px(12.))
+                .child(examples::note(
+                    "Sample data. Nothing is sent. You choose who gets the saved report.",
+                    t.muted,
+                ))
+                .child(
+                    div()
+                        .mt(px(12.))
+                        .p(px(16.))
+                        .rounded(px(8.))
+                        .bg(t.surface)
+                        .font_family(fonts::MONO)
+                        .text_size(px(13.))
+                        .child(text),
+                ),
+        }
+    }
+
     fn report_status(&self, t: &Theme) -> Option<impl IntoElement> {
         let (icon, said, more, path): (AnyElement, String, Option<String>, _) = match &self.report {
             Report::None => return None,
@@ -227,7 +315,7 @@ impl Settings {
         )
     }
 
-    /// Save a report…: where to, then craked asked (`report::gather`),
+    /// Save report…: where to, then craked asked (`report::gather`),
     /// then the file, saying how it went under the row.
     fn save_report(&mut self, cx: &mut Context<Self>) {
         if matches!(self.report, Report::Saving(_)) {

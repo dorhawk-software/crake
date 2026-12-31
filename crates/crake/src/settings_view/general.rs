@@ -23,6 +23,12 @@ const fn versions_said() -> &'static str {
     }
 }
 
+pub(super) fn version_check_available() -> bool {
+    !crate::versions::updated_elsewhere(&std::env::current_exe().unwrap_or_default(), |p| {
+        std::path::Path::new(p).exists()
+    })
+}
+
 impl Settings {
     pub(super) fn general(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement {
         let prefs = cx.global::<Prefs>().clone();
@@ -32,10 +38,7 @@ impl Settings {
             left_on.line = left_on.line.text_color(t.muted);
         }
         // Only where nothing else updates Crake (a package manager does).
-        let asks = !crate::versions::updated_elsewhere(
-            &std::env::current_exe().unwrap_or_default(),
-            |p| std::path::Path::new(p).exists(),
-        );
+        let asks = version_check_available();
         let notify = select(
             self,
             "notify",
@@ -58,7 +61,7 @@ impl Settings {
         let appearance = select(
             self,
             "appearance",
-            px(153.),
+            px(158.),
             &[
                 ("system", "Follow the system"),
                 ("light", "Light"),
@@ -79,6 +82,8 @@ impl Settings {
                     self.title(Titled::StartAtLogin, t, cx),
                     Some("The bird is there when you need it."),
                     toggle("startup", starts, t)
+                        .map(|b| self.focus_match(Titled::StartAtLogin, b))
+                        .when(!starts, |b| self.focus_match(Titled::LeftOn, b))
                         .keys()
                         .on_click(cx.listener(move |_, _, _, cx| {
                             crate::autostart::set(!starts);
@@ -90,23 +95,24 @@ impl Settings {
                 ))
                 // Only means something when Crake starts at login.
                 .child(
-                    div()
-                        .pl(px(24.))
-                        .border_t_1()
-                        .border_color(t.line)
-                        .child(row(
-                            left_on,
-                            Some("Some may ask you to sign in."),
-                            toggle("reconnect", starts && prefs.reconnect, t)
-                                .when(!starts, |sw| sw.opacity(DIMMED))
-                                .when(starts, |sw| {
-                                    sw.on_click(cx.listener(move |_, _, _, cx| {
-                                        Self::pref(cx, |p| p.reconnect = !prefs.reconnect);
-                                    }))
-                                }),
-                            false,
-                            t,
-                        )),
+                    div().border_t_1().border_color(t.line).child(row(
+                        left_on,
+                        Some(if starts {
+                            "Some may ask you to sign in."
+                        } else {
+                            "Turn on Start when you log in first."
+                        }),
+                        toggle("reconnect", starts && prefs.reconnect, t)
+                            .when(starts, |b| self.focus_match(Titled::LeftOn, b))
+                            .when(!starts, |sw| sw.opacity(DIMMED).cursor_default())
+                            .when(starts, |sw| {
+                                sw.keys().on_click(cx.listener(move |_, _, _, cx| {
+                                    Self::pref(cx, |p| p.reconnect = !prefs.reconnect);
+                                }))
+                            }),
+                        false,
+                        t,
+                    )),
                 )
                 .child(self.bird_row(prefs.show_bird, t, cx))
                 .child(row(
@@ -121,6 +127,7 @@ impl Settings {
                         self.title(Titled::NewVersion, t, cx),
                         Some(versions_said()),
                         toggle("versions", prefs.check_versions, t)
+                            .map(|b| self.focus_match(Titled::NewVersion, b))
                             .keys()
                             .on_click(cx.listener(move |_, _, _, cx| {
                                 Self::pref(cx, |p| p.check_versions = !prefs.check_versions);

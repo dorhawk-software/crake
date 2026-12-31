@@ -131,6 +131,7 @@ impl super::Settings {
     ) -> gpui_kit::AnyElement {
         use crate::focus::Keys as _;
         let switch = super::toggle("bird", show, t)
+            .map(|b| self.focus_match(super::Titled::Bird, b))
             .keys()
             .on_click(cx.listener(move |this, _, _, cx| {
                 Self::pref(cx, |p| p.show_bird = !show);

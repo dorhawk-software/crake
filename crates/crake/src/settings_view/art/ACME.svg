@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="place" viewBox="0 0 100 66" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="var(--edge)" d="M3 56h94M12 61h27m29 0h12M16 56l-4-16m5 16 6-10m58 10 5-18m-5 18-3-10m5 10 8-7M6 17h28M11 17a6 6 0 0 1 7-6 7 7 0 0 1 13 3M67 9h14m-8 5h17" stroke-width="1.4"/>
+    <g transform="translate(26 15)"><path d="M1 37h46M6 37V9l21-6v34m0-23h15v23M12 14h2m5-2h2m-9 8h2m5-2h2m-9 8h2m5-2h2m12-3h3m-3 6h3M16 37v-6h5v6"/></g></svg>

@@ -303,7 +303,7 @@ pub(crate) async fn a_name_asked_over_tcp_is_routed(up: &mut Up) {
     assert_eq!(way(GIT), up.device, "{GIT}'s way, before any connection");
 }
 
-/// Settings → Diagnostics → "Save a report…" while the tunnel is up: the
+/// Settings → Diagnostics → "Save report…" while the tunnel is up: the
 /// internet direct, the tunnel's names through it, the system's DNS, its
 /// routes with Crake's marked, Crake's rules. Printed whole for the log.
 pub(crate) async fn a_report_says_where_things_go(up: &mut Up) {

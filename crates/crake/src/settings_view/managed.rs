@@ -53,7 +53,7 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
         };
         list = list.child(
             div()
-                .py(px(14.))
+                .py(px(16.))
                 .border_b_1()
                 .border_color(t.line)
                 .child(
@@ -79,10 +79,13 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
                                 .child("Managed"),
                         ),
                 )
-                .child(div().mt(px(4.)).child(what))
+                .child(div().mt(px(4.)).text_size(px(13.)).text_color(t.muted).child(what))
+                .child(div().mt(px(16.)).border_t_1().border_color(t.line).pt(px(16.))
+                    .child(div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child("What you can change"))
+                    .child(sub(&format!("You can switch {} on and off. Only your organisation can edit its rules.",tunnel.display),t)))
                 .child(
                     div()
-                        .mt(px(4.))
+                        .mt(px(16.))
                         .font_family(fonts::MONO)
                         .text_size(px(13.))
                         .text_color(t.muted)
@@ -90,12 +93,5 @@ pub(super) fn managed(model: &Model, t: &Theme) -> impl IntoElement {
                 ),
         );
     }
-    div().child(list).child(
-        div()
-            .mt(px(14.))
-            .text_size(px(13.))
-            .line_height(px(19.))
-            .text_color(t.muted)
-            .child("You can switch managed tunnels on and off, but not change them. Your organisation gets nothing from Crake itself."),
-    )
+    list
 }

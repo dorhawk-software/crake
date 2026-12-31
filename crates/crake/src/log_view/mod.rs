@@ -22,7 +22,7 @@ mod dates;
 mod groups;
 mod inspect;
 mod movement;
-pub(crate) use movement::{Tween, curve, fold_phase};
+pub(crate) use movement::{Tween, curve, fold_phase, track as slide, travel};
 mod report;
 mod rows;
 mod story;

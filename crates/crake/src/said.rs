@@ -30,13 +30,14 @@ pub fn said(text: &str) -> Said {
 }
 
 impl Said {
-    /// GPUI text runs share a font size. The tray uses smaller mono type
-    /// inside the sentence, so wrap the words together on their baseline.
-    pub fn tray_message(self) -> impl IntoElement {
+    /// With its hosts at 13 px in 14 px text, as the tray and Settings'
+    /// examples draw them. GPUI text runs share a font size, so the words
+    /// wrap together on their baseline; a no-break space ("1 s") holds.
+    pub fn small_hosts(self) -> impl IntoElement {
         use gpui_kit::{div, px};
         let hosts = self.hosts();
         let mut line = div().flex().flex_wrap().items_baseline().gap_x(px(4.));
-        for word in self.text.split_whitespace() {
+        for word in self.text.split_ascii_whitespace() {
             let start = word.as_ptr() as usize - self.text.as_ptr() as usize;
             let end = start + word.len();
             let Some(host) = hosts.iter().find(|h| h.start >= start && h.end <= end) else {

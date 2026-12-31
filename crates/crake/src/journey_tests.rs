@@ -168,7 +168,7 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
     // 4. Tunnel detail: "Add a host" sends one through ACME.
     add_a_host(cx);
 
-    // 5. The log: Copy for helpdesk, Save a report….
+    // 5. The log: Copy for helpdesk, Save report….
     the_log(cx);
 
     // 5b. Traffic, from the panel's footer.
@@ -344,7 +344,7 @@ fn add_a_host(cx: &mut TestAppContext) {
     assert!(copied.starts_with("10.40.1.1"), "copied {copied:?}");
 }
 
-/// The log, its Copy for helpdesk and its Save a report….
+/// The log, its Copy for helpdesk and its Save report….
 fn the_log(cx: &mut TestAppContext) {
     crate::journey_kit::linked_log(cx);
     request(cx, Request::Log);
@@ -360,7 +360,7 @@ fn the_log(cx: &mut TestAppContext) {
     assert!(copied.contains("Sent 10.40.1.10 through ACME."), "{copied}");
     // A routed row's "Show in ACME": tunnel detail, on that host.
     crate::journey_kit::show_in(cx, l, "10.40.1.10");
-    // Settings → Diagnostics → Save a report…: the same decisions, and
+    // Settings → Diagnostics → Save report…: the same decisions, and
     // craked's side of the computer, ACME's name tried through ACME.
     let report = crate::journey_kit::save_a_report(cx);
     assert!(report.contains("Sent 10.40.1.10 through ACME."), "{report}");
@@ -429,6 +429,8 @@ fn settings_wait(cx: &mut TestAppContext) {
     request(cx, Request::Settings);
     let (s, _) = wait_window::<settings_view::Settings>(cx, "Settings opens");
     click(cx, s, ("section", 2usize));
+    click(cx, s, "Internal site");
+    click(cx, s, "Public site");
     click(cx, s, ("wait", 0usize));
     until(
         cx,

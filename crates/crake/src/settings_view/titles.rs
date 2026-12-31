@@ -5,7 +5,7 @@ use crake_proto::setting_names::Setting;
 use super::*;
 
 /// A setting as its row names it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub(super) enum Titled {
     Bird,
     RoutesAHost,
@@ -108,10 +108,12 @@ impl Titled {
             Self::HideNames => {
                 "\u{201c}Copy for helpdesk\u{201d} copies a summary you can send to your IT helpdesk, and a report (Diagnostics) saves a fuller one as a file. With this on, the names and addresses of the servers you reached become \u{201c}a host\u{201d}: you share which VPN and how fast, not where you went. A report keeps this computer's own addresses, its VPNs' and its router's, or its routes would say nothing."
             }
+            Self::Never => {
+                "Use *.example for one part of a name, or **.example for any depth, including example itself."
+            }
             Self::StartAtLogin
             | Self::LeftOn
             | Self::NewVersion
-            | Self::Never
             | Self::Appearance
             | Self::ClearLog => return None,
         })
@@ -136,7 +138,8 @@ impl Settings {
         let row = div()
             .flex()
             .items_center()
-            .gap(px(6.))
+            .gap(px(8.))
+            .line_height(px(22.))
             .text_size(px(15.))
             .font_weight(FontWeight::SEMIBOLD)
             .child(setting.title())
@@ -149,8 +152,15 @@ impl Settings {
                 card: None,
             };
         };
-        let open = self.hint == Some(setting);
-        let card = open.then(|| help_card(setting, text, t));
+        let open = self.hints.contains(&setting);
+        let body = self
+            .illustration(setting, t, cx)
+            .unwrap_or_else(|| help_card(setting, text, t));
+        let card = Some(div().child(super::reveal::Reveal {
+            id: format!("example:{}", setting.title()).into(),
+            open,
+            body: body.opacity(self.transitions.fade(setting)),
+        }));
         Title {
             line: row.child(self.question(setting, t, cx)),
             card,
@@ -159,25 +169,24 @@ impl Settings {
 
     /// The "?" that opens the setting's card.
     fn question(&self, setting: Titled, t: &Theme, cx: &Context<Self>) -> impl IntoElement {
-        let open = self.hint == Some(setting);
+        let open = self.hints.contains(&setting);
         div().flex_none().child(
             div()
                 .id(setting.title())
-                .size(px(18.))
+                .size(px(22.))
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded_full()
+                .rounded(px(6.))
+                .bg(if open { t.accent_soft } else { t.surface })
                 .cursor_pointer()
-                .child(
-                    svg()
-                        .path("crake/help.svg")
-                        .size(px(15.))
-                        .text_color(if open { t.accent } else { t.muted }),
-                )
+                .text_color(if open { t.accent } else { t.muted })
+                .child("?")
                 .keys()
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    this.hint = (this.hint != Some(setting)).then_some(setting);
+                    if !this.hints.remove(&setting) {
+                        this.hints.insert(setting);
+                    }
                     cx.notify();
                 }))
                 .test_support(),
@@ -189,8 +198,7 @@ impl Settings {
 fn help_card(setting: Titled, text: &str, t: &Theme) -> Div {
     let mut card = div()
         .mt(px(12.))
-        .py(px(12.))
-        .px(px(14.))
+        .p(px(16.))
         .flex()
         .flex_col()
         .gap(px(8.))

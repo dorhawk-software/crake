@@ -10,12 +10,12 @@ pub(super) struct Title {
 
 /// Rows on hairlines (tone, not outlines: until 2026-11-30 a bordered card).
 pub(super) fn group() -> Div {
-    div().mt(px(12.))
+    div().mt(px(8.))
 }
 
 pub(super) fn sub(text: &str, t: &Theme) -> impl IntoElement {
     div()
-        .mt(px(2.))
+        .mt(px(4.))
         .text_size(px(13.))
         .line_height(px(19.))
         .text_color(t.muted)
@@ -38,7 +38,7 @@ pub(super) fn row(
             div()
                 .flex()
                 .items_center()
-                .gap(px(16.))
+                .gap(px(20.))
                 .child(
                     div()
                         .flex_1()
@@ -62,8 +62,6 @@ pub(super) fn row_below(
 ) -> impl IntoElement {
     div()
         .py(px(16.))
-        .border_t_1()
-        .border_color(t.line)
         .child(
             div()
                 .flex()
@@ -87,7 +85,35 @@ pub(super) fn row_below(
 }
 
 pub(super) fn toggle(id: &'static str, on: bool, t: &Theme) -> Stateful<Div> {
-    crate::panel::switch(id, on, t)
+    switch(id.into(), on, t)
+}
+
+pub(super) fn switch(id: gpui_kit::ElementId, on: bool, t: &Theme) -> Stateful<Div> {
+    use gpui_kit::AnimationExt;
+    let (edge, accent, knob) = (t.line_strong, t.accent, t.accent_ink);
+    div()
+        .id(id)
+        .w(px(42.))
+        .h(px(24.))
+        .flex_none()
+        .rounded_full()
+        .cursor_pointer()
+        .child(div().relative().size_full().rounded_full().with_spring(
+            "setting-knob",
+            crate::motion::toward(on),
+            move |track, phase| {
+                track.bg(phase.interpolate(edge, accent)).child(
+                    div()
+                        .absolute()
+                        .top(px(3.))
+                        .left(px(3. + 18. * phase.0))
+                        .size(px(18.))
+                        .rounded_full()
+                        .shadow_sm()
+                        .bg(phase.interpolate(gpui_kit::rgb(0xFFFFFF), knob)),
+                )
+            },
+        ))
 }
 
 /// A menu is at least this wide, and at least as wide as its control: its
@@ -115,6 +141,20 @@ pub(super) fn select(
         div()
             .id(id)
             .w(width)
+            .active(|s| s.bg(t.accent_soft).border_color(t.accent))
+            .when_some(this.found, |button, setting| {
+                button.when(
+                    matches!(
+                        (setting, id),
+                        (Titled::TwoAnswer, "both")
+                            | (Titled::ForgetUnused, "forget")
+                            | (Titled::KeepLog, "keep")
+                            | (Titled::Appearance, "appearance")
+                            | (Titled::RoutesAHost, "notify")
+                    ),
+                    |b| b.track_focus(&this.target),
+                )
+            })
             .h(px(34.))
             .px(px(10.))
             .flex()
@@ -128,11 +168,12 @@ pub(super) fn select(
             .text_size(px(13.))
             .font_weight(FontWeight::SEMIBOLD)
             .cursor_pointer()
-            .child(chosen)
+            .child(div().min_w_0().child(chosen))
             .child(
                 svg()
                     .path("crake/chevron-down.svg")
-                    .size(px(12.))
+                    .size(px(16.))
+                    .flex_none()
                     .text_color(t.muted),
             )
             .keys()

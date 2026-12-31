@@ -10,24 +10,26 @@ impl Settings {
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let mut chips = div().flex().flex_wrap().gap(px(8.)).mt(px(10.));
+        let mut chips = div().flex().flex_col().gap(px(12.)).mt(px(16.));
         let mut any = false;
-        for tunnel in &model.tunnels {
+        for tunnel in model
+            .try_order()
+            .into_iter()
+            .chain(model.tunnels.iter().filter(|t| t.full_tunnel))
+        {
             for d in &tunnel.dns_domains {
                 any = true;
                 chips = chips.child(
                     div()
-                        .h(px(30.))
-                        .px(px(10.))
+                        .min_h(px(20.))
                         .flex()
                         .items_center()
                         .gap(px(8.))
-                        .rounded(px(6.))
-                        .bg(t.surface)
+                        .justify_between()
                         .text_size(px(13.))
                         .child(div().font_family(fonts::MONO).child(format!("**.{d}")))
                         // Whose DNS answers for it.
-                        .child(div().text_color(t.muted).child(format!(
+                        .child(div().text_size(px(14.)).child(format!(
                             "{} DNS",
                             crate::model::waiting::possessive(&tunnel.display)
                         ))),
@@ -46,20 +48,15 @@ impl Settings {
         let ask = model.setting("ask_unknown") == "true";
         let pushed = self.title(Titled::TunnelNames, t, cx);
         group()
-            .child(
-                div()
-                    .py(px(16.))
-                    .child(pushed.line)
-                    .child(sub("Pushed by your gateways when they connect.", t))
-                    .children(pushed.card)
-                    .child(chips),
-            )
             .child(row_below(
                 self.title(Titled::KeepPrivate, t, cx),
-                "Names like wiki.acme.internal never go to your internet provider\u{2019}s DNS.",
+                "On, a name such as wiki.acme.internal never goes to your provider’s DNS, even when ACME is off. Off, your provider might see it.",
                 toggle("private", private, t)
+                    .map(|b| self.focus_match(Titled::KeepPrivate, b))
                     .keys()
-                    .on_click(cx.listener(move |this, _, _, _| {
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.follow(Titled::KeepPrivate);
+                        cx.notify();
                         this.set("keep_private", (!private).to_string());
                     }))
                     .test_support(),
@@ -68,18 +65,32 @@ impl Settings {
             ))
             .child(row(
                 self.title(Titled::FindUnknown, t, cx),
-                Some(
-                    "Crake asks one tunnel after another until one knows the name. Off, an internal name outside the list above may not be found.",
-                ),
+                Some("If your usual DNS doesn’t know a name, Crake asks your tunnels in order. Each one asked sees the name, even a typo."),
                 toggle("ask-unknown", ask, t)
+                    .map(|b| self.focus_match(Titled::FindUnknown, b))
                     .keys()
-                    .on_click(cx.listener(move |this, _, _, _| {
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.follow(Titled::FindUnknown);
+                        cx.notify();
                         this.set("ask_unknown", (!ask).to_string());
                     }))
                     .test_support(),
                 true,
                 t,
             ))
+            .child(
+                div()
+                    .py(px(16.))
+                    .border_t_1()
+                    .border_color(t.line)
+                    .child(pushed.line)
+                    .child(sub(
+                        "Your gateways supply these names when they connect.",
+                        t,
+                    ))
+                    .children(pushed.card)
+                    .child(chips),
+            )
     }
 }
 

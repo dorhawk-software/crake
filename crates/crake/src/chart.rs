@@ -144,9 +144,17 @@ pub fn circle(cx: f32, cy: f32, r: f32, stroke: Option<f32>) -> Option<gpui_kit:
 
 #[cfg(test)]
 mod tests {
+    /// The routed mark's path with its top left corner at `corner`.
+    fn routed_mark(corner: gpui_kit::Point<f32>) -> String {
+        let gpui_kit::Point { x, y } = corner;
+        let (second, foot, tall, short) = (x + 5., y + 11., y + 1.5, y + 4.5);
+        let top = "a1.5 1.5 0 0 1 3 0";
+        format!("M{x} {foot}V{tall}{top}V{foot}ZM{second} {foot}V{short}{top}V{foot}Z")
+    }
+
     #[test]
     fn crex_icons_have_two_equal_round_tops_and_one_flat_baseline() {
-        let pair = "M0 11V1.5a1.5 1.5 0 0 1 3 0V11ZM5 11V4.5a1.5 1.5 0 0 1 3 0V11Z";
+        let pair = routed_mark(gpui_kit::point(0., 0.));
         for svg in [
             include_str!("../../../assets/icons/mark-routed.svg"),
             include_str!("../../../assets/icons/line-routed.svg"),
@@ -155,8 +163,13 @@ mod tests {
             include_str!("../../../assets/icons/log-tick.svg"),
             include_str!("../../../assets/icons/section-learning.svg"),
         ] {
-            assert!(svg.contains(pair), "incorrect routed mark: {svg}");
+            assert!(svg.contains(&pair), "incorrect routed mark: {svg}");
         }
+        let about = include_str!("settings_view/art/path.svg");
+        assert!(
+            about.contains(&routed_mark(gpui_kit::point(134., 64.))),
+            "About: {about}"
+        );
     }
 
     #[test]

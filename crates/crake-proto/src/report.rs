@@ -1,4 +1,4 @@
-//! The report (Settings → Diagnostics → "Save a report…", `crake report`;
+//! The report (Settings → Diagnostics → "Save report…", `crake report`;
 //! design/proposals/report.html): what craked sends of the computer (D-Bus
 //! `Report`), and what never goes in one, whoever asks.
 

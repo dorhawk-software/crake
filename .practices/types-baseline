@@ -1540,12 +1540,10 @@ crates/crake/src/service.rs	text	pub fn said(stopped: &Stopped, program: &str) -
 crates/crake/src/service.rs	text	pub fn stopped(missing: bool, events: Option<&str>) -> Option<Stopped> {
 crates/crake/src/settings_view/about.rs	id	let link = |id: &'static str, label: &'static str, url: &'static str| {
 crates/crake/src/settings_view/about.rs	pair	const SAFE: [(&str, &str); 4] = [
-crates/crake/src/settings_view/about.rs	swap	pub(super) fn bird(
 crates/crake/src/settings_view/about.rs	table	(
 crates/crake/src/settings_view/about.rs	table	(
 crates/crake/src/settings_view/about.rs	table	(
 crates/crake/src/settings_view/about.rs	table	(
-crates/crake/src/settings_view/about.rs	text	call: &'static str,
 crates/crake/src/settings_view/about.rs	text	let link = |id: &'static str, label: &'static str, url: &'static str| {
 crates/crake/src/settings_view/diagnostics.rs	id	let link = |id: &'static str, label: &'static str| {
 crates/crake/src/settings_view/general.rs	table	("dark", "Dark"),

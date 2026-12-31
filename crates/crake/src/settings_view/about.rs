@@ -5,21 +5,6 @@
 
 use super::*;
 
-/// The line bird with its teal call marks.
-pub(super) fn bird(
-    size: Pixels,
-    body: &'static str,
-    call: &'static str,
-    t: &Theme,
-) -> impl IntoElement {
-    div()
-        .relative()
-        .size(size)
-        .flex_none()
-        .child(svg().path(body).size(size).text_color(t.ink).absolute())
-        .child(svg().path(call).size(size).text_color(t.accent).absolute())
-}
-
 pub(super) fn about(t: &Theme, cx: &mut Context<Settings>) -> impl IntoElement {
     let link = |id: &'static str, label: &'static str, url: &'static str| {
         div()
@@ -45,11 +30,11 @@ pub(super) fn about(t: &Theme, cx: &mut Context<Settings>) -> impl IntoElement {
     div()
         .child(
             div()
-                .mt(px(22.))
+                .mt(px(22.)).p(px(16.)).rounded(px(8.)).bg(t.surface)
                 .flex()
                 .gap(px(16.))
                 .items_center()
-                .child(bird(px(56.), "crake/bird.svg", "crake/call.svg", t))
+                .child(div().w(px(264.)).h(px(100.)).child(examples::picture(include_str!("art/path.svg"),t)))
                 .child(
                     div()
                         .child(

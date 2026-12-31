@@ -1,6 +1,6 @@
 //! A report to send when something's wrong (design/proposals/report.html,
 //! and report-in-settings.html for where it lives): Settings → Diagnostics
-//! → "Save a report…" and `crake report` write the same plain-text file,
+//! → "Save report…" and `crake report` write the same plain-text file,
 //! always the same parts: craked's tunnels, the computer's side
 //! (craked's D-Bus `Report`: the internet and each tunnel's names tried
 //! now, the system's DNS, routes and Crake's rules), the last 24 hours of
