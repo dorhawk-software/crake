@@ -3,7 +3,7 @@ use super::*;
 use jiff::civil::Date;
 
 fn title(date: Date) -> String {
-    let today = jiff::Zoned::now().date();
+    let today = jiff::ZonedDateTime::now().date();
     if date == today {
         "Today".into()
     } else if today.yesterday().ok() == Some(date) {
@@ -16,13 +16,13 @@ fn title(date: Date) -> String {
 }
 
 fn calendar(log: &[LogEntry]) -> Vec<Date> {
-    let mut dates = vec![jiff::Zoned::now().date()];
+    let mut dates = vec![jiff::ZonedDateTime::now().date()];
     let zone = jiff::tz::TimeZone::system();
     dates.extend(log.iter().rev().filter_map(|e| {
         Some(
             e.ts.parse::<jiff::Timestamp>()
                 .ok()?
-                .to_zoned(zone.clone())
+                .to_zoned_datetime(zone.clone())
                 .date(),
         )
     }));
@@ -64,7 +64,7 @@ impl Log {
                     .on_click(cx.listener(|this, _, _, cx| {
                         let (a, b) = this.span();
                         let at = this.opened.iter().next().map_or((a + b) / 2., |key| {
-                            let at = key.at.to_zoned(jiff::tz::TimeZone::system());
+                            let at = key.at.to_zoned_datetime(jiff::tz::TimeZone::system());
                             (at.hour() as f32 * crate::units::MINUTES_PER_HOUR_F
                                 + at.minute() as f32)
                                 .clamp(a, b)
@@ -100,7 +100,8 @@ impl Log {
         format!("{total:.0} MB · All traffic")
     }
     pub(super) fn date(&self) -> Date {
-        self.date.unwrap_or_else(|| jiff::Zoned::now().date())
+        self.date
+            .unwrap_or_else(|| jiff::ZonedDateTime::now().date())
     }
 
     pub(super) fn current_day(&self, cx: &Context<Self>) -> Day {
@@ -108,7 +109,13 @@ impl Log {
         let rows = self
             .days(cx)
             .into_iter()
-            .find(|day| day.rows[0].at.to_zoned(jiff::tz::TimeZone::system()).date() == date)
+            .find(|day| {
+                day.rows[0]
+                    .at
+                    .to_zoned_datetime(jiff::tz::TimeZone::system())
+                    .date()
+                    == date
+            })
             .map(|day| day.rows)
             .unwrap_or_default();
         Day {
@@ -119,7 +126,7 @@ impl Log {
 
     fn set_day(&mut self, date: Date, cx: &mut Context<Self>) {
         self.motion.replace();
-        self.date = (date != jiff::Zoned::now().date()).then_some(date);
+        self.date = (date != jiff::ZonedDateTime::now().date()).then_some(date);
         self.view = None;
         self.hover = None;
         self.hidden = None;

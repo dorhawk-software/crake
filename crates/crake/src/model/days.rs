@@ -62,7 +62,7 @@ impl Model {
     /// the tunnel).
     pub fn log_days(&self, show: Show, tunnel: Option<&str>, search: &str) -> Vec<Day> {
         let tz = jiff::tz::TimeZone::system();
-        let today = jiff::Zoned::now().date();
+        let today = jiff::ZonedDateTime::now().date();
         let words: Vec<String> = search.split_whitespace().map(str::to_lowercase).collect();
         let mut days: Vec<(jiff::civil::Date, Day)> = Vec::new();
         let mut shown: Vec<Shown> = Vec::new();
@@ -74,7 +74,7 @@ impl Model {
             let Ok(ts) = e.ts.parse::<jiff::Timestamp>() else {
                 continue;
             };
-            let at = ts.to_zoned(tz.clone());
+            let at = ts.to_zoned_datetime(tz.clone());
             let badge = match e.kind {
                 // A tunnel's own event names the tunnel; the dot on the
                 // line already says it was an event (until 2026-11-30 a
@@ -151,7 +151,10 @@ impl Model {
             .iter()
             .filter(|e| matches!(e.kind, LogKind::Routed | LogKind::LeftAlone))
             .filter_map(|e| {
-                let at = e.ts.parse::<jiff::Timestamp>().ok()?.to_zoned(tz.clone());
+                let at =
+                    e.ts.parse::<jiff::Timestamp>()
+                        .ok()?
+                        .to_zoned_datetime(tz.clone());
                 (at.date() == date).then(|| Minute {
                     time: at.time(),
                     value: e.clone(),
@@ -165,12 +168,10 @@ impl Model {
         let zone = jiff::tz::TimeZone::system();
         let mut traffic = std::collections::BTreeMap::new();
         for &(minute, bytes) in &self.days {
-            let Ok(stamp) =
+            let stamp =
                 jiff::Timestamp::from_second((minute * crate::units::SECS_PER_MINUTE) as i64)
-            else {
-                continue;
-            };
-            let at = stamp.to_zoned(zone.clone());
+                    .expect("craked counts minutes of the clock");
+            let at = stamp.to_zoned_datetime(zone.clone());
             if at.date() == date {
                 *traffic.entry(at.time()).or_insert(0_u64) += bytes;
             }
@@ -185,7 +186,7 @@ impl Model {
 pub(super) fn local_time(ts: &str) -> String {
     ts.parse::<jiff::Timestamp>()
         .map(|t| {
-            t.to_zoned(jiff::tz::TimeZone::system())
+            t.to_zoned_datetime(jiff::tz::TimeZone::system())
                 .strftime("%H:%M")
                 .to_string()
         })

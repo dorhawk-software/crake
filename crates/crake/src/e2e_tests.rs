@@ -239,7 +239,7 @@ async fn a_real_gateway_end_to_end() {
         "{routes}"
     );
     assert!(part("Crake's rules").contains("table inet crake"));
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     let hidden = crate::report::text(&report, true, &now);
     assert!(
         !hidden.contains("wiki.acme.internal") && !hidden.contains("10.40.1.11"),

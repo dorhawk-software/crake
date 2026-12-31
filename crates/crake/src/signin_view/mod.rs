@@ -588,7 +588,7 @@ impl SignIn {
         {
             let trusted = crate::prefs::Trusted {
                 pin: pin.clone(),
-                on: jiff::Zoned::now().date().to_string(),
+                on: jiff::ZonedDateTime::now().date().to_string(),
             };
             self.spec.trusted = Some(trusted.clone());
             let gateway = self.spec.gateway.clone();

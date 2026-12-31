@@ -630,9 +630,9 @@ pub(crate) fn learned_how(r: &HostRow) -> String {
     };
     let when = jiff::Timestamp::from_second(*at as i64)
         .ok()
-        .map(|ts| ts.to_zoned(jiff::tz::TimeZone::system()))
+        .map(|ts| ts.to_zoned_datetime(jiff::tz::TimeZone::system()))
         .map(|z| {
-            if z.date() == jiff::Zoned::now().date() {
+            if z.date() == jiff::ZonedDateTime::now().date() {
                 format!("Learned at {}", z.strftime("%H:%M"))
             } else {
                 format!("Learned on {}", z.strftime("%-d %b"))

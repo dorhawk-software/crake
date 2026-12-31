@@ -341,8 +341,8 @@ impl Log {
         self.show = Show::Everything;
         self.tunnel = None;
         self.picking_tunnel = false;
-        let local = at.to_zoned(jiff::tz::TimeZone::system());
-        let today = local.date() == jiff::Zoned::now().date();
+        let local = at.to_zoned_datetime(jiff::tz::TimeZone::system());
+        let today = local.date() == jiff::ZonedDateTime::now().date();
         self.date = (!today).then_some(local.date());
         self.report = None;
         self.hidden = None;

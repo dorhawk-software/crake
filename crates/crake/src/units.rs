@@ -14,7 +14,7 @@ pub const MINUTES_PER_HOUR_F: f32 = 60.;
 /// Minutes since local midnight, now (at least one, so a span from midnight
 /// is never empty).
 pub fn minutes_today() -> f32 {
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     (now.hour() as f32 * MINUTES_PER_HOUR_F
         + now.minute() as f32
         + now.second() as f32 / SECS_PER_MINUTE_F)
@@ -28,7 +28,7 @@ pub fn epoch_minute() -> u64 {
 
 /// Local midnight, as an epoch minute.
 pub fn midnight_minute() -> u64 {
-    jiff::Zoned::now()
+    jiff::ZonedDateTime::now()
         .start_of_day()
         .map(|z| z.timestamp().as_second() as u64 / SECS_PER_MINUTE)
         .unwrap_or(0)

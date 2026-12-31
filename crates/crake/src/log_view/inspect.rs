@@ -205,7 +205,9 @@ impl Log {
     }
 
     pub(super) fn reveal(&self, at: jiff::Timestamp, t: &Theme, cx: &mut Context<Self>) -> Div {
-        let time = at.to_zoned(jiff::tz::TimeZone::system()).strftime("%H:%M");
+        let time = at
+            .to_zoned_datetime(jiff::tz::TimeZone::system())
+            .strftime("%H:%M");
         div()
             .flex()
             .px(px(20.))

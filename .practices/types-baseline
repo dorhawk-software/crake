@@ -460,7 +460,6 @@ crates/crake/src/gateway_cert.rs	list	_ocsp_response: &[u8],
 crates/crake/src/gateway_cert.rs	list	fn element(der: &[u8]) -> Option<(u8, &[u8], &[u8])> {
 crates/crake/src/gateway_cert.rs	list	pub fn not_after(cert: &[u8]) -> Option<jiff::Timestamp> {
 crates/crake/src/gateway_cert.rs	number	fn time_of(tag: u8, text: &str) -> Option<jiff::Timestamp> {
-crates/crake/src/gateway_cert.rs	number	let yy: i16 = text.get(..2)?.parse().ok()?;
 crates/crake/src/gateway_cert.rs	pair	fn element(der: &[u8]) -> Option<(u8, &[u8], &[u8])> {
 crates/crake/src/gateway_cert.rs	pair	fn host_and_port(gateway: &str) -> Option<(String, u16)> {
 crates/crake/src/gateway_cert.rs	parse	let authority = rest.split('/').next()?;

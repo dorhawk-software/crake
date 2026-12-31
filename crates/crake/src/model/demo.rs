@@ -451,7 +451,7 @@ pub fn demo_log_whole_day() -> Model {
 fn log_until(until: jiff::Timestamp) -> Model {
     use LogKind::*;
     let mut m = demo();
-    let today = jiff::Zoned::now();
+    let today = jiff::ZonedDateTime::now();
     let at = |days_ago: i64, hm: &str| {
         let time: jiff::civil::Time = hm.parse().unwrap();
         today

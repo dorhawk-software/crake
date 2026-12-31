@@ -27,7 +27,7 @@ ring = "0.17"
 # Held under 0.23.48, which deprecates ring (docs/engineering/not-now.md).
 rustls = { version = ">=0.23.47, <0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 async-channel = "2"
-jiff = "0.2"
+jiff = "1.1"
 # The public suffix list: a sign-in page on another domain (signin_view::page).
 psl = "2"
 resvg = "0.50"

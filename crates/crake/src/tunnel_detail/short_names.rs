@@ -19,9 +19,9 @@ impl TunnelDetail {
             .learned
             .as_ref()
             .and_then(|(at, _)| jiff::Timestamp::from_second(i64::try_from(*at).ok()?).ok())
-            .map(|ts| ts.to_zoned(jiff::tz::TimeZone::system()))
+            .map(|ts| ts.to_zoned_datetime(jiff::tz::TimeZone::system()))
             .map(|z| {
-                if z.date() == jiff::Zoned::now().date() {
+                if z.date() == jiff::ZonedDateTime::now().date() {
                     format!("chosen at {}", z.strftime("%H:%M"))
                 } else {
                     format!("chosen on {}", z.strftime("%-d %b"))

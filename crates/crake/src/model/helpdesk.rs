@@ -16,7 +16,7 @@ impl Model {
     /// and timing only (Settings, "Hide names and addresses when sharing").
     pub fn helpdesk(&self, hide_hosts: bool) -> String {
         let say = |t: &str| if hide_hosts { scrub(t) } else { t.to_owned() };
-        let now = jiff::Zoned::now();
+        let now = jiff::ZonedDateTime::now();
         let mut s = format!(
             "Crake, {}\n\n{OPENER}\n\nTunnels\n",
             now.strftime("%Y-%m-%d %H:%M %Z")
@@ -31,7 +31,7 @@ impl Model {
             if t.state == "connected" && t.since > 0 {
                 let since = jiff::Timestamp::from_second(t.since as i64)
                     .map(|at| {
-                        let at = at.to_zoned(jiff::tz::TimeZone::system());
+                        let at = at.to_zoned_datetime(jiff::tz::TimeZone::system());
                         let day = other_day(at.date(), now.date());
                         format!(
                             "{}{}",
@@ -59,9 +59,12 @@ impl Model {
         // Another day's decisions come under their date.
         let mut day = None;
         for d in recent {
-            let its = d
-                .at()
-                .and_then(|at| other_day(at.to_zoned(now.time_zone().clone()).date(), now.date()));
+            let its = d.at().and_then(|at| {
+                other_day(
+                    at.to_zoned_datetime(now.time_zone().clone()).date(),
+                    now.date(),
+                )
+            });
             if its != day {
                 s += &its.iter().map(|d| format!("  {d}\n")).collect::<String>();
                 day = its;

@@ -93,9 +93,9 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Underneath
 
-- **The libraries Crake is built on are up to date.** tray-icon
-  0.29.0 and windows-sys 0.101.0 talk to macOS and Windows, and tokio,
-  rustls and nine more got smaller updates.
+- **The libraries Crake is built on are up to date.** jiff 1.1.1 tells the
+  time in the log, tray-icon 0.29.0 and windows-sys 0.101.0 talk to macOS
+  and Windows, and tokio, rustls and nine more got smaller updates.
   Nothing changes in how Crake works.
 
 ## 0.22.5 (2026-12-14)

@@ -74,7 +74,7 @@ pub(super) fn facts(
     let since = if up && tunnel.since > 0 {
         jiff::Timestamp::from_second(tunnel.since as i64)
             .map(|ts| {
-                ts.to_zoned(jiff::tz::TimeZone::system())
+                ts.to_zoned_datetime(jiff::tz::TimeZone::system())
                     .strftime("%H:%M")
                     .to_string()
             })

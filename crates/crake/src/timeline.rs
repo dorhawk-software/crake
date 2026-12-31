@@ -129,12 +129,10 @@ pub struct Timeline {
 
 /// "13:21", local time, `ago` minutes ago.
 pub fn clock(ago: f32) -> String {
-    jiff::Zoned::now()
-        .checked_sub(jiff::SignedDuration::from_secs(
-            (ago * crate::units::SECS_PER_MINUTE_F) as i64,
-        ))
-        .map(|z| z.strftime("%H:%M").to_string())
-        .unwrap_or_default()
+    let ago = jiff::SignedDuration::from_secs((ago * crate::units::SECS_PER_MINUTE_F) as i64);
+    (jiff::ZonedDateTime::now() - ago)
+        .strftime("%H:%M")
+        .to_string()
 }
 
 use crate::chart::INSET;

@@ -170,18 +170,19 @@ fn time_of(tag: u8, text: &str) -> Option<jiff::Timestamp> {
     let text = text.strip_suffix('Z')?;
     let (year, rest) = match tag {
         UTC_TIME => {
-            let yy: i16 = text.get(..2)?.parse().ok()?;
-            let century = if yy >= UTC_PIVOT {
+            let (digits, rest) = text.split_at_checked(2)?;
+            let years_into_century = digits.parse::<i16>().ok()?;
+            let century = if years_into_century >= UTC_PIVOT {
                 CENTURY_19
             } else {
                 CENTURY_20
             };
-            (century + yy, text.get(2..)?)
+            (century + years_into_century, rest)
         }
-        GENERALIZED_TIME => (
-            text.get(..YEAR_DIGITS)?.parse().ok()?,
-            text.get(YEAR_DIGITS..)?,
-        ),
+        GENERALIZED_TIME => {
+            let (year, rest) = text.split_at_checked(YEAR_DIGITS)?;
+            (year.parse().ok()?, rest)
+        }
         _ => return None,
     };
     let two = |i: usize| -> Option<i8> { rest.get(i..i + 2)?.parse().ok() };
@@ -192,7 +193,7 @@ fn time_of(tag: u8, text: &str) -> Option<jiff::Timestamp> {
         0,
     );
     civil
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .ok()
         .map(|z| z.timestamp())
 }

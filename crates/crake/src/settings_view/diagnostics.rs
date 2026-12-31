@@ -34,7 +34,8 @@ impl Report {
     pub(super) fn shown() -> Self {
         match std::env::var("CRAKE_SHOW").as_deref() {
             Ok("settings:diagnostics:saved") => Self::Saved(
-                crate::report::default_folder().join(crate::report::file_name(&jiff::Zoned::now())),
+                crate::report::default_folder()
+                    .join(crate::report::file_name(&jiff::ZonedDateTime::now())),
                 false,
             ),
             Ok("settings:diagnostics:saving") => Self::Saving(std::time::Instant::now()),
@@ -321,7 +322,7 @@ impl Settings {
         if matches!(self.report, Report::Saving(_)) {
             return;
         }
-        let now = jiff::Zoned::now();
+        let now = jiff::ZonedDateTime::now();
         let chosen = cx.prompt_for_new_path(
             &crate::report::default_folder(),
             Some(&crate::report::file_name(&now)),

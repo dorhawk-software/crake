@@ -154,7 +154,7 @@ pub struct Gatherer(pub std::rc::Rc<dyn Fn() -> async_channel::Receiver<Gathered
 impl gpui_kit::Global for Gatherer {}
 
 /// The file's name: crake-report-2026-10-18.txt.
-pub fn file_name(now: &jiff::Zoned) -> String {
+pub fn file_name(now: &jiff::ZonedDateTime) -> String {
     format!("crake-report-{}.txt", now.strftime("%Y-%m-%d"))
 }
 
@@ -174,7 +174,7 @@ pub fn default_folder() -> PathBuf {
 /// In place of a line that named sign-in material.
 const LEFT_OUT: &str = "(a line left out: it named a sign-in)";
 
-pub fn text(g: &Gathered, hide: bool, now: &jiff::Zoned) -> String {
+pub fn text(g: &Gathered, hide: bool, now: &jiff::ZonedDateTime) -> String {
     let mut s = format!(
         "Crake report, {}\n{}\nHost names and addresses: {} (Settings \u{2192} Privacy & log).\n",
         now.strftime("%-d %B %Y %H:%M"),
@@ -221,7 +221,7 @@ pub fn text(g: &Gathered, hide: bool, now: &jiff::Zoned) -> String {
         let time =
             e.ts.parse::<jiff::Timestamp>()
                 .map(|t| {
-                    t.to_zoned(jiff::tz::TimeZone::system())
+                    t.to_zoned_datetime(jiff::tz::TimeZone::system())
                         .strftime("%H:%M")
                         .to_string()
                 })
@@ -334,7 +334,7 @@ pub fn cli(args: &[String]) -> Option<i32> {
         }
     }
     let hide = hide.unwrap_or_else(|| crate::prefs::Prefs::load().hide_hosts);
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     let path = file.unwrap_or_else(|| default_folder().join(file_name(&now)));
     let gathered = gather_apart()
         .recv_blocking()
@@ -404,7 +404,7 @@ mod tests {
         }
     }
 
-    fn now() -> jiff::Zoned {
+    fn now() -> jiff::ZonedDateTime {
         "2026-10-18T17:52:00+02:00[Europe/Prague]".parse().unwrap()
     }
 

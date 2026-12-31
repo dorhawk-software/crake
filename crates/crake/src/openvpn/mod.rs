@@ -318,7 +318,7 @@ pub fn prompt(ask: &HashMap<String, String>) -> Option<Prompt> {
 /// with its year when it isn't this one's.
 pub(crate) fn said_day(iso: &str) -> Option<String> {
     let day: jiff::civil::Date = iso.parse().ok()?;
-    let this_year = jiff::Zoned::now().year();
+    let this_year = jiff::ZonedDateTime::now().year();
     let month = day.strftime("%B");
     Some(if day.year() == this_year {
         format!("{} {month}", day.day())

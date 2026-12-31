@@ -569,14 +569,14 @@ impl Model {
     /// first line: "last route 13:21", or "nothing routed today". Crake's
     /// own decisions only (a host pinned by hand isn't one).
     fn last_route_today(&self) -> String {
-        let today = jiff::Zoned::now().date();
+        let today = jiff::ZonedDateTime::now().date();
         self.log
             .iter()
             .rev()
             .filter(|e| e.kind == LogKind::Routed && !e.message.starts_with("Pinned"))
             .find_map(|e| {
                 let at = e.ts.parse::<jiff::Timestamp>().ok()?;
-                let at = at.to_zoned(jiff::tz::TimeZone::system());
+                let at = at.to_zoned_datetime(jiff::tz::TimeZone::system());
                 (at.date() == today).then(|| format!("last route {}", at.strftime("%H:%M")))
             })
             .unwrap_or_else(|| "nothing routed today".into())
@@ -1080,9 +1080,9 @@ mod tests {
     /// date: a time alone reads as today's (a tester's copy, 2026-12-01).
     #[test]
     fn the_helpdesk_copy_dates_other_days() {
-        let now = jiff::Zoned::now();
+        let now = jiff::ZonedDateTime::now();
         let yesterday = now.yesterday().unwrap();
-        let decided = |at: &jiff::Zoned, message: &str| LogEntry {
+        let decided = |at: &jiff::ZonedDateTime, message: &str| LogEntry {
             ts: at.timestamp().to_string(),
             kind: LogKind::LeftAlone,
             tunnel: None,
@@ -1145,7 +1145,7 @@ mod tests {
         m.log
             .push(routed(now, "Sent git.acme.internal through ACME."));
         let at = now
-            .to_zoned(jiff::tz::TimeZone::system())
+            .to_zoned_datetime(jiff::tz::TimeZone::system())
             .strftime("%H:%M")
             .to_string();
         assert_eq!(
@@ -1162,7 +1162,7 @@ mod tests {
     fn helpdesk_copies_say_how_each_tunnel_is_connected() {
         let at = jiff::civil::date(2026, 10, 9)
             .at(8, 31, 0, 0)
-            .to_zoned(jiff::tz::TimeZone::system())
+            .to_zoned_datetime(jiff::tz::TimeZone::system())
             .unwrap();
         let m = Model {
             reachable: Some(true),

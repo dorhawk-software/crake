@@ -314,7 +314,7 @@ pub(crate) async fn a_report_says_where_things_go(up: &mut Up) {
     assert!(!look_up(name).await.is_empty(), "{name}");
     assert!(page(at).await.is_ok(), "{name}");
     let report = crate::report::gather_from(up.crake.socket()).await;
-    let text = crate::report::text(&report, false, &jiff::Zoned::now());
+    let text = crate::report::text(&report, false, &jiff::ZonedDateTime::now());
     println!("{text}");
     let computer = report.computer.as_ref().expect("craked's side");
     let check = |start: &str| {
@@ -346,7 +346,7 @@ pub(crate) async fn a_report_says_where_things_go(up: &mut Up) {
     );
     // "Hide names and addresses when sharing": the hosts go, the
     // computer's plumbing (the DNS Crake set up) stays.
-    let hidden = crate::report::text(&report, true, &jiff::Zoned::now());
+    let hidden = crate::report::text(&report, true, &jiff::ZonedDateTime::now());
     assert!(
         !hidden.contains(name) && !hidden.contains(at),
         "{name} or {at} in a hidden report:\n{hidden}"
