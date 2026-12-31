@@ -6,6 +6,10 @@ use std::collections::{BTreeMap, HashMap};
 use std::os::fd::AsRawFd;
 use std::sync::Mutex;
 
+use crake_os::Pid;
+
+use crate::sys::Began;
+
 /// Which tunnel interface each routing mark stands for. Probing names a
 /// tunnel by its mark (Linux's fwmark); macOS binds to its interface.
 static PATHS: Mutex<BTreeMap<u32, String>> = Mutex::new(BTreeMap::new());
@@ -116,6 +120,12 @@ pub fn system_dns() -> Vec<std::net::IpAddr> {
 /// craked on Linux only (`ADOPTS_OPENVPN3`).
 pub fn tun_of_process(_pid: u32) -> Option<String> {
     None
+}
+
+/// When `pid` began; none once it has ended.
+pub fn began(pid: Pid) -> Option<Began> {
+    let at = crake_os::macos::began(pid)?;
+    Some(Began(at.as_micros().to_string()))
 }
 
 /// Whether an OpenVPN 3 session's process still runs: Linux only too.
