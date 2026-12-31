@@ -24,6 +24,7 @@ impl Manager {
             self.refresh_on_connect(name).await;
         }
         let now = hosts::now();
+        let never = self.settings.lock().unwrap().never();
         let (pinned, learned, skipped) = {
             let mut store = self.hosts.lock().unwrap();
             let t = store.tunnel(name);
@@ -31,6 +32,7 @@ impl Manager {
             t.expire(now);
             let gws = info.gateways().or_saved(t.gateway);
             let ok = |x: Target| guard(label, x, &gws).is_ok();
+            t.take_never(&never);
             let pinned: Vec<Target> = t.pinned.iter().copied().filter(|x| ok(*x)).collect();
             let learned: Vec<(IpAddr, u64)> = t
                 .learned_remaining(now)
@@ -40,6 +42,7 @@ impl Manager {
             let skipped = t.pinned.len() + t.learned.len() - pinned.len() - learned.len();
             // This refresh mirrors existing intent. A failed cache write is
             // logged, but must not prevent installing the saved routes.
+            let pinned = never_list::without(&never, &pinned, &t.names);
             store.save();
             (pinned, learned, skipped)
         };

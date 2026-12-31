@@ -76,6 +76,25 @@ impl Target {
         self.len <= other.len && self.contains(other.addr)
     }
 
+    /// This one less `other`, as the networks that are left (none when
+    /// `other` covers it).
+    pub fn without(self, other: Target) -> BTreeSet<Target> {
+        if other.covers_target(self) {
+            return BTreeSet::new();
+        }
+        if !self.covers_target(other) {
+            return BTreeSet::from([self]);
+        }
+        let len = self.len + 1;
+        let next = 1u128 << (full_len(self.addr) - len);
+        let upper = match self.addr {
+            IpAddr::V4(a) => Ipv4Addr::from(u32::from(a) | next as u32).into(),
+            IpAddr::V6(a) => Ipv6Addr::from(u128::from(a) | next).into(),
+        };
+        let halves = [self.addr, upper].map(|addr| Self { addr, len });
+        halves.into_iter().flat_map(|h| h.without(other)).collect()
+    }
+
     /// Refuse what would break the machine or can't be meant: loopback,
     /// multicast, link-local, and anything far too wide (wider than a /8 for
     /// IPv4, /16 for IPv6).
@@ -404,14 +423,34 @@ impl TunnelHosts {
         let wanted = self.added_addrs();
         addrs.retain(|a| !wanted.contains(a));
         for a in &addrs {
-            self.learned.remove(a);
-            self.learned_how.remove(a);
-            self.learned_on.remove(a);
-            if !self.pinned.contains(&Target::host(*a)) {
-                self.names.remove(a);
-            }
+            self.unlearn(*a);
         }
         addrs
+    }
+
+    fn unlearn(&mut self, addr: IpAddr) {
+        self.learned.remove(&addr);
+        self.learned_how.remove(&addr);
+        self.learned_on.remove(&addr);
+        if !self.pinned.contains(&Target::host(addr)) {
+            self.names.remove(&addr);
+        }
+    }
+
+    /// The learned hosts on the never list, taken out. What you pinned or
+    /// added stays, unused while it's on the list (`Never::keeps`).
+    pub fn take_never(&mut self, never: &crate::settings::Never) -> BTreeMap<IpAddr, String> {
+        let name = |a: &IpAddr| self.names.get(a);
+        let listed = |a: &&IpAddr| never.covers(name(a).map(String::as_str), **a);
+        let shown = |a: &IpAddr| (*a, name(a).cloned().unwrap_or_else(|| a.to_string()));
+        let gone: BTreeMap<_, _> = self.learned.keys().filter(listed).map(shown).collect();
+        for addr in gone.keys() {
+            self.unlearn(*addr);
+        }
+        for added in &mut self.added {
+            added.addrs.retain(|a| !gone.contains_key(a));
+        }
+        gone
     }
 
     /// What was learned and what was sent direct, taken out; what you

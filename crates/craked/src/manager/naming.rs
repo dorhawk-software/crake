@@ -128,16 +128,15 @@ impl Manager {
         }
         if let Some(answer) = dns::parse_message(payload) {
             self.remember_names(&answer);
-            if !self.settings.lock().unwrap().ask_unknown {
+            if !self.asks_tunnels(&answer.name) {
                 return None;
             }
             return self.split_horizon(payload).await;
         }
-        // Settings: "Find unknown names through your tunnels".
-        if !self.settings.lock().unwrap().ask_unknown {
+        let failure = dns::public_failure(payload)?;
+        if !self.asks_tunnels(&failure.name) {
             return None;
         }
-        let failure = dns::public_failure(payload)?;
         if self.unknown.lock().unwrap().has(&failure, Instant::now()) {
             tracing::debug!(
                 "rescue {}: no tunnel knew it lately; not asked again",
@@ -209,6 +208,14 @@ impl Manager {
         let mut unknown = self.unknown.lock().unwrap();
         unknown.keep(&failure, asked, Instant::now());
         None
+    }
+
+    /// Settings: "Find unknown names through your tunnels", but for one
+    /// that never goes through them: its tunnel's address would lead
+    /// nowhere.
+    pub(super) fn asks_tunnels(&self, name: &str) -> bool {
+        let settings = self.settings.lock().unwrap();
+        settings.ask_unknown && !settings.never().lists(name)
     }
 
     /// Routes what a tunnel's DNS said about a name public DNS doesn't know,

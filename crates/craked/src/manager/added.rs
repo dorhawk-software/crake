@@ -119,9 +119,7 @@ impl Manager {
             Ok(())
         })?;
         if self.is_routed(name) {
-            self.routing
-                .add_pinned(name, target, &self.pins(name))
-                .await?;
+            self.route_pin(name, target).await?;
             if target.is_host() {
                 self.routing
                     .add_learned(name, target.addr(), self.timeout_for(name))
@@ -148,8 +146,7 @@ impl Manager {
         }
         for pin in known.pins {
             if self.is_routed(name) {
-                let pins = self.pins(name);
-                self.routing.remove_pinned(name, pin, &pins).await?;
+                self.unroute_pin(name, pin).await?;
             }
         }
         drop(ops);
@@ -433,9 +430,7 @@ impl Manager {
         };
         self.remember_removal(name, pin, &addrs, durability.is_err());
         if let Some(target) = pin.filter(|_| self.is_routed(name)) {
-            self.routing
-                .remove_pinned(name, target, &self.pins(name))
-                .await?;
+            self.unroute_pin(name, target).await?;
         }
         if self.is_routed(name) {
             for a in &addrs {

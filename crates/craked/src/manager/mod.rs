@@ -47,6 +47,7 @@ mod link;
 mod live;
 mod lookup;
 mod naming;
+mod never_list;
 mod openvpn;
 mod outage;
 mod probing;
