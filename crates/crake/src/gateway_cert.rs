@@ -186,13 +186,10 @@ fn time_of(tag: u8, text: &str) -> Option<jiff::Timestamp> {
         _ => return None,
     };
     let two = |i: usize| -> Option<i8> { rest.get(i..i + 2)?.parse().ok() };
-    let civil = jiff::civil::date(year, two(MONTH)?, two(DAY)?).at(
-        two(HOUR)?,
-        two(MINUTE)?,
-        two(SECOND)?,
-        0,
-    );
-    civil
+    // Checked: `civil::date` and `at` panic on a date that doesn't exist.
+    let date = jiff::civil::Date::new(year, two(MONTH)?, two(DAY)?).ok()?;
+    let time = jiff::civil::Time::new(two(HOUR)?, two(MINUTE)?, two(SECOND)?, 0).ok()?;
+    date.to_datetime(time)
         .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .ok()
         .map(|z| z.timestamp())
@@ -247,5 +244,20 @@ mod tests {
             time_of(UTC_TIME, "991231235959Z"),
             Some("1999-12-31T23:59:59Z".parse().unwrap())
         );
+    }
+
+    /// Whoever answers at the address writes these: a date that doesn't
+    /// exist is no date, and never a crash.
+    #[test]
+    fn a_date_that_does_not_exist_is_no_date() {
+        for (tag, text) in [
+            (UTC_TIME, "269999000000Z"),
+            (UTC_TIME, "260230000000Z"),
+            (UTC_TIME, "260101990000Z"),
+            (UTC_TIME, "260101006100Z"),
+            (GENERALIZED_TIME, "20260001000000Z"),
+        ] {
+            assert_eq!(time_of(tag, text), None, "{text}");
+        }
     }
 }

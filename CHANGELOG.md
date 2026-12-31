@@ -69,6 +69,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **An odd certificate can’t close Crake.** Typing the address of a gateway
+  whose certificate ends on a date that doesn’t exist could crash the app.
 - **A host could go direct while changing tunnels.** Moving hosts between
   tunnels, Undo and Redo are temporarily unavailable on Linux, macOS and
   Windows. Older apps may still offer these actions. Crake refuses them
