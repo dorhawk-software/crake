@@ -74,20 +74,20 @@ fn each_switch_turns_its_own_tunnel(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn a_decisions_button_does_what_it_says(cx: &mut TestAppContext) {
+fn a_decisions_button_says_it_waits(cx: &mut TestAppContext) {
     let w = open(cx, Prefs::default());
     let decisions = w.model.read_with(cx, |m, _| m.decisions(DECISIONS));
-    let mut pressed = 0;
-    for (i, d) in decisions.iter().enumerate() {
-        let Some(action) = d.action.clone() else {
-            continue;
-        };
-        let want = super::decisions::request(&action, &d.entry, 0).unwrap();
-        let got = w.click(("act", i), cx);
-        assert_eq!(format!("{got:?}"), format!("{want:?}"));
-        pressed += 1;
+    let mut paused = 0;
+    for (i, _) in decisions
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| d.action.is_some())
+    {
+        assert!(!w.shows_element(("act", i), cx));
+        assert!(w.shows_element(("paused", i), cx));
+        paused += 1;
     }
-    assert!(pressed > 0, "the sample has a decision to undo");
+    assert!(paused > 0, "the sample has a decision to undo");
 }
 
 #[gpui_kit::test]
@@ -571,8 +571,8 @@ fn the_first_route_is_said_once(cx: &mut TestAppContext) {
 }
 
 /// Another tunnel answered for a routed host too (tray-panel.html?moment=ask):
-/// the question stays under the route; Use Nordbank moves the host, Keep
-/// ACME puts the question away.
+/// the question stays under the route and says moving waits; Keep ACME puts
+/// the question away.
 #[gpui_kit::test]
 fn a_question_stays_under_its_route(cx: &mut TestAppContext) {
     let w = open(cx, Prefs::default());
@@ -586,13 +586,7 @@ fn a_question_stays_under_its_route(cx: &mut TestAppContext) {
             .position(|d| d.entry.message == "Sent git.acme.internal through ACME.")
             .unwrap()
     });
-    match w.click(("use", i * 8), cx) {
-        Request::Move(from, to, hosts) => {
-            assert_eq!((from.as_str(), to.as_str()), ("acme", "nord"));
-            assert_eq!(hosts, ["10.40.1.10"]);
-        }
-        other => panic!("{other:?}"),
-    }
+    assert!(w.shows_element(("move-paused", i), cx));
     let key = match w.click(("keep", i), cx) {
         Request::Dismiss(key) => key,
         other => panic!("{other:?}"),

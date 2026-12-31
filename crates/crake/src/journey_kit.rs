@@ -305,6 +305,17 @@ pub(crate) fn save_a_report(cx: &mut TestAppContext) -> String {
     std::fs::read_to_string(&file).unwrap()
 }
 
+/// The decision's Undo or Redo is off for now: its row says so, and has no
+/// button to press.
+pub(crate) fn paused_route(cx: &mut TestAppContext, p: AnyWindowHandle, i: usize) {
+    cx.update_window(p, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find(("paused", i)).is_some());
+        assert!(window.try_find(("act", i)).is_none());
+    })
+    .unwrap();
+}
+
 /// Crake's first route says so under it in the panel, once
 /// (tray-panel.html?moment=first): `host`'s, if it's the first this
 /// system's craked knows of, and Got it puts it away. Where craked's log

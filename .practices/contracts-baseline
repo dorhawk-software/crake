@@ -211,12 +211,10 @@ crates/crake/src/new_tunnel/tests_ipsec.rs	(top level)	#[cfg(target_os = "linux"
 crates/crake/src/new_tunnel/tests_ipsec.rs	(top level)	#[cfg(target_os = "linux")]
 crates/crake/src/no_tray_view.rs	chip	if let Ok(mut at) = COPIED.lock() {
 crates/crake/src/no_tray_view.rs	copied	COPIED
-crates/crake/src/notify.rs	also_answered	let (Some(from), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
 crates/crake/src/notify.rs	asked	let (Some(tunnel), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
 crates/crake/src/notify.rs	crakes	SET.call_once(|| {
 crates/crake/src/notify.rs	crex	if let Some(d) = path.parent() {
 crates/crake/src/notify.rs	no_tray	pub fn no_tray(remedy: &crate::no_tray::Remedy, _requests: async_channel::Sender<Request>) {
-crates/crake/src/notify.rs	routed	let (Some(tunnel), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
 crates/crake/src/notify.rs	short_name	if let Some((tunnel, full)) = chosen.and_then(|i| short.full.get(i)).cloned() {
 crates/crake/src/notify.rs	short_name	let Some(short) = entry.short.clone() else {
 crates/crake/src/notify.rs	stopped	let Some(tunnel) = entry.tunnel.clone() else {

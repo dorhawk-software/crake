@@ -203,7 +203,7 @@ pub enum Request {
     ShowBird(bool),
     /// The tray came or went, or what would bring it back (`tray_host`).
     NoTray(tray_host::Event),
-    /// Send hosts through another tunnel that answered too (from, to, hosts).
+    /// Old notification action, always refused outside the demo.
     Move(String, String, Vec<String>),
     /// Tunnel detail's "Add": the tunnel, and what was typed.
     Add(String, String),

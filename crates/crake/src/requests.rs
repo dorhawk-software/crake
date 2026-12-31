@@ -189,13 +189,45 @@ pub(super) fn sign_in_to_open(
     tunnel.filter(|_| just)
 }
 
+fn route_refusal(cx: &mut App) {
+    if cx.global::<Shell>().panel.is_none() {
+        crate::notify::said("Crake", crake_proto::route_actions_paused());
+    }
+    let model = cx.global::<Shell>().model.clone();
+    model.update(cx, |m, cx| {
+        m.apply(client::Update::Failed(
+            crake_proto::route_actions_paused().into(),
+        ));
+        cx.notify();
+    });
+}
+
+/// What needs no craked: the demo's own answers, and what's refused for now.
+fn answered_here(request: &Request, cx: &mut App) -> bool {
+    if cx.global::<Shell>().demo {
+        let handled = demo::handles(request);
+        if handled {
+            cx.global::<Shell>().model.clone().update(cx, |model, cx| {
+                demo::apply(model, request);
+                cx.notify();
+            });
+        }
+        return handled;
+    }
+    // The old service still accepts these requests during a rolling update.
+    let refused = matches!(
+        request,
+        Request::Move(..) | Request::Undo(..) | Request::Redo(..)
+    );
+    if refused {
+        route_refusal(cx);
+    }
+    refused
+}
+
 pub(super) fn on_request(request: Request, cx: &mut App) {
     debug(&format!("request: {request:?}"));
-    if cx.global::<Shell>().demo && demo::handles(&request) {
-        cx.global::<Shell>().model.clone().update(cx, |model, cx| {
-            demo::apply(model, &request);
-            cx.notify();
-        });
+    if answered_here(&request, cx) {
         return;
     }
     let commands = cx.global::<Shell>().commands.clone();
@@ -247,8 +279,8 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
             }
         }
         Request::Answer(t, id, text) => send(Command::Answer(t, id, text)),
-        Request::Undo(t, hosts) => send(Command::Undo(t, hosts)),
-        Request::Redo(t, hosts) => send(Command::Redo(t, hosts)),
+        // `answered_here` takes these.
+        Request::Undo(..) | Request::Redo(..) => {}
         Request::Log => open_log(cx),
         Request::LogAt(at) => log_view::open_at(at, cx),
         Request::Traffic => open_traffic(cx),
@@ -592,6 +624,44 @@ fn demo_counters(live: crake_proto::live::Live) -> Option<crake_proto::live::Liv
 #[cfg(test)]
 mod session_tests {
     use super::*;
+
+    #[gpui_kit::test]
+    fn legacy_route_actions_never_reach_an_old_service(cx: &mut gpui_kit::TestAppContext) {
+        let (tx, rx) = async_channel::unbounded();
+        cx.update(|cx| {
+            assert!(start(
+                cx,
+                Setup {
+                    model: Model::default(),
+                    x11: false,
+                    demo: false,
+                    connect: Some(Box::new(move |_| tx)),
+                    tray: false,
+                    single_instance: false,
+                    openvpn3: false,
+                    autostart: false,
+                }
+            ));
+            let hosts = vec!["192.0.2.3".to_owned()];
+            for request in [
+                Request::Move("nordbank".into(), "initech".into(), hosts.clone()),
+                Request::Undo("nordbank".into(), hosts.clone()),
+                Request::Redo("nordbank".into(), hosts),
+            ] {
+                let model = cx.global::<Shell>().model.clone();
+                model.update(cx, |m, _| m.failed = None);
+                on_request(request, cx);
+                assert!(rx.is_empty(), "sent an unbound decision to the service");
+                assert!(
+                    model
+                        .read(cx)
+                        .failed
+                        .as_ref()
+                        .is_some_and(|(why, _)| why.contains("temporarily unavailable"))
+                );
+            }
+        });
+    }
 
     #[test]
     fn a_replaced_session_cannot_take_its_successor_down() {

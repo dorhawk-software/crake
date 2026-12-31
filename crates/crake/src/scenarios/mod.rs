@@ -428,7 +428,7 @@ macro_rules! every_scenario {
                 names::a_tunnel_dns_that_stops_answering_is_stood_in_for,
                 names::another_programs_dns_change_is_put_back,
                 names::another_clients_names_are_left_to_it,
-                hosts::undo_sends_a_host_direct_and_redo_brings_it_back,
+                hosts::legacy_undo_and_redo_keep_the_route,
                 hosts::a_host_added_by_hand_goes_through,
                 hosts::a_name_added_by_hand_goes_through,
                 hosts::a_short_name_means_the_tunnels_once_chosen,
@@ -450,7 +450,7 @@ macro_rules! every_scenario {
                 sign_in::switching_on_again_uses_what_was_kept,
                 several::a_second_tunnel_that_clashes_is_refused,
                 several::two_companies_each_through_their_own,
-                several::a_host_both_answer_for_can_be_moved,
+                several::a_shared_host_keeps_its_original_tunnel,
                 several::one_address_goes_through_one_tunnel,
                 several::a_host_learned_by_a_tunnel_thats_off_goes_through_another,
             ]

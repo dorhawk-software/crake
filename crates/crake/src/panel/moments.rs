@@ -53,8 +53,7 @@ impl Panel {
                         .text_color(t.muted)
                         .child(crate::said::said(&format!(
                             "Only {host} goes through {tunnel}. Everything else still goes \
-                             direct. Each time Crake sends a host through a tunnel, it shows \
-                             here, and Undo puts it back."
+                             direct. Moving hosts, Undo and Redo are temporarily unavailable."
                         ))),
                 )
                 .child(
@@ -71,7 +70,7 @@ impl Panel {
     }
 
     /// Under a route's reason, while another tunnel answered for its host
-    /// too: "Nordbank answers for it too.", Use Nordbank and Keep ACME.
+    /// too, explain why the route stays where it is.
     pub(super) fn also_answered(
         &self,
         i: usize,
@@ -92,24 +91,19 @@ impl Panel {
         };
         let said = format!("{} {verb} for it too.", names.join(" and "));
         let from = d.entry.tunnel.clone().unwrap_or_default();
-        let hosts = d.entry.hosts.clone();
-        let mut actions = div().flex().items_center().gap(px(16.)).mt(px(4.));
-        for (j, (name, display)) in asked.others.into_iter().enumerate() {
-            let (from, hosts) = (from.clone(), hosts.clone());
-            actions = actions.child(
-                crate::controls::action(("use", i * MOVE_ROWS + j), format!("Use {display}"), t)
-                    .keys()
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        cx.stop_propagation();
-                        this.send(Request::Move(from.clone(), name.clone(), hosts.clone()));
-                    }))
-                    .test_support(),
-            );
-        }
+        let actions = div().flex().items_center().gap(px(16.)).mt(px(4.));
         let keep = asked.keep_key;
         let display = self.model.read(cx).display_of(Some(&from));
         div()
-            .child(div().mt(px(6.)).text_size(px(13.)).child(said))
+            .child(
+                div()
+                    .id(("move-paused", i))
+                    .text_color(t.ink)
+                    .mt(px(6.))
+                    .text_size(px(13.))
+                    .child(format!("{said} Moving hosts is temporarily unavailable."))
+                    .test_support(),
+            )
             .child(
                 actions.child(
                     div()
@@ -128,6 +122,3 @@ impl Panel {
             )
     }
 }
-
-/// Room for this many "Use …" actions per row in their ids.
-const MOVE_ROWS: usize = 8;

@@ -82,7 +82,7 @@ impl Titled {
         Some(match self {
             Self::Bird => tray_row::HELP.as_str(),
             Self::RoutesAHost => {
-                "Each time Crake decides something needs a VPN, it can tell you.\n\nExample: you open wiki.acme.internal. Crake sends it through ACME and says \u{201c}Sent wiki.acme.internal through ACME\u{201d}, with Undo."
+                "Each time Crake decides something needs a VPN, it can tell you.\n\nMoving hosts, Undo and Redo are temporarily unavailable."
             }
             Self::DirectWait => {
                 "When you open something, Crake first tries it the normal way, without a VPN. If nothing answers in this time, it tries your VPNs.\n\nExample: with 3 s, a company server that stays silent for 3 seconds gets tried through ACME.\n\nShorter: things open sooner. Longer: slow public sites are less likely to end up in a VPN by mistake."

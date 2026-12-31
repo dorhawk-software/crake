@@ -1,4 +1,4 @@
-//! A quiet notification per host Crake routed on its own, with Undo
+//! A quiet notification per host Crake routed on its own
 //! (design/DESIGN.md, Platform notes). Decisions you made yourself aren't
 //! announced back to you. Settings choose: nothing, a quiet notification, or
 //! one with the bird's call ("crex crex").
@@ -6,7 +6,7 @@
 use crake_proto::{LogEntry, LogKind};
 use notify_rust::Notification;
 #[cfg(not(target_os = "macos"))]
-use notify_rust::{Timeout, Urgency};
+use notify_rust::{NotificationResponse, Timeout, Urgency};
 
 use crate::Request;
 use crate::prefs::Notify;
@@ -147,61 +147,43 @@ fn note(entry: &LogEntry, urgency: Urgency, timeout_ms: u32) -> Notification {
     n
 }
 
+fn route_body(entry: &LogEntry) -> String {
+    let paused = "Moving hosts, Undo and Redo are temporarily unavailable.";
+    // With other tunnels, the reason offers a move.
+    let reason = entry.reason.iter().filter(|_| entry.others.is_empty());
+    reason.fold(paused.to_owned(), |said, reason| {
+        format!("{said}\n{reason}")
+    })
+}
+
 #[cfg(not(target_os = "macos"))]
 pub fn routed(entry: &LogEntry, requests: async_channel::Sender<Request>) {
-    let (Some(tunnel), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
-        return;
-    };
     // Normal, not Low: GNOME shows a Low notification only in the list
     // under the clock, with no banner, so "Quiet notification" showed
     // nothing on screen there (gnome-shell's messageTray; decided with the
     // user, 2026-10-29). GNOME keeps its own 4 s, not ROUTED_SHOWN.
     let mut n = note(entry, Urgency::Normal, ROUTED_SHOWN);
-    n.action("undo", "Undo").action("default", "Open Crake");
+    n.body(&route_body(entry)).action("default", "Open Crake");
     std::thread::spawn(move || {
         let Ok(handle) = n.show() else { return };
-        handle.wait_for_action(|action| match action {
-            "undo" => {
-                requests.send_blocking(Request::Undo(tunnel, hosts)).ok();
-            }
-            "default" => {
+        let answer = |answer: &NotificationResponse| {
+            if matches!(answer, NotificationResponse::Default) {
                 requests.send_blocking(Request::Panel(None)).ok();
             }
-            _ => {}
-        });
+        };
+        let _ = handle.wait_for_response(answer);
     });
 }
 
 /// Another tunnel answered for a host too ("When two tunnels answer: Ask
-/// me"): offer to move it. `others` are (name, display) of those tunnels.
+/// me"): keep the current route.
 #[cfg(not(target_os = "macos"))]
-pub fn also_answered(
-    entry: &LogEntry,
-    others: Vec<(String, String)>,
-    keep_label: &str,
-    requests: async_channel::Sender<Request>,
-) {
-    let (Some(from), hosts) = (entry.tunnel.clone(), entry.hosts.clone()) else {
-        return;
-    };
+pub fn also_answered(entry: &LogEntry, keep_label: &str) {
     let mut n = note(entry, Urgency::Normal, ALSO_ANSWERED_SHOWN);
-    for (name, display) in &others {
-        n.action(name, &format!("Use {display}"));
-    }
-    n.action("keep", keep_label);
+    n.body(&route_body(entry)).action("keep", keep_label);
     std::thread::spawn(move || {
-        let Ok(handle) = n.show() else { return };
-        handle.wait_for_action(|action| {
-            if others.iter().any(|(name, _)| name == action) {
-                requests
-                    .send_blocking(Request::Move(
-                        from.clone(),
-                        action.to_owned(),
-                        hosts.clone(),
-                    ))
-                    .ok();
-            }
-        });
+        // Keeping the route changes nothing: there's no answer to wait for.
+        let _ = n.show();
     });
 }
 
@@ -417,16 +399,11 @@ mod plain {
     }
 
     pub fn routed(entry: &LogEntry, _requests: async_channel::Sender<Request>) {
-        show(entry);
+        super::said(&entry.message, &super::route_body(entry));
     }
 
-    pub fn also_answered(
-        entry: &LogEntry,
-        _others: Vec<(String, String)>,
-        _keep_label: &str,
-        _requests: async_channel::Sender<Request>,
-    ) {
-        show(entry);
+    pub fn also_answered(entry: &LogEntry, _keep_label: &str) {
+        super::said(&entry.message, &super::route_body(entry));
     }
 
     pub fn asked(entry: &LogEntry, _display: String, _requests: async_channel::Sender<Request>) {
@@ -700,6 +677,11 @@ mod tests {
             outage: None,
         };
         assert_eq!(keep_label(&answered, &model), "Keep ACME");
+        assert!(
+            route_body(&answered)
+                .contains("Moving hosts, Undo and Redo are temporarily unavailable.")
+        );
+        assert!(!route_body(&answered).contains("You can move"));
     }
 
     #[test]

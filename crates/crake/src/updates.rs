@@ -22,7 +22,27 @@ const FRAME_MS: u64 = 70;
 /// batching and its fetch of the image.
 const SETTLE_MS: u64 = 300;
 
+pub(super) fn host_save_notice(update: &client::Update, closed: bool) -> bool {
+    let client::Update::Failed(text) = update else {
+        return false;
+    };
+    closed
+        && [
+            crake_proto::save_failed(),
+            crake_proto::save_uncertain(),
+            crake_proto::forget_uncertain(),
+        ]
+        .iter()
+        .any(|message| text.starts_with(message))
+}
+
 pub(super) fn on_update(update: client::Update, cx: &mut App) {
+    if host_save_notice(&update, cx.global::<Shell>().panel.is_none()) {
+        notify::said(
+            "Crake couldn’t confirm the save.",
+            "Check the hosts in the tunnel before using it.",
+        );
+    }
     // An OpenVPN tunnel's sign-in asks the user: its window shows it.
     if let client::Update::Asking(t, ask) = &update {
         return crate::openvpn::asked(t, ask, cx);
@@ -110,14 +130,8 @@ fn tell(
                 notify::asked(entry, display, requests);
             }
             Telling::AlsoAnswered => {
-                let others = model
-                    .tunnels
-                    .iter()
-                    .filter(|t| entry.others.contains(&t.name))
-                    .map(|t| (t.name.clone(), t.display.clone()))
-                    .collect();
                 let keep = notify::keep_label(entry, model);
-                notify::also_answered(entry, others, &keep, requests);
+                notify::also_answered(entry, &keep);
             }
         }
         if how == prefs::Notify::Crex && telling.calls() {

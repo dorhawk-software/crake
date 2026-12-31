@@ -145,29 +145,12 @@ fn a_day_with_crake(cx: &mut TestAppContext) {
     crate::journey_kit::first_route_got_it(cx, "10.40.1.10");
     let p = panel(cx);
     let i = decided(cx, crate::model::Action::Undo).unwrap();
-    click(cx, p, ("act", i));
+    crate::journey_kit::paused_route(cx, p, i);
     let routed = |d: &Daemon| {
         sh("nft list set inet crake learned_acme").contains("10.40.1.10")
             && d.mgr.get("acme").is_some()
     };
-    until(
-        cx,
-        "undone: 10.40.1.10 goes direct",
-        Duration::from_secs(10),
-        |_| !routed(&craked),
-    );
-    until(cx, "Redo offered", Duration::from_secs(10), |cx| {
-        decided(cx, crate::model::Action::Redo).is_some()
-    });
-    let p = panel(cx);
-    let i = decided(cx, crate::model::Action::Redo).unwrap();
-    click(cx, p, ("act", i));
-    until(
-        cx,
-        "redone: 10.40.1.10 through ACME again",
-        Duration::from_secs(10),
-        |_| routed(&craked),
-    );
+    assert!(routed(&craked));
 
     // 2b. A short name, chosen in "What Crake did", forgotten in tunnel
     //     detail.

@@ -374,12 +374,19 @@ impl Panel {
             .then_some(Action::Undo);
         let action = d.action.clone().or(was)?;
         let display = self.model.read(cx).display_of(d.entry.tunnel.as_deref());
-        let label = match action {
-            Action::Undo => "Undo".to_owned(),
-            Action::Redo => "Redo".to_owned(),
-            Action::Send => format!("Send through {display}"),
-            Action::Use => format!("Use {}", crate::model::waiting::possessive(&display)),
-        };
+        let label = action_label(&action, d.entry.short.is_some(), &display);
+        if offered && d.entry.short.is_none() && matches!(action, Action::Undo | Action::Redo) {
+            return Some(
+                div().pl(px(12.)).child(
+                    div()
+                        .id(("paused", i))
+                        .text_size(px(13.))
+                        .text_color(t.muted)
+                        .child(format!("{label} unavailable"))
+                        .test_support(),
+                ),
+            );
+        }
         let entry = d.entry.clone();
         let target = if offered { "act" } else { "leaving-action" };
         let button = button((target, i), label, t)
@@ -450,6 +457,17 @@ fn prepare_history(d: &mut Decision, tunnels: &[crate::client::Tunnel]) {
         })
     {
         d.action = None;
+    }
+}
+
+fn action_label(action: &Action, short: bool, label: &str) -> String {
+    match (action, short) {
+        (Action::Undo, true) => "Forget name".to_owned(),
+        (Action::Redo, true) => "Use name".to_owned(),
+        (Action::Undo, false) => "Undo".to_owned(),
+        (Action::Redo, false) => "Redo".to_owned(),
+        (Action::Send, _) => format!("Send through {label}"),
+        (Action::Use, _) => format!("Use {}", crate::model::waiting::possessive(label)),
     }
 }
 

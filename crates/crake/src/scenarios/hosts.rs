@@ -53,21 +53,21 @@ async fn learn_git(up: &Up) {
     until_way(up, GIT, true).await;
 }
 
-/// Undo sends a learned host direct and keeps it there, even when it's
-/// asked for again; Redo sends it through again.
-pub(crate) async fn undo_sends_a_host_direct_and_redo_brings_it_back(up: &mut Up) {
+/// Even an older client cannot change a route using a delayed decision.
+pub(crate) async fn legacy_undo_and_redo_keep_the_route(up: &mut Up) {
     learn_git(up).await;
-    up.app.send(Command::Undo(up.name.into(), vec![GIT.into()]));
-    until_way(up, GIT, false).await;
-    // Asked again, longer than any probe waits: it stays direct.
-    let again = tokio::task::spawn_blocking(|| get(GIT, Duration::from_secs(6)))
-        .await
-        .unwrap();
-    assert!(again.is_err(), "{GIT} answered after Undo");
-    assert_ne!(way(GIT), up.device, "{GIT} learned again after Undo");
-    up.app.send(Command::Redo(up.name.into(), vec![GIT.into()]));
-    until_way(up, GIT, true).await;
-    assert!(answers(GIT).await, "{GIT} after Redo");
+    for action in [Command::Undo, Command::Redo] {
+        up.app.model.failed = None;
+        up.app.send(action(up.name.into(), vec![GIT.into()]));
+        up.wait_for("action refused", |m| {
+            m.failed
+                .as_ref()
+                .is_some_and(|(why, _)| why == crake_proto::route_actions_paused())
+        })
+        .await;
+        assert_eq!(way(GIT), up.device, "{GIT} changed route");
+        assert!(answers(GIT).await, "{GIT} after refusal");
+    }
 }
 
 /// A host added by hand (tunnel detail's "Add a host") goes through at

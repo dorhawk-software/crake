@@ -110,7 +110,7 @@ impl Settings {
                 .child(self.bird_row(prefs.show_bird, t, cx))
                 .child(row(
                     self.title(Titled::RoutesAHost, t, cx),
-                    Some("Undo stays in the panel either way."),
+                    Some("Moving hosts, Undo and Redo are temporarily unavailable."),
                     notify,
                     true,
                     t,

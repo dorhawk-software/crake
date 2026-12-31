@@ -16,15 +16,15 @@ fn crex_legend_uses_the_original_production_bounds(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn a31_decision_row_opens_once_and_undo_stays_independent(cx: &mut TestAppContext) {
+fn a31_decision_row_opens_once_and_undo_is_unavailable(cx: &mut TestAppContext) {
     let w = open(cx, Prefs::default());
     let at = w
         .model
         .read_with(cx, |m, _| m.decisions(1)[0].at().unwrap());
     assert!(matches!(w.click(("decision",0_usize),cx),Request::LogAt(time) if time==at));
     assert!(w.requests.try_recv().is_err());
-    assert!(matches!(w.click(("act", 0_usize), cx), Request::Undo(..)));
-    assert!(w.requests.try_recv().is_err());
+    assert!(w.shows_element(("paused", 0_usize), cx));
+    assert!(!w.shows_element(("act", 0_usize), cx));
 }
 
 #[gpui_kit::test]

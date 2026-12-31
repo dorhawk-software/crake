@@ -136,7 +136,7 @@ pub fn demo_moment(mut m: Model, moment: &str) -> Model {
                 asked.kind = LogKind::System;
                 asked.message = "Nordbank answers for git.acme.internal too.".into();
                 asked.reason =
-                    Some("Crake sent it through ACME, first in order. You can move it.".into());
+                    Some("Crake sent it through ACME, first in order. Moving hosts is temporarily unavailable.".into());
                 asked.others = vec!["nord".into()];
                 m.log.push(asked);
             }

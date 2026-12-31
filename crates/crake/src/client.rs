@@ -36,7 +36,10 @@ pub enum Command {
     /// Connect with a sign-in done here (keys as `Session::to_map`).
     ConnectWithSession(String, crake_proto::Session),
     Disconnect(String),
+    /// Only the tests ask, to see craked refuse: the app says it waits.
+    #[cfg(test)]
     Undo(String, Vec<String>),
+    #[cfg(test)]
     Redo(String, Vec<String>),
     /// Send hosts through another tunnel that answered too (from, to, hosts).
     Move(String, String, Vec<String>),
@@ -439,12 +442,11 @@ async fn session(
                 let Ok(cmd) = cmd else { return Ok(()) };
                 let result: zbus::Result<()> = match cmd {
                                         Command::Connect(t) => api.call::<_, ()>("Connect", &(t,)).await,
-                    Command::ConnectWithSession(t, session) => {
-                        let map: HashMap<String, String> = session.to_map().into_iter().collect();
-                        api.call::<_, ()>("ConnectWithSession", &(t, map)).await
-                    }
+                    Command::ConnectWithSession(t, session) => api.call::<_, ()>("ConnectWithSession", &(t, session.to_map())).await,
                     Command::Disconnect(t) => api.call::<_, ()>("Disconnect", &(t,)).await,
+                    #[cfg(test)]
                     Command::Undo(t, hosts) => api.call::<_, String>("Undo", &(t, hosts)).await.map(drop),
+                    #[cfg(test)]
                     Command::Redo(t, hosts) => api.call::<_, String>("Redo", &(t, hosts)).await.map(drop),
                     Command::Move(from, to, hosts) => {
                         api.call::<_, String>("MoveHosts", &(from, to, hosts)).await.map(drop)

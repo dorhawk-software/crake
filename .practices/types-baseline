@@ -273,7 +273,6 @@ crates/crake/src/client.rs	map	Hosts(String, Vec<HashMap<String, String>>),
 crates/crake/src/client.rs	map	Settings(HashMap<String, String>),
 crates/crake/src/client.rs	map	UpdateTunnel(String, HashMap<String, String>),
 crates/crake/src/client.rs	map	asked: &mut HashMap<String, u32>,
-crates/crake/src/client.rs	map	let map: HashMap<String, String> = session.to_map().into_iter().collect();
 crates/crake/src/client.rs	map	let mut asked: HashMap<String, u32> = HashMap::new();
 crates/crake/src/client.rs	map	let raw: Vec<HashMap<String, OwnedVariant>> = self.call("ListTunnels", &()).await?;
 crates/crake/src/client.rs	map	let settings = api.call::<_, HashMap<String, String>>("Settings", &()).await?;
@@ -1085,14 +1084,10 @@ crates/crake/src/notify.rs	list	fn call_wav() -> Vec<u8> {
 crates/crake/src/notify.rs	list	fn wav(samples: &[i16], rate: u32) -> Vec<u8> {
 crates/crake/src/notify.rs	list	let mut samples: Vec<i16> = Vec::new();
 crates/crake/src/notify.rs	literal	"default" => {
-crates/crake/src/notify.rs	literal	"default" => {
 crates/crake/src/notify.rs	literal	"on" => {
-crates/crake/src/notify.rs	literal	"undo" => {
 crates/crake/src/notify.rs	literal	&& !entry.reason.as_deref().unwrap_or("").starts_with("You ")
 crates/crake/src/notify.rs	literal	if action == "send" {
 crates/crake/src/notify.rs	number	fn wav(samples: &[i16], rate: u32) -> Vec<u8> {
-crates/crake/src/notify.rs	pair	_others: Vec<(String, String)>,
-crates/crake/src/notify.rs	pair	others: Vec<(String, String)>,
 crates/crake/src/notify.rs	swap	pub fn said(summary: &str, body: &str) {
 crates/crake/src/notify.rs	text	pub fn asked(entry: &LogEntry, _display: String, _requests: async_channel::Sender<Request>) {
 crates/crake/src/notify.rs	text	pub fn asked(entry: &LogEntry, display: String, requests: async_channel::Sender<Request>) {

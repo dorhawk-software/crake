@@ -149,6 +149,123 @@ pub(crate) fn enabled() -> bool {
     false
 }
 
+#[cfg(unix)]
+fn route_fixture(dir: &tempfile::TempDir) -> std::sync::Arc<craked::manager::Manager> {
+    use craked::config::{Config, Protocol, TunnelConfig};
+    craked::manager::Manager::new(Config {
+        log_path: dir.path().join("log"),
+        state_path: dir.path().join("hosts.json"),
+        managed_dir: dir.path().join("managed.d"),
+        probing: false,
+        use_resolved: false,
+        apply_network: false,
+        tunnels: ["nordbank", "initech"]
+            .into_iter()
+            .map(|name| TunnelConfig::new(name, "vpn.example", Protocol::Anyconnect))
+            .collect(),
+        ..Default::default()
+    })
+    .unwrap()
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn failed_host_saves_reach_the_private_bus_without_success_events() {
+    use std::os::unix::fs::MetadataExt;
+    let dir = tempfile::tempdir().unwrap();
+    let mgr = route_fixture(&dir);
+    let socket = dir.path().join("crake.sock");
+    craked::dbus::serve_p2p(mgr.clone(), &socket, dir.path().metadata().unwrap().uid()).unwrap();
+    let (conn, p2p) = crate::client::connect(Some(&socket)).await.unwrap();
+    let api = crate::client::Api { conn, p2p };
+    let host = ("nordbank", "192.0.2.3");
+    api.call::<_, String>("AddHost", &host).await.unwrap();
+    let path = dir.path().join("hosts.json");
+    let disk = std::fs::read(&path).unwrap();
+    let count = mgr.log().recent(100).len();
+    std::fs::create_dir(dir.path().join("hosts.tmp")).unwrap();
+    for reply in [
+        api.call::<_, String>("Pin", &host).await,
+        api.call::<_, String>("Forget", &host).await,
+        api.call::<_, String>("Add", &("nordbank", "wiki.acme.internal"))
+            .await,
+        api.call::<_, String>("AddHost", &("nordbank", "192.0.2.4"))
+            .await,
+    ] {
+        let err = reply.unwrap_err();
+        let text = crate::client::error_text(&err).unwrap();
+        assert!(text.contains("save the host changes"), "{text}");
+        let update = Update::Failed(text);
+        assert!(crate::updates::host_save_notice(&update, true));
+        assert!(!crate::updates::host_save_notice(&update, false));
+        assert_eq!(mgr.log().recent(100).len(), count);
+        assert_eq!(std::fs::read(&path).unwrap(), disk);
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn legacy_route_actions_keep_the_released_wire_signatures() {
+    use std::os::unix::fs::MetadataExt;
+    let dir = tempfile::tempdir().unwrap();
+    let mgr = route_fixture(&dir);
+    let socket = dir.path().join("crake.sock");
+    craked::dbus::serve_p2p(mgr.clone(), &socket, dir.path().metadata().unwrap().uid()).unwrap();
+    let (conn, p2p) = crate::client::connect(Some(&socket)).await.unwrap();
+    let api = crate::client::Api { conn, p2p };
+    let hosts = vec!["192.0.2.3"];
+    api.call::<_, String>("AddHost", &("nordbank", hosts[0]))
+        .await
+        .unwrap();
+    let count = mgr.log().recent(100).len();
+    for reply in [
+        api.call::<_, String>("MoveHosts", &("nordbank", "initech", &hosts))
+            .await,
+        api.call::<_, String>("Undo", &("nordbank", &hosts)).await,
+        api.call::<_, String>("Redo", &("nordbank", &hosts)).await,
+    ] {
+        let text = crate::client::error_text(&reply.unwrap_err()).unwrap();
+        assert!(text.contains("temporarily unavailable"), "{text}");
+    }
+    assert_eq!(mgr.log().recent(100).len(), count);
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn legacy_route_actions_return_a_refusal_on_the_private_bus() {
+    let dir = tempfile::tempdir().unwrap();
+    let mgr = route_fixture(&dir);
+    let mut app = serve(mgr.clone(), dir.path());
+    app.until("ready", |m| m.reachable == Some(true)).await;
+    let hosts = vec!["192.0.2.3".to_owned()];
+    app.send(Command::AddHosts("nordbank".into(), hosts.clone()));
+    app.until("ordinary add", |m| m.log.iter().any(|e| e.hosts == hosts))
+        .await;
+    let count = mgr.log().recent(100).len();
+    for cmd in [
+        Command::Move("nordbank".into(), "initech".into(), hosts.clone()),
+        Command::Undo("nordbank".into(), hosts.clone()),
+        Command::Redo("nordbank".into(), hosts),
+    ] {
+        app.model.failed = None;
+        app.send(cmd);
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while app.model.failed.is_none() && app.model.log.len() <= count {
+                app.model.apply(app.updates.recv().await.unwrap());
+            }
+        })
+        .await
+        .expect("no reply to the route request");
+        let (text, _) = app
+            .model
+            .failed
+            .as_ref()
+            .expect("legacy action reported success");
+        assert!(text.contains("temporarily unavailable"), "{text}");
+        assert_eq!(mgr.log().recent(100).len(), count);
+    }
+}
+
 /// The sign-in window's part: trust the gateway's certificate, give the
 /// password. Returns the session openconnect got.
 pub(crate) async fn sign_in() -> crake_proto::Session {

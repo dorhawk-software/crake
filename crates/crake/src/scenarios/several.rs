@@ -125,8 +125,8 @@ pub(crate) async fn two_companies_each_through_their_own(up: &mut Up) {
 }
 
 /// A host both companies' tunnels reach goes through the first in order,
-/// the log says the other answers for it too, and "Use Globex" moves it.
-pub(crate) async fn a_host_both_answer_for_can_be_moved(up: &mut Up) {
+/// even if an old client asks to move it to the other.
+pub(crate) async fn a_shared_host_keeps_its_original_tunnel(up: &mut Up) {
     let globex = globex_beside(up).await;
     if !reached(SHARED).await {
         up.fail(&format!("{SHARED} probed")).await;
@@ -145,16 +145,18 @@ pub(crate) async fn a_host_both_answer_for_can_be_moved(up: &mut Up) {
         "globex".into(),
         vec![SHARED.into()],
     ));
-    let end = Instant::now() + WAIT;
-    while way(SHARED) != globex {
-        assert!(
-            Instant::now() < end,
-            "{SHARED} goes {:?}, not Globex",
-            way(SHARED)
-        );
-        tokio::time::sleep(Duration::from_millis(200)).await;
-    }
-    assert!(platform::answers(SHARED).await, "{SHARED} through Globex");
+    up.wait_for("move refused", |m| {
+        m.failed
+            .as_ref()
+            .is_some_and(|(why, _)| why == crake_proto::route_actions_paused())
+    })
+    .await;
+    assert_eq!(way(SHARED), up.device);
+    assert_ne!(way(SHARED), globex);
+    assert!(
+        platform::answers(SHARED).await,
+        "{SHARED} through the original tunnel"
+    );
 }
 
 /// Globex's DNS gives one of its names the address ACME's git has, which

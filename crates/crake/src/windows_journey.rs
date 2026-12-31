@@ -162,25 +162,8 @@ fn a_day_with_crake_on_windows(cx: &mut TestAppContext) {
     crate::journey_kit::first_route_got_it(cx, "10.40.1.10");
     let p = panel(cx);
     let i = decided(cx, crate::model::Action::Undo).unwrap();
-    click(cx, p, ("act", i));
-    until(
-        cx,
-        "undone: 10.40.1.10 goes direct",
-        Duration::from_secs(10),
-        |_| !routed("10.40.1.10"),
-    );
-    until(cx, "Redo offered", Duration::from_secs(10), |cx| {
-        decided(cx, crate::model::Action::Redo).is_some()
-    });
-    let p = panel(cx);
-    let i = decided(cx, crate::model::Action::Redo).unwrap();
-    click(cx, p, ("act", i));
-    until(
-        cx,
-        "redone: 10.40.1.10 through ACME again",
-        Duration::from_secs(10),
-        |_| routed("10.40.1.10"),
-    );
+    crate::journey_kit::paused_route(cx, p, i);
+    assert!(routed("10.40.1.10"));
 
     // 2b. A short name, chosen in "What Crake did", forgotten in tunnel
     //     detail.
