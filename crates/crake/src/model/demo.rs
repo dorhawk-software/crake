@@ -354,9 +354,13 @@ fn acme_hosts(now: u64) -> Vec<HostRow> {
         kind: RowKind::Short,
         // literal: the design's sample (chosen 22 minutes ago)
         learned: Some((now - 22 * crate::units::SECS_PER_MINUTE, "you".into())),
-        addresses: None,
-        used_ago: None,
+        ..HostRow::default()
     });
+    // literal: the design's sample (names-of-a-learned-host.html)
+    let git = rows.iter_mut().find(|r| r.kind == RowKind::Learned);
+    git.expect("the first of ACME_HOSTS").also = ["code.acme.internal", "registry.acme.internal"]
+        .map(str::to_owned)
+        .into();
     rows
 }
 
@@ -377,9 +381,9 @@ fn rows(hosts: &[(&str, &str, u64, &str, u64, bool)], now: u64) -> Vec<HostRow> 
             } else {
                 RowKind::Learned
             },
-            addresses: None,
             learned: Some((now - learned * 60, (*how).into())),
             used_ago: (!pinned).then_some(used * 60),
+            ..HostRow::default()
         })
         .collect()
 }

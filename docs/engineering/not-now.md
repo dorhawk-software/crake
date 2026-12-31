@@ -1172,3 +1172,10 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   differently (2026-12-31).** Both go through; which DNS answers first
   can differ for a name with a public and an internal address. Seen while
   building the above; no failure reported.
+- **One name with several addresses still gives rows that look alike
+  (2027-01-01).** Issue #38 folds an address's names into its row; the
+  other way round, a name answered with twelve addresses is twelve rows
+  with the same name, told apart only by the address once opened (and
+  only when a row has other names to open). Way: one row for the name,
+  with its addresses in it; Pin and Forget would then act on all of them,
+  which needs a proposal first.

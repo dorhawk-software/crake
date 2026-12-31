@@ -429,8 +429,6 @@ crates/crake/src/tunnel_detail/hosts.rs	learned_how	.unwrap_or_else(|| "Learned 
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	if why.is_empty() {
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	let when = jiff::Timestamp::from_second(*at as i64)
 crates/crake/src/tunnel_detail/hosts.rs	learned_how	let why = match how.as_str() {
-crates/crake/src/tunnel_detail/hosts.rs	rows_in_view	let first = (view_top / ROW_HEIGHT).floor().max(0.) as usize;
-crates/crake/src/tunnel_detail/hosts.rs	rows_in_view	let last = ((view_top + view_height) / ROW_HEIGHT).ceil().max(0.) as usize;
 crates/crake/src/tunnel_detail/hosts.rs	rows_list	body.set_offset(gpui_kit::point(px(0.), px(-to.max(0.))));
 crates/crake/src/tunnel_detail/mod.rs	render	(f32::from(bounds.size.height) + crate::chrome::CARD_BORDERS).min(max_height);
 crates/crake/src/tunnel_detail/short_names.rs	short_row	let full = r.name.clone().unwrap_or_default();

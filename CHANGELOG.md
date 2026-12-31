@@ -25,6 +25,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   was at the end of the window. “Change the list…” opens it, and “Forget
   all…” now stands beside how long Crake keeps a learned host.
 
+- **See every name a host goes by.** Several names can share one address,
+  and a tunnel’s list showed only one of them. “and 2 more” beside it
+  opens the rest. A host Crake saw no name for now says so.
+
 - **Missed a notification?** Open the tray to choose which company a short
   name means, answer whether to send a host through a tunnel, sign in
   again or see what a lost connection affects.

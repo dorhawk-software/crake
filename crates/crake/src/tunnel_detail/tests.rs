@@ -94,6 +94,7 @@ impl Opened {
 
 mod connection;
 mod limit;
+mod names;
 mod opening;
 
 /// Learned hosts, newest first (as the tab shows them).
@@ -603,21 +604,34 @@ fn hundreds_of_hosts_are_built_as_they_come_into_view(cx: &mut TestAppContext) {
 
 #[test]
 fn the_rows_in_view_and_a_margin_are_built() {
-    use super::hosts::{ROW_HEIGHT, rows_in_view};
+    use super::hosts::{OpenedRow, Places, ROW_HEIGHT};
+    let mut places = Places::of(500);
+    let ten = 10. * ROW_HEIGHT;
     // At the top, ten rows tall: those and the margin below.
-    assert_eq!(rows_in_view(500, 0., 10. * ROW_HEIGHT), 0..30);
+    assert_eq!(places.in_view(0.0..ten), 0..30);
     // Halfway down.
     assert_eq!(
-        rows_in_view(500, 200. * ROW_HEIGHT, 10. * ROW_HEIGHT),
+        places.in_view(200. * ROW_HEIGHT..210. * ROW_HEIGHT),
         180..230
     );
     // At the end, and above the list (the chart in view).
     assert_eq!(
-        rows_in_view(500, 495. * ROW_HEIGHT, 10. * ROW_HEIGHT),
+        places.in_view(495. * ROW_HEIGHT..505. * ROW_HEIGHT),
         475..500
     );
-    assert_eq!(rows_in_view(500, -900., 600.), 0..20);
-    assert_eq!(rows_in_view(0, 0., 600.), 0..0);
+    assert_eq!(places.in_view(-900.0..-300.), 0..20);
+    assert_eq!(Places::of(0).in_view(0.0..600.), 0..0);
+    // Below a row opened to ten rows' height, they come ten rows later.
+    places.opened.push(OpenedRow {
+        index: 3,
+        extra: gpui_kit::px(ten),
+    });
+    assert_eq!(places.top(3), 3. * ROW_HEIGHT);
+    assert_eq!(places.top(4), 14. * ROW_HEIGHT);
+    assert_eq!(
+        places.in_view(210. * ROW_HEIGHT..220. * ROW_HEIGHT),
+        180..230
+    );
 }
 
 /// Each tab says how long its hosts are kept, in one line of one height
@@ -662,6 +676,7 @@ fn the_log_opens_it_on_a_host(cx: &mut TestAppContext) {
         m.host_rows.get_mut("acme").unwrap().push(HostRow {
             target: "10.40.9.9".into(),
             name: None,
+            also: Vec::new(),
             kind: RowKind::Pinned,
             learned: None,
             addresses: None,

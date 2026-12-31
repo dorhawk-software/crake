@@ -6,7 +6,6 @@ use std::time::Instant;
 
 use gpui_kit::ElementId;
 
-use super::hosts::ROW_HEIGHT;
 use super::*;
 
 /// How long a row that has gone is still kept: well past its fold.
@@ -156,7 +155,7 @@ impl TunnelDetail {
             // Its buttons are past pressing.
             let row = row.relative().child(div().absolute().inset_0().occlude());
             let id = ElementId::Name(format!("leaving-{}", l.row.target).into());
-            let folding = crate::motion::folds(id, px(ROW_HEIGHT), row);
+            let folding = crate::motion::folds(id, px(self.height_of(&l.row)), row);
             shown.insert(l.row_index - built.start, folding.into_any_element());
         }
     }

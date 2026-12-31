@@ -31,11 +31,15 @@ impl TunnelDetail {
             Some(when) => format!("{full} \u{b7} {when}"),
             None => full,
         };
+        let text = hosts::RowText {
+            host: r.target.clone(),
+            how_text: how,
+        };
         let forgotten = r.clone();
         let (danger, surface) = (t.danger, t.surface);
         row_frame()
             .child(icon("crake/mark-pinned.svg", t.ink))
-            .child(host_text(i, r.target.clone(), how, t, cx))
+            .child(host_text(i, text, t, cx))
             .child(used_text(String::new(), t))
             .child(
                 div().w(px(ACTIONS)).flex_none().flex().justify_end().child(

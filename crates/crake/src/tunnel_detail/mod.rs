@@ -25,6 +25,7 @@ mod forgetting;
 mod hosts;
 mod leaving;
 mod limit;
+mod names;
 mod path;
 mod short_names;
 mod stars;
@@ -84,6 +85,8 @@ pub struct TunnelDetail {
     selected: Option<jiff::Timestamp>,
     /// "Forget all…" asked, waiting for Keep them or Forget all.
     confirm_forget_all: bool,
+    /// The hosts (`HostRow::target`) whose names are all shown.
+    opened: std::collections::BTreeSet<String>,
     /// Rows asked to go, until they have folded.
     leaving: Vec<leaving::Leaving>,
     forgotten: Option<HostRow>,
@@ -475,6 +478,7 @@ impl TunnelDetail {
             // CRAKE_HINT=forget-all in demo mode (development): asked.
             confirm_forget_all: std::env::var_os("CRAKE_DEMO").is_some()
                 && std::env::var("CRAKE_HINT").is_ok_and(|v| v == "forget-all"),
+            opened: std::collections::BTreeSet::new(),
             leaving: Vec::new(),
             forgotten: None,
             profile_locked: None,

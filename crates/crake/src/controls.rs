@@ -57,14 +57,39 @@ pub fn action(
     label: impl Into<SharedString>,
     t: &Theme,
 ) -> Stateful<Div> {
+    action_look(id, t.ink).child(label.into())
+}
+
+/// `action`, for words that change (`words_turn`).
+pub fn action_look(id: impl Into<ElementId>, ink: gpui_kit::Rgba) -> Stateful<Div> {
     div()
         .id(id)
         .text_size(px(13.))
         .font_weight(FontWeight::SEMIBOLD)
-        .text_color(t.ink)
+        .text_color(ink)
         .underline()
         .cursor_pointer()
-        .child(label.into())
+}
+
+/// What a control says, off and on.
+pub struct Words {
+    pub off: SharedString,
+    pub on: SharedString,
+}
+
+/// One takes the other's place: it fades out, then the other in.
+pub fn words_turn(on: bool, words: Words) -> SpringAnimationElement<Div> {
+    /// Where one gives way to the other.
+    const HALFWAY: f32 = 0.5;
+    div().with_spring("words", toward(on), move |place, phase| {
+        let says = if phase.0 < HALFWAY {
+            &words.off
+        } else {
+            &words.on
+        };
+        let away = (phase.0 - HALFWAY).abs() / HALFWAY;
+        place.opacity(away).child(says.clone())
+    })
 }
 
 /// A question asked where it was raised (DESIGN.md, "Asked in place"): a

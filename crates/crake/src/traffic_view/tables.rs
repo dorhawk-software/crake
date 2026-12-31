@@ -300,6 +300,7 @@ mod tests {
                 crate::model::HostRow {
                     target: "10.40.1.10".into(),
                     name: Some("git.acme.internal".into()),
+                    also: Vec::new(),
                     kind: RowKind::Learned,
                     learned: Some((0, "probe".into())),
                     addresses: None,
@@ -349,6 +350,7 @@ mod tests {
                 crate::model::HostRow {
                     target: "203.0.113.20".into(),
                     name: Some("www.globex.example".into()),
+                    also: Vec::new(),
                     kind: RowKind::Learned,
                     learned: Some((0, "probe".into())),
                     addresses: None,

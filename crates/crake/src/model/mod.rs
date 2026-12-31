@@ -159,6 +159,9 @@ pub struct HostRow {
     pub target: String,
     /// The name it was learned under.
     pub name: Option<String>,
+    /// The other names its tunnel's DNS gave that address (issue #38).
+    // practices-allow types: names as craked sends them, only shown
+    pub also: Vec<String>,
     pub kind: RowKind,
     /// How many addresses an added name has now.
     pub addresses: Option<usize>,
@@ -179,6 +182,11 @@ impl HostRow {
             target: m.get("target").cloned().unwrap_or_default(),
             // practices-allow types: craked's own dictionary, read here only
             name: m.get("name").cloned(),
+            also: m
+                // practices-allow types: craked's own dictionary, read here only
+                .get("also")
+                .map(|names| names.lines().map(str::to_owned).collect())
+                .unwrap_or_default(),
             kind: RowKind::from(kind),
             addresses: num("addresses").and_then(|n| usize::try_from(n).ok()),
             learned: num("learned_at").zip(m.get("how").cloned()),
@@ -692,6 +700,7 @@ mod tests {
         let row = |kind: RowKind, how: Option<&str>| HostRow {
             target: "10.40.8.4".into(),
             name: None,
+            also: Vec::new(),
             kind,
             addresses: None,
             learned: how.map(|h| (1, h.into())),

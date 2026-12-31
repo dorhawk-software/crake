@@ -316,6 +316,8 @@ one line each:
   run behind, CI got a wrong answer: put back 2026-12-07).
 - Linux: a name left out of a tunnel ("Never send through Nordbank") is
   still asked of its DNS when the gateway hands over its domain.
+- One name with several addresses gives rows that look alike (one row
+  for the name needs a proposal first).
 - Performance: never measured; measure before claiming numbers.
 - A bigger Nix cache (Cloudflare R2), if Cachix's free 5 GB runs out.
 - CI's fake servers, one set per system (Cloudflare hostnames, the

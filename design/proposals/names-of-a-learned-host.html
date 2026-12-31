@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · The names of a learned host</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--desk:#e9e9e5}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--desk:#121314}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/24px Next,sans-serif}
+main{width:948px;max-width:100%;margin:auto;padding:24px}
+h1,h2,h3,p,figure,ul{margin:0}
+h1{font-size:36px;line-height:42px;letter-spacing:-.02em}
+h2{font-size:22px;line-height:28px;margin-top:64px;padding-top:24px;border-top:1px solid var(--edge)}
+h3{font-size:17px;line-height:24px;margin-top:40px}
+h3 span{color:var(--ink);font-size:14px;margin-left:8px}
+p{max-width:76ch;margin-top:8px;text-wrap:pretty}
+.muted{color:var(--muted)}
+figure{margin-top:16px}
+img{display:block;height:auto;border-radius:0;filter:drop-shadow(0 1px 3px #0002)}
+.wide{width:900px}.edit{width:720px}
+figcaption{color:var(--muted);font-size:14px;line-height:20px;margin-top:12px;max-width:80ch}
+ul{padding-left:20px;margin-top:16px;max-width:76ch}
+li{margin-top:4px}
+code{font:14px/20px Machine,monospace}
+a{color:inherit;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>The names of a learned host</h1>
+<p>Crake routes addresses, and lists each address once. A site that uses several names at one address shows only one of them. A host found by its connection alone shows no name, and nothing says why.</p>
+<p class="muted">One question. The pictures are Crake itself, with made-up hosts. For issue 38.</p>
+<h2>How does a row say all its names?</h2>
+<h3>Now</h3>
+<figure data-mock="rows-now" data-reviewed="design-director 2026-12-31 35b7d554">
+<picture><source media="(prefers-color-scheme:dark)" srcset="names-of-a-learned-host/rows-0-dark.webp"><img class="wide" width="1799" height="700" src="names-of-a-learned-host/rows-0.webp" alt="Learned hosts: git.acme.internal, and 10.62.0.18 without a name."></picture>
+<figcaption>The first host has three names. The second has none, and the row doesn’t say why.</figcaption>
+</figure>
+<h3>A. One name, and how many more <span>Chosen</span></h3>
+<p>“and 2 more” opens the other names in the row, and the row’s address. Every row is as tall as now until you ask.</p>
+<figure data-mock="rows-a" data-reviewed="design-director 2026-12-31 fdb40910">
+<picture><source media="(prefers-color-scheme:dark)" srcset="names-of-a-learned-host/rows-3a-dark.webp"><img class="wide" width="1799" height="700" src="names-of-a-learned-host/rows-3a.webp" alt="git.acme.internal and 2 more. The host without a name says: Crake saw no name for it."></picture>
+<figcaption>A host without a name says so.</figcaption>
+</figure>
+<figure data-mock="rows-a-open" data-reviewed="design-director 2026-12-31 b670ea4d">
+<picture><source media="(prefers-color-scheme:dark)" srcset="names-of-a-learned-host/rows-3o-dark.webp"><img class="wide" width="1799" height="700" src="names-of-a-learned-host/rows-3o.webp" alt="The same row, opened: git, code and registry.acme.internal, and Show fewer. The grey line starts with their address, 10.40.3.21."></picture>
+<figcaption>Opened. The grey line adds the address they share: Pin and Forget act on that. With many names, ten show, then “and 30 more”. The row folds open and the rows below move down.</figcaption>
+</figure>
+<h3>B. All names in the grey line</h3>
+<p>Nothing to press. The line is cut when it doesn’t fit.</p>
+<figure data-mock="rows-b" data-reviewed="design-director 2026-12-31 5109755b">
+<picture><source media="(prefers-color-scheme:dark)" srcset="names-of-a-learned-host/rows-3b-dark.webp"><img class="wide" width="1799" height="700" src="names-of-a-learned-host/rows-3b.webp" alt="git.acme.internal, and in the grey line under it: also code.acme.internal and registry, cut off."></picture>
+<figcaption>The second of two more names is already cut.</figcaption>
+</figure>
+<p>In both, the names are those this tunnel’s DNS gave for the address in its own domains. Crake would show those from the last 30 days; today it keeps them without a time limit. Pinned rows show them the same way. They stay on this computer, and “Copy for helpdesk” leaves them out when it hides names. A takes more work to build than B, since a row can grow.</p>
+</main>
+</body>
+</html>

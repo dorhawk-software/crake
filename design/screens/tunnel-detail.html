@@ -71,11 +71,11 @@ button,input,select{font:inherit}
 </sc-if>
 
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
-<div style="display: grid; grid-template-columns: 18px minmax(0, 1fr) 80px 150px; gap: 14px; align-items: center; padding: 13px 0">
+<div style="display: grid; grid-template-columns: 18px minmax(0, 1fr) 80px 150px; gap: 14px; align-items: start; padding: 13px 0">
 <svg width="18" height="18" viewBox="{{r.box}}" aria-hidden="true"><path d="{{r.icon}}" stroke="{{r.iconColor}}" stroke-width="{{r.stroke}}" stroke-linecap="round" stroke-linejoin="round" fill="{{r.fill}}"></path></svg>
-<div style="min-width: 0"><div class="mono" style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.host}}</div><div style="font-size: 13px; color: {{c.muted}}">{{r.lead}}<span class="mono">{{r.name}}</span>{{r.how}}</div></div>
-<div style="font-size: 13px; color: {{c.muted}}; text-align: right">{{r.used}}</div>
-<div style="display: flex; gap: 8px; justify-content: flex-end">
+<div style="min-width: 0"><div class="mono" style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.host}}<sc-if value="{{r.more}}" hint-placeholder-val="{{false}}"><button type="button" class="text-action" aria-expanded="{{r.openAria}}" onClick="{{r.toggle}}" style="margin-left: 8px; padding: 0; border: none; background: transparent; color: {{c.ink}}; font-family: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">{{r.more}}</button></sc-if></div><sc-for list="{{r.names}}" as="n" hint-placeholder-count="0"><div class="mono" style="font-size: 14px; line-height: 22px">{{n}}</div></sc-for><div style="font-size: 13px; color: {{c.muted}}"><span class="mono">{{r.address}}</span>{{r.lead}}<span class="mono">{{r.name}}</span>{{r.how}}</div></div>
+<div style="height: 39px; display: flex; align-items: center; justify-content: flex-end; font-size: 13px; color: {{c.muted}}">{{r.used}}</div>
+<div style="height: 39px; display: flex; align-items: center; gap: 8px; justify-content: flex-end">
 <sc-if value="{{r.editable}}" hint-placeholder-val="{{true}}">
 <sc-if value="{{r.pinnable}}" hint-placeholder-val="{{true}}">
 <button type="button" class="row-action" aria-pressed="{{r.pinAria}}" onClick="{{r.pin}}" style="height: 34px; padding: 0 12px; border: 1px solid {{r.pinBorder}}; border-radius: 6px; background: {{r.pinBg}}; color: {{r.pinFg}}; font-weight: 600; cursor: pointer">{{r.pinLabel}}</button>
@@ -109,7 +109,7 @@ button,input,select{font:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { tab: 'learned', pins: { wiki: true }, gone: {} };
+    this.state = { tab: 'learned', pins: { wiki: true }, gone: {}, open: {} };
   }
   renderVals() {
     const dark = this.props.dark ?? false;
@@ -127,8 +127,9 @@ class Component extends DCLogic {
       // A pattern's row says which names it takes (design/proposals/patterns.html): **.x names x; another pattern "names that fit it, not names under them" (or ", and names under them" with **).
       { id: 'under', host: '**.build.acme.internal', lead: 'Added by you · ', name: 'build.acme.internal', how: ' and every name under it · 4 addresses', used: '12 min ago', src: 'added' },
       { id: 'name', host: 'test-api.acme.internal', how: 'Added by you · 3 addresses', used: 'Used now', src: 'added' },
-      { id: 'git', host: 'git.acme.internal', how: 'Learned at 13:21 · no answer directly', used: 'Used now', src: 'learned' },
-      { id: 'db', host: '10.62.0.18', how: 'Learned at 10:47 · no answer directly', used: '12 min ago', src: 'learned' },
+      // Other names its DNS gave that address in the last 30 days (design/proposals/names-of-a-learned-host.html, A): nine show, then "and 30 more".
+      { id: 'git', host: 'git.acme.internal', also: ['code.acme.internal', 'registry.acme.internal'], at: '10.40.3.21', how: 'Learned at 13:21 · no answer directly', used: 'Used now', src: 'learned' },
+      { id: 'db', host: '10.62.0.18', how: 'Learned at 10:47 · no answer directly · Crake saw no name for it', used: '12 min ago', src: 'learned' },
       { id: 'wiki', host: 'wiki.acme.internal', how: 'Learned at 09:14 · name only exists inside', used: '1 h ago', src: 'learned' },
       { id: 'jira', host: 'jira.acme.internal', how: 'Learned at 09:12 · name only exists inside', used: '3 min ago', src: 'learned' },
       { id: 'ci', host: 'builds.acme.example', how: 'Learned at 08:40 · public name, private address', used: '2 h ago', src: 'learned' },
@@ -148,8 +149,11 @@ class Component extends DCLogic {
         fg: on ? c.ink : c.muted, pick: () => this.setState({ tab: id }) };
     });
     const rows = live.filter(h => inTab(h, st.tab)).map(h => {
-      const p = pinned(h), gw = h.src === 'gateway', sh = h.src === 'short', ad = h.src === 'added', kept = p || sh || ad;
+      const p = pinned(h), gw = h.src === 'gateway', sh = h.src === 'short', ad = h.src === 'added', kept = p || sh || ad, open = !!(h.also && st.open[h.id]);
       return {
+        more: !h.also ? '' : open ? 'Show fewer' : 'and ' + h.also.length + ' more', openAria: open ? 'true' : 'false',
+        names: open ? h.also : [], address: open ? h.at + ' · ' : '',
+        toggle: () => this.setState({ open: Object.assign({}, this.state.open, { [h.id]: !open }) }),
         host: h.host, lead: p ? '' : (h.lead || ''), name: p ? '' : (h.name || ''), how: p ? 'Pinned' : h.how, used: h.used,
         icon: gw ? gate : (kept ? pinIcon : tick), box: gw || kept ? '0 0 24 24' : '0 0 18 18', stroke: gw || kept ? '1.8' : '0', fill: gw || kept ? 'none' : c.accent, iconColor: gw ? c.muted : (kept ? c.ink : c.accent),
         editable: !gw, locked: gw, pinnable: !gw && !sh && !ad,

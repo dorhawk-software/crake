@@ -7,7 +7,7 @@ use crate::motion::HoverExt as _;
 use crate::units::{SECS_PER_DAY as DAY, SECS_PER_HOUR as HOUR, SECS_PER_MINUTE as MINUTE};
 
 /// A host's name in a row (px).
-const HOST_SIZE: f32 = 14.;
+pub(super) const HOST_SIZE: f32 = 14.;
 /// Used within this many seconds: "now".
 const JUST_NOW: u64 = 90;
 
@@ -136,11 +136,12 @@ impl TunnelDetail {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> (Div, bool) {
-        let count = match self.tab {
-            Tab::Learned => learned.len(),
-            Tab::Pinned | Tab::Short => pinned.len(),
-            Tab::Gateway => gateway.len(),
+        let places = match self.tab {
+            Tab::Learned => self.places(learned),
+            Tab::Pinned | Tab::Short => self.places(pinned),
+            Tab::Gateway => Places::of(gateway.len()),
         };
+        let count = places.count;
         let body = crate::controls::scroll_handle(super::BODY, window, cx);
         // Opened on a host: scroll its row into view, a row's height below
         // the top, once the rows and where they start are known.
@@ -155,7 +156,7 @@ impl TunnelDetail {
                 learned
             };
             if let Some(i) = list.iter().position(|r| r.target == host) {
-                let to = top + i as f32 * ROW_HEIGHT - ROW_HEIGHT;
+                let to = top + places.top(i) - ROW_HEIGHT;
                 body.set_offset(gpui_kit::point(px(0.), px(-to.max(0.))));
                 self.scroll_to_host.set(false);
             }
@@ -164,13 +165,10 @@ impl TunnelDetail {
             .rows_top
             .get()
             .map_or(0..count.min(FIRST_DRAWN), |top| {
-                rows_in_view(
-                    count,
-                    -f32::from(body.offset().y) - top,
-                    f32::from(body.bounds().size.height),
-                )
+                places.in_view(in_sight(&body, top))
             });
-        let (first, after) = (range.start, count - range.end);
+        let before = places.top(range.start);
+        let after = places.top(count) - places.top(range.end);
         let mut shown: Vec<AnyElement> = match self.tab {
             Tab::Learned => learned[range.clone()]
                 .iter()
@@ -193,7 +191,15 @@ impl TunnelDetail {
                 .map(|((host, how, used), i)| {
                     row_frame()
                         .child(icon("crake/mark-gateway.svg", t.muted))
-                        .child(host_text(i, host.clone(), how.clone(), t, cx))
+                        .child(host_text(
+                            i,
+                            RowText {
+                                host: host.clone(),
+                                how_text: how.clone(),
+                            },
+                            t,
+                            cx,
+                        ))
                         .child(used_text(used.clone(), t))
                         .child(
                             div()
@@ -221,11 +227,7 @@ impl TunnelDetail {
                     - f32::from(body.bounds().top())
                     - f32::from(body.offset().y);
                 top.set(Some(at));
-                let wanted = rows_in_view(
-                    count,
-                    -f32::from(body.offset().y) - at,
-                    f32::from(body.bounds().size.height),
-                );
+                let wanted = places.in_view(in_sight(&body, at));
                 if wanted != built {
                     window.refresh();
                 }
@@ -236,9 +238,9 @@ impl TunnelDetail {
         .inset_0();
         let list = div()
             .relative()
-            .child(div().h(px(first as f32 * ROW_HEIGHT)))
+            .child(div().h(px(before)))
             .children(shown)
-            .child(div().h(px(after as f32 * ROW_HEIGHT)))
+            .child(div().h(px(after)))
             .child(measure);
         (list, empty)
     }
@@ -247,13 +249,6 @@ impl TunnelDetail {
         let added = r.kind == RowKind::Added;
         let pinned = r.kind.is_kept();
         let icon_path = host_icon(pinned);
-        let host = r.name.clone().unwrap_or_else(|| r.target.clone());
-        let how = match r.kind {
-            RowKind::Added => added_how(r),
-            RowKind::Pinned if r.learned.is_some() => format!("Pinned · {}", learned_how(r)),
-            RowKind::Pinned => "Pinned \u{b7} kept until you forget it".to_owned(),
-            RowKind::Learned | RowKind::Direct | RowKind::Short => learned_how(r),
-        };
         let used = used_ago(r.used_ago.map(Duration::from_secs));
         let (row, forgotten) = (r.clone(), r.clone());
         let (danger, surface) = (t.danger, t.surface);
@@ -267,13 +262,13 @@ impl TunnelDetail {
                     t.accent_soft,
                 )
                 .child(div().self_start().child(icon(icon_path, t.accent)))
-                .child(host_text(i, host, how, t, cx))
-                .child(used_text(used, t))
+                // Beside the first name, wherever the names end.
+                .items_start()
+                .child(self.names(i, r, t, cx))
+                .child(beside_a_name().child(used_text(used, t)))
                 .child(
-                    div()
+                    beside_a_name()
                         .w(px(ACTIONS))
-                        .flex_none()
-                        .flex()
                         .gap(px(8.))
                         .justify_end()
                         .children((!added).then(|| {
@@ -335,16 +330,58 @@ const OVERSCAN: usize = 20;
 /// Rows built before the list was first drawn: more than a screen's.
 const FIRST_DRAWN: usize = 40;
 
-/// Of `count` rows, the ones to build when the view starts `view_top`
-/// below the first row and is `view_height` tall.
-pub(super) fn rows_in_view(
-    count: usize,
-    view_top: f32,
-    view_height: f32,
-) -> std::ops::Range<usize> {
-    let first = (view_top / ROW_HEIGHT).floor().max(0.) as usize;
-    let last = ((view_top + view_height) / ROW_HEIGHT).ceil().max(0.) as usize;
-    first.saturating_sub(OVERSCAN).min(count)..last.saturating_add(OVERSCAN).min(count)
+/// Where a tab's rows stand: `ROW_HEIGHT` apart, but for those opened to
+/// all their names.
+pub(super) struct Places {
+    pub count: usize,
+    pub opened: Vec<OpenedRow>,
+}
+
+pub(super) struct OpenedRow {
+    pub index: usize,
+    /// How much taller than the others.
+    pub extra: gpui_kit::Pixels,
+}
+
+impl Places {
+    pub(super) const fn of(row_count: usize) -> Self {
+        Self {
+            count: row_count,
+            opened: Vec::new(),
+        }
+    }
+
+    /// Where the row at `index` starts, below the first one's top.
+    pub(super) fn top(&self, index: usize) -> f32 {
+        let above = self.opened.iter().filter(|row| row.index < index);
+        index as f32 * ROW_HEIGHT + above.map(|row| f32::from(row.extra)).sum::<f32>()
+    }
+
+    /// The rows to build for a view from `view.start` to `view.end` below
+    /// the first row's top.
+    pub(super) fn in_view(&self, view: std::ops::Range<f32>) -> std::ops::Range<usize> {
+        let rows = 0..self.count;
+        let first = rows.clone().take_while(|i| self.top(i + 1) <= view.start);
+        let last = rows.take_while(|i| self.top(*i) < view.end);
+        first.count().saturating_sub(OVERSCAN)..(last.count() + OVERSCAN).min(self.count)
+    }
+}
+
+/// The part of the list in sight, below its first row's top (`rows_top`
+/// into what scrolls).
+fn in_sight(body: &gpui_kit::ScrollHandle, rows_top: f32) -> std::ops::Range<f32> {
+    let start = -f32::from(body.offset().y) - rows_top;
+    start..start + f32::from(body.bounds().size.height)
+}
+
+/// What stands beside a row's first name, as tall as a row that isn't open:
+/// opening it moves nothing here.
+fn beside_a_name() -> Div {
+    div()
+        .h(px(ROW_HEIGHT - 28.))
+        .flex_none()
+        .flex()
+        .items_center()
 }
 
 /// Each tab's count: learned hosts, pinned ones, the gateway's. A learned
@@ -408,35 +445,41 @@ pub(super) fn icon(path: &'static str, color: gpui_kit::Rgba) -> impl IntoElemen
     svg().path(path).size(px(20.)).flex_none().text_color(color)
 }
 
+/// What a row says: its host, and how it got there.
+pub(super) struct RowText {
+    // practices-allow types: a name, an address or a network, shown as it is
+    pub host: String,
+    pub how_text: String,
+}
+
 /// A row's host (its whole name on hover, copied on a click:
 /// `full_name`) and how it got there. `i`: the row's place in its tab.
-pub(super) fn host_text(
-    i: usize,
-    host: String,
-    how: String,
-    t: &Theme,
-    cx: &gpui_kit::App,
-) -> impl IntoElement {
+pub(super) fn host_text(i: usize, text: RowText, t: &Theme, cx: &gpui_kit::App) -> Div {
     div()
         .flex_1()
         .min_w_0()
         .child(crate::full_name::host_name(
             ("host-name", i),
-            host,
+            text.host,
             HOST_SIZE,
             t,
             cx,
         ))
         // One line, so every row is ROW_HEIGHT.
         .child(
-            div()
-                .text_size(px(13.))
-                .line_height(px(19.))
-                .text_color(t.muted)
+            how_line(t.muted)
                 .truncate()
                 // A name in it (`**.x`'s x) in mono, as hosts are.
-                .child(crate::said::said(&how)),
+                .child(crate::said::said(&text.how_text)),
         )
+}
+
+/// How a host got there: the line under its names.
+pub(super) fn how_line(muted: gpui_kit::Rgba) -> Div {
+    div()
+        .text_size(px(13.))
+        .line_height(px(19.))
+        .text_color(muted)
 }
 
 /// When the host was last used, right-aligned to one edge; a pinned host

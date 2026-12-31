@@ -2029,11 +2029,7 @@ crates/crake/src/tunnel_detail/hosts.rs	number	pub(super) fn tab_counts(rows: &[
 crates/crake/src/tunnel_detail/hosts.rs	pair	) -> (Div, bool) {
 crates/crake/src/tunnel_detail/hosts.rs	pair	gateway: &[(String, String, String)],
 crates/crake/src/tunnel_detail/hosts.rs	pair	pub(super) fn gateway_rows(tunnel: &Tunnel) -> Vec<(String, String, String)> {
-crates/crake/src/tunnel_detail/hosts.rs	swap	pub(super) fn host_text(
-crates/crake/src/tunnel_detail/hosts.rs	swap	pub(super) fn rows_in_view(
 crates/crake/src/tunnel_detail/hosts.rs	text	failed: Option<String>,
-crates/crake/src/tunnel_detail/hosts.rs	text	host: String,
-crates/crake/src/tunnel_detail/hosts.rs	text	how: String,
 crates/crake/src/tunnel_detail/hosts.rs	text	pub(super) fn used_text(used: String, t: &Theme) -> impl IntoElement {
 crates/crake/src/tunnel_detail/mod.rs	id	fn header_button(id: &'static str, t: &Theme) -> Stateful<Div> {
 crates/crake/src/tunnel_detail/mod.rs	literal	&& std::env::var("CRAKE_HINT").is_ok_and(|v| v == "forget-all"),

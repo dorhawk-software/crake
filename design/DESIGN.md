@@ -911,6 +911,16 @@ Built so far (the rest of the app still shows the old look):
   `!name` alone, which nothing on the screen would teach (it works, and
   lands in the second list).
 
+- 2027-01-01, every name of a learned host (the user;
+  design/proposals/names-of-a-learned-host.html, A): "and 2 more", an
+  underlined action 8 px after the name, folds the other names open under
+  it (mono 14/22 px; ten in all, then "and 30 more") and reads "Show
+  fewer"; the grey line gains the address they share, in mono. "Used now",
+  Pin and Forget stay beside the first name, the rows below move down.
+  The names are those this tunnel's DNS gave for the address in the last
+  30 days. A host without one says "Crake saw no name for it". Rejected:
+  every name in the grey line, which cuts the second already.
+
 - 2026-11-30, the profile editor and what is asked in place: "Close", then
   "Don't save"; "Save and reconnect" tinted until a line changed; "Leave
   without saving?" under the title (it was the footer); the text in
