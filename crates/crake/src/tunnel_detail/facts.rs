@@ -174,15 +174,17 @@ const GATEWAY_SIZE: f32 = 13.;
 
 /// Who decides what goes through, in plain words; for a tunnel through
 /// another machine, also who the company's check sees
-/// (another-machine/detail).
-pub(super) fn policy(tunnel: &Tunnel, t: &Theme) -> AnyElement {
+/// (another-machine/detail). A list says it itself, over the hosts
+/// (`limit`).
+pub(super) fn policy(tunnel: &Tunnel, t: &Theme) -> Option<AnyElement> {
     match machine::machine(tunnel) {
         Some(through) if !tunnel.managed => {
             // practices-allow types: the tunnel's own settings, as craked's API carries them
             let mode = tunnel.own.get("mode").map(String::as_str);
-            checked_there(mode, &through, t).into_any_element()
+            Some(checked_there(mode, &through, t).into_any_element())
         }
-        _ => any_policy(tunnel, t).into_any_element(),
+        _ if super::limit::limited(tunnel) => None,
+        _ => Some(any_policy(tunnel, t).into_any_element()),
     }
 }
 
@@ -235,45 +237,13 @@ fn checked_there(
         )
 }
 
-/// Who decides what goes through any other tunnel.
+/// Who decides what goes through a tunnel without a list (`limit`).
 fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
     let display = &tunnel.display;
-    let mono = |text: &str| {
-        div()
-            .font_family(fonts::MONO)
-            .text_size(px(13.))
-            .child(text.to_owned())
-    };
-    let mut line = div().flex().flex_wrap();
-    let mode = tunnel
-        .own
-        .get("mode")
-        .map(String::as_str)
-        .unwrap_or("learn");
-    let listed: Vec<String> = if tunnel.managed {
-        tunnel.learn.clone()
-    } else {
-        tunnel
-            .own
-            .get("list")
-            .map(|l| l.lines().map(str::to_owned).collect())
-            .unwrap_or_default()
-    };
-    let words = |line: Div, text: String| line.child(text.replace(' ', "\u{a0}"));
-    let patterns = |mut line: Div, items: &[String]| {
-        for (i, item) in items.iter().enumerate() {
-            line = line.child(mono(item));
-            let sep = match items.len() - i {
-                1 => ".",
-                2 => "\u{a0}and\u{a0}",
-                _ => ",\u{a0}",
-            };
-            line = line.child(sep);
-        }
-        line
-    };
-    let sub = if tunnel.full_tunnel {
-        let who = if tunnel.managed {
+    // practices-allow types: the tunnel's own settings, as craked's API carries them
+    let mode = tunnel.own.get("mode").map_or("learn", String::as_str);
+    let (line, sub) = if tunnel.full_tunnel {
+        let line = if tunnel.managed {
             format!(
                 "{} sends everything through {display}.",
                 organisation(tunnel)
@@ -281,34 +251,32 @@ fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
         } else {
             format!("Everything goes through {display}.")
         };
-        line = words(line, who);
-        format!("Except your local network. Crake doesn\u{2019}t learn anything for {display}.")
-    } else if tunnel.managed && !listed.is_empty() {
-        line = words(line, format!("{display} allows "));
-        line = patterns(line, &listed);
-        line = words(line, " Everything else stays direct.".into());
-        String::new()
-    } else if mode == "list" && !listed.is_empty() {
-        line = words(line, format!("Only these go through {display}: "));
-        line = patterns(line, &listed);
-        "Anything else stays direct, even if it doesn\u{2019}t answer.".to_owned()
-    } else if mode == "ask" {
-        line = words(
-            line,
-            format!("Crake asks before sending a host through {display}."),
+        let sub = format!(
+            "Except your local network. Crake doesn\u{2019}t learn anything for {display}."
         );
-        "A notification for each new host. You can pin, forget and add hosts.".to_owned()
+        (line, sub)
+    } else if mode == "ask" {
+        (
+            format!("Crake asks before sending a host through {display}."),
+            "A notification for each new host. You can pin, forget and add hosts.".to_owned(),
+        )
     } else {
-        line = words(line, format!("Crake learns what needs {display}."));
-        format!(
-            "A host goes through {display} when it only answers through {display}, or when only {display}\u{2019}s DNS knows its name. You can pin, forget and add hosts."
+        (
+            format!("Crake learns what needs {display}."),
+            format!(
+                "A host goes through {display} when it only answers through {display}, or when only {display}\u{2019}s DNS knows its name. You can pin, forget and add hosts."
+            ),
         )
     };
+    who_decides(div().child(line), sub, t).mt(px(12.))
+}
+
+/// The shield, who decides, and what follows from it.
+pub(super) fn who_decides(line: Div, sub_text: String, t: &Theme) -> Div {
     div()
         .flex()
         .gap(px(10.))
         .items_start()
-        .mt(px(12.))
         .child(
             svg()
                 .path("crake/detail-shield.svg")
@@ -322,8 +290,13 @@ fn any_policy(tunnel: &Tunnel, t: &Theme) -> impl IntoElement {
                 .flex_1()
                 .min_w_0()
                 .child(line)
-                .when(!sub.is_empty(), |d| {
-                    d.child(div().text_size(px(13.)).text_color(t.muted).child(sub))
+                .when(!sub_text.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(t.muted)
+                            .child(crate::said::said(&sub_text)),
+                    )
                 }),
         )
 }

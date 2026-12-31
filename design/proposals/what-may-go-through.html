@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · What may go through a tunnel</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--desk:#e9e9e5}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--desk:#121314}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/24px Next,sans-serif}
+main{width:948px;max-width:100%;margin:auto;padding:24px}
+h1,h2,h3,p,figure,ul{margin:0}
+h1{font-size:36px;line-height:42px;letter-spacing:-.02em}
+h2{font-size:22px;line-height:28px;margin-top:64px;padding-top:24px;border-top:1px solid var(--edge)}
+h3{font-size:17px;line-height:24px;margin-top:40px}
+h3 span{color:var(--ink);font-size:14px;margin-left:8px}
+p{max-width:76ch;margin-top:8px;text-wrap:pretty}
+.muted{color:var(--muted)}
+figure{margin-top:16px}
+img{display:block;height:auto;border-radius:12px;filter:drop-shadow(0 1px 3px #0002)}
+.wide{width:900px}.edit{width:720px}
+.end{border-radius:0 0 12px 12px}
+figcaption{color:var(--muted);font-size:14px;line-height:20px;margin-top:12px;max-width:80ch}
+ul{padding-left:20px;margin-top:16px;max-width:76ch}
+li{margin-top:4px}
+code{font:14px/20px Machine,monospace}
+a{color:inherit;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>What may go through a tunnel, and what does</h1>
+<p>A tunnel set to “Only what I list” has two lists: what you listed, and the hosts that go through now. Crake says how they relate only at the end of its window. And next to the list there is no way to leave one name out.</p>
+<p class="muted">Two questions. The pictures are Crake itself, with made-up hosts, on a laptop’s screen. For issues 37 and 36.</p>
+
+<h2>1. Where does the tunnel’s window say what may go through?</h2>
+<h3>Now</h3>
+<figure data-mock="window-now" data-reviewed="evidence-reviewer 2026-12-31 54105da4">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/window-0-dark.webp"><img class="wide" width="1799" height="1559" src="what-may-go-through/window-0.webp" alt="Nordbank’s window as it opens: the connection, the chart, then the learned hosts. Nothing says that a list limits them."></picture>
+<figcaption>As it opens. Nothing here says that Nordbank takes only what you listed.</figcaption>
+</figure>
+<figure data-mock="end-now" data-reviewed="evidence-reviewer 2026-12-31 e5d4a8b9">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/end-0-dark.webp"><img class="wide end" width="1799" height="640" src="what-may-go-through/end-0.webp" alt="The end of the same window: Routing, with Add a host, and Only these go through Nordbank."></picture>
+<figcaption>Scrolled to the end. “Only these go through” isn’t quite true either: a host you add by hand goes through too.</figcaption>
+</figure>
+
+<h3>A. Above the hosts <span>Chosen</span></h3>
+<p>The limit comes first, then the hosts it let through. “Change the list…” opens it. The heading “Routing” at the end goes, since what it held has moved. “Forget all…” leaves its place against the tabs’ line for the line about forgetting, where it is a small action like the others.</p>
+<figure data-mock="window-a" data-reviewed="evidence-reviewer 2026-12-31 fe6e3524">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/window-1c-dark.webp"><img class="wide" width="1799" height="1559" src="what-may-go-through/window-1c.webp" alt="Above the tabs: Only these may go through Nordbank, the two listed, and Change the list. Below the tabs, Forget all is on the line about forgetting. The learned hosts follow."></picture>
+<figcaption>As it opens. One host fewer fits on the screen.</figcaption>
+</figure>
+<figure data-mock="end-a" data-reviewed="evidence-reviewer 2026-12-31 c3634ce4">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/end-1c-dark.webp"><img class="wide end" width="1799" height="640" src="what-may-go-through/end-1c.webp" alt="The end of the window: A host you add goes through Nordbank too, even if it isn’t on the list. Add a host. The heading Routing is gone."></picture>
+<figcaption>At the end, “Add a host…” says what it does beside the list.</figcaption>
+</figure>
+<ul>
+<li>A long list shows its first two, then “and 13 more”.</li>
+<li>Your IT’s tunnel says what your IT allows in the same place, without “Change the list…” and without the line about adding: your IT’s list holds there.</li>
+<li>A tunnel set to anything else has no list to show. Only “Forget all…” moves there.</li>
+</ul>
+
+<h3>B. Where it is, in truer words</h3>
+<p>Nothing moves. The window opens as it does now, and its end says how the two lists relate.</p>
+<figure data-mock="end-b" data-reviewed="evidence-reviewer 2026-12-31 cfcc5c25">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/end-1b-dark.webp"><img class="wide end" width="1799" height="640" src="what-may-go-through/end-1b.webp" alt="The end of the window: Routing, Only these may go through Nordbank, anything else stays direct unless you add it, and Change the list."></picture>
+<figcaption>Whoever doesn’t scroll still doesn’t learn that there is a limit.</figcaption>
+</figure>
+
+<h2>2. How do you leave one name out?</h2>
+<p>You send <code>**.nordbank.example</code> through and want <code>status.nordbank.example</code> direct.</p>
+<h3>Now</h3>
+<figure data-mock="edit-now" data-reviewed="evidence-reviewer 2026-12-31 fc14912a">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/edit-0-dark.webp"><img class="edit" width="1439" height="1669" src="what-may-go-through/edit-0.webp" alt="Edit Nordbank, Routing: Send these through, with two chips and Add."></picture>
+<figcaption>It takes the list “Never send through a tunnel” in Settings → Learning. Nothing here mentions it.</figcaption>
+</figure>
+
+<h3>A. The never list, shown here too</h3>
+<p>One list, reached from two places. What’s on it goes through no tunnel, except one set to “Everything”. Here you see only the entries this tunnel would otherwise take, and what you add here until you save. A change waits for Save, and then holds for every tunnel. That is easy to miss in a window about one tunnel.</p>
+<figure data-mock="edit-a" data-reviewed="evidence-reviewer 2026-12-31 cc099759">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/edit-2a-dark.webp"><img class="edit" width="1439" height="1861" src="what-may-go-through/edit-2a.webp" alt="Under Send these through, a second list: Never send through a tunnel, with status.nordbank.example. Also in Settings, Learning."></picture>
+<figcaption>No new kind of rule to learn. It can’t say “not through Nordbank, but through ACME”.</figcaption>
+</figure>
+<figure data-mock="edit-a-empty" data-reviewed="evidence-reviewer 2026-12-31 8585d85e">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/edit-2e-dark.webp"><img class="edit" width="1439" height="1861" src="what-may-go-through/edit-2e.webp" alt="The same, with nothing left out yet: Never send through a tunnel has only its Add button."></picture>
+<figcaption>With nothing left out yet, which is how most people will see it.</figcaption>
+</figure>
+
+<h3>B. A list of this tunnel’s own <span>Chosen</span></h3>
+<p>The list names its tunnel and holds for it alone. Another tunnel may still take the name. Adding it in Nordbank’s window is refused, and Crake says why, as it does for the list in Settings. That one stays as it is, for every tunnel.</p>
+<figure data-mock="edit-b" data-reviewed="evidence-reviewer 2026-12-31 7b33bc83">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-may-go-through/edit-2b-dark.webp"><img class="edit" width="1439" height="1861" src="what-may-go-through/edit-2b.webp" alt="Under Send these through, a second list: Never send through Nordbank, with status.nordbank.example. These go direct, unless another tunnel takes them."></picture>
+<figcaption>It says what it does without a look at Settings. It is one more list to keep in mind when a host doesn’t go where you expect.</figcaption>
+</figure>
+<p>In both, typing <code>!status.nordbank.example</code> into “Send these through” is a shortcut: the name lands in the second list. The second list shows only with “Only what I list”.</p>
+</main>
+</body>
+</html>

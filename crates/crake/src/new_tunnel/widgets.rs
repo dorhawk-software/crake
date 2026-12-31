@@ -135,13 +135,13 @@ pub(super) fn heading(text: &'static str) -> impl IntoElement {
         .child(text)
 }
 
-pub(super) fn label(text: &'static str) -> impl IntoElement {
+pub(super) fn label(text: impl Into<gpui_kit::SharedString>) -> impl IntoElement {
     div()
         .mb(px(6.))
         .line_height(px(19.))
         .text_size(px(13.))
         .font_weight(FontWeight::SEMIBOLD)
-        .child(text)
+        .child(text.into())
 }
 
 /// A 40 px text field.

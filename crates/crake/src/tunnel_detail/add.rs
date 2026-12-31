@@ -50,11 +50,6 @@ impl TunnelDetail {
         t: &Theme,
         cx: &mut Context<Self>,
     ) -> Div {
-        let title = if tunnel.managed {
-            format!("Managed by {}", facts::organisation(tunnel))
-        } else {
-            "Routing".into()
-        };
         let send = if tunnel.is() == crake_proto::TunnelState::Connected {
             format!("Send through {}", tunnel.display)
         } else {
@@ -71,7 +66,7 @@ impl TunnelDetail {
                     .items_center()
                     .justify_between()
                     .min_h(px(28.))
-                    .child(div().font_weight(FontWeight::BOLD).child(title))
+                    .child(what_adding_does(tunnel, t.muted))
                     .when(!tunnel.full_tunnel, |d| {
                         d.child(
                             crate::controls::action(
@@ -91,7 +86,7 @@ impl TunnelDetail {
                         )
                     }),
             )
-            .child(policy(tunnel, t))
+            .children(policy(tunnel, t))
             .child(crate::motion::Disclosure {
                 id: "add-form".into(),
                 open: self.adding && !tunnel.full_tunnel,
@@ -206,4 +201,20 @@ impl TunnelDetail {
             }
         }
     }
+}
+
+/// Beside "Add a host…": who manages the tunnel, or that adding goes past
+/// its list (`limit`).
+fn what_adding_does(tunnel: &Tunnel, muted: gpui_kit::Rgba) -> Div {
+    let title = div().font_weight(FontWeight::BOLD);
+    if tunnel.managed {
+        return title.child(format!("Managed by {}", facts::organisation(tunnel)));
+    }
+    if !super::limit::limited(tunnel) {
+        return title.child("Routing");
+    }
+    div().text_size(px(13.)).text_color(muted).child(format!(
+        "A host you add goes through {} too, even if it isn\u{2019}t on the list.",
+        tunnel.display
+    ))
 }

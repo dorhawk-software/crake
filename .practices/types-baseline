@@ -924,7 +924,6 @@ crates/crake/src/new_tunnel/mod.rs	id	pub(crate) fn mode_name(id: &str) -> &'sta
 crates/crake/src/new_tunnel/mod.rs	list	cert_file: Option<(String, Vec<u8>)>,
 crates/crake/src/new_tunnel/mod.rs	list	fn groups(&self) -> Vec<String> {
 crates/crake/src/new_tunnel/mod.rs	list	fn look_around() -> (Vec<String>, Vec<String>, crate::engines::Engines) {
-crates/crake/src/new_tunnel/mod.rs	list	list: Vec<String>,
 crates/crake/src/new_tunnel/mod.rs	list	locked: Vec<String>,
 crates/crake/src/new_tunnel/mod.rs	list	profiles: Vec<String>,
 crates/crake/src/new_tunnel/mod.rs	list	suggested: Vec<String>,
@@ -976,7 +975,6 @@ crates/crake/src/new_tunnel/routing.rs	literal	"password" => "ask for your passw
 crates/crake/src/new_tunnel/routing.rs	literal	"pulse" => "Ivanti Connect Secure",
 crates/crake/src/new_tunnel/routing.rs	literal	_ if self.protocol == "ipsec" => "ask for your password",
 crates/crake/src/new_tunnel/routing.rs	literal	_ if self.protocol.starts_with("openvpn") => "ask what the profile needs",
-crates/crake/src/new_tunnel/routing.rs	literal	let list_box = (self.mode == "list").then(|| {
 crates/crake/src/new_tunnel/server.rs	literal	!protocol.is_empty() && protocol != "auto" && !TRIED.contains(&protocol)
 crates/crake/src/new_tunnel/server.rs	literal	"auto" => true,
 crates/crake/src/new_tunnel/server.rs	literal	"openvpn" => self.profile_field(t, cx).into_any_element(),
@@ -1015,10 +1013,8 @@ crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["gateway"], "vpn.init
 crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["gateway"], "vpn.initech.example");
 crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["group"], "");
 crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["keep_signed_in"], "false");
-crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["list"], "*.globex.internal");
 crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["mode"], "ask");
 crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["mode"], "learn");
-crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["mode"], "list");
 crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["protocol"], "anyconnect");
 crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["protocol"], "openvpn");
 crates/crake/src/new_tunnel/tests.rs	key	assert_eq!(fields["protocol"], "openvpn");
@@ -2008,10 +2004,6 @@ crates/crake/src/tray/tests.rs	text	let light = |svg: String| {
 crates/crake/src/tray/tests.rs	text	let svg = |ink: &str| {
 crates/crake/src/tunnel_detail/chart.rs	pair	pub(super) fn today(minutes: Option<&Vec<(u64, u64)>>) -> Vec<(f32, u64)> {
 crates/crake/src/tunnel_detail/chart.rs	pair	traffic: &[(f32, u64)],
-crates/crake/src/tunnel_detail/facts.rs	key	.get("list")
-crates/crake/src/tunnel_detail/facts.rs	key	.get("mode")
-crates/crake/src/tunnel_detail/facts.rs	list	let listed: Vec<String> = if tunnel.managed {
-crates/crake/src/tunnel_detail/facts.rs	list	let patterns = |mut line: Div, items: &[String]| {
 crates/crake/src/tunnel_detail/facts.rs	literal	"anyconnect" => "AnyConnect",
 crates/crake/src/tunnel_detail/facts.rs	literal	"array" => "Array Networks",
 crates/crake/src/tunnel_detail/facts.rs	literal	"f5" => "F5 BIG-IP",
@@ -2026,7 +2018,6 @@ crates/crake/src/tunnel_detail/facts.rs	literal	assert!(learned_how(&r).starts_w
 crates/crake/src/tunnel_detail/facts.rs	literal	let openvpn3 = tunnel.protocol == "openvpn3";
 crates/crake/src/tunnel_detail/facts.rs	literal	let up = tunnel.state == "connected";
 crates/crake/src/tunnel_detail/facts.rs	literal	} else if mode == "ask" {
-crates/crake/src/tunnel_detail/facts.rs	literal	} else if mode == "list" && !listed.is_empty() {
 crates/crake/src/tunnel_detail/facts.rs	text	pub fn protocol_name(protocol: &str) -> &str {
 crates/crake/src/tunnel_detail/facts.rs	unit	pub(super) fn duration(secs: u64) -> String {
 crates/crake/src/tunnel_detail/hosts.rs	literal	"dns" | "inside" => "name only exists inside",
@@ -2034,23 +2025,15 @@ crates/crake/src/tunnel_detail/hosts.rs	literal	"probe" => "no answer directly",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"split" => "public name, private address",
 crates/crake/src/tunnel_detail/hosts.rs	literal	"you" => "added by you",
 crates/crake/src/tunnel_detail/hosts.rs	literal	let up = tunnel.state == "connected";
-crates/crake/src/tunnel_detail/hosts.rs	number	learned: usize,
 crates/crake/src/tunnel_detail/hosts.rs	number	pub(super) fn tab_counts(rows: &[HostRow], gateway: usize) -> [usize; TABS] {
-crates/crake/src/tunnel_detail/hosts.rs	number	undone: usize,
-crates/crake/src/tunnel_detail/hosts.rs	pair	) -> (Div, Option<AnyElement>) {
 crates/crake/src/tunnel_detail/hosts.rs	pair	) -> (Div, bool) {
 crates/crake/src/tunnel_detail/hosts.rs	pair	gateway: &[(String, String, String)],
 crates/crake/src/tunnel_detail/hosts.rs	pair	pub(super) fn gateway_rows(tunnel: &Tunnel) -> Vec<(String, String, String)> {
-crates/crake/src/tunnel_detail/hosts.rs	swap	fn forget_all_confirm(
 crates/crake/src/tunnel_detail/hosts.rs	swap	pub(super) fn host_text(
-crates/crake/src/tunnel_detail/hosts.rs	swap	pub(super) fn kept_line(tab: Tab, display: &str, forget: &str) -> String {
 crates/crake/src/tunnel_detail/hosts.rs	swap	pub(super) fn rows_in_view(
-crates/crake/src/tunnel_detail/hosts.rs	text	display: &str,
-crates/crake/src/tunnel_detail/hosts.rs	text	display: &str,
 crates/crake/src/tunnel_detail/hosts.rs	text	failed: Option<String>,
 crates/crake/src/tunnel_detail/hosts.rs	text	host: String,
 crates/crake/src/tunnel_detail/hosts.rs	text	how: String,
-crates/crake/src/tunnel_detail/hosts.rs	text	pub(super) fn kept_line(tab: Tab, display: &str, forget: &str) -> String {
 crates/crake/src/tunnel_detail/hosts.rs	text	pub(super) fn used_text(used: String, t: &Theme) -> impl IntoElement {
 crates/crake/src/tunnel_detail/mod.rs	id	fn header_button(id: &'static str, t: &Theme) -> Stateful<Div> {
 crates/crake/src/tunnel_detail/mod.rs	literal	&& std::env::var("CRAKE_HINT").is_ok_and(|v| v == "forget-all"),
@@ -2152,7 +2135,6 @@ crates/crake/src/windows.rs	table	("Settings", open_settings),
 crates/crake/src/windows.rs	table	("the log", open_log),
 crates/crake/src/windows.rs	text	fn show_host(handle: AnyWindowHandle, host: Option<String>, cx: &mut App) {
 crates/crake/src/windows.rs	text	pub(super) fn open_detail(tunnel: String, host: Option<String>, cx: &mut App) {
-crates/crake/src/windows.rs	text	pub(super) fn open_new_tunnel(editing: Option<String>, cx: &mut App) {
 crates/crake/src/windows.rs	text	pub(super) fn open_profile_editor(tunnel: String, cx: &mut App) {
 crates/crake/src/windows_journey.rs	literal	app.until("ACME added", |m| m.tunnels.iter().any(|t| t.name == "acme"))
 crates/crake/src/windows_journey.rs	literal	d.entry.hosts.iter().any(|h| h == "10.40.1.10")

@@ -30,77 +30,8 @@ impl NewTunnel {
                 .test_support(),
             );
         }
-        // "Only what I list": what goes through.
-        let list_box = (self.mode == "list").then(|| {
-            let mut chips = div().flex().flex_wrap().gap(px(8.));
-            for (i, item) in self.list.iter().enumerate() {
-                chips = chips.child(
-                    div()
-                        .h(px(30.))
-                        .pl(px(10.))
-                        .pr(px(6.))
-                        .flex()
-                        .items_center()
-                        .gap(px(6.))
-                        .rounded(px(6.))
-                        .bg(t.surface)
-                        .font_family(fonts::MONO)
-                        .text_size(px(13.))
-                        .child(item.clone())
-                        .child(
-                            div()
-                                .id(("unlist", i))
-                                .size(px(20.))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .cursor_pointer()
-                                .child(svg().path("crake/close.svg").size(px(16.)).text_color(t.muted))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.list.remove(i);
-                                    cx.notify();
-                                })),
-                        ),
-                );
-            }
-            chips = chips.child(if self.adding_list {
-                div()
-                    .w(px(260.))
-                    .h(px(30.))
-                    .px(px(8.))
-                    .flex()
-                    .items_center()
-                    .border_1()
-                    .border_color(t.accent)
-                    .rounded(px(6.))
-                    .bg(t.panel)
-                    .font_family(fonts::MONO)
-                    .text_size(px(13.))
-                    .child(Input::new(&self.list_input).appearance(false))
-                    .into_any_element()
-            } else {
-                quiet("add-listed", "Add", px(30.), t)
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.adding_list = true;
-                        this.list_input.update(cx, |f, cx| f.focus(window, cx));
-                        cx.notify();
-                    }))
-                    .test_support()
-                    .into_any_element()
-            });
-            div()
-                .mt(px(16.))
-                .child(label("Send these through"))
-                .child(chips)
-                .child(
-                    div()
-                        .mt(px(6.))
-                        .text_size(px(13.))
-                        .line_height(px(19.))
-                        .text_color(t.muted)
-                        .child("Names (**.example.internal) and networks (10.40.0.0/16). Nothing else goes through it."),
-                )
-        });
+        // practices-allow types: one of MODES, whose ids are craked's words over D-Bus
+        let lists = (self.mode == "list").then(|| self.what_i_list(t, cx));
         // What the gateway pushed when it last connected.
         let suggests = (!self.suggested.is_empty()).then(|| {
             let mut chips = div().flex().flex_wrap().gap(px(6.)).mt(px(8.));
@@ -153,7 +84,7 @@ impl NewTunnel {
             .when(self.is_link(), |d| {
                 d.child(self.machine_cant_take_all(t.muted))
             })
-            .children(list_box)
+            .children(lists)
             .children(suggests)
             .child(
                 div()

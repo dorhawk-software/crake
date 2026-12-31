@@ -77,6 +77,16 @@ impl Opened {
         self.click("use-protocol", cx);
     }
 
+    /// Typed into the list that "Add" button opens, then Enter.
+    // practices-allow types: an element's name and what's typed, in a test
+    fn list(&self, add: &'static str, entry: &str, cx: &mut TestAppContext) {
+        self.click(add, cx);
+        self.type_into(|t| t.list_input.clone(), entry, cx);
+        cx.update_window(self.window, |_, window, cx| window.press("enter", cx))
+            .unwrap();
+        cx.run_until_parked();
+    }
+
     pub(super) fn click(&self, id: impl Into<gpui_kit::ElementId>, cx: &mut TestAppContext) {
         let id = id.into();
         cx.update_window(self.window, |_, window, cx| {
@@ -332,8 +342,10 @@ fn without_the_service_it_stays_and_says_why(cx: &mut TestAppContext) {
     assert!(closed.get(), "added, and closed");
 }
 
+/// What goes through and what of it never does: each typed into its own
+/// list, or `!name` into the first.
 #[gpui_kit::test]
-fn only_what_i_list_keeps_the_list(cx: &mut TestAppContext) {
+fn only_what_i_list_keeps_both_lists(cx: &mut TestAppContext) {
     let w = open(cx);
     w.choose(ANYCONNECT, cx);
     w.type_into(|t| t.name.clone(), "Globex", cx);
@@ -341,17 +353,19 @@ fn only_what_i_list_keeps_the_list(cx: &mut TestAppContext) {
     w.click("next", cx);
     w.click("next", cx);
     w.click(("mode", 2usize), cx);
-    w.click("add-listed", cx);
-    w.type_into(|t| t.list_input.clone(), "*.globex.internal", cx);
-    cx.update_window(w.window, |_, window, cx| window.press("enter", cx))
-        .unwrap();
-    cx.run_until_parked();
-    assert_eq!(w.read(cx, |t| t.list.clone()), ["*.globex.internal"]);
+    w.list("add-listed", "**.globex.internal", cx);
+    w.list("add-listed", "! nina.globex.internal", cx);
+    w.list("add-never", "status.globex.internal", cx);
+    w.list("add-never", "status.globex.internal", cx);
+    w.list("add-never", "old.globex.internal", cx);
+    w.click(("unlist-never", 2usize), cx);
     w.click("next", cx);
 
-    let fields = w.added();
-    assert_eq!(fields["mode"], "list");
-    assert_eq!(fields["list"], "*.globex.internal");
+    let added = w.added();
+    // practices-allow types: the tunnel's fields as craked's API carries them
+    let sent = ["mode", "list", "except"].map(|field| added[field].clone());
+    let left_out = "nina.globex.internal\nstatus.globex.internal";
+    assert_eq!(sent, ["list", "**.globex.internal", left_out]);
 }
 
 /// Continue on an incomplete step stays there and says what's missing.

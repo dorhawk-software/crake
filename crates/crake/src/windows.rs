@@ -368,20 +368,17 @@ fn show_host(handle: AnyWindowHandle, host: Option<String>, cx: &mut App) {
 
 /// New tunnel (design/screens/new-tunnel.html), or the same window editing
 /// a tunnel added in the app. One at a time.
-pub(super) fn open_new_tunnel(editing: Option<String>, cx: &mut App) {
+pub(super) fn open_new_tunnel(editing: Option<new_tunnel::Editing>, cx: &mut App) {
     to_front(cx);
     if let Some(handle) = cx.global_mut::<Shell>().new_tunnel.take() {
         let _ = handle.update(cx, |_, window, _| window.remove_window());
     }
     let shell = cx.global::<Shell>();
     let (model, requests) = (shell.model.clone(), shell.requests.clone());
-    let tunnel = editing.and_then(|name| {
-        model
-            .read(cx)
-            .tunnels
-            .iter()
-            .find(|t| t.name == name)
-            .cloned()
+    let first = editing.as_ref().map(|e| e.first).unwrap_or_default();
+    let tunnel = editing.and_then(|e| {
+        let tunnels = &model.read(cx).tunnels;
+        tunnels.iter().find(|t| t.name == e.tunnel).cloned()
     });
     // Opened tall, then it shrinks to each step (the desktop may refuse to
     // grow a window past the screen's edge; shrinking always works).
@@ -405,7 +402,9 @@ pub(super) fn open_new_tunnel(editing: Option<String>, cx: &mut App) {
         move |window, cx| {
             crate::sys::rounded_frame(window, crate::theme::Theme::current(cx).line);
             window.set_client_inset(px(0.));
-            let view = cx.new(|cx| new_tunnel::NewTunnel::new(model, requests, tunnel, window, cx));
+            let view = cx.new(|cx| {
+                new_tunnel::NewTunnel::new(model, requests, tunnel, window, cx).starting(first)
+            });
             let handle = window.window_handle();
             cx.subscribe(&view, move |_, _: &new_tunnel::Close, cx| {
                 let _ = handle.update(cx, |_, window, _| window.remove_window());

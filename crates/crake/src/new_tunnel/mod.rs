@@ -29,6 +29,7 @@ mod ipsec;
 // (ipsec-certificates.html).
 mod ipsec_proof;
 // Another machine: a container's VPN client (another-machine.html).
+mod lists;
 mod machine;
 mod pages;
 mod vm;
@@ -115,7 +116,7 @@ const MODES: [(&str, &str, &str, &str); 4] = [
     (
         "list",
         "Only what I list",
-        "Names and networks you add, nothing else.",
+        "Names and networks you list.",
         "",
     ),
     (
@@ -141,6 +142,37 @@ enum Detect {
     /// Since when.
     Asking(std::time::Instant),
     Done(Found),
+}
+
+/// The step the window opens on.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum FirstStep {
+    #[default]
+    Server,
+    /// To change what goes through a tunnel there is.
+    Routing,
+}
+
+/// A tunnel to change, and where the window starts.
+pub struct Editing {
+    // practices-allow types: a tunnel's name, as the requests carry it
+    pub tunnel: String,
+    pub first: FirstStep,
+}
+
+impl Editing {
+    // practices-allow types: a tunnel's name, as the requests carry it
+    pub fn whole(tunnel: String) -> Self {
+        let first = FirstStep::Server;
+        Self { tunnel, first }
+    }
+
+    /// What goes through it.
+    // practices-allow types: a tunnel's name, as the requests carry it
+    pub fn list(tunnel: String) -> Self {
+        let first = FirstStep::Routing;
+        Self { tunnel, first }
+    }
 }
 
 pub struct NewTunnel {
@@ -181,8 +213,7 @@ pub struct NewTunnel {
     client_version: bool,
     weak_ciphers: bool,
     mode: &'static str,
-    list: Vec<String>,
-    adding_list: bool,
+    lists: lists::Lists,
     /// The gateway's suggestions (editing a tunnel that has connected).
     suggested: Vec<String>,
     send_suggested: bool,
@@ -281,6 +312,12 @@ impl NewTunnel {
         (self.name.clone(), self.gateway.clone(), self.user.clone())
     }
 
+    /// The field either list's "Add" opens (journey tests).
+    #[cfg(test)]
+    pub(crate) fn list_field_for_tests(&self) -> Entity<InputState> {
+        self.list_input.clone()
+    }
+
     /// Import a .ovpn file as the file picker would give it, and the
     /// gateway it names then (the Linux journey: the picker is the
     /// platform's).
@@ -298,26 +335,6 @@ impl NewTunnel {
     #[cfg(all(test, target_os = "linux"))]
     pub(crate) fn imported_for_tests(&self) -> Option<String> {
         self.ovpn.as_ref().map(|o| o.remote.clone())
-    }
-
-    /// Enter in the list's field: what was typed joins the list.
-    fn list_entered(
-        &mut self,
-        input: &Entity<InputState>,
-        event: &InputEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let InputEvent::PressEnter { .. } = event else {
-            return;
-        };
-        let item = input.read(cx).value().trim().to_owned();
-        if !item.is_empty() && !self.list.contains(&item) {
-            self.list.push(item);
-        }
-        input.update(cx, |f, cx| f.set_value("", window, cx));
-        self.adding_list = false;
-        cx.notify();
     }
 
     pub fn new(
@@ -487,12 +504,7 @@ impl NewTunnel {
             client_version: field("client_version") == "true",
             weak_ciphers: field("weak_ciphers") == "true",
             mode: static_of(&MODES, variant.unwrap_or(&field("mode")), |m| m.0),
-            list: field("list")
-                .lines()
-                .filter(|l| !l.trim().is_empty())
-                .map(str::to_owned)
-                .collect(),
-            adding_list: false,
+            lists: lists::Lists::of(&field("list"), &field("except")),
             suggested,
             send_suggested: false,
             forget,
@@ -527,6 +539,13 @@ impl NewTunnel {
             focus,
             _subscriptions: subscriptions,
         }
+    }
+
+    pub fn starting(mut self, first: FirstStep) -> Self {
+        if first == FirstStep::Routing {
+            self.step = LAST_STEP;
+        }
+        self
     }
 
     /// "Detect automatically": ask the gateway, a moment after typing stops.

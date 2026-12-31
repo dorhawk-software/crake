@@ -93,6 +93,7 @@ impl Opened {
 }
 
 mod connection;
+mod limit;
 mod opening;
 
 /// Learned hosts, newest first (as the tab shows them).
@@ -623,7 +624,7 @@ fn the_rows_in_view_and_a_margin_are_built() {
 /// (design/screens/tunnel-detail.html).
 #[test]
 fn each_tab_says_how_long_its_hosts_are_kept() {
-    use super::hosts::kept_line;
+    use super::forgetting::kept_line;
     assert_eq!(
         kept_line(Tab::Learned, "ACME", "7"),
         "Crake forgets a learned host after 7 days unused."

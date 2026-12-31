@@ -896,6 +896,21 @@ Built so far (the rest of the app still shows the old look):
   quiet box (not on the board; as the log's "Show earlier days"). The
   mono words were not seen in a capture.
 
+- 2026-12-31, what may go through a tunnel (the user;
+  design/proposals/what-may-go-through.html, 1, A and 2, B): the limit
+  stands over the hosts it let through, with the shield, the list in mono
+  (more than three entries: two, then "and 13 more") and "Change the
+  list…", which opens Edit at Routing; it was at the window's end, under
+  "Routing". IT's list stands there too, without the action. "Forget
+  all…" is an underlined action at the end of the line that says how long
+  a learned host stays, in every tunnel's window (it sat in the tabs' row,
+  on their line). In Edit, a second list under the first, "Never send
+  through Nordbank", named after its tunnel: "a tunnel" read as this one,
+  and Settings' list is the one for every tunnel. When something is on it,
+  the limit's second line says so first. Rejected: the limit as a tab, and
+  `!name` alone, which nothing on the screen would teach (it works, and
+  lands in the second list).
+
 - 2026-11-30, the profile editor and what is asked in place: "Close", then
   "Don't save"; "Save and reconnect" tinted until a line changed; "Leave
   without saving?" under the title (it was the footer); the text in

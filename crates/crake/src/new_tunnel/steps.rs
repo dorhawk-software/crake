@@ -185,7 +185,7 @@ impl NewTunnel {
         };
         f.insert("certificate".into(), certificate);
         f.insert("mode".into(), self.mode.into());
-        f.insert("list".into(), self.list.join("\n"));
+        self.lists.fields(&mut f);
         f.insert("forget_after_days".into(), self.forget.clone());
         f.insert("weak_ciphers".into(), self.weak_ciphers.to_string());
         f.insert("client_version".into(), self.client_version.to_string());

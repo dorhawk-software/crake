@@ -186,7 +186,6 @@ crates/crake/src/new_tunnel/mod.rs	gateway_changed	&& this.group.is_none()
 crates/crake/src/new_tunnel/mod.rs	groups	_ => self.group.iter().cloned().collect(),
 crates/crake/src/new_tunnel/mod.rs	new	&& this.ovpn.is_none()
 crates/crake/src/new_tunnel/mod.rs	new	.filter(|g| !g.is_empty()),
-crates/crake/src/new_tunnel/mod.rs	new	.filter(|l| !l.trim().is_empty())
 crates/crake/src/new_tunnel/mod.rs	new	key: field("protocol") == "ipsec" && field("gateway_proof") != "certificate",
 crates/crake/src/new_tunnel/mod.rs	new	ovpn: (demo && shown_protocol == Some("openvpn")).then(|| import::Chosen {
 crates/crake/src/new_tunnel/mod.rs	new	pending_name: (demo && shown_protocol == Some("openvpn")).then(|| "Initech".into()),

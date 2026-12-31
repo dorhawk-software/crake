@@ -11,7 +11,19 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ## Unreleased
 
+### New
+
+- **Keep a host out of one tunnel.** With “Only what I list”, a tunnel has
+  a second list now, “Never send through” and its name: what you put there
+  goes direct even when the first list covers it, unless another tunnel
+  takes it. It’s in Edit, under Routing. Typing `!` before a name in the
+  first list puts it there too.
+
 ### Better
+
+- **See what may go through a tunnel, right above its hosts.** Its list
+  was at the end of the window. “Change the list…” opens it, and “Forget
+  all…” now stands beside how long Crake keeps a learned host.
 
 - **Missed a notification?** Open the tray to choose which company a short
   name means, answer whether to send a host through a tunnel, sign in
@@ -76,7 +88,8 @@ What's new in each Crake release, for the people using it. The newest is at the 
   names you listed or added still go through their tunnels.
 
 - **A name works as soon as you list it.** After you changed what a tunnel
-  carries, a name that had failed before went on failing for minutes.
+  carries, a name that had failed before went on failing for minutes. A
+  host tried by its address a moment too early waited up to ten.
 
 - **“Never send through a tunnel” works at once.** A host already going
   through a tunnel stayed in it after you put it on the list. It goes

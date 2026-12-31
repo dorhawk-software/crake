@@ -2,6 +2,7 @@
 //! tunnels, OpenVPN 3 sessions.
 
 use super::*;
+use crate::new_tunnel::Editing;
 mod demo;
 
 /// How long after the user switches a tunnel on its sign-in may open by
@@ -393,7 +394,8 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
             shell.adopting.remove(&t);
             send(Command::Detach(t, why.unwrap_or_default()));
         }
-        Request::NewTunnel(editing) => open_new_tunnel(editing, cx),
+        Request::NewTunnel(editing) => open_new_tunnel(editing.map(Editing::whole), cx),
+        Request::ChangeList(name) => open_new_tunnel(Some(Editing::list(name)), cx),
         Request::AddTunnel(fields, certificate) => {
             // Once craked has named it: keep the certificate, switch it on.
             cx.global_mut::<Shell>().adding = Some(certificate);

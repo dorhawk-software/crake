@@ -215,6 +215,8 @@ pub enum Request {
     UseShortName(String, String, String),
     /// Open New tunnel, or the same window to edit one (its name).
     NewTunnel(Option<String>),
+    /// Tunnel detail's "Change the list…": edit it (its name), on Routing.
+    ChangeList(String),
     /// From New tunnel: add one (fields), maybe with a certificate to keep
     /// in the keyring, and switch it on.
     AddTunnel(std::collections::HashMap<String, String>, Option<Vec<u8>>),
