@@ -209,11 +209,7 @@ fn a_day_with_crake_on_windows(cx: &mut TestAppContext) {
     crate::journey_kit::linked_log(cx);
     request(cx, Request::Log);
     let (l, _) = wait_window::<crate::log_view::Log>(cx, "the log opens");
-    click(cx, l, "helpdesk");
-    let copied = cx
-        .read_from_clipboard()
-        .and_then(|c| c.text())
-        .unwrap_or_default();
+    let copied = crate::journey_kit::copy_for_helpdesk(cx, l);
     assert!(copied.contains("Sent 10.40.1.10 through ACME."), "{copied}");
     // A routed row's "Show in ACME": tunnel detail, on that host.
     crate::journey_kit::show_in(cx, l, "10.40.1.10");

@@ -474,7 +474,6 @@ crates/crake/src/windows.rs	show_host	if let (Some(host), Some(detail)) = (host,
 crates/crake/src/windows/dock.rs	application	if cfg!(target_os = "macos") {
 crates/crake/src/windows/dock.rs	set	if cfg!(target_os = "macos") {
 crates/crake/src/windows/dock.rs	set	if cx.try_global::<InDock>().is_some_and(|d| d.0 == in_dock) {
-crates/crake/src/windows_journey.rs	a_day_with_crake_on_windows	.unwrap_or_default();
 crates/crake/src/windows_journey.rs	a_day_with_crake_on_windows	m.reachable == Some(true) && m.tunnels.iter().any(|t| t.name == "acme")
 crates/crake/src/windows_journey.rs	a_day_with_crake_on_windows	m.reachable == Some(true) && m.tunnels.iter().any(|t| t.name == "globex")
 crates/crake/src/windows_journey.rs	fresh	m.reachable == Some(true) && !m.settings.is_empty()

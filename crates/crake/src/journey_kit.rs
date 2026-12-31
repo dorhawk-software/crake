@@ -67,6 +67,7 @@ pub(crate) fn click(
 ) {
     let id = id.into();
     let w = settle(cx, w);
+    slid_into_view(cx, w, &id);
     if std::env::var_os("CRAKE_JOURNEY_DEBUG").is_some() {
         cx.update_window(w, |_, window, cx| {
             window.render_frame(cx);
@@ -80,12 +81,44 @@ pub(crate) fn click(
         })
         .unwrap();
     }
+    cx.update_window(w, |_, window, cx| window.click(id, cx))
+        .unwrap();
+    cx.run_until_parked();
+}
+
+/// What slides open (tunnel detail's "Add a host") is pressed once it's
+/// there and stands still, as a person does. The clock moves only for what
+/// isn't in view yet: the app's own waits stay the journey's to end.
+fn slid_into_view(cx: &mut TestAppContext, w: AnyWindowHandle, id: &gpui_kit::ElementId) {
+    const FRAME: Duration = Duration::from_millis(16);
+    const FRAMES_TO_OPEN: usize = 60;
+    let mut before = in_view(cx, w, id);
+    if before.is_some() {
+        return;
+    }
+    for _ in 0..FRAMES_TO_OPEN {
+        cx.executor().advance_clock(FRAME);
+        settle(cx, w);
+        let now = in_view(cx, w, id);
+        if now.is_some() && now == before {
+            return;
+        }
+        before = now;
+    }
+}
+
+/// Where `id` is drawn, if any of it is in view.
+fn in_view(
+    cx: &mut TestAppContext,
+    w: AnyWindowHandle,
+    id: &gpui_kit::ElementId,
+) -> Option<gpui_kit::Bounds<gpui_kit::Pixels>> {
     cx.update_window(w, |_, window, cx| {
         window.render_frame(cx);
-        window.click(id, cx);
+        let found = window.try_find(id.clone()).filter(|e| e.visible());
+        found.map(|e| e.bounds())
     })
-    .unwrap();
-    cx.run_until_parked();
+    .unwrap()
 }
 
 /// A few frames, as a screen would draw them: a window that fits itself
@@ -377,6 +410,17 @@ pub(crate) fn linked_log(cx: &mut TestAppContext) {
         );
     })
     .unwrap();
+}
+
+/// The log's Copy for helpdesk: its preview, the hosts shown again,
+/// copied and closed. Returns what was copied.
+pub(crate) fn copy_for_helpdesk(cx: &mut TestAppContext, log: AnyWindowHandle) -> String {
+    for id in ["helpdesk", "hide-log-hosts", "copy-log", "close-report"] {
+        click(cx, log, id);
+    }
+    cx.read_from_clipboard()
+        .and_then(|c| c.text())
+        .expect("Copy for helpdesk puts text on the clipboard")
 }
 
 /// The log's "Show in ACME" on a routed host's row: tunnel detail opens on

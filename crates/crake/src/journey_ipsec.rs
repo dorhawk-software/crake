@@ -123,6 +123,8 @@ fn an_ipsec_tunnel_added_and_signed_in(cx: &mut TestAppContext) {
         window.input("hunter2", cx);
     })
     .unwrap();
+    // Off until it's ticked; the second connection below needs it kept.
+    click(cx, w, "remember");
     click(cx, w, "continue");
     until(cx, "Nordbank connected", Duration::from_secs(30), |cx| {
         state(cx, "nordbank") == "connected"
@@ -140,7 +142,7 @@ fn an_ipsec_tunnel_added_and_signed_in(cx: &mut TestAppContext) {
         "the domain typed in New tunnel"
     );
 
-    // Remembered ("Remember the password in your keyring" is on): off and
+    // Remembered ("Remember the password in your keyring" ticked): off and
     // on again, craked asks and the app answers from the keyring, with no
     // window.
     assert!(sign.read_with(cx, |v, _| *v.stage() == signin_view::Stage::Up));
