@@ -160,7 +160,11 @@ async fn a_host_on_the_never_list_is_not_moved() {
     let (_dir, m, _) = routed().await;
     let offered = offer(&m);
     m.set_setting("never", HOST).await.unwrap();
-    let error = m.move_at(&offered, "initech").await.unwrap_err();
+    // It left its tunnel when it was listed: the offer is no longer about
+    // anything.
+    stale(m.move_at(&offered, "initech").await);
+    let moved = m.move_hosts("nordbank", "initech", &[HOST]).await;
+    let error = moved.unwrap_err();
     assert!(
         error.to_string().contains("never goes through a tunnel"),
         "{error}"

@@ -78,6 +78,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **A name works as soon as you list it.** After you changed what a tunnel
   carries, a name that had failed before went on failing for minutes.
 
+- **“Never send through a tunnel” works at once.** A host already going
+  through a tunnel stayed in it after you put it on the list. It goes
+  direct now, and so does one you pinned or added: that stays saved, and
+  works again once you take it off the list.
+
 - **An odd certificate can’t close Crake.** Typing the address of a gateway
   whose certificate ends on a date that doesn’t exist could crash the app.
 - **A gateway you trusted isn’t asked about twice.** Crake now knows it’s

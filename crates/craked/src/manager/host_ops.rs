@@ -36,7 +36,8 @@ pub(super) struct Carried<'a> {
 }
 
 impl Manager {
-    /// Refuse what a managed tunnel's policy doesn't allow, in its words.
+    /// Refuse what's on the never list, and what a managed tunnel's policy
+    /// doesn't allow, in its words.
     pub(super) fn check_scope(
         &self,
         name: &str,
@@ -45,6 +46,10 @@ impl Manager {
         dns_name: Option<&str>,
     ) -> Result<()> {
         use crate::policy::Learning;
+        let never = self.settings.lock().unwrap().never();
+        if never.keeps(t, dns_name).contains(&t) {
+            bail!("{t} is on your list of what never goes through a tunnel (Settings, Learning).");
+        }
         let (learning, org) = {
             let map = self.tunnels.lock().unwrap();
             let Some(m) = map.get(name).and_then(|e| e.config.managed.clone()) else {
@@ -177,11 +182,6 @@ impl Manager {
             let t = Target::host(addr);
             guard(&label, t, &gateways)?;
             let known = th_name(&self.hosts.lock().unwrap(), hosts.from_name, addr);
-            if self.never(known.as_deref(), addr) {
-                bail!(
-                    "{t} is on your list of what never goes through a tunnel (Settings, Learning)."
-                );
-            }
             self.check_scope(to_name, &label, t, known.as_deref())?;
         }
         Ok(())
@@ -224,7 +224,7 @@ impl Manager {
             .unwrap()
             .route_edit(name, t, |th, retry| {
                 if !th.pinned.insert(t) {
-                    if let Some(previous @ RouteEdit::Pin { .. }) = retry {
+                    if let Some(previous) = retry {
                         return Ok(previous);
                     }
                     bail!("{t} is already pinned to {label}.");
@@ -237,7 +237,7 @@ impl Manager {
                 })
             })?;
         if self.is_routed(name) {
-            self.routing.add_pinned(name, t, &self.pins(name)).await?;
+            self.route_pin(name, t).await?;
             if matches!(published.value, RouteEdit::Pin { learned: true }) {
                 self.routing.remove_learned(name, t.addr()).await?;
             }
@@ -254,18 +254,23 @@ impl Manager {
     }
 
     /// The tunnel's pins that are routed (`apply_routing` leaves out those
-    /// that would cover its gateway).
-    pub(super) fn pins(&self, name: &str) -> Vec<Target> {
-        let label = self.label(name);
-        let now = self.entry(name).map(|f| f.gateways).unwrap_or_default();
+    /// that would cover its gateway), less what the never list keeps direct.
+    pub(super) fn pins(&self, name: &str) -> Result<Vec<Target>> {
+        let never = self.settings.lock().unwrap().never();
+        self.pins_under(name, &never)
+    }
+
+    pub(super) fn pins_under(
+        &self,
+        name: &str,
+        never: &crate::settings::Never,
+    ) -> Result<Vec<Target>> {
+        let Guarded { label, gateways } = self.prepare(name)?;
         let mut store = self.hosts.lock().unwrap();
         let t = store.tunnel(name);
-        let gw = now.or_saved(t.gateway);
-        t.pinned
-            .iter()
-            .copied()
-            .filter(|x| guard(&label, *x, &gw).is_ok())
-            .collect()
+        let ok = |x: &Target| guard(&label, *x, &gateways).is_ok();
+        let pins: Vec<Target> = t.pinned.iter().copied().filter(ok).collect();
+        Ok(never_list::without(never, &pins, &t.names))
     }
 
     /// Unpin. A host goes back to being learned (and expires); a network goes direct.
@@ -273,6 +278,8 @@ impl Manager {
         let _ops = self.ops.lock().await;
         let label = self.prepare(name)?.label;
         let t: Target = input.parse()?;
+        // On the never list it isn't learned again.
+        let learned = t.is_host() && self.never_keeps(name, t).is_empty();
         let published = self.hosts.lock().unwrap().publish(|store| {
             let th = store.tunnel(name);
             th.uncertain.remove(&t);
@@ -280,25 +287,23 @@ impl Manager {
                 bail!("{t} isn't pinned to {label}.");
             }
             th.added.retain(|a| a.what != What::Target(t));
-            if t.is_host() {
+            if learned {
                 th.learned
                     .insert(t.addr(), hosts::now() + self.timeout_for(name));
             }
             Ok(())
         })?;
         if self.is_routed(name) {
-            if t.is_host() {
+            if learned {
                 self.routing
                     .add_learned(name, t.addr(), self.timeout_for(name))
                     .await?;
             }
-            self.routing
-                .remove_pinned(name, t, &self.pins(name))
-                .await?;
+            self.unroute_pin(name, t).await?;
         }
         published.durability?;
         let msg = format!("Unpinned {t} from {label}.");
-        let reason = if t.is_host() {
+        let reason = if learned {
             self.expiry_sentence(name)
         } else {
             "It goes direct again.".to_owned()
@@ -344,9 +349,7 @@ impl Manager {
         } = published.value;
         if self.is_routed(name) {
             if was_pinned {
-                self.routing
-                    .remove_pinned(name, t, &self.pins(name))
-                    .await?;
+                self.unroute_pin(name, t).await?;
             }
             if was_learned {
                 self.routing.remove_learned(name, t.addr()).await?;
