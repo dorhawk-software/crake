@@ -3,65 +3,78 @@
 //! names. Every public name goes through it, so without a server to ask
 //! every name would fail: the whole internet, for the user.
 
+use std::collections::BTreeSet;
 use std::net::IpAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-/// Public questions in a row the system's servers leave unanswered before
-/// craked gives the system its own DNS back.
-pub const MISSES: u32 = 3;
+use crate::added::Name;
+
+/// The link of craked's own that holds what you listed for tunnels
+/// (`manager::listed`): its names come to craked's server always.
+pub const LISTED: &str = "crake-listed";
+
+/// Different names in a row the system's servers leave unanswered before
+/// craked asks them whether they answer at all. Names, not questions: one
+/// lookup asks several (A, AAAA, HTTPS) and asks them again, so until
+/// 2026-12-31 a single name with a dead DNS server of its own was enough
+/// (issue #31).
+const SILENT_NAMES: usize = 3;
 /// How long the system keeps its own DNS before craked stands in again.
 pub const RETRY: Duration = Duration::from_secs(120);
 
 /// Whether the servers craked asks in the system's stead still answer.
 /// When they stop (a captive portal, a network that changed under it),
 /// craked steps aside rather than fail every name, and tries again later.
-#[derive(Debug, Default)]
-pub struct Watch {
-    misses: u32,
-    /// When craked gave the system its DNS back.
-    since: Option<Instant>,
+#[derive(Debug, PartialEq, Eq)]
+pub enum Watch {
+    /// They answer, but for these names since the last answer.
+    Answering(BTreeSet<Name>),
+    /// Too many without an answer: being asked whether they answer at all.
+    Asked,
+    /// The system has its DNS back.
+    GivenBack,
 }
 
 impl Watch {
-    pub const fn new() -> Self {
-        Self {
-            misses: 0,
-            since: None,
-        }
+    pub const fn afresh() -> Self {
+        Self::Answering(BTreeSet::new())
     }
 
     /// The system's servers answered.
     pub fn answered(&mut self) {
-        self.misses = 0;
+        if !matches!(self, Self::GivenBack) {
+            *self = Self::afresh();
+        }
     }
 
-    /// They didn't: true when it's time to give the system its DNS back
-    /// (once, until `retry`).
-    pub fn unanswered(&mut self, now: Instant) -> bool {
-        if self.since.is_some() {
+    /// They left `name` unanswered: true when it's time to ask whether they
+    /// answer at all (once).
+    pub fn unanswered(&mut self, name: Name) -> bool {
+        let Self::Answering(silent) = self else {
+            return false;
+        };
+        silent.insert(name);
+        if silent.len() < SILENT_NAMES {
             return false;
         }
-        self.misses += 1;
-        if self.misses < MISSES {
-            return false;
-        }
-        self.since = Some(now);
+        *self = Self::Asked;
         true
     }
 
-    /// Whether the system has its own DNS back now.
-    pub fn given_back(&self) -> bool {
-        self.since.is_some()
+    /// Asked, they didn't answer: true when the system gets its DNS back,
+    /// false when something was answered meanwhile.
+    pub fn silent(&mut self) -> bool {
+        let asked = *self == Self::Asked;
+        if asked {
+            *self = Self::GivenBack;
+        }
+        asked
     }
 
-    /// Time to stand in again (`RETRY` after giving back): counting starts
+    /// craked stands in again (`RETRY` after giving back): counting starts
     /// afresh.
-    pub fn retry(&mut self, now: Instant) -> bool {
-        let due = self.since.is_some_and(|at| now.duration_since(at) >= RETRY);
-        if due {
-            *self = Self::default();
-        }
-        due
+    pub fn retry(&mut self) {
+        *self = Self::afresh();
     }
 }
 
@@ -101,25 +114,53 @@ mod tests {
         s.iter().map(|s| (*s).to_owned()).collect()
     }
 
-    /// Three public questions in a row unanswered: the system gets its
-    /// DNS back, once; an answer in between starts the count again; two
-    /// minutes later craked stands in again, counting afresh.
+    fn name(text: &str) -> Name {
+        Name::new(text).unwrap()
+    }
+
+    /// Three names in a row unanswered, and nothing when asked: the system
+    /// gets its DNS back, once; standing in again, craked counts afresh.
     #[test]
-    fn unanswered_questions_give_the_system_its_dns_back() {
-        let t0 = Instant::now();
-        let mut w = Watch::default();
-        assert!(!w.unanswered(t0));
-        assert!(!w.unanswered(t0));
+    fn silent_servers_give_the_system_its_dns_back() {
+        let mut w = Watch::afresh();
+        assert!(!w.unanswered(name("a.example")));
+        assert!(!w.unanswered(name("b.example")));
+        assert!(w.unanswered(name("c.example")), "three: ask them");
+        assert!(!w.unanswered(name("d.example")), "asked once");
+        assert!(w.silent());
+        assert!(!w.silent(), "given back once");
+        assert!(!w.unanswered(name("a.example")));
+        w.retry();
+        assert_eq!(w, Watch::afresh(), "counting afresh");
+    }
+
+    /// Issue #31: a name whose own DNS servers are gone, asked for over
+    /// and over (A, AAAA and HTTPS, each again), says nothing about the
+    /// network's DNS.
+    #[test]
+    fn one_dead_name_never_does() {
+        let mut w = Watch::afresh();
+        for _ in 0..30 {
+            assert!(!w.unanswered(name("dead.example")));
+        }
+    }
+
+    /// An answer to anything, before or while they're asked, and craked
+    /// stays.
+    #[test]
+    fn an_answer_starts_the_count_again() {
+        let mut w = Watch::afresh();
+        let three = |w: &mut Watch| {
+            assert!(!w.unanswered(name("a.example")));
+            assert!(!w.unanswered(name("b.example")));
+            w.unanswered(name("c.example"))
+        };
+        assert!(!w.unanswered(name("z.example")));
         w.answered();
-        assert!(!w.unanswered(t0));
-        assert!(!w.unanswered(t0));
-        assert!(w.unanswered(t0), "three in a row: give it back");
-        assert!(w.given_back());
-        assert!(!w.unanswered(t0), "given back once");
-        assert!(!w.retry(t0 + RETRY / 2), "not yet");
-        assert!(w.retry(t0 + RETRY), "two minutes later: again");
-        assert!(!w.given_back());
-        assert!(!w.unanswered(t0 + RETRY), "counting afresh");
+        assert!(three(&mut w));
+        w.answered();
+        assert!(!w.silent(), "answered meanwhile");
+        assert!(three(&mut w));
     }
 
     #[test]

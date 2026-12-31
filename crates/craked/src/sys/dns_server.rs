@@ -21,6 +21,7 @@ use anyhow::Result;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpSocket, TcpStream, UdpSocket};
 
+use crate::added::Name;
 use crate::dns_ask::Said;
 use crate::manager::Manager;
 
@@ -120,8 +121,8 @@ async fn answer(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> 
     }
     until_up(mgr, &name).await;
     let Some((device, servers)) = super::dns_links::owner(&name) else {
-        if super::dns_links::public() {
-            return public(mgr, query, tcp).await;
+        if super::dns_links::public() || super::dns_links::listed(&name) {
+            return public(mgr, &name, query, tcp).await;
         }
         // Not a name of any link now: say so at once.
         return crate::hush::refuse(query);
@@ -193,7 +194,21 @@ async fn waited(until: tokio::time::Instant, mut still: impl FnMut() -> bool) {
 /// A public name: asked of the system's own DNS servers, whose answer the
 /// manager may rescue (a name only a tunnel knows, a public name with a
 /// private address).
-async fn public(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> {
+async fn public(
+    mgr: &Arc<Manager>,
+    name: &str,
+    // practices-allow types: a DNS message as it came
+    query: &[u8],
+    tcp: bool,
+    // practices-allow types: a DNS message as it goes out
+) -> Option<Vec<u8>> {
+    let name = Name::new(name);
+    // They don't answer craked now: what you listed doesn't wait for them.
+    if let Some(name) = name.as_ref().filter(|_| super::dns_links::given_back())
+        && let Some(reply) = mgr.listed_answer(name, query).await
+    {
+        return Some(reply);
+    }
     let servers = super::system_dns();
     let reply = if tcp {
         ask_tcp(query, None, &servers).await
@@ -201,23 +216,58 @@ async fn public(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> 
         ask(query, None, &servers).await
     };
     let Some(reply) = reply else {
-        let give_back = watch().unanswered(std::time::Instant::now());
-        if give_back {
-            give_the_system_its_dns_back(mgr);
-        }
-        return crate::hush::reply_code(query, SERVFAIL);
+        return match name {
+            Some(name) => unanswered(mgr, name, query).await,
+            // Not a host's name: nobody's list has it.
+            None => crate::hush::reply_code(query, SERVFAIL),
+        };
     };
     watch().answered();
     mgr.offer_short_name(&reply);
     Some(mgr.rescue_answer(&reply).await.unwrap_or(reply))
 }
 
+/// The system's servers left `name` unanswered: a tunnel's DNS may know
+/// one you listed. Counted either way (`stand_in::Watch`).
+async fn unanswered(
+    mgr: &Arc<Manager>,
+    name: Name,
+    // practices-allow types: a DNS message as it came
+    query: &[u8],
+    // practices-allow types: a DNS message as it goes out
+) -> Option<Vec<u8>> {
+    let reply = mgr.listed_answer(&name, query).await;
+    if watch().unanswered(name) {
+        tokio::spawn(ask_the_system_s_dns(Arc::clone(mgr)));
+    }
+    reply.or_else(|| crate::hush::reply_code(query, SERVFAIL))
+}
+
+/// Several names went unanswered: the system's servers are asked for the
+/// root's, which any that works knows. Silent there too, the system gets
+/// its DNS back.
+async fn ask_the_system_s_dns(mgr: Arc<Manager>) {
+    let servers = super::system_dns();
+    let root = crate::dns::query(ROOT_ID, "", hickory_proto::rr::RecordType::NS);
+    if ask(&root, None, &servers).await.is_some() {
+        watch().answered();
+        return;
+    }
+    if watch().silent() {
+        tracing::warn!("the system's DNS servers {servers:?} don't answer Crake");
+        give_the_system_its_dns_back(&mgr);
+    }
+}
+
+/// The id of the question for the root's servers, on a socket of its own.
+const ROOT_ID: u16 = 0x4352;
+
 /// SERVFAIL: no answer to give.
 const SERVFAIL: u8 = 2;
 
 /// Whether the system's servers answer craked's public questions.
 static WATCH: std::sync::Mutex<crate::stand_in::Watch> =
-    std::sync::Mutex::new(crate::stand_in::Watch::new());
+    std::sync::Mutex::new(crate::stand_in::Watch::afresh());
 
 fn watch() -> std::sync::MutexGuard<'static, crate::stand_in::Watch> {
     WATCH
@@ -238,16 +288,15 @@ fn give_the_system_its_dns_back(mgr: &Arc<Manager>) {
         None,
         "This network's DNS doesn't answer through Crake.",
         Some(format!(
-            "The computer asks it directly again, so the internet keeps working. Names only a tunnel knows may not resolve meanwhile; Crake tries again in {minutes} minutes."
+            "The computer asks it directly again, so the internet keeps working. Names you listed or added still go through their tunnels. Others only a tunnel knows may not resolve meanwhile; Crake tries again in {minutes} minutes."
         )),
     );
     tokio::spawn(async {
         tokio::time::sleep(crate::stand_in::RETRY).await;
-        if watch().retry(std::time::Instant::now()) {
-            super::dns_links::set_given_back(false);
-            if let Err(e) = super::resolved::refresh_public() {
-                tracing::warn!("standing in for the system's DNS again: {e:#}");
-            }
+        watch().retry();
+        super::dns_links::set_given_back(false);
+        if let Err(e) = super::resolved::refresh_public() {
+            tracing::warn!("standing in for the system's DNS again: {e:#}");
         }
     });
 }

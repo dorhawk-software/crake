@@ -69,6 +69,15 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **Names you listed keep working when the network’s DNS doesn’t answer.**
+  On Windows and macOS, a few unanswered questions, even about one broken
+  name, made Crake step aside, and for two minutes your own names didn’t
+  resolve. Now it steps aside only when the network’s DNS is silent, and
+  names you listed or added still go through their tunnels.
+
+- **A name works as soon as you list it.** After you changed what a tunnel
+  carries, a name that had failed before went on failing for minutes.
+
 - **An odd certificate can’t close Crake.** Typing the address of a gateway
   whose certificate ends on a date that doesn’t exist could crash the app.
 - **A gateway you trusted isn’t asked about twice.** Crake now knows it’s

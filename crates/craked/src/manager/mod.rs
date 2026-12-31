@@ -44,6 +44,7 @@ mod ipsec_credential;
 #[cfg(target_os = "linux")]
 mod ipsec_trust;
 mod link;
+mod listed;
 mod live;
 mod lookup;
 mod naming;
@@ -141,6 +142,9 @@ pub struct Manager {
     /// The domains kept private last (`refresh_hush` changes them only
     /// when they differ).
     hush_last: Mutex<Option<Vec<String>>>,
+    /// The domains of what's listed, as the system has them (`listed`).
+    // practices-allow types: DNS domains, as `Resolved::set_link` takes them
+    listed_last: tokio::sync::Mutex<Vec<String>>,
     /// Tunnels whose DNS doesn't answer (7h): tunnel -> the names already
     /// said to be answered from memory during this outage.
     dns_down: Mutex<HashMap<String, std::collections::HashSet<String>>>,
@@ -341,6 +345,7 @@ impl Manager {
             stopping: std::sync::atomic::AtomicBool::new(false),
             hush_trouble: Mutex::new(None),
             hush_last: Mutex::new(None),
+            listed_last: tokio::sync::Mutex::default(),
             dns_down: Mutex::new(HashMap::new()),
             dns_misses: Mutex::new(HashMap::new()),
             keep_serving: std::sync::atomic::AtomicBool::new(false),
@@ -433,6 +438,7 @@ impl Manager {
                     tokio::time::sleep(DEVICE_CHECK_EVERY).await;
                     this.check_devices().await;
                     this.refresh_hush().await;
+                    this.update_listed().await;
                     this.recheck_public().await;
                     // The Traffic window closed a while ago: conntrack's
                     // accounting back off, if craked switched it on.

@@ -3249,7 +3249,6 @@ crates/craked/src/sys/dns_server.rs	list	async fn ask(query: &[u8], device: Opti
 crates/craked/src/sys/dns_server.rs	list	async fn ask_one(query: Arc<[u8]>, device: Option<String>, server: IpAddr) -> Option<Vec<u8>> {
 crates/craked/src/sys/dns_server.rs	list	async fn ask_one_tcp(query: Arc<[u8]>, device: Option<String>, server: IpAddr) -> Option<Vec<u8>> {
 crates/craked/src/sys/dns_server.rs	list	async fn ask_tcp(query: &[u8], device: Option<&str>, servers: &[IpAddr]) -> Option<Vec<u8>> {
-crates/craked/src/sys/dns_server.rs	list	async fn public(mgr: &Arc<Manager>, query: &[u8], tcp: bool) -> Option<Vec<u8>> {
 crates/craked/src/sys/dns_server.rs	list	async fn read_message(stream: &mut TcpStream) -> Option<Vec<u8>> {
 crates/craked/src/sys/dns_server.rs	list	async fn write_message(stream: &mut TcpStream, msg: &[u8]) -> std::io::Result<()> {
 crates/craked/src/sys/dns_server.rs	literal	crate::hush::DEVICE => crate::hush::refuse(query),
@@ -3594,7 +3593,6 @@ crates/craked/src/sys/windows/resolved.rs	const	const POLICY: &str = r"SYSTEM\Cu
 crates/craked/src/sys/windows/resolved.rs	const	const PREFIX: &str = "Crake ";
 crates/craked/src/sys/windows/resolved.rs	const	const PUBLIC_RULE: &str = "public";
 crates/craked/src/sys/windows/resolved.rs	const	const SHORT_RULE: &str = "short";
-crates/craked/src/sys/windows/resolved.rs	key	if ![crate::hush::DEVICE, crate::keep::DEVICE].contains(&device) {
 crates/craked/src/sys/windows/resolved.rs	list	domains: &[String],
 crates/craked/src/sys/windows/resolved.rs	list	fn multi_sz(path: &str, value: &str) -> Vec<u16> {
 crates/craked/src/sys/windows/resolved.rs	list	fn namespaces(multi: &[u16]) -> Vec<String> {

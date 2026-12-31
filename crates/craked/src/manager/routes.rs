@@ -131,6 +131,8 @@ impl Manager {
         let everything = self.learning(name) == crate::policy::Learning::FullTunnel;
         let servers = &info.servers;
         if servers.is_empty() || (domains.is_empty() && !everything) {
+            // Names found through it all the same failed until now.
+            timed(name, Step::DnsFlush, self.resolved.flush()).await;
             return;
         }
         let set = self

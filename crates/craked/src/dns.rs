@@ -31,6 +31,8 @@ pub const OPCODE_AND_RD: u8 = 0x79;
 pub const RA: u8 = 0x80;
 pub const RCODE: u8 = 0x0f;
 pub const REFUSED: u8 = 5;
+/// NXDOMAIN: the name doesn't exist.
+pub const NO_SUCH_NAME: u8 = 3;
 /// "No such name": a response code.
 pub const NXDOMAIN: u8 = 3;
 /// After a question's name (ending in a zero byte): its type and class.

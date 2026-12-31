@@ -9,6 +9,8 @@ use std::net::IpAddr;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::stand_in::LISTED;
+
 /// A link's DNS servers and domains, and whether every other name goes
 /// to it too (a full tunnel's DNS).
 type Link = (Vec<IpAddr>, Vec<String>, bool);
@@ -93,15 +95,17 @@ pub fn everything() -> bool {
 /// The link that answers for `name` (its most specific domain; failing
 /// that, a full tunnel's), with that link's servers. On a tie a tunnel
 /// that's up wins over craked's own links: a domain kept private for a
-/// tunnel that's off may be one a tunnel that's up has too.
+/// tunnel that's off may be one a tunnel that's up has too. What you
+/// listed has no link of its own to ask (`listed`).
 pub fn owner(name: &str) -> Option<(String, Vec<IpAddr>)> {
     links()
         .iter()
+        .filter(|(device, _)| !matches!(device.as_str(), LISTED))
         .filter_map(|(device, (servers, domains, everything))| {
             let best = domains
                 .iter()
                 .filter(|d| crate::dns::in_domains(name, std::slice::from_ref(*d)))
-                .map(|d| d.len() + 1)
+                .map(String::len)
                 .max()
                 .or(everything.then_some(0))?;
             let own = device == crate::hush::DEVICE || device == crate::keep::DEVICE;
@@ -109,6 +113,16 @@ pub fn owner(name: &str) -> Option<(String, Vec<IpAddr>)> {
         })
         .max_by_key(|(rank, _, _)| *rank)
         .map(|(_, device, servers)| (device.clone(), servers.clone()))
+}
+
+/// Whether `name` is under what you listed for a tunnel that's up: craked's
+/// server answers it as a public name, also while the system has its DNS
+/// back.
+pub fn listed(name: &str) -> bool {
+    links()
+        .iter()
+        .filter(|(device, _)| matches!(device.as_str(), LISTED))
+        .any(|(_, (_, domains, _))| crate::dns::in_domains(name, domains))
 }
 
 #[cfg(test)]
@@ -162,6 +176,13 @@ mod tests {
             owner("wiki.acme.internal").as_deref(),
             Some("crake-nordbank")
         );
+        // What's listed is asked as a public name, whoever else's it is.
+        super::set(super::LISTED, &[], &["git.initech.example".into()], false);
+        assert!(super::listed("git.initech.example"));
+        assert!(!super::listed("www.initech.example"));
+        assert_eq!(owner("git.initech.example"), None);
+        super::remove(super::LISTED);
+        assert!(!super::listed("git.initech.example"));
         super::remove("crake-nordbank");
         super::remove(crate::hush::DEVICE);
     }
