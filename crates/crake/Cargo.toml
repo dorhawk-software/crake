@@ -24,7 +24,8 @@ base64 = "0.23"
 # The gateway's certificate, for its expiry (gateway_cert.rs); already in
 # the build through GPUI's HTTP client, with the same features.
 ring = "0.17"
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# Held under 0.23.48, which deprecates ring (docs/engineering/not-now.md).
+rustls = { version = ">=0.23.47, <0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
 async-channel = "2"
 jiff = "0.2"
 # The public suffix list: a sign-in page on another domain (signin_view::page).
@@ -47,7 +48,7 @@ raw-window-handle = "0.6"
 
 # The notification area's (Windows) or menu bar's (macOS) icon and its menu.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-tray-icon = "0.26"
+tray-icon = "0.29"
 
 # The login Keychain; the displays (where the panel goes), as tray-icon
 # already has them.
@@ -70,7 +71,7 @@ crake-os = { path = "../crake-os", features = ["app"] }
 # Its unsafe calls (Credential Manager, the registry, the windows), safe.
 crake-os = { path = "../crake-os", features = ["app"] }
 # Credential Manager, the monitors, the taskbar's theme.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_System_Services", "Win32_Graphics_Dwm", "Win32_System_Console"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_System_Services", "Win32_Graphics_Dwm", "Win32_System_Console"] }
 # The windows' HWND, for DWM (sys::rounded_frame).
 raw-window-handle = "0.6"
 # The single-instance pipe is read a line at a time.

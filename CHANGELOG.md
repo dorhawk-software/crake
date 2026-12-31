@@ -80,7 +80,7 @@ What's new in each Crake release, for the people using it. The newest is at the 
   equally wide and stand on the same line in the tray, charts, log and Settings.
 
 - **Two security fixes for reading network packets.** Crake now uses
-  etherparse 0.20.5 and 0.21.2. They fix how the library reads address
+  etherparse 0.21.2. They fix how the library reads address
   requests and joins fragments of a packet.
 - **A security fix for how Crake’s parts talk to each other.** On Linux,
   another program on the computer could send a message that cut Crake’s
@@ -90,6 +90,13 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **Crake installs on Arch Linux again.** Arch no longer offers the
   `gcc-libs` package Crake asked for. Crake now asks for `libgcc`, the part
   it uses.
+
+### Underneath
+
+- **The libraries Crake is built on are up to date.** tray-icon
+  0.29.0 and windows-sys 0.101.0 talk to macOS and Windows, and tokio,
+  rustls and nine more got smaller updates.
+  Nothing changes in how Crake works.
 
 ## 0.22.5 (2026-12-14)
 

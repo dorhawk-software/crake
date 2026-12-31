@@ -20,6 +20,9 @@ updates:
       - dependency-name: "gpui-kit-*"
       - dependency-name: "gpui-pre*"
       - dependency-name: "gpui-fast*"
+      # From 0.23.48 it deprecates ring (docs/engineering/not-now.md).
+      - dependency-name: "rustls"
+        versions: [">=0.23.48"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

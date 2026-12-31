@@ -302,6 +302,7 @@ one line each:
 - OpenVPN 3 sessions whose device openvpn3 doesn't name, under the package.
 - Rust 1.100: pinned at 1.99.1 until the tests meet the floors on
   1.100's stricter coverage (toolchain.yml's pull request waits for it).
+- rustls: held at 0.23.47 until its cryptography moves from ring to aws-lc-rs.
 - The private names in CI: only with a PRIVATE_TERMS secret (the user's
   call); until then CI warns, the hooks check locally.
 - IPv6-only hosts on a network without IPv6: decided, left as it is.

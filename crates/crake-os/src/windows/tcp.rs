@@ -121,7 +121,7 @@ pub enum Row {
 /// took it (it needs administrator's rights).
 pub fn statistics(row: &Row, on: bool) -> bool {
     let rw = TCP_ESTATS_DATA_RW_v0 {
-        EnableCollection: on,
+        EnableCollection: u8::from(on),
     };
     let (rw_ptr, rw_len) = (
         (&raw const rw).cast::<u8>(),

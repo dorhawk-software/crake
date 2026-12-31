@@ -251,6 +251,14 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   to 1.100 is toolchain.yml's weekly pull request; it goes in once tests
   bring every crate back to its floor on 1.100's measure. Floors aren't
   lowered for it.
+- **rustls is held at 0.23.47 (2026-12-31).** From 0.23.48 on it
+  deprecates ring, its cryptography, for having no post-quantum key
+  exchange, and Crake's lints refuse what's deprecated. The way on is
+  aws-lc-rs: C code to build for every system and package, so a change of
+  its own. Crake uses rustls only to read when a gateway's certificate
+  runs out (`gateway_cert.rs`). 0.23.47 has every published security fix;
+  `cargo deny` says when it no longer does. Held in `crates/crake/Cargo.toml`
+  and `.github/dependabot.yml`: take both out together.
 - **The private names in CI (2026-11-11).** CI's lint gate checks the
   names in dev/private-terms only when the repository has them as the
   PRIVATE_TERMS secret; until the user decides to store them there, the

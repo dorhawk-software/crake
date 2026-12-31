@@ -134,11 +134,11 @@ pub fn start(requests: async_channel::Sender<Request>) -> Option<Handle> {
             clicks.send_blocking(Request::Panel(Some(at))).ok();
         }
     }));
-    MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
+    MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |e: MenuEvent| {
         if let Some(r) = on_menu(&e.id.0) {
             requests.send_blocking(r).ok();
         }
-    }));
+    })));
     let tray = TrayIconBuilder::new()
         .with_tooltip("Crake")
         .with_menu_on_left_click(false)
