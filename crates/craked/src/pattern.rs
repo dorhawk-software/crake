@@ -112,12 +112,17 @@ impl Entry {
         }
     }
 
-    /// Some name at or under `domain` may be one it takes.
-    pub fn meets(&self, domain: &Name) -> bool {
-        let own = match self {
+    /// The name itself, or the domain every name its pattern fits is under.
+    pub fn domain(&self) -> &Name {
+        match self {
             Self::Name(name) => name,
             Self::Like(pattern) => pattern.domain(),
-        };
+        }
+    }
+
+    /// Some name at or under `domain` may be one it takes.
+    pub fn meets(&self, domain: &Name) -> bool {
+        let own = self.domain();
         at_or_under(own, domain) || at_or_under(domain, own)
     }
 

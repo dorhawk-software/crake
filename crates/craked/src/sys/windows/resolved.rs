@@ -100,7 +100,10 @@ impl Resolved {
         super::super::dns_links::set(device, servers, domains, everything);
         write_rule(device, domains, everything)?;
         // A tunnel's adapter (not craked's own links, which have none).
-        if ![crate::hush::DEVICE, crate::keep::DEVICE].contains(&device) {
+        if !matches!(
+            device,
+            crate::hush::DEVICE | crate::keep::DEVICE | crate::stand_in::LISTED
+        ) {
             short_suffix(device, true).await;
         }
         Ok(())

@@ -223,6 +223,23 @@ pub(crate) async fn the_never_list_keeps_a_host_direct(up: &mut Up) {
     assert_ne!(way(GIT), up.device, "{GIT} was learned");
 }
 
+/// Put on the never list, a host already going through the tunnel, learned
+/// or pinned, goes direct at once; the pin is kept, and works again once
+/// the host is off the list (issue #35).
+pub(crate) async fn the_never_list_wins_over_what_goes_through(up: &mut Up) {
+    learn_git(up).await;
+    up.app
+        .send(Command::Pin(up.name.into(), vec![UNTOUCHED.into()]));
+    until_way(up, UNTOUCHED, true).await;
+    let both = format!("{GIT}\n{UNTOUCHED}");
+    up.app.send(Command::SetSetting("never".into(), both));
+    until_way(up, GIT, false).await;
+    until_way(up, UNTOUCHED, false).await;
+    up.app
+        .send(Command::SetSetting("never".into(), String::new()));
+    until_way(up, UNTOUCHED, true).await;
+}
+
 /// Tunnel detail's list: hosts learned by probing and by name, each as
 /// learned.
 pub(crate) async fn tunnel_detail_lists_what_was_learned(up: &mut Up) {

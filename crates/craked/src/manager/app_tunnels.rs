@@ -135,6 +135,11 @@ impl Manager {
                 .and_then(|e| e.info.clone());
             if let Some(info) = info {
                 self.apply_routing(name, &own.display_name, &info).await?;
+                self.update_listed().await;
+                // What failed, or went direct, before the change: until
+                // 2026-12-31 the system kept its "no such name" for as long
+                // as public DNS said, minutes after the name was back.
+                self.resolved.flush().await;
             }
         }
         let _ = self.changes.send(name.to_owned());

@@ -20,7 +20,7 @@ const TURNED_AWAY: &str = "10.40.1.17";
 /// One nobody asks for: it stays direct until someone does.
 const UNTOUCHED: &str = "10.40.1.12";
 /// A name public DNS doesn't know (.example) but ACME's DNS does.
-const RESCUED: (&str, &str) = ("portal.acme.example", "10.40.1.14");
+pub(super) const RESCUED: (&str, &str) = ("portal.acme.example", "10.40.1.14");
 /// How quickly a name kept private is refused: at once, not after a
 /// public DNS server's timeout.
 const AT_ONCE: Duration = Duration::from_secs(2);

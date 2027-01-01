@@ -73,6 +73,20 @@ What's new in each Crake release, for the people using it. The newest is at the 
   It went on by itself, with Crake’s helper still in there. Restarting
   Crake after an update brings it back.
 
+- **Names you listed keep working when the network’s DNS doesn’t answer.**
+  On Windows and macOS, a few unanswered questions, even about one broken
+  name, made Crake step aside, and for two minutes your own names didn’t
+  resolve. Now it steps aside only when the network’s DNS is silent, and
+  names you listed or added still go through their tunnels.
+
+- **A name works as soon as you list it.** After you changed what a tunnel
+  carries, a name that had failed before went on failing for minutes.
+
+- **“Never send through a tunnel” works at once.** A host already going
+  through a tunnel stayed in it after you put it on the list. It goes
+  direct now, and so does one you pinned or added: that stays saved, and
+  works again once you take it off the list.
+
 - **An odd certificate can’t close Crake.** Typing the address of a gateway
   whose certificate ends on a date that doesn’t exist could crash the app.
 - **A gateway you trusted isn’t asked about twice.** Crake now knows it’s
@@ -98,6 +112,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
 - **Crake installs on Arch Linux again.** Arch no longer offers the
   `gcc-libs` package Crake asked for. Crake now asks for `libgcc`, the part
   it uses.
+
+- **Two security fixes in libraries Crake is built on.** zbus 6.12.0 and
+  5.19.3, which Crake’s parts talk through, fix a way to make a service
+  stop answering; Crake’s own never did what it takes. zgvariant 2.1.0,
+  used with the keyring on Linux, no longer crashes or fills the memory on
+  malformed data.
 
 ### Underneath
 

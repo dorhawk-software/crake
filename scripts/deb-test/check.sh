@@ -176,7 +176,7 @@ tunnel() {
     # on a colleague's Mac): its names are left to it, not refused.
     check "another VPN client serves acme.internal" sh -c 'ip link add other0 type dummy && ip link set other0 up && resolvectl dns other0 10.40.0.2 && resolvectl domain other0 "~acme.internal"'
     for _ in $(seq 1 20); do resolvectl domain crake-hush 2>/dev/null | grep -q acme.internal || break; sleep 0.5; done
-    check "Crake leaves acme.internal to it" sh -c '! resolvectl domain crake-hush 2>/dev/null | grep -q acme.internal'
+    check "Crake leaves acme.internal to it" sh -c 'resolvectl domain; ! resolvectl domain crake-hush 2>/dev/null | grep -q acme.internal'
     check "the other client goes" ip link del other0
     for _ in $(seq 1 20); do resolvectl domain crake-hush 2>/dev/null | grep -q acme.internal && break; sleep 0.5; done
     check "acme.internal is kept private again" private_or_said acme.internal

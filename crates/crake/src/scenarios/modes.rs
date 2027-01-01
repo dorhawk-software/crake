@@ -158,6 +158,38 @@ pub(crate) async fn only_what_is_listed_goes_through(up: &mut Up) {
     assert!(answers(UNTOUCHED).await, "{UNTOUCHED} added by hand");
 }
 
+/// A name that failed (the system keeps that it doesn't exist) works at
+/// once when it's put on the tunnel's list (issue #32: on a Mac it went on
+/// failing for minutes). Only a system asking the real public DNS can show
+/// it: the test network's gives a failure no lifetime, so nothing keeps it.
+pub(crate) async fn a_name_that_failed_is_found_once_listed(up: &mut Up) {
+    let (name, at) = super::checks::RESCUED;
+    set_mode(up, "list", UNTOUCHED).await;
+    let found = look_up(name).await;
+    assert!(found.is_empty(), "{name}, unlisted: {found:?}");
+    set_mode(up, "list", &format!("{UNTOUCHED}\n{name}")).await;
+    // Saved a moment before its routing is rebuilt.
+    let end = Instant::now() + AT_ONCE;
+    loop {
+        let found = look_up(name).await;
+        if found.iter().any(|a| a.to_string() == at) {
+            break;
+        }
+        assert!(
+            Instant::now() < end,
+            "{name}, just listed: {found:?}\n{}\ncraked said:\n{}",
+            super::platform::name_diagnosis(name),
+            up.said()
+        );
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    until_through(up, at).await;
+}
+
+/// How soon a name just listed works: well under what the system keeps a
+/// failure for (public DNS says 5 minutes or more for this one).
+const AT_ONCE: Duration = Duration::from_secs(5);
+
 /// `**.acme.internal` added by hand: a name under it goes through before
 /// its first packet though it isn't listed, until it's forgotten.
 pub(crate) async fn every_name_under_an_added_one_goes_through(up: &mut Up) {

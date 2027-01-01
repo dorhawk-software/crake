@@ -161,6 +161,12 @@ the AUR account, Fortinet's tests (7f, CLAUDE.local.md).
   said isn't its own as networkd's. craked set it 2 s later; since then it
   tries again every 100 ms, for a second (`resolved/busy.rs`). Not yet
   known whether the dropped domains have the same cause.
+  On 2026-12-31 (CI's 22.04 VM, once; the same code passed there an hour
+  before) the package test's other VPN client, a dummy link given
+  acme.internal, wasn't seen by craked within 10 s ("Crake leaves
+  acme.internal to it"). Perhaps the same: resolved dropping that link's
+  domains. Not known; the test now prints both links' domains when that
+  check fails.
 - **Traffic's rows don't add up to their way's speed (2026-12-01).** A
   row's speed is its average over about 20 s, and a new connection's
   starts at its first second's; a way's box follows about 3 s. After a
