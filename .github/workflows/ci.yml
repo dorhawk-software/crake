@@ -1,5 +1,5 @@
-# Every push and pull request: the lint gate, the tests and the coverage
-# floors; Crake for Windows (scripts/windows-check.sh, then built and its
+# Every pull request and every push to main: the lint gate, the tests and
+# the coverage floors; Crake for Windows (scripts/windows-check.sh, then built and its
 # portable tests run on a Windows runner) and for macOS; the tests that
 # need real networking, each in throwaway containers with no network
 # (scripts/netns-test.sh, scripts/e2e-test.sh); and the packages, built once
@@ -8,9 +8,11 @@
 name: CI
 
 on:
+  # Only main's pushes: a branch is tested by its pull request. Until
+  # 2027-01-01 a push to one ran everything twice, and the two runs waited
+  # for each other's turn at the test gateways (#43 took 1 h 50 min).
   push:
-    # Dependabot's branches are tested as pull requests: not twice.
-    branches-ignore: ["dependabot/**"]
+    branches: [main]
   pull_request:
   # The weekly GPUI update starts CI on its branch (gpui.yml).
   workflow_dispatch:

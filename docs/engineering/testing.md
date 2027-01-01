@@ -264,8 +264,9 @@ The user doesn't want development builds installed on their machine.
   at the default 30.
   The older chained tests (`e2e_tests.rs` and the rest) still run; their
   checks move into scenarios as the testing-gaps catalogue is worked down.
-- CI (`.github/workflows/ci.yml`, on every push; a new push cancels the
-  branch's run still going): the lint gate, `cargo test`, the coverage
+- CI (`.github/workflows/ci.yml`, on every pull request and every push
+  to main, until 2027-01-01 on every branch's push too; a new push cancels
+  the branch's run still going): the lint gate, `cargo test`, the coverage
   floors, Crake for Windows (checked, then built and tested on a Windows
   runner), the netns and e2e scripts, the NixOS VM test, and the packages:
   built once (`packages`), then one `package-test` job per system, all at
