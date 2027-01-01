@@ -393,6 +393,16 @@ The user doesn't want development builds installed on their machine.
   (`doCompressAndInstallFullArchive`), the layer is larger in Cachix
   (estimated ~1.1 GB instead of 430 MiB: not yet measured), and needs no base to be unpacked; the base is
   still what it's built on, so a Cargo.lock change still builds little.
+  **Each layer is kept as soon as it's built (2027-01-01).** The push used
+  to come after all four. The base (October's) had been evicted and zbus's
+  update changed Cargo.lock, so main's run 53119726671 built everything
+  twice over (crake 14 + 13 min, the journey 20 + 20, Crake itself 3) and
+  met the 75 min limit a few seconds after the last build, before
+  pushing: every run after it would have started from nothing again. Now
+  a step before Crake's build pushes each layer at once and skips those
+  Cachix has; and the base moved to cf1aecad, so the layers on top have
+  little to build. If nixos nears its limit again, look there first: an
+  old base that's gone from Cachix costs a second full build.
 - Daily use, nothing installed: `sudo ./target/debug/craked --config dev/<yours>.toml --dev`
   (serves the app on `/run/user/<uid>/crake-dev.sock`), then `./target/debug/crake`.
   The app signs in as the user (`openconnect --authenticate`, questions in
