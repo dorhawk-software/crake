@@ -610,7 +610,7 @@ const ASK_AGAIN: Duration = Duration::from_millis(250);
 
 /// One question on a connected socket, sent again every ASK_AGAIN; the
 /// first datagram `answer` reads as its answer, within `wait` in all.
-async fn exchange(
+pub(super) async fn exchange(
     sock: &tokio::net::UdpSocket,
     // practices-allow types: a DNS message, as it goes on the wire
     query: &[u8],

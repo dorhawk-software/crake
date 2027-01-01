@@ -2859,7 +2859,6 @@ crates/craked/src/manager/probing.rs	pair	candidates: Vec<(String, String, u32)>
 crates/craked/src/manager/probing.rs	pair	fn probe_candidacy(&self, dst: IpAddr, src: IpAddr) -> Option<Vec<(String, String, u32)>> {
 crates/craked/src/manager/probing.rs	pair	fn tunnel_ups(&self, candidates: &[(String, String, u32)]) -> Vec<Option<u64>> {
 crates/craked/src/manager/probing.rs	pair	let routed: Vec<(String, Vec<IpAddr>, Vec<String>)> = {
-crates/craked/src/manager/probing.rs	pair	pub(super) fn probe_candidates(&self, dst: IpAddr) -> Vec<(String, String, u32)> {
 crates/craked/src/manager/probing.rs	pair	pub(super) fn routed_tunnels(&self) -> Vec<(String, String, Vec<Ipv4Addr>)> {
 crates/craked/src/manager/probing.rs	swap	pub(super) fn ask_first(
 crates/craked/src/manager/probing.rs	text	why: String,

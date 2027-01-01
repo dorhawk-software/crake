@@ -53,6 +53,11 @@ pub fn system_dns() -> Vec<std::net::IpAddr> {
     found
 }
 
+/// The network's DNS servers, for "Check a host".
+pub fn networks_dns() -> Vec<std::net::IpAddr> {
+    system_dns()
+}
+
 /// The DNS servers of the adapters that are up, Crake's own and loopback
 /// left out: IPv4 and IPv6 both (until 2026-12-07 IPv4 only, and a
 /// network whose IPv4 DNS didn't answer but whose IPv6 one did, the

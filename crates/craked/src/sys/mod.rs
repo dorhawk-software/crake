@@ -23,6 +23,43 @@ pub use dns_links::described as dns_links_described;
 #[cfg(any(windows, target_os = "macos"))]
 mod dns_server;
 
+/// Whether the system has its own DNS back for a while (`stand_in`):
+/// Linux only watches the system's answers, and never steps aside.
+pub fn dns_given_back() -> bool {
+    #[cfg(any(windows, target_os = "macos"))]
+    return dns_links::given_back();
+    #[cfg(target_os = "linux")]
+    false
+}
+
+/// Where craked itself answers, for a link of its own: no tunnel's DNS.
+#[cfg(any(windows, target_os = "macos"))]
+const CRAKES_OWN: [std::net::IpAddr; 2] = [
+    std::net::IpAddr::V4(crate::hush::ADDR),
+    std::net::IpAddr::V4(crate::keep::ADDR),
+];
+
+/// The device and DNS servers craked's own DNS server asks about `name`
+/// now, if a tunnel's (Linux: systemd-resolved does the asking).
+pub fn linked_servers(name: &crate::added::Name) -> Option<LinkedServers> {
+    #[cfg(any(windows, target_os = "macos"))]
+    return dns_links::owner(name.as_str())
+        .filter(|(_, addresses)| !addresses.iter().any(|a| CRAKES_OWN.contains(a)))
+        .map(|(device, addresses)| LinkedServers { device, addresses });
+    #[cfg(target_os = "linux")]
+    {
+        let _ = name;
+        None
+    }
+}
+
+/// A tunnel's link, as craked's own DNS server has it.
+pub struct LinkedServers {
+    // practices-allow types: the system's name for it ("utun4"), as `bind_device` takes it
+    pub device: String,
+    pub addresses: Vec<std::net::IpAddr>,
+}
+
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]

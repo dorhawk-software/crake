@@ -71,8 +71,7 @@ impl Manager {
 
     /// Whether you listed `name`, or added it, for a tunnel that's up.
     /// Settings' never list is `rescue_answer`'s to keep (`asks_tunnels`).
-    #[cfg(any(target_os = "macos", windows, test))]
-    fn lists(&self, name: &Name) -> bool {
+    pub(super) fn lists(&self, name: &Name) -> bool {
         if self.following(name).is_some() {
             return true;
         }

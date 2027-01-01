@@ -34,6 +34,12 @@ pub(super) struct Way {
     ipv6: bool,
 }
 
+impl Way {
+    pub(super) fn tunnel(&self) -> &str {
+        &self.name
+    }
+}
+
 impl Manager {
     /// Tunnel detail's "Add": a name, a pattern, an address or a network.
     ///
@@ -375,7 +381,7 @@ impl Manager {
         published.durability
     }
 
-    fn is_direct(&self, name: &str, addr: IpAddr) -> bool {
+    pub(super) fn is_direct(&self, name: &str, addr: IpAddr) -> bool {
         self.hosts
             .lock()
             .unwrap()
@@ -475,7 +481,7 @@ impl Manager {
         );
     }
 
-    fn by_hand(&self, name: &str) -> Learning {
+    pub(super) fn by_hand(&self, name: &str) -> Learning {
         self.tunnels
             .lock()
             .unwrap()

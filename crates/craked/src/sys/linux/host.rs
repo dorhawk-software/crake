@@ -8,19 +8,18 @@ pub fn mark(sock: &impl AsRawFd, mark: u32) -> std::io::Result<()> {
     crake_os::linux::set_mark(sock, mark)
 }
 
+/// Where to ask a DNS server: resolv.conf names no interface
+/// (Windows names a link-local one's, `dns_socket` there).
+pub fn dns_socket(server: std::net::IpAddr, port: u16) -> std::net::SocketAddr {
+    std::net::SocketAddr::new(server, port)
+}
+
 /// The DNS servers systemd-resolved asks (the network's, and the tunnels',
 /// which are routed already); none without it.
 pub fn system_dns() -> Vec<std::net::IpAddr> {
     std::fs::read_to_string("/run/systemd/resolve/resolv.conf")
-        .map(|conf| nameservers(&conf))
+        .map(|conf| crate::sys::nameservers(&conf))
         .unwrap_or_default()
-}
-
-// practices-allow types: resolv.conf's own text
-fn nameservers(conf: &str) -> Vec<std::net::IpAddr> {
-    conf.lines()
-        .filter_map(|l| l.strip_prefix("nameserver ")?.trim().parse().ok())
-        .collect()
 }
 
 /// A socket bound to a device: it leaves through that interface.
@@ -95,7 +94,7 @@ mod tests {
             "203.0.113.54".parse().unwrap(),
             "2001:db8::53".parse().unwrap(),
         ];
-        assert_eq!(super::nameservers(conf), want);
+        assert_eq!(crate::sys::nameservers(conf), want);
     }
 
     #[test]

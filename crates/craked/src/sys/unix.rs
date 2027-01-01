@@ -18,6 +18,31 @@ pub fn interfaces6() -> Vec<(String, Ipv6Addr, u8)> {
     crake_os::unix::interfaces6()
 }
 
+/// The network's DNS servers, for "Check a host": those `system_dns` has,
+/// or while it has none (macOS until Crake stands in for the system's DNS,
+/// Linux without systemd-resolved) those in /etc/resolv.conf.
+pub fn networks_dns() -> Vec<std::net::IpAddr> {
+    let known = super::system_dns();
+    if !known.is_empty() {
+        return known;
+    }
+    let mut written = std::fs::read_to_string("/etc/resolv.conf")
+        .map(|conf| nameservers(&conf))
+        .unwrap_or_default();
+    written.retain(|server| *server != OWN_SERVER);
+    written
+}
+
+/// craked's own DNS server on macOS (`dns_queue::ADDR`): never asked here.
+const OWN_SERVER: std::net::IpAddr = std::net::IpAddr::V4(Ipv4Addr::new(127, 53, 0, 1));
+
+// practices-allow types: resolv.conf's own text
+pub(super) fn nameservers(conf: &str) -> Vec<std::net::IpAddr> {
+    conf.lines()
+        .filter_map(|l| l.strip_prefix("nameserver ")?.trim().parse().ok())
+        .collect()
+}
+
 /// openconnect in its own process group: Ctrl+C on a terminal reaches
 /// craked only, which then stops openconnect in order.
 pub fn own_group(cmd: &mut Command) {

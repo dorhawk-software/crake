@@ -5,7 +5,8 @@ use std::collections::HashMap;
 
 use zbus::{OwnedVariant, Variant};
 
-use crate::manager::Snapshot;
+use crate::added::Name;
+use crate::manager::{HostRow, Snapshot};
 
 pub(super) fn to_dict(s: &Snapshot) -> HashMap<String, OwnedVariant> {
     let info = s.info.as_ref();
@@ -134,6 +135,37 @@ pub(super) fn to_dict(s: &Snapshot) -> HashMap<String, OwnedVariant> {
         "split_exclude".into(),
         strings(info.map(|i| i.split_exclude.clone()).unwrap_or_default()),
     );
+    d
+}
+
+/// A host learned, pinned or sent direct, for `HostDetails`.
+// practices-allow types: D-Bus carries a dictionary of strings
+pub(super) fn host_row(r: HostRow) -> HashMap<String, String> {
+    let mut d = HashMap::new();
+    let kind = if r.pinned {
+        "pinned"
+    } else if r.direct {
+        "direct"
+    } else {
+        "learned"
+    };
+    d.insert("target".to_owned(), r.target.to_string());
+    d.insert("kind".to_owned(), kind.to_owned());
+    if let Some(n) = r.names.first {
+        d.insert("name".to_owned(), n);
+    }
+    let also: Vec<_> = r.names.also.iter().map(Name::as_str).collect();
+    d.insert("also".to_owned(), also.join("\n"));
+    if let Some((at, how)) = r.learned {
+        d.insert("learned_at".to_owned(), at.to_string());
+        d.insert("how".to_owned(), how);
+    }
+    if let Some(a) = r.used_ago {
+        d.insert("used_ago".to_owned(), a.to_string());
+    }
+    if let Some(e) = r.expires_in {
+        d.insert("expires_in".to_owned(), e.to_string());
+    }
     d
 }
 

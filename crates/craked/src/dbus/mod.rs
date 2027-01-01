@@ -12,7 +12,6 @@ use zbus::message::Header;
 use zbus::object_server::SignalEmitter;
 use zbus::{Connection, OwnedVariant, fdo, interface};
 
-use crate::added::Name;
 use crate::manager::{Made, Manager};
 
 // Where the API is served: the system bus, private and app sockets, the
@@ -24,7 +23,7 @@ mod guard;
 use guard::Guard;
 // A tunnel as a dictionary.
 mod dict;
-use dict::{added_row, to_dict};
+use dict::{added_row, host_row, to_dict};
 
 pub const POLKIT_ACTION: &str = "software.dorhawk.crake.manage-tunnels";
 
@@ -571,34 +570,7 @@ impl Service {
             .added(tunnel)
             .iter()
             .map(added_row)
-            .chain(rows.into_iter().map(|r| {
-                let mut d = HashMap::new();
-                let kind = if r.pinned {
-                    "pinned"
-                } else if r.direct {
-                    "direct"
-                } else {
-                    "learned"
-                };
-                d.insert("target".to_owned(), r.target.to_string());
-                d.insert("kind".to_owned(), kind.to_owned());
-                if let Some(n) = r.names.first {
-                    d.insert("name".to_owned(), n);
-                }
-                let also: Vec<_> = r.names.also.iter().map(Name::as_str).collect();
-                d.insert("also".to_owned(), also.join("\n"));
-                if let Some((at, how)) = r.learned {
-                    d.insert("learned_at".to_owned(), at.to_string());
-                    d.insert("how".to_owned(), how);
-                }
-                if let Some(a) = r.used_ago {
-                    d.insert("used_ago".to_owned(), a.to_string());
-                }
-                if let Some(e) = r.expires_in {
-                    d.insert("expires_in".to_owned(), e.to_string());
-                }
-                d
-            }))
+            .chain(rows.into_iter().map(host_row))
             .chain(
                 self.mgr
                     .short_names(tunnel)
@@ -626,6 +598,21 @@ impl Service {
     ) -> fdo::Result<String> {
         self.authorize(&hdr, conn).await?;
         serde_json::to_string(&self.mgr.live().await).map_err(|e| fdo::Error::Failed(e.to_string()))
+    }
+
+    /// What an app opening `host` (a name or an address, with a port or
+    /// without) would meet (crake_proto::check::Check as JSON): "Check a
+    /// host" in the Traffic window. Nothing is learned, routed or logged.
+    async fn check_host(
+        &self,
+        // practices-allow types: D-Bus carries strings
+        host: &str,
+        #[zbus(header)] hdr: Header<'_>,
+        #[zbus(connection)] conn: &Connection,
+    ) -> fdo::Result<String> {
+        self.authorize(&hdr, conn).await?;
+        let check = self.mgr.check_host(host).await.map_err(failed)?;
+        serde_json::to_string(&check).map_err(|e| fdo::Error::Failed(e.to_string()))
     }
 
     /// The computer's side of a report (crake_proto::report::Computer, as

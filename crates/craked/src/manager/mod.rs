@@ -29,6 +29,7 @@ mod added;
 mod app_tunnels;
 mod attached;
 mod chatter;
+mod check;
 mod clash;
 mod decisions;
 mod diagnostics;
