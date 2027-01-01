@@ -292,6 +292,7 @@ pub(crate) async fn a_hosts_row_says_every_name_at_its_address(up: &mut Up) {
 /// own connections pass the first-SYN race and the probing, which learn
 /// what answers through a tunnel.
 pub(crate) async fn checking_a_host_changes_nothing(up: &mut Up) {
+    let began = jiff::Timestamp::now();
     let (reply, answer) = async_channel::bounded(1);
     up.app.send(Command::Check(format!("{GIT}:80"), reply));
     let check = tokio::time::timeout(WAIT, answer.recv())
@@ -306,8 +307,12 @@ pub(crate) async fn checking_a_host_changes_nothing(up: &mut Up) {
     // Longer than any probe waits.
     up.app.settle(Duration::from_secs(6)).await;
     assert_ne!(way(GIT), up.device, "the check learned {GIT}");
-    let about = |e: &&crake_proto::LogEntry| e.message.contains(GIT);
-    let logged = up.app.model.log.iter().find(about);
+    // Since then only: on Windows and a Mac the service and its log stay
+    // from one scenario to the next, and most of them learn git.
+    let logged = up.app.model.log.iter().find(|e| {
+        let at: jiff::Timestamp = e.ts.parse().expect("craked's time");
+        at >= began && e.message.contains(GIT)
+    });
     assert!(logged.is_none(), "the check was logged: {logged:?}");
     learn_git(up).await;
 }
