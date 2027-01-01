@@ -1,5 +1,5 @@
-# Every push and pull request: the lint gate, the tests and the coverage
-# floors; Crake for Windows (scripts/windows-check.sh, then built and its
+# Every pull request and every push to main: the lint gate, the tests and
+# the coverage floors; Crake for Windows (scripts/windows-check.sh, then built and its
 # portable tests run on a Windows runner) and for macOS; the tests that
 # need real networking, each in throwaway containers with no network
 # (scripts/netns-test.sh, scripts/e2e-test.sh); and the packages, built once
@@ -8,9 +8,11 @@
 name: CI
 
 on:
+  # Only main's pushes: a branch is tested by its pull request. Until
+  # 2027-01-01 a push to one ran everything twice, and the two runs waited
+  # for each other's turn at the test gateways (#43 took 1 h 50 min).
   push:
-    # Dependabot's branches are tested as pull requests: not twice.
-    branches-ignore: ["dependabot/**"]
+    branches: [main]
   pull_request:
   # The weekly GPUI update starts CI on its branch (gpui.yml).
   workflow_dispatch:
@@ -555,7 +557,8 @@ jobs:
     # Measured 2026-12-05: 11-15 min with the dependency builds in
     # Cachix; 51 min when Cargo.lock changed (run 47555236907: 18 min
     # rebuilding them, 23 uploading them, 9 the VM test). Without a
-    # limit GitHub's is 6 h.
+    # limit GitHub's is 6 h. When it's met because the base layer is old
+    # and gone from Cachix, move the base (scripts/nix-base.sh).
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
@@ -618,24 +621,35 @@ jobs:
       # with it, or every release rebuilds them (~45 min).
       - name: The dependency builds don't depend on Crake's version
         run: scripts/nix-deps-check.sh
-      - name: Build Crake with Nix
-        run: nix build --print-build-logs .#default
       # Only what the next run can reuse: the crates.io dependencies (crane's
-      # crake-deps and crake-journey-deps; their closures are the base layer
-      # under each), and their sources: each build reads them again through
-      # crane's vendor folder, whose links hold every crate's package (until
-      # 2026-12-02 they weren't kept: 117 were pushed the first time). Cachix
-      # skips what cache.nixos.org already has, so those still come from
-      # there: ring's broke off 1 MiB in on 3 of 4 runs that day (not-now.md).
-      # Before the VM test, so a failing test still keeps them.
-      - name: Keep the dependency builds in Cachix
+      # crake-deps and crake-journey-deps, each on a base layer of its own),
+      # and their sources: each build reads them again through crane's vendor
+      # folder, whose links hold every crate's package (until 2026-12-02 they
+      # weren't kept: 117 were pushed the first time). Cachix skips what
+      # cache.nixos.org already has, so those still come from there: ring's
+      # broke off 1 MiB in on 3 of 4 runs that day (not-now.md).
+      # Each layer is pushed as soon as it's built, before anything else: run
+      # 53119726671 (2027-01-01) built all four, 74 min, and met the time
+      # limit before its one push at the end, so the next run had nothing to
+      # start from. A layer Cachix has isn't fetched here, nor its base.
+      - name: Build the dependencies, each kept in Cachix at once
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
         run: |
-          deps=$(nix build --print-build-logs --no-link --print-out-paths \
-            .#default.cargoArtifacts .#journey.cargoArtifacts \
-            .#default.cargoVendorDir .#default.cargoArtifacts.cargoVendorDir)
-          if [ -n "$CACHIX_AUTH_TOKEN" ]; then echo "$deps" | cachix push crake; fi
+          [ -n "$CACHIX_AUTH_TOKEN" ] || exit 0 # a fork's run keeps nothing
+          keep() {
+            built=$(nix build --print-build-logs --no-link --print-out-paths "$@")
+            echo "$built" | cachix push crake
+          }
+          keep .#default.cargoVendorDir .#default.cargoArtifacts.cargoVendorDir
+          for app in default journey; do
+            deps=$(nix eval --raw ".#$app.cargoArtifacts.outPath")
+            if nix path-info --store https://crake.cachix.org "$deps"; then continue; fi
+            keep ".#$app.cargoArtifacts.cargoArtifacts"
+            keep ".#$app.cargoArtifacts"
+          done
+      - name: Build Crake with Nix
+        run: nix build --print-build-logs .#default
       # The crate sources named in SEED, for the next runs.
       - name: Keep those crate sources for GitHub's cache
         if: github.ref == 'refs/heads/main' && steps.seed.outputs.cache-hit != 'true'
