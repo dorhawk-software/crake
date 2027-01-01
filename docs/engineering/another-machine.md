@@ -121,6 +121,11 @@ error before anything else.
   in the home folder). This matches design C ("Crake uses your Docker while its app runs;
   quit the app and this tunnel stops"): **the app runs `docker`/`ssh`, craked runs the
   engine.**
+  Quitting does it since 2026-12-31 (issue #33: until then the tunnel and its helper went
+  on by themselves): `requests/quit.rs` switches these tunnels off and waits for their
+  helpers before the app goes; Restart does the same and names them to the new Crake
+  (`CRAKE_SWITCH_ON`), which switches them on again. Not covered: an app that is killed
+  or crashes (not-now.md).
 
 ## 2. How connections reach the helper: recommendation (a)
 

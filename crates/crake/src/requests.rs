@@ -4,6 +4,7 @@
 use super::*;
 use crate::new_tunnel::Editing;
 mod demo;
+pub(crate) mod quit;
 
 /// How long after the user switches a tunnel on its sign-in may open by
 /// itself, should the sign-in kept from before have run out: they're
@@ -328,6 +329,7 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
         Request::ClearLog => send(Command::ClearLog),
         Request::ShowBird(on) => show_bird(on, cx),
         Request::NoTray(event) => crate::tray_host::handle(event, cx),
+        // practices-allow contracts: Move is switched off for now and comes back (docs/engineering/not-now.md)
         Request::Move(from, to, hosts) => send(Command::Move(from, to, hosts)),
         Request::Add(tunnel, text) => send(Command::Add(tunnel, text)),
         Request::Send(t, hosts) => send(Command::AddHosts(t, hosts)),
@@ -407,8 +409,8 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
             send(Command::RemoveTunnel(name));
         }
         Request::OpenServiceSettings => crate::sys::service::open_settings(),
-        Request::Quit => cx.quit(),
-        Request::Restart => restart(cx),
+        Request::Quit => quit::quit(cx),
+        Request::Restart => quit::restart(cx),
         Request::OpenUrl(url) => cx.open_url(&url),
         Request::Update(act) => crate::update::act(act, cx),
         Request::WhatsNew => {
@@ -429,21 +431,6 @@ fn seen_version(cx: &mut App) {
     prefs.save();
     let model = cx.global::<Shell>().model.clone();
     model.update(cx, |_, cx| cx.notify());
-}
-
-/// Restart: the updated binary is started (told to wait for this one),
-/// then this one quits. Tunnels stay up: craked keeps them, and OpenVPN 3
-/// sessions are taken over again (`watch_openvpn3`).
-fn restart(cx: &mut App) {
-    let Ok(exe) = std::env::current_exe() else {
-        return;
-    };
-    let mut cmd = std::process::Command::new(crate::versions::running_exe(exe));
-    cmd.env(crate::versions::RESTARTING, "1");
-    crate::sys::no_console(&mut cmd);
-    if cmd.spawn().is_ok() {
-        cx.quit();
-    }
 }
 
 /// No craked: the proposal's sample, moving.
