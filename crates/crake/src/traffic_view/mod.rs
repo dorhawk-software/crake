@@ -70,6 +70,8 @@ fn frame(
 const MACHINE_SIZE: f32 = 12.;
 
 #[cfg(test)]
+mod check_tests;
+#[cfg(test)]
 pub(crate) mod journey;
 #[cfg(test)]
 mod tests;

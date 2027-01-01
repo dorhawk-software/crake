@@ -10,6 +10,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
+use crake_proto::check::{Found, Way, When};
 use craked::config::{Config, Protocol, TunnelConfig};
 use craked::manager::Manager;
 
@@ -186,6 +187,7 @@ async fn the_app_and_craked_work_together_over_dbus() {
 
     // The Traffic window's counters: two looks give rates; this craked
     // stands in for routing, so it lists no connections (it says so).
+    checked(&app).await;
     app.send(Command::Live);
     app.send(Command::Live);
     app.until("the Traffic window's rates", |m| m.live.rates.is_some())
@@ -312,6 +314,21 @@ async fn the_app_and_craked_work_together_over_dbus() {
         Some("off"),
         "ACME untouched throughout"
     );
+}
+
+/// "Check a host": what came of it, and what craked won't check.
+async fn checked(app: &App) {
+    let ask = |text: String| {
+        let (reply, answer) = async_channel::bounded(1);
+        app.send(Command::Check(text, reply));
+        async move { answer.recv().await.expect("craked's answer") }
+    };
+    let here = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let host_text = here.local_addr().unwrap().to_string();
+    let check = ask(host_text).await.expect("an address is checked");
+    assert_eq!(check.found, Found::Goes(Way::Direct, When::Now));
+    let why = ask("expert".into()).await.unwrap_err();
+    assert!(why.message.contains("is a short name"), "{}", why.message);
 }
 
 /// Something craked refuses comes back as its own sentence.

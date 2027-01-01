@@ -7,6 +7,8 @@ use std::time::{Duration, Instant};
 
 use super::platform::{answers, way};
 use super::{Up, WAIT};
+use crake_proto::check::{Found, Way, When};
+
 use crate::client::Command;
 use crate::test_app::get;
 
@@ -282,6 +284,32 @@ pub(crate) async fn a_hosts_row_says_every_name_at_its_address(up: &mut Up) {
             })
         })
         .await;
+}
+
+/// "Check a host" only looks: one not routed yet is found through the
+/// tunnel and said to go there once it's opened, and nothing is learned or
+/// logged; opened, it's learned as ever (issue #39). On Linux the check's
+/// own connections pass the first-SYN race and the probing, which learn
+/// what answers through a tunnel.
+pub(crate) async fn checking_a_host_changes_nothing(up: &mut Up) {
+    let (reply, answer) = async_channel::bounded(1);
+    up.app.send(Command::Check(format!("{GIT}:80"), reply));
+    let check = tokio::time::timeout(WAIT, answer.recv())
+        .await
+        .expect("an answer in time")
+        .expect("craked's answer")
+        .expect("an address is checked");
+    assert!(
+        matches!(check.found, Found::Goes(Way::Through(_), When::Opened)),
+        "{check:?}"
+    );
+    // Longer than any probe waits.
+    up.app.settle(Duration::from_secs(6)).await;
+    assert_ne!(way(GIT), up.device, "the check learned {GIT}");
+    let about = |e: &&crake_proto::LogEntry| e.message.contains(GIT);
+    let logged = up.app.model.log.iter().find(about);
+    assert!(logged.is_none(), "the check was logged: {logged:?}");
+    learn_git(up).await;
 }
 
 /// Traffic lists a connection to a host through the tunnel, with its way
