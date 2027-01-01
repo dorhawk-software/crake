@@ -226,6 +226,14 @@ impl Charon {
         }
     }
 
+    /// charon run as craked's child; none as the package's unit.
+    pub fn child(&self) -> Option<&Child> {
+        match &self.runs {
+            Runs::Child(child) => Some(child),
+            Runs::Unit(_) => None,
+        }
+    }
+
     pub async fn stop(&mut self) {
         match &mut self.runs {
             Runs::Child(child) => {

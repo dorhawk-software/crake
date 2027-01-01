@@ -17,3 +17,8 @@ pub mod neighbour;
 pub mod unix;
 #[cfg(windows)]
 pub mod windows;
+
+/// A process's id, as the system gives it. It goes to another process once
+/// this one has ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Pid(pub u32);

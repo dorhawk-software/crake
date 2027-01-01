@@ -47,6 +47,10 @@ profile craked /usr/sbin/craked flags=(attach_disconnected) {
   # Per-connection bytes while the app's Traffic window is open
   # (conntrack's accounting, switched on and back off).
   @{PROC}/sys/net/netfilter/nf_conntrack_acct rw,
+  # Whether a program an earlier craked started still runs, and is that
+  # very one (when it began).
+  @{PROC}/@{pid}/stat r,
+  @{PROC}/sys/kernel/random/boot_id r,
   # How many CPUs it may use (Rust's runtime, from its cgroup).
   @{PROC}/@{pid}/cgroup r,
   /sys/fs/cgroup/{,**/}cpu.max r,

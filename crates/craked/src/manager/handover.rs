@@ -53,6 +53,24 @@ fn recent(path: &std::path::Path, fresh: Duration) -> bool {
 }
 
 impl Manager {
+    /// A program just started for a tunnel ends with this craked, or, where
+    /// a system doesn't see to that, with the next one's start.
+    pub(super) fn ends_with_craked(&self, child: &Child) {
+        if let Some(pid) = child.id()
+            && let Err(e) = crate::sys::children::note(&self.cfg.state_path, crake_os::Pid(pid))
+        {
+            tracing::warn!("a program may outlive craked if it's killed: {e}");
+        }
+    }
+
+    /// End what a craked that was killed left running.
+    pub(super) async fn end_left_running(&self) {
+        let left = crate::sys::children::end_left(&self.cfg.state_path).await;
+        if left > 0 {
+            tracing::warn!("ended {left} program(s) an earlier craked left running");
+        }
+    }
+
     /// craked's runtime folder: beside the hook's socket (tmpfs); on
     /// Windows, whose hook is a named pipe, a private folder beside its
     /// state (until 2026-10-20 handover looked for the pipe's "folder",
