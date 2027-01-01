@@ -77,6 +77,35 @@ pub(crate) fn aside() -> Check {
     }
 }
 
+/// The longest there is to say: Crake stepped aside, and each of several
+/// tunnels asked and tried.
+// literal: made up for the test
+#[cfg(test)]
+pub(crate) fn longest(typed_text: &str) -> Check {
+    let tunnel = || Tunnel("Nordbank production (Frankfurt)".into());
+    let way = || Way::Through(tunnel());
+    let address = std::net::Ipv6Addr::new(0x2001, 0xdb8, 0x1234, 0x5678, 1, 2, 3, 4).into();
+    let question = Question {
+        whose: way(),
+        said: Said::Addresses(vec![address]),
+        ..works().asked[0].clone()
+    };
+    let tried = Try {
+        way: way(),
+        address,
+        reached: Reached::Silent,
+        took: Duration::from_secs(3),
+    };
+    Check {
+        host: host(typed_text),
+        aside: true,
+        asked: vec![question; 3],
+        tried: vec![tried; 3],
+        found: Found::Quiet(way()),
+        ..works()
+    }
+}
+
 /// Demo mode's answer: the sample of that name, or a name nobody knows.
 pub(crate) fn of(typed_text: &str) -> Check {
     let samples = [works(), fails(), aside()];

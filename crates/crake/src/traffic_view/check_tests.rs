@@ -78,6 +78,39 @@ fn a_typed_name_is_checked_and_its_result_copied(cx: &mut TestAppContext) {
     );
 }
 
+/// The longest answer: a tunnel with a long name, and several of them
+/// tried. It scrolls in its place, beside the list, to its last line.
+#[gpui_kit::test]
+fn a_long_answer_is_read_to_its_end(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    w.type_host("portal.nordbank.example", cx);
+    w.enter(cx);
+    let Asked { text, reply } = w.asked().unwrap();
+    reply.try_send(Ok(check_samples::longest(&text))).unwrap();
+    cx.run_until_parked();
+    let (answer, list) = cx
+        .update_window(w.window, |_, window, cx| {
+            window.render_frame(cx);
+            let down = gpui_kit::point(px(0.), px(-2000.));
+            window.scroll("check-answer", gpui_kit::ScrollDelta::Pixels(down), cx);
+            window.render_frame(cx);
+            (
+                window.find("checked").bounds(),
+                window.find("destinations").bounds(),
+            )
+        })
+        .unwrap();
+    assert!(
+        answer.size.height > list.size.height,
+        "long enough to need it"
+    );
+    assert!(
+        answer.bottom() <= list.bottom() + px(1.),
+        "its last line is in view: {answer:?} beside {list:?}"
+    );
+}
+
 /// Hosts come, go and change places every second: what someone typed stays.
 #[gpui_kit::test]
 fn live_rows_leave_the_field_alone(cx: &mut TestAppContext) {

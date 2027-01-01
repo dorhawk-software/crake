@@ -2,10 +2,9 @@
 //! what came of each step (design/proposals/why-a-name-fails.html, A).
 
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::{ClipboardItem, Entity};
+use gpui_kit::{ClipboardItem, Entity, ScrollHandle};
 
 use super::check_words::{self as words, Came, Verdict};
-use super::inspect::host;
 use super::*;
 use crate::client::NotChecked;
 use crate::controls::{action_look, small_button, words_turn};
@@ -13,6 +12,11 @@ use crake_proto::check::Check;
 
 /// A step's row, and who it was asked of.
 const STEP_H: f32 = 24.;
+const STEP_LINE: f32 = 20.;
+/// Characters of an address that fit beside who was asked.
+const ADDRESS_FITS: usize = 18;
+/// Its fourth colon, counted from zero.
+const HALF_WAY: usize = 3;
 const WHO_W: f32 = 138.;
 /// Above the first part, and above each after it.
 const FIRST_TOP: f32 = 14.;
@@ -24,6 +28,8 @@ pub(super) struct Checking {
     /// The field's text, last seen: a change clears the result.
     seen_text: String,
     came: CheckStage,
+    /// The answer's own place: back at its top for each new one.
+    pub scroll: ScrollHandle,
     _heard: Subscription,
 }
 
@@ -53,6 +59,7 @@ impl Checking {
             field,
             seen_text: String::new(),
             came: CheckStage::Unasked,
+            scroll: ScrollHandle::new(),
             _heard: heard,
         }
     }
@@ -138,6 +145,7 @@ impl Traffic {
                 let waited_for = this.checking.seen_text == text
                     && matches!(this.checking.came, CheckStage::Underway);
                 if waited_for {
+                    this.checking.scroll.set_offset(Default::default());
                     this.checking.came = stage(answer);
                     cx.notify();
                 }
@@ -300,24 +308,35 @@ fn copy(copied: bool, ink: gpui_kit::Rgba, cx: &mut Context<Traffic>) -> Div {
 
 fn step(row: words::Row, muted: gpui_kit::Rgba) -> Div {
     let came = match row.came {
-        Came::Address(address) => host(address),
+        Came::Address(text) => address(&text).flex_1().min_w_0(),
         Came::Wording(wording) => div().flex_1().min_w_0().child(wording),
     };
+    // A long tunnel's name or an IPv6 address takes another line.
     div()
         .flex()
-        .items_center()
         .gap(px(8.))
-        .min_h(px(STEP_H))
+        .py(px((STEP_H - STEP_LINE) / 2.))
         .text_size(px(13.))
-        .child(
-            div()
-                .w(px(WHO_W - 8.))
-                .flex_none()
-                .truncate()
-                .child(row.who_label),
-        )
+        .line_height(px(STEP_LINE))
+        .child(div().w(px(WHO_W - 8.)).flex_none().child(row.who_label))
         .child(came)
         .child(div().flex_none().text_color(muted).child(row.took_label))
+}
+
+/// An address on one line; a long IPv6 one on two, broken after its fourth
+/// colon, never within a group.
+fn address(text: &str) -> Div {
+    let set = div().font_family(fonts::MONO);
+    let fourth_colon = text.match_indices(':').nth(HALF_WAY);
+    match fourth_colon {
+        Some((at, _)) if text.len() > ADDRESS_FITS => {
+            let (network, rest) = text.split_at(at + 1);
+            set.text_size(px(12.))
+                .child(div().child(network.to_owned()))
+                .child(div().child(rest.to_owned()))
+        }
+        _ => set.child(text.to_owned()),
+    }
 }
 
 fn head(title: &'static str, top: f32) -> Div {

@@ -10,6 +10,12 @@ use gpui_kit::ScrollHandle;
 
 /// The list's sides; its scrollbar stands in the middle of the right one.
 const MARGIN: f32 = 20.;
+/// Above the list and under it, its heading, and the space between.
+const LIST_ENDS: f32 = 16.;
+const HEADING_H: f32 = 34.;
+const HEADING_GAP: f32 = 8.;
+/// Between the field and an answer scrolled under it.
+const FIELD_GAP: f32 = 8.;
 const ROW: f32 = 59.;
 const ROWS_APART: f32 = 8.;
 /// From one host to the next.
@@ -87,11 +93,21 @@ impl Traffic {
         }
         let row = self.explained(rows);
         let left = self.list(rows, row, window, cx);
-        let under = self.under_the_field(row, &t, window, cx);
+        let answer = self.answer(row, &t, window, cx);
+        // As tall as the list beside it: a longer answer scrolls.
         let right = div()
             .flex_1()
             .min_w_0()
-            .p(px(20.))
+            .h(px(LIST_ENDS
+                + HEADING_H
+                + HEADING_GAP
+                + self.list_height()
+                + LIST_ENDS))
+            .flex()
+            .flex_col()
+            .px(px(MARGIN))
+            .pt(px(20.))
+            .pb(px(LIST_ENDS))
             .border_l_1()
             .border_color(t.line)
             .child(
@@ -100,9 +116,43 @@ impl Traffic {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child("Check a host"),
             )
-            .child(self.check_field(&t, cx))
-            .child(under);
+            .child(self.check_field(&t, cx).flex_none())
+            .child(answer);
         div().flex().child(left).child(right)
+    }
+
+    /// What's under the field, scrolling in its own place.
+    fn answer(
+        &self,
+        row: Option<&Row>,
+        t: &Theme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let under = self.under_the_field(row, t, window, cx);
+        let answer = div()
+            .id("check-answer")
+            .flex_1()
+            .min_h_0()
+            // A column counts the space above the answer as its own.
+            .flex()
+            .flex_col()
+            .overflow_y_scroll()
+            .track_scroll(&self.checking.scroll)
+            .pr(px(MARGIN))
+            // What scrolls stops short of the field; at rest nothing moves.
+            .child(div().flex_none().mt(px(-FIELD_GAP)).child(under))
+            .test_support();
+        crate::controls::over(
+            "check-answer",
+            answer,
+            crate::controls::Bar::in_margin(&self.checking.scroll, px(MARGIN)),
+            window,
+            cx,
+        )
+        .flex_1()
+        .mt(px(FIELD_GAP))
+        .mr(px(-MARGIN))
     }
 
     /// What came of the check; until then, the decision behind the host
@@ -142,9 +192,9 @@ impl Traffic {
             .flex()
             .items_center()
             .justify_between()
-            .h(px(34.))
+            .h(px(HEADING_H))
             .pl(px(12.))
-            .mb(px(8.))
+            .mb(px(HEADING_GAP))
             .font_weight(FontWeight::SEMIBOLD)
             .child(if rows.is_empty() {
                 "Right now".to_owned()
@@ -196,7 +246,7 @@ impl Traffic {
             .w(px(543.))
             .flex_none()
             .px(px(MARGIN))
-            .py(px(16.))
+            .py(px(LIST_ENDS))
             .child(self.list_heading(rows, &t, cx))
             .child(
                 crate::controls::over(
