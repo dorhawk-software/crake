@@ -2,6 +2,7 @@
 //! settings.html), kept next to the host store in `settings.json`. The config
 //! file gives the defaults; a value set here wins.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
@@ -220,6 +221,17 @@ impl Never {
         self.targets.iter().any(|t| t.contains(addr)) || name.is_some_and(|n| self.lists(n))
     }
 
+    /// The part of a pinned host (known as `name`) or network that goes
+    /// direct for being on the list.
+    pub fn keeps(&self, pin: Target, name: Option<&str>) -> BTreeSet<Target> {
+        let whole = self.targets.iter().any(|t| t.covers_target(pin));
+        if whole || name.is_some_and(|n| self.lists(n)) {
+            return BTreeSet::from([pin]);
+        }
+        let inside = self.targets.iter().filter(|t| pin.covers_target(**t));
+        inside.copied().collect()
+    }
+
     /// Is everything `what` means on the list?
     pub fn covers_added(&self, what: &What) -> bool {
         match what {
@@ -235,7 +247,7 @@ impl Never {
         }
     }
 
-    fn lists(&self, name: &str) -> bool {
+    pub fn lists(&self, name: &str) -> bool {
         self.names.iter().any(|e| e.takes(name))
     }
 }

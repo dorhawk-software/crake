@@ -107,16 +107,23 @@ pub(crate) fn left_after_stop() -> String {
 /// under com.apple; craked's own is 250.Crake).
 const TEST_ANCHOR: &str = "com.apple/251.CrakeTest";
 
-/// Packets to `ip` dropped on their way out, until it's dropped (a
+/// Packets to `ips` dropped on their way out, until it's dropped (a
 /// tunnel's DNS that stopped answering). pf is on while a tunnel is up.
 pub(crate) struct Silenced;
 
-pub(crate) fn silence(ip: &str) -> Silenced {
+pub(crate) fn silence(ips: &[std::net::IpAddr]) -> Silenced {
+    let each = ips
+        .iter()
+        .map(|ip| format!("block drop out quick proto {{ tcp udp }} from any to {ip}\\n"));
+    let block = each.collect::<String>();
     let out = sh(&format!(
-        "echo 'block drop out quick proto {{ tcp udp }} from any to {ip}' | pfctl -a {TEST_ANCHOR} -f - 2>&1"
+        "printf '{block}' | pfctl -a {TEST_ANCHOR} -f - 2>&1"
     ));
     let rules = sh(&format!("pfctl -a {TEST_ANCHOR} -s rules 2>/dev/null"));
-    assert!(rules.contains(ip), "silencing {ip}: {out}");
+    assert!(
+        ips.iter().all(|ip| rules.contains(&ip.to_string())),
+        "silencing {ips:?}: {out}"
+    );
     Silenced
 }
 

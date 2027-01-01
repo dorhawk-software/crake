@@ -27,7 +27,7 @@ pub(super) enum Follow {
 }
 
 /// A name you added, and how to find it on its tunnel.
-struct Way {
+pub(super) struct Way {
     name: String,
     device_name: String,
     servers: Vec<Ipv4Addr>,
@@ -119,9 +119,7 @@ impl Manager {
             Ok(())
         })?;
         if self.is_routed(name) {
-            self.routing
-                .add_pinned(name, target, &self.pins(name))
-                .await?;
+            self.route_pin(name, target).await?;
             if target.is_host() {
                 self.routing
                     .add_learned(name, target.addr(), self.timeout_for(name))
@@ -148,11 +146,11 @@ impl Manager {
         }
         for pin in known.pins {
             if self.is_routed(name) {
-                let pins = self.pins(name);
-                self.routing.remove_pinned(name, pin, &pins).await?;
+                self.unroute_pin(name, pin).await?;
             }
         }
         drop(ops);
+        self.update_listed().await;
         // Asked again rather than taken from the system's cache, and over
         // new connections.
         self.resolved.flush().await;
@@ -253,7 +251,7 @@ impl Manager {
 
     /// The tunnel `name` was added to, the closest fit of all, while that
     /// tunnel is up.
-    fn following(&self, name: &Name) -> Option<Way> {
+    pub(super) fn following(&self, name: &Name) -> Option<Way> {
         let (_, tunnel) = {
             let store = self.hosts.lock().unwrap();
             let fits = store.tunnels.iter().flat_map(|(tunnel, t)| {
@@ -433,9 +431,7 @@ impl Manager {
         };
         self.remember_removal(name, pin, &addrs, durability.is_err());
         if let Some(target) = pin.filter(|_| self.is_routed(name)) {
-            self.routing
-                .remove_pinned(name, target, &self.pins(name))
-                .await?;
+            self.unroute_pin(name, target).await?;
         }
         if self.is_routed(name) {
             for a in &addrs {
@@ -446,6 +442,7 @@ impl Manager {
             .lock()
             .unwrap()
             .retain(|a, _| !addrs.contains(a));
+        self.update_listed().await;
         self.resolved.flush().await;
         for a in &addrs {
             crate::conntrack::close_to(Target::host(*a)).await;

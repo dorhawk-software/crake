@@ -175,6 +175,10 @@ mod tests {
         include!("entry/decisions.rs");
     }
 
+    mod never {
+        include!("entry/never.rs");
+    }
+
     mod today {
         include!("entry/today.rs");
     }

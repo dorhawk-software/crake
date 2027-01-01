@@ -147,16 +147,18 @@ pub(crate) fn left_after_stop() -> String {
     left
 }
 
-/// Questions to `ip` dropped on their way out, until it's dropped (a
+/// Questions to `ips` dropped on their way out, until it's dropped (a
 /// tunnel's DNS that stopped answering).
 pub(crate) struct Silenced;
 
-pub(crate) fn silence(ip: &str) -> Silenced {
+pub(crate) fn silence(ips: &[std::net::IpAddr]) -> Silenced {
+    let each = ips.iter().map(|ip| format!("ip daddr {ip} drop\n"));
+    let rules = each.collect::<String>();
     let out = sh(&format!(
         "nft -f - <<'NFT'\ntable ip crake_test {{\n  chain out {{\n    \
-         type filter hook output priority 0;\n    ip daddr {ip} drop\n  }}\n}}\nNFT"
+         type filter hook output priority 0;\n    {rules}\n  }}\n}}\nNFT"
     ));
-    assert!(out.trim().is_empty(), "silencing {ip}: {out}");
+    assert!(out.trim().is_empty(), "silencing {ips:?}: {out}");
     Silenced
 }
 

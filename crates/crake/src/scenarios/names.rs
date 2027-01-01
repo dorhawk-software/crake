@@ -80,7 +80,7 @@ pub(crate) async fn a_tunnel_dns_that_stops_answering_is_stood_in_for(up: &mut U
     );
     let label = up.label;
     let tunnel = up.name;
-    let silenced = platform::silence(ACME_DNS);
+    let silenced = platform::silence(&[ACME_DNS.parse().unwrap()]);
     let asked = tokio::task::spawn_blocking(move || platform::acme_dns_answers(name, at))
         .await
         .unwrap();
@@ -133,6 +133,58 @@ pub(crate) async fn a_tunnel_dns_that_stops_answering_is_stood_in_for(up: &mut U
         })
         .await;
 }
+
+/// The network's DNS stops answering: Crake gives the system its DNS back,
+/// and a name added by hand still goes through its tunnel (issue #31: such
+/// names failed for two minutes at a time).
+pub(crate) async fn an_added_name_works_while_the_networks_dns_is_silent(up: &mut Up) {
+    if cfg!(target_os = "linux") {
+        super::not_here("Crake never stands in for the system's DNS here");
+        return;
+    }
+    let (name, at) = super::checks::RESCUED;
+    up.app
+        .send(crate::client::Command::Add(up.name.into(), name.into()));
+    up.app
+        .until("the name added", |m| {
+            m.added.as_ref().is_some_and(|a| a.answer.is_ok())
+        })
+        .await;
+    let servers = craked::sys::system_dns();
+    let silenced = platform::silence(&servers);
+    for public in NAMES_TO_NOTICE_BY {
+        look_up(public).await;
+    }
+    up.app
+        .within(NOTICED, "the network's silent DNS said", |m| {
+            m.log
+                .iter()
+                .any(|e| e.message.starts_with(NETWORK_DNS_SILENT))
+        })
+        .await;
+    platform::flush_dns_cache();
+    let found = look_up(name).await;
+    assert!(
+        found.iter().any(|a| a.to_string() == at),
+        "{name}, added, with {servers:?} silent: {found:?}\n{}\n{}\ncraked said:\n{}",
+        platform::diagnose(&up.device),
+        platform::name_diagnosis(name),
+        up.said()
+    );
+    drop(silenced);
+}
+
+/// What Crake's log says when it gives the system its DNS back.
+const NETWORK_DNS_SILENT: &str = "This network's DNS doesn't answer";
+
+/// Public names asked while the network's DNS is silent, each a different
+/// one: one alone says nothing about it.
+const NAMES_TO_NOTICE_BY: [&str; 4] = [
+    "one.example.org",
+    "two.example.org",
+    "three.example.org",
+    "four.example.org",
+];
 
 /// Another program rewrites the tunnel's DNS setup (openvpn3 on Linux makes
 /// its link every name's DNS on a reconnect; a VPN client clears macOS'

@@ -686,12 +686,8 @@ crates/craked/src/settings.rs	(top level)	#[serde(default)]
 crates/craked/src/settings.rs	never	match Never::parse_one(item) {
 crates/craked/src/settings.rs	save	if let Ok(json) = serde_json::to_string_pretty(self) {
 crates/craked/src/settings.rs	set	match v {
-crates/craked/src/stand_in.rs	retry	if due {
-crates/craked/src/stand_in.rs	unanswered_questions_give_the_system_its_dns_back	assert!(!w.retry(t0 + RETRY / 2), "not yet");
-crates/craked/src/sys/dns_links.rs	owner	.map(|d| d.len() + 1)
 crates/craked/src/sys/dns_server.rs	answer	return mgr.answer_short(query).await;
 crates/craked/src/sys/dns_server.rs	give_the_system_its_dns_back	if let Err(e) = super::resolved::refresh_public() {
-crates/craked/src/sys/dns_server.rs	give_the_system_its_dns_back	if watch().retry(std::time::Instant::now()) {
 crates/craked/src/sys/linux/conntrack.rs	delete	&& err != 0
 crates/craked/src/sys/linux/conntrack.rs	dump	&& err != 0
 crates/craked/src/sys/linux/conntrack.rs	dump	if done || n == 0 {

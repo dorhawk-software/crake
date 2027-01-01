@@ -16,17 +16,18 @@ impl Manager {
 
     /// Change one setting; it takes effect at once.
     pub async fn set_setting(&self, key: &str, value: &str) -> Result<()> {
-        let (expiry_changed, log_days) = {
+        let (before, now) = {
             let mut s = self.settings.lock().unwrap();
-            let before = s.expiry_secs();
+            let before = s.clone();
             s.set(key, value)?;
             s.save(&crate::settings::path_for(&self.cfg.state_path));
-            (s.expiry_secs() != before, s.log_days)
+            (before, s.clone())
         };
+        let log_days = now.log_days;
         match key {
             "log_days" => self.log.keep(log_days),
             // Learned hosts' timeouts live in the kernel sets: reload them.
-            "forget_after_days" if expiry_changed => {
+            "forget_after_days" if now.expiry_secs() != before.expiry_secs() => {
                 let routed: Vec<(String, String, TunnelInfo)> = {
                     let map = self.tunnels.lock().unwrap();
                     map.values()
@@ -49,6 +50,9 @@ impl Manager {
             "ask_unknown" => self.unknown.lock().unwrap().clear(),
             "keep_private" => self.update_hush().await,
             _ => {}
+        }
+        if now.never != before.never {
+            self.never_changed(&before.never()).await?;
         }
         let _ = self.changes.send(String::new());
         Ok(())
