@@ -137,9 +137,9 @@ impl Settings {
                     )
                     .child(sub("The report stays on this computer. Read it before you send it.", t))
                     .children(self.report_status(t))
-                    .child(Self::names_row(hosts, t, cx))
                     .child(self.preview_button(t, cx))
-                    .child(self.sample(hide, t, cx)),
+                    .child(self.sample(hide, t, cx))
+                    .child(Self::names_row(hosts, t, cx)),
             )
             .child(Self::terminal(t.muted))
     }

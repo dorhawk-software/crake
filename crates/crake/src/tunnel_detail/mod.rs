@@ -229,21 +229,7 @@ impl Render for TunnelDetail {
                     .test_support(),
             )
             .child(div().flex_1())
-            .child(
-                header_button("details", &t)
-                    .text_size(px(13.))
-                    .child(if self.details {
-                        "Hide details"
-                    } else {
-                        "Details"
-                    })
-                    .keys()
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.details = !this.details;
-                        cx.notify();
-                    }))
-                    .test_support(),
-            )
+            .child(self.details_button(&t, cx))
             .child(crate::motion::turns(
                 ("switch-state", on as usize),
                 header_button("switch", &t)
@@ -362,6 +348,26 @@ fn header_button(id: &'static str, t: &Theme) -> Stateful<Div> {
 }
 
 impl TunnelDetail {
+    /// Folds the connection's facts open: a button like Switch off beside
+    /// it (without an edge it read as a heading).
+    fn details_button(&self, t: &Theme, cx: &Context<Self>) -> impl IntoElement {
+        header_button("details", t)
+            .px(px(12.))
+            .border_1()
+            .border_color(t.line_strong)
+            .child(if self.details {
+                "Hide details"
+            } else {
+                "Details"
+            })
+            .keys()
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.details = !this.details;
+                cx.notify();
+            }))
+            .test_support()
+    }
+
     fn recent_failure(&self, cx: &Context<Self>) -> Option<String> {
         self.model
             .read(cx)

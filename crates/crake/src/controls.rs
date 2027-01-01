@@ -184,6 +184,28 @@ pub fn tab_bar(line: gpui_kit::Rgba) -> Div {
     )
 }
 
+/// A tab in its bar: its words in ink and a line of its own under them, so
+/// it reads as something to press; the line grows stronger when pointed at
+/// and is teal under the open one
+/// (design/proposals/what-can-be-clicked.html, 1, A).
+pub fn tab(id: impl Into<ElementId>, selected: bool, t: &Theme) -> crate::motion::Hover {
+    let (rest, pointed_at) = if selected {
+        (t.accent, t.accent)
+    } else {
+        (t.line_strong, t.muted)
+    };
+    div()
+        .id(id)
+        .feedback()
+        .edge(rest, pointed_at)
+        .flex()
+        .border_b_2()
+        .border_color(rest)
+        .text_color(t.ink)
+        .font_weight(FontWeight::SEMIBOLD)
+        .cursor_pointer()
+}
+
 /// A notice's command in its own box, on one line: it scrolls rather than
 /// breaks. On `paper`, its edge `line`; its Copy is a `notice_box` beside it.
 pub fn command_box(

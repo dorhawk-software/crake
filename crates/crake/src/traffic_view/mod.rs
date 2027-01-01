@@ -114,22 +114,16 @@ enum Tab {
 impl Tab {
     /// Its name and how many it lists; a count nobody has isn't 0, none is
     /// said.
-    fn drawn(self, open: Self, count: Option<usize>, t: &Theme) -> Stateful<Div> {
+    fn drawn(self, open: Self, count: Option<usize>, t: &Theme) -> crate::motion::Hover {
         let (id, label) = match self {
             Self::Now => ("tab-now", "Right now"),
             Self::Rules => ("tab-rules", "Where things go"),
         };
         let selected = self == open;
-        div()
-            .id(id)
+        crate::controls::tab(id, selected, t)
             .py(px(10.))
-            .flex()
             .items_baseline()
             .gap(px(4.))
-            .cursor_pointer()
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(if selected { t.ink } else { t.muted })
-            .when(selected, |d| d.border_b_2().border_color(t.accent))
             .child(label)
             .children(count.map(|n| {
                 div()
@@ -559,9 +553,7 @@ impl Render for Traffic {
                         .text_color(t.muted)
                         .child(format!("{} in all", rate(total))),
                 )
-            })
-            // practices-allow pop: the system draws the buttons or it doesn't
-            .when(!system, |h| h.child(close_button(&t, cx)));
+            });
         let header = header.when(crate::motion::enabled(cx), |h| {
             h.child(
                 crate::controls::small_button(
@@ -599,6 +591,8 @@ impl Render for Traffic {
             }))
             .test_support(),
         );
+        // practices-allow pop: the system draws the buttons or it doesn't
+        let header = header.when(!system, |h| h.child(close_button(&t, cx)));
         let lower = if self.details || now_rows.is_empty() {
             div()
                 .child(self.tabs(listed, &rule_rows, &t, cx))

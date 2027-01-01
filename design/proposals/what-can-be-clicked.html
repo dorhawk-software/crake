@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · What can be clicked</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--desk:#e9e9e5}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--desk:#121314}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/24px Next,sans-serif}
+main{width:948px;max-width:100%;margin:auto;padding:24px}
+h1,h2,h3,p,figure,ul{margin:0}
+h1{font-size:36px;line-height:42px;letter-spacing:-.02em}
+h2{font-size:22px;line-height:28px;margin-top:64px;padding-top:24px;border-top:1px solid var(--edge)}
+h3{font-size:17px;line-height:24px;margin-top:40px}
+h3 span{color:var(--ink);font-size:14px;margin-left:8px}
+p{max-width:76ch;margin-top:8px;text-wrap:pretty}
+.muted{color:var(--muted)}
+figure{margin-top:16px}
+img{display:block;height:auto;border-radius:0;filter:drop-shadow(0 1px 3px #0002)}
+.wide{width:900px}.edit{width:720px}.report{width:814px}
+figcaption{color:var(--muted);font-size:14px;line-height:20px;margin-top:12px;max-width:80ch}
+ul{padding-left:20px;margin-top:16px;max-width:76ch}
+li{margin-top:4px}
+code{font:14px/20px Machine,monospace}
+a{color:inherit;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>What can be clicked</h1>
+<p>A colleague found it hard to see what can be clicked, the tabs above all, and which text belongs to which control. For issue 40.</p>
+<p class="muted">Two questions. The pictures are Crake itself, with made-up hosts.</p>
+<h2>1. How do the tabs look?</h2>
+<h3>Now</h3>
+<figure data-mock="tabs-now" data-reviewed="design-director 2027-01-01 b0bdb2f9">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/tabs-0-dark.webp"><img class="wide" width="1799" height="420" src="what-can-be-clicked/tabs-0.webp" alt="Tabs: Learned in ink with a teal underline; Pinned, From the gateway and Short names in grey"></picture>
+<figcaption>The tabs you can open are grey, like the text below them, and don’t change when pointed at.</figcaption>
+</figure>
+<h3>A. Dark words with a line under each <span>Recommended</span></h3>
+<p>Every tab has a line of its own, stronger when pointed at. The open one’s is teal, as now.</p>
+<figure data-mock="tabs-a" data-reviewed="design-director 2027-01-01 f1a936ae">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/tabs-a-dark.webp"><img class="wide" width="1799" height="420" src="what-can-be-clicked/tabs-a.webp" alt="All four tabs in ink, each with a line under it: teal under Learned, a stronger grey under From the gateway than under the other two"></picture>
+<figcaption>The pointer is on “From the gateway”. The counts stay grey. The tabs in Traffic’s Details change the same way.</figcaption>
+</figure>
+<h3>B. One joined control</h3>
+<p>The same control New tunnel uses for a certificate. Easiest to spot, and the strongest colour in the window.</p>
+<figure data-mock="tabs-b" data-reviewed="design-director 2027-01-01 e2535c4f">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/tabs-b-dark.webp"><img class="wide" width="1799" height="420" src="what-can-be-clicked/tabs-b.webp" alt="Learned filled teal, the other three beside it in one bordered control"></picture>
+<figcaption>The tabs in Traffic’s Details change the same way.</figcaption>
+</figure>
+<h2>2. Three places where it isn’t clear what belongs to what</h2>
+<p>Each is fixed on its own. Say if one should stay as it is.</p>
+<h3>Traffic: the close button stands in the middle</h3>
+<figure data-mock="traffic-now" data-reviewed="design-director 2027-01-01 dcf018f1">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/traffic-0-dark.webp"><img class="wide" width="1839" height="114" src="what-can-be-clicked/traffic-0.webp" alt="Traffic’s header: the total, the close button, Pause motion, Details"></picture>
+<figcaption>Now, on Windows and Linux. On a Mac the system draws the close button at the left, so nothing changes there.</figcaption>
+</figure>
+<figure data-mock="traffic-after" data-reviewed="design-director 2027-01-01 534d637e">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/traffic-1-dark.webp"><img class="wide" width="1839" height="114" src="what-can-be-clicked/traffic-1.webp" alt="Traffic’s header: the total, Pause motion, Details, the close button"></picture>
+<figcaption>After. Last, as in Crake’s other windows.</figcaption>
+</figure>
+<h3>A tunnel’s window: “Details” looks like a heading</h3>
+<figure data-mock="detail-now" data-reviewed="design-director 2027-01-01 6dadd2ef">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/detail-0-dark.webp"><img class="wide" width="1799" height="126" src="what-can-be-clicked/detail-0.webp" alt="ACME’s header: Details in bold without an edge, Switch off in a button, the close button"></picture>
+<figcaption>Now.</figcaption>
+</figure>
+<figure data-mock="detail-after" data-reviewed="design-director 2027-01-01 f2323dea">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/detail-1-dark.webp"><img class="wide" width="1799" height="126" src="what-can-be-clicked/detail-1.webp" alt="ACME’s header: Details and Switch off both in buttons, the close button"></picture>
+<figcaption>After. A button like Switch off beside it.</figcaption>
+</figure>
+<h3>Diagnostics: the sample report stands under the wrong heading</h3>
+<figure data-mock="report-now" data-reviewed="design-director 2027-01-01 c26f794c">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/report-0-dark.webp"><img class="report" width="1629" height="640" src="what-can-be-clicked/report-0.webp" alt="Diagnostics: Preview sample report under Names and addresses"></picture>
+<figcaption>Now. It reads as a sample of names and addresses.</figcaption>
+</figure>
+<figure data-mock="report-after" data-reviewed="design-director 2027-01-01 0895102c">
+<picture><source media="(prefers-color-scheme:dark)" srcset="what-can-be-clicked/report-1-dark.webp"><img class="report" width="1629" height="640" src="what-can-be-clicked/report-1.webp" alt="Diagnostics: Preview sample report under Save a report for someone helping you"></picture>
+<figcaption>After. It stands with the report it shows, and the sample opens right under it.</figcaption>
+</figure>
+</main>
+</body>
+</html>

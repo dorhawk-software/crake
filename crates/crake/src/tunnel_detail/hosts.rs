@@ -60,21 +60,10 @@ impl TunnelDetail {
         {
             let selected = self.tab == tab;
             bar = bar.child(
-                div()
-                    .id(("tab", i))
+                crate::controls::tab(("tab", i), selected, t)
                     .h(px(35.))
-                    .flex()
                     .items_center()
                     .gap(px(4.))
-                    .border_b_2()
-                    .border_color(if selected {
-                        t.accent
-                    } else {
-                        gpui_kit::transparent_black().into()
-                    })
-                    .text_color(if selected { t.ink } else { t.muted })
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .cursor_pointer()
                     .child(label)
                     .child(
                         div()

@@ -145,8 +145,8 @@ class Component extends DCLogic {
     const shortTab = st.tab === 'short' || live.some(h => h.src === 'short');
     const tabs = [['learned', 'Learned'], ['pinned', 'Pinned'], ['gateway', 'From the gateway'], ['short', 'Short names']].filter(([id]) => id !== 'short' || shortTab).map(([id, label]) => {
       const on = st.tab === id;
-      return { label, n: live.filter(h => inTab(h, id)).length, aria: on ? 'true' : 'false', bar: on ? c.accent : 'transparent',
-        fg: on ? c.ink : c.muted, pick: () => this.setState({ tab: id }) };
+      return { label, n: live.filter(h => inTab(h, id)).length, aria: on ? 'true' : 'false', bar: on ? c.accent : c.lineStrong,
+        fg: c.ink, pick: () => this.setState({ tab: id }) };
     });
     const rows = live.filter(h => inTab(h, st.tab)).map(h => {
       const p = pinned(h), gw = h.src === 'gateway', sh = h.src === 'short', ad = h.src === 'added', kept = p || sh || ad, open = !!(h.also && st.open[h.id]);

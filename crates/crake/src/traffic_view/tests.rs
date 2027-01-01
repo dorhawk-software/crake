@@ -544,3 +544,22 @@ fn after_a_burst_a_destination_shows_no_more_than_its_way() {
         direct.rate
     );
 }
+
+/// The × stood between the total and Pause motion, where every other
+/// window has it last (issue 40).
+#[gpui_kit::test]
+fn the_close_button_is_last_in_the_header(cx: &mut TestAppContext) {
+    let w = open(cx);
+    w.feed(cx);
+    let [pause, details, close] = cx
+        .update_window(w.window, |_, window, cx| {
+            window.render_frame(cx);
+            ["pause-flow", "traffic-details", "close"]
+                .map(|id| f32::from(window.find(id).bounds().left()))
+        })
+        .unwrap();
+    assert!(
+        pause < details && details < close,
+        "Pause motion at {pause}, Details at {details}, the close button at {close}"
+    );
+}

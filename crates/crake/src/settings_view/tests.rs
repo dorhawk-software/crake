@@ -133,16 +133,6 @@ fn rejected_exception_stays_editable(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn preview_does_not_save_or_send(cx: &mut TestAppContext) {
-    let w = open(cx, Section::Diagnostics);
-    w.click("sample-report", cx);
-    assert!(w.view.read_with(cx, |s, _| s.sample_report));
-    w.click("report-privacy", cx);
-    assert!(w.shown("sharing-example", cx));
-    w.quiet();
-}
-
-#[gpui_kit::test]
 fn grip_moves_only_the_requested_tunnel(cx: &mut TestAppContext) {
     let w = open(cx, Section::Tunnels);
     let mut names = w.model.read_with(cx, |m, _| {
@@ -158,6 +148,7 @@ fn grip_moves_only_the_requested_tunnel(cx: &mut TestAppContext) {
 }
 
 mod examples;
+mod sample_report;
 
 #[gpui_kit::test]
 fn illustrated_examples_are_local(cx: &mut TestAppContext) {

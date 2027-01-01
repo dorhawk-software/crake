@@ -29,6 +29,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
   and a tunnel’s list showed only one of them. “and 2 more” beside it
   opens the rest. A host Crake saw no name for now says so.
 
+- **Easier to see what can be clicked.** Every tab in a tunnel’s window
+  and in Traffic has a line under it, stronger when you point at it.
+  “Details” in a tunnel’s window is a button, Traffic’s close button is
+  last on Windows and Linux, and Diagnostics shows its sample report
+  beside “Save report…”.
+
 - **Missed a notification?** Open the tray to choose which company a short
   name means, answer whether to send a host through a tunnel, sign in
   again or see what a lost connection affects.

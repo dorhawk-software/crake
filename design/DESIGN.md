@@ -921,6 +921,18 @@ Built so far (the rest of the app still shows the old look):
   30 days. A host without one says "Crake saw no name for it". Rejected:
   every name in the grey line, which cuts the second already.
 
+- 2027-01-01, what can be clicked (the user;
+  design/proposals/what-can-be-clicked.html): 1, A: every tab's words are
+  in ink over a 2 px line of its own (`line-strong`, `muted` when pointed
+  at, `accent` under the open one; `controls::tab`, in tunnel detail and
+  in Traffic); the closed ones were muted words without a line, like the
+  text below them. 2: Traffic's × is last, after Pause motion and Details,
+  where Crake draws it (Windows, Linux); tunnel detail's "Details" is a
+  button like Switch off beside it, it read as a heading; Diagnostics'
+  "Preview sample report" stands with Save report, the sample opening
+  under it, not under "Names and addresses". Rejected: one joined control
+  for the tabs, the strongest colour in the window.
+
 - 2026-11-30, the profile editor and what is asked in place: "Close", then
   "Don't save"; "Save and reconnect" tinted until a line changed; "Leave
   without saving?" under the title (it was the footer); the text in
