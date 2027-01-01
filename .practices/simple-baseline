@@ -63,7 +63,7 @@ crates/crake/src/place.rs 1
 crates/crake/src/profile_editor/mod.rs 3
 crates/crake/src/profile_editor/text.rs 1
 crates/crake/src/report.rs 3
-crates/crake/src/requests.rs 5
+crates/crake/src/requests.rs 4
 crates/crake/src/scenarios/checks.rs 4
 crates/crake/src/scenarios/gateway.rs 1
 crates/crake/src/scenarios/hosts.rs 1

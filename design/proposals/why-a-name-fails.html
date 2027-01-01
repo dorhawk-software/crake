@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crake · Why a name doesn’t work</title>
+<style>
+@font-face{font-family:Next;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf)}
+@font-face{font-family:Next;font-weight:600;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf)}
+@font-face{font-family:Next;font-weight:700;src:url(../../assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf)}
+@font-face{font-family:Machine;src:url(../../assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf)}
+:root{--ink:#1a1c1e;--muted:#5a5f64;--paper:#fff;--soft:#f1f1ee;--line:#e2e2de;--edge:#bdbdb8;--accent:#0f766e;--desk:#e9e9e5}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ecedee;--muted:#a9aeb4;--paper:#1e2022;--soft:#2a2d30;--line:#33363a;--edge:#4a4e53;--accent:#2dd4bf;--desk:#121314}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/24px Next,sans-serif}
+main{width:948px;max-width:100%;margin:auto;padding:24px}
+h1,h2,h3,p,figure,ul{margin:0}
+h1{font-size:36px;line-height:42px;letter-spacing:-.02em}
+h2{font-size:22px;line-height:28px;margin-top:64px;padding-top:24px;border-top:1px solid var(--edge)}
+h3{font-size:17px;line-height:24px;margin-top:40px}
+h3 span{color:var(--ink);font-size:14px;margin-left:8px}
+p{max-width:76ch;margin-top:8px;text-wrap:pretty}
+.muted{color:var(--muted)}
+figure{margin-top:16px}
+img{display:block;height:auto;border-radius:0;filter:drop-shadow(0 1px 3px #0002)}
+.wide{width:900px}.edit{width:720px}
+figcaption{color:var(--muted);font-size:14px;line-height:20px;margin-top:12px;max-width:80ch}
+ul{padding-left:20px;margin-top:16px;max-width:76ch}
+li{margin-top:4px}
+code{font:14px/20px Machine,monospace}
+a{color:inherit;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>Why a name doesn’t work</h1>
+<p>When a name doesn’t work through a tunnel, Crake doesn’t show why: which DNS was asked, what it said, how long it took and where the host goes. For issue 39.</p>
+<p class="muted">One question. The pictures are Crake itself, with made-up hosts.</p>
+<h2>Where do you see what happened to a name?</h2>
+<h3>Now</h3>
+<figure data-mock="now" data-reviewed="design-director 2027-01-01 3cc37109">
+<picture><source media="(prefers-color-scheme:dark)" srcset="why-a-name-fails/now-dark.webp"><img class="wide" width="1839" height="850" src="why-a-name-fails/now.webp" alt="Traffic: Check a host offers a list of hosts connected now"></picture>
+<figcaption>Traffic can explain a host, but only one that already has a connection. A name that fails has none.</figcaption>
+</figure>
+<h3>A. Type the name into “Check a host” <span>Recommended</span></h3>
+<p>Type any name or address, or pick a host on the left as now. Crake asks the DNS servers an app’s question would reach, tries to reach the host, and says what each step gave.</p>
+<figure data-mock="check-works" data-reviewed="design-director 2027-01-01 95ab3adb">
+<picture><source media="(prefers-color-scheme:dark)" srcset="why-a-name-fails/check-works-dark.webp"><img class="wide" width="1839" height="850" src="why-a-name-fails/check-works.webp" alt="Check a host with git.acme.internal: ACME’s DNS said 10.40.3.21 in 31 ms, because acme.internal is one of ACME’s names; port 443 answers through ACME in 38 ms"></picture>
+<figcaption>A name that works. The line under the DNS server says why that one was asked.</figcaption>
+</figure>
+<figure data-mock="check-fails" data-reviewed="design-director 2027-01-01 b845f42a">
+<picture><source media="(prefers-color-scheme:dark)" srcset="why-a-name-fails/check-fails-dark.webp"><img class="wide" width="1839" height="850" src="why-a-name-fails/check-fails.webp" alt="Check a host with portal.nordbank.example: Nordbank’s DNS gave no answer in 3 s, what to do next, and Copy this result"></picture>
+<figcaption>A name that doesn’t. It says which step failed and what to do. “Copy this result” gives IT the name, the server’s address and the time.</figcaption>
+</figure>
+<figure data-mock="check-aside" data-reviewed="design-director 2027-01-01 dbb77253">
+<picture><source media="(prefers-color-scheme:dark)" srcset="why-a-name-fails/check-aside-dark.webp"><img class="wide" width="1839" height="850" src="why-a-name-fails/check-aside.webp" alt="Check a host with expenses.acme.example: Crake has stepped aside for names outside your tunnels, the network’s DNS says no such name, and a tunnel may know it"></picture>
+<figcaption>On a Mac and Windows, Crake steps aside when the network’s DNS doesn’t answer through it. The result then says that first.</figcaption>
+</figure>
+<ul>
+<li>A check only looks. It learns and routes nothing; a host not routed yet reads “It would go through ACME.”</li>
+<li>Only the DNS servers listed see the name. The host gets one short connection for each way tried, on port 443 unless you type another.</li>
+<li>The name isn’t written to the log, and goes when you close the window.</li>
+<li>“Check a host” stays in the window when nothing is connected, which is when it’s needed most.</li>
+<li>A browser with its own encrypted DNS may ask someone else. A check can’t see that, and says so when Crake knows of one.</li>
+</ul>
+<h3>B. A live list of every name asked</h3>
+<p>A third tab in Traffic’s Details. It shows names you didn’t think to check, and also the other sites opened at this computer meanwhile.</p>
+<figure data-mock="live" data-reviewed="design-director 2027-01-01 2b3d28f8">
+<picture><source media="(prefers-color-scheme:dark)" srcset="why-a-name-fails/live-dark.webp"><img class="wide" width="1839" height="850" src="why-a-name-fails/live.webp" alt="Names asked: a field to find a name, “Only what failed”, and five names with who was asked, the answer, how long it took and where it goes"></picture>
+<figcaption>Crake watches every name that reaches it while this tab is open. The list doesn’t say why that server was asked, or what to do.</figcaption>
+</figure>
+<p>A answers the question people ask, about one name, and shows nobody’s browsing. B can still be added later.</p>
+</main>
+</body>
+</html>

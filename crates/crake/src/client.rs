@@ -46,6 +46,8 @@ pub enum Command {
     /// Tunnel detail's "Add" (the tunnel, and what was typed): a name,
     /// a pattern, an address or a network.
     Add(String, String),
+    /// Traffic's "Check a host": what was typed, and where the answer goes.
+    Check(String, CheckReply),
     /// Send hosts through a tunnel (an "Ask me first" answer).
     AddHosts(String, Vec<String>),
     /// A short name is a tunnel's full name from now on (tunnel, short, full).
@@ -132,6 +134,15 @@ pub struct Adding {
     pub tunnel: String,
     pub text: String,
     pub answer: Result<String, String>,
+}
+
+/// Where a check's answer goes: to the window that asked, if it's still there.
+pub type CheckReply = async_channel::Sender<Result<crake_proto::check::Check, NotChecked>>;
+
+/// Why craked didn't check what was typed, in its words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NotChecked {
+    pub message: String,
 }
 
 pub fn start(updates: async_channel::Sender<Update>) -> async_channel::Sender<Command> {
@@ -221,6 +232,7 @@ fn tracing_like(msg: &str) {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct Api {
     pub(crate) conn: Connection,
     pub(crate) p2p: bool,
@@ -255,6 +267,19 @@ impl Api {
             }
         };
         reply?.body().deserialize()
+    }
+
+    /// It takes as long as DNS and the host do: nothing waits behind it.
+    fn check_apart(self, text: String, reply: CheckReply) -> zbus::Result<()> {
+        tokio::spawn(async move { reply.send(self.check(text).await).await.ok() });
+        Ok(())
+    }
+
+    async fn check(&self, text: String) -> Result<crake_proto::check::Check, NotChecked> {
+        let sorry = |message: String| NotChecked { message };
+        let answer: zbus::Result<String> = self.call("CheckHost", &(text,)).await;
+        let json = answer.map_err(|e| sorry(error_text(&e).unwrap_or_else(|| e.to_string())))?;
+        serde_json::from_str(&json).map_err(|e| sorry(e.to_string()))
     }
 
     async fn tunnels(&self) -> zbus::Result<Vec<Tunnel>> {
@@ -460,6 +485,7 @@ async fn session(
                         if !send(Update::AddAnswered(Adding { tunnel, text, answer })).await { return Ok(()); }
                         Ok(())
                     }
+                    Command::Check(text, reply) => api.clone().check_apart(text, reply),
                     Command::AddHosts(t, hosts) => {
                         let mut done = Ok(());
                         for h in hosts {

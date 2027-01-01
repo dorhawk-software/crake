@@ -20,6 +20,9 @@ use crate::Request;
 use crate::model::Model;
 use crate::theme::{Theme, fonts};
 
+mod check;
+pub(crate) mod check_samples;
+mod check_words;
 mod graph;
 mod history;
 mod inspect;
@@ -66,6 +69,8 @@ fn frame(
 /// The machine's name on its frame (px).
 const MACHINE_SIZE: f32 = 12.;
 
+#[cfg(test)]
+pub(crate) mod journey;
 #[cfg(test)]
 mod tests;
 
@@ -140,6 +145,8 @@ pub struct Traffic {
     wires: wires::Wires,
     chart_hover: crate::timeline::Hover,
     inspection: inspect::Inspection,
+    checking: check::Checking,
+    requests: async_channel::Sender<Request>,
     paused: bool,
     details: bool,
     model: Entity<Model>,
@@ -176,6 +183,7 @@ impl Traffic {
         // The counters every second, and each tunnel's hosts every few,
         // for as long as the window is there.
         let tunnels = model.clone();
+        let asks = requests.clone();
         cx.spawn(async move |this, cx| {
             let mut n = 0u32;
             loop {
@@ -202,6 +210,8 @@ impl Traffic {
             wires: Default::default(),
             chart_hover: Default::default(),
             inspection: inspect::Inspection::default(),
+            checking: check::Checking::new(window, cx),
+            requests: asks,
             paused: false,
             details: at_start() == Tab::Rules,
             model,
@@ -475,15 +485,10 @@ impl Traffic {
     ) -> Div {
         let body = div().px(px(BODY)).pb(px(20.));
         match self.tab {
-            Tab::Now => match model.live.lists_connections() {
-                Some(false) => body.child(note(
-                    "Crake couldn\u{2019}t list the connections. The ways out above are live.",
-                    t,
-                )),
-                None => body.child(note("Looking\u{2026}", t)),
-                Some(true) if now.is_empty() => body.child(note("No connections open.", t)),
-                Some(true) => body.child(self.now_table(now, t, cx)),
-            },
+            Tab::Now if now.is_empty() => {
+                body.child(note(none_listed(model.live.lists_connections()), t))
+            }
+            Tab::Now => body.child(self.now_table(now, t, cx)),
             Tab::Rules => body.child(tables::table(rules, t, cx)),
         }
     }
@@ -494,6 +499,15 @@ fn at_start() -> Tab {
     match crate::controls::opened() {
         Some(PLACES) => Tab::Rules,
         _ => Tab::Now,
+    }
+}
+
+/// Why no connection is listed.
+fn none_listed(lists: Option<bool>) -> &'static str {
+    match lists {
+        Some(true) => "No connections open.",
+        Some(false) => "Crake couldn\u{2019}t list the connections. The ways out above are live.",
+        None => "Looking\u{2026}",
     }
 }
 
@@ -510,8 +524,7 @@ impl Render for Traffic {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Theme::current(cx);
         let model = self.model.read(cx).clone();
-        let mut now_rows = now::right_now(&model, Instant::now());
-        self.inspection.hold_order(&mut now_rows);
+        let now_rows = now::right_now(&model, Instant::now());
         let listed = (model.live.lists_connections() == Some(true)).then_some(now_rows.as_slice());
         let rule_rows = tables::where_things_go(&model);
         let total = model
@@ -586,14 +599,13 @@ impl Render for Traffic {
             .keys()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.details = !this.details;
-                this.inspection.picker = None;
                 cx.notify();
             }))
             .test_support(),
         );
         // practices-allow pop: the system draws the buttons or it doesn't
         let header = header.when(!system, |h| h.child(close_button(&t, cx)));
-        let lower = if self.details || now_rows.is_empty() {
+        let lower = if self.details {
             div()
                 .child(self.tabs(listed, &rule_rows, &t, cx))
                 .child(self.detail(&model, &now_rows, &rule_rows, &t, cx))
@@ -637,9 +649,6 @@ impl Render for Traffic {
             .font_family(fonts::UI)
             .text_size(px(14.))
             .line_height(px(20.))
-            .capture_key_down(cx.listener(|this, e: &gpui_kit::KeyDownEvent, _, cx| {
-                this.picker_key(&e.keystroke.key, cx);
-            }))
             .on_key_down(crate::focus::tab_moves)
             .on_key_down(cx.listener(|_, e: &gpui_kit::KeyDownEvent, _, cx| {
                 if e.keystroke.key == "escape" || crate::focus::closes_window(e) {

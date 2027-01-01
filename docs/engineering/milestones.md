@@ -407,6 +407,24 @@
    `model::live`). Tested: unit, window tests, the wire test, a namespace
    test (a routed and a direct connection, their ways and bytes) and a
    journey step (a real connection through ACME seen in the window).
+   "Check a host" (2027-01-01, issue #39;
+   design/proposals/why-a-name-fails.html, A; `traffic_view/check*.rs`,
+   craked's `manager/check/`, D-Bus `CheckHost`, its answer
+   `crake_proto::check::Check` as JSON): what an app's question and
+   connection would meet, asked step by step and told. It only looks:
+   craked's own connections would otherwise teach it (the first-SYN race
+   and the DNS queue see them as any app's), so the ports a check leaves
+   from are kept for 30 s (`looks.rs`) and both let them pass. Nothing is
+   logged. The app asks beside its other calls (`Api::check_apart`): a
+   silent DNS server and a silent host take some 10 s. Known differences
+   from an app's own try: a name remembered as unknown (5 minutes at most)
+   is asked afresh; where two tunnels would answer, the first in try order
+   is named, also with "Ask me"; only a name's first address is tried.
+   Tested: each outcome against a told world (`check/tests.rs`), the wording
+   and the window (`traffic_view/check_tests.rs`), the wire test, a step in
+   every system's journey, and a scenario on every gateway that the host
+   checked isn't learned or logged (it fails on all three with `looks.rs`
+   switched off).
    A host's whole name (design/proposals/host-full-name.html, option A;
    `full_name.rs`), in tunnel detail's rows and the Traffic window's
    destinations: pointing at a name underlines it, after a moment a card

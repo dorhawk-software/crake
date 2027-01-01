@@ -67,6 +67,15 @@ impl Destination {
         self.tunnel_name.is_none()
     }
 
+    /// As "Check a host" takes it: with its port where it isn't the usual.
+    pub(super) fn to_check(&self) -> String {
+        match &self.host {
+            _ if self.port == crake_proto::check::USUAL_PORT => self.host(),
+            Host::Address(address) => std::net::SocketAddr::new(*address, self.port).to_string(),
+            Host::Named(name) => format!("{name}:{}", self.port),
+        }
+    }
+
     /// "git.acme.internal:443".
     pub fn label(&self) -> String {
         format!("{}:{}", self.host(), self.port)

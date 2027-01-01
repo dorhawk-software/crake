@@ -8,14 +8,14 @@ use gpui_kit::{AnyWindowHandle, ElementId, TestAppContext, WindowOptions};
 
 use super::*;
 
-struct Opened {
-    window: AnyWindowHandle,
-    view: Entity<Traffic>,
-    model: Entity<Model>,
-    requests: async_channel::Receiver<Request>,
+pub(super) struct Opened {
+    pub window: AnyWindowHandle,
+    pub view: Entity<Traffic>,
+    pub model: Entity<Model>,
+    pub requests: async_channel::Receiver<Request>,
 }
 
-fn open(cx: &mut TestAppContext) -> Opened {
+pub(super) fn open(cx: &mut TestAppContext) -> Opened {
     cx.update(|cx| {
         gpui_kit::init(cx);
         cx.set_global(crate::chrome::Chrome {
@@ -46,7 +46,7 @@ fn open(cx: &mut TestAppContext) -> Opened {
 
 impl Opened {
     /// Two looks at the sample's counters, a second apart.
-    fn feed(&self, cx: &mut TestAppContext) {
+    pub fn feed(&self, cx: &mut TestAppContext) {
         self.model.update(cx, |m, cx| {
             let t0 = Instant::now();
             let live = std::sync::Arc::make_mut(&mut m.live);
@@ -57,7 +57,7 @@ impl Opened {
         cx.run_until_parked();
     }
 
-    fn shows(&self, id: impl Into<ElementId>, cx: &mut TestAppContext) -> bool {
+    pub fn shows(&self, id: impl Into<ElementId>, cx: &mut TestAppContext) -> bool {
         let id = id.into();
         cx.update_window(self.window, |_, window, cx| {
             window.render_frame(cx);
@@ -66,7 +66,7 @@ impl Opened {
         .unwrap()
     }
 
-    fn click(&self, id: impl Into<ElementId>, cx: &mut TestAppContext) {
+    pub fn click(&self, id: impl Into<ElementId>, cx: &mut TestAppContext) {
         let id = id.into();
         cx.update_window(self.window, |_, window, cx| {
             window.render_frame(cx);
@@ -85,13 +85,12 @@ fn name(s: &str) -> ElementId {
 fn filtering_a_way_and_picking_another_host(cx: &mut TestAppContext) {
     let w = open(cx);
     w.feed(cx);
-    assert!(w.shows("traffic-host", cx));
-    assert!(w.shows("traffic-paused", cx));
+    assert!(w.shows("traffic-paused", cx), "the first is explained");
     w.click(name("way:ACME"), cx);
     assert!(w.shows("show-all", cx));
-    w.click("traffic-host", cx);
-    w.click(("pick-host", 1_usize), cx);
+    w.click("show-all", cx);
     assert!(!w.shows("show-all", cx));
+    w.click(("inspect", 1_usize), cx);
     assert!(!w.shows("traffic-paused", cx));
     w.click(("inspect", 0_usize), cx);
     assert!(w.shows("traffic-paused", cx));
@@ -141,87 +140,6 @@ fn the_list_ends_where_its_button_does_and_shows_half_a_row_more(cx: &mut TestAp
         assert_eq!(row.right(), window.find("show-all").bounds().right());
     })
     .unwrap();
-}
-
-#[gpui_kit::test]
-fn picking_the_last_host_reveals_its_row(cx: &mut TestAppContext) {
-    let w = open(cx);
-    w.feed(cx);
-    cx.update(|cx| cx.set_reduce_motion(true));
-    w.click("traffic-host", cx);
-    cx.update_window(w.window, |_, window, cx| {
-        window.press("end", cx);
-        window.press("enter", cx);
-        window.render_frame(cx);
-        let list = window.find("destinations").bounds();
-        let row = window.find(("inspect", 9_usize)).bounds();
-        assert!(
-            row.bottom() <= list.bottom() && row.top() >= list.top(),
-            "last destination {row:?} outside {list:?}"
-        );
-    })
-    .unwrap();
-}
-
-#[gpui_kit::test]
-fn an_open_picker_stays_in_order_while_rates_change(cx: &mut TestAppContext) {
-    let w = open(cx);
-    w.feed(cx);
-    w.click("traffic-host", cx);
-    w.model.update(cx, |m, cx| {
-        let live = std::sync::Arc::make_mut(&mut m.live);
-        let mut sample = crate::model::live::demo(150);
-        sample
-            .connections
-            .as_mut()
-            .unwrap()
-            .last_mut()
-            .unwrap()
-            .bytes += 1_000_000_000;
-        live.add(sample, Instant::now() + Duration::from_secs(50));
-        assert_ne!(
-            now::right_now(m, Instant::now())[0].to.label(),
-            "git.acme.internal:443"
-        );
-        cx.notify();
-    });
-    w.click(("pick-host", 0_usize), cx);
-    assert!(
-        w.shows("traffic-paused", cx),
-        "the first option must still be Git"
-    );
-}
-
-#[gpui_kit::test]
-fn trigger_closes_an_open_picker(cx: &mut TestAppContext) {
-    let w = open(cx);
-    w.feed(cx);
-    w.click("traffic-host", cx);
-    w.click("traffic-host", cx);
-    assert!(w.view.read_with(cx, |v, _| v.inspection.picker.is_none()));
-}
-
-#[gpui_kit::test]
-fn keyboard_picks_and_cancels_without_closing_traffic(cx: &mut TestAppContext) {
-    let w = open(cx);
-    cx.update(|cx| cx.set_reduce_motion(true));
-    w.feed(cx);
-    w.click("traffic-host", cx);
-    cx.update_window(w.window, |_, window, cx| {
-        window.press("down", cx);
-        window.press("enter", cx);
-    })
-    .unwrap();
-    assert!(!w.shows("traffic-paused", cx));
-    assert!(!w.shows(("pick-host", 0_usize), cx));
-    w.click("traffic-host", cx);
-    cx.update_window(w.window, |_, window, cx| {
-        window.press("home", cx);
-        window.press("escape", cx);
-    })
-    .unwrap();
-    assert!(!w.shows("traffic-paused", cx));
-    assert!(!w.shows(("pick-host", 0_usize), cx));
 }
 
 #[gpui_kit::test]

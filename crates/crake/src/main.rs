@@ -188,6 +188,8 @@ pub enum Request {
     Traffic,
     /// The Traffic window: ask craked for the counters right now.
     Live,
+    /// The Traffic window's "Check a host": what was typed.
+    Check(String, client::CheckReply),
     /// Signed in for a tunnel: connect with that session.
     ConnectWithSession(String, crake_proto::Session),
     /// This gateway only let Crake in introducing itself so (gateway, user agent).

@@ -19,6 +19,12 @@ What's new in each Crake release, for the people using it. The newest is at the 
   takes it. It’s in Edit, under Routing. Typing `!` before a name in the
   first list puts it there too.
 
+- **See why a name doesn’t work.** In Traffic, type any name or address
+  into “Check a host”. Crake says which DNS server it asked and why, what
+  came back and how long it took, whether the host answers, where it goes,
+  and what to do if it doesn’t work. “Copy this result” has what a
+  tunnel’s IT needs. A check learns nothing and isn’t written to the log.
+
 ### Better
 
 - **See what may go through a tunnel, right above its hosts.** Its list

@@ -933,6 +933,20 @@ Built so far (the rest of the app still shows the old look):
   under it, not under "Names and addresses". Rejected: one joined control
   for the tabs, the strongest colour in the window.
 
+- 2027-01-01, why a name doesn't work (the user;
+  design/proposals/why-a-name-fails.html): A, Traffic's "Check a host" is a
+  field for any name or address (37 px, mono 13, "Any name or address")
+  with "Check" beside it, in place of the list of open connections it was;
+  a host picked on the left goes in the field, with its port where it
+  isn't 443, and is explained as before until it's checked. Under it a
+  part for each step ("Finding its address", "Reaching it"; semibold 13):
+  rows of who (138 px), what came of it and how long (muted), why those
+  servers in muted 13/19, then the verdict in semibold 14, what to do,
+  "Copy this result" where a tunnel's IT could use it, and "Checked at
+  13:24. Nothing was changed." What Crake has stepped aside from is said
+  first. Typing something else clears the result. Rejected: a live list of
+  every name asked (it shows the other sites opened meanwhile).
+
 - 2026-11-30, the profile editor and what is asked in place: "Close", then
   "Don't save"; "Save and reconnect" tinted until a line changed; "Leave
   without saving?" under the title (it was the footer); the text in

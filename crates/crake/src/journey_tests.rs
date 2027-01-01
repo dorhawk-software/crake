@@ -561,8 +561,7 @@ fn traffic_window(cx: &mut TestAppContext) {
         std::thread::sleep(Duration::from_millis(500));
         cx.run_until_parked();
     }
-    click(cx, tr, "traffic-host");
-    click(cx, tr, ("pick-host", 0_usize));
-    crate::journey_kit::traffic_details(cx, tr);
+    crate::traffic_view::journey::goes_through_a_tunnel(cx, tr, "10.40.1.10:80");
+    crate::traffic_view::journey::traffic_details(cx, tr);
     drop(open);
 }

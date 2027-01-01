@@ -290,39 +290,17 @@ pub(super) fn on_request(request: Request, cx: &mut App) {
         Request::RetryLost(t) => retry_lost(t, cx),
         Request::Machine(t, event) => crate::link::restarts::heard(t, event, cx),
         Request::StartMachine(t) => crate::link::start::start_client(t, cx),
+        Request::Check(text, reply) => {
+            if cx.global::<Shell>().demo {
+                let sample = crate::traffic_view::check_samples::of(&text);
+                reply.send_blocking(Ok(sample)).ok();
+            } else {
+                send(Command::Check(text, reply));
+            }
+        }
         Request::Live => {
             if cx.global::<Shell>().demo {
-                // No craked: the proposal's sample, moving.
-                let second = demo_clock().elapsed().as_secs() + DEMO_HEAD_START;
-                let model = cx.global::<Shell>().model.clone();
-                model.update(cx, |m, cx| {
-                    let live = std::sync::Arc::make_mut(&mut m.live);
-                    let now = std::time::Instant::now();
-                    // The strip under the graph starts full: the sample's
-                    // last five minutes, a look every few seconds.
-                    if live.history.is_empty() {
-                        for ago in (1..=DEMO_HEAD_START).rev().step_by(DEMO_LOOK_EVERY) {
-                            if let Some(at) = now.checked_sub(std::time::Duration::from_secs(ago))
-                                && let Some(counters) =
-                                    demo_counters(crate::model::live::demo(second - ago))
-                            {
-                                live.add(counters, at);
-                            }
-                        }
-                    }
-                    if let Some(counters) = demo_counters(crate::model::live::demo(second)) {
-                        live.add(counters, now);
-                    }
-                    // Opened at different times, as real connections are.
-                    let mut keys: Vec<_> = live.first_seen.keys().cloned().collect();
-                    keys.sort();
-                    for (i, k) in keys.into_iter().enumerate() {
-                        if let Some(at) = now.checked_sub(DEMO_OPEN_FOR[i % DEMO_OPEN_FOR.len()]) {
-                            live.first_seen.insert(k, at);
-                        }
-                    }
-                    cx.notify();
-                });
+                demo_live(cx);
             } else {
                 send(Command::Live);
             }
@@ -466,6 +444,39 @@ fn restart(cx: &mut App) {
     if cmd.spawn().is_ok() {
         cx.quit();
     }
+}
+
+/// No craked: the proposal's sample, moving.
+fn demo_live(cx: &mut App) {
+    let second = demo_clock().elapsed().as_secs() + DEMO_HEAD_START;
+    let model = cx.global::<Shell>().model.clone();
+    model.update(cx, |m, cx| {
+        let live = std::sync::Arc::make_mut(&mut m.live);
+        let now = std::time::Instant::now();
+        // The strip under the graph starts full: the sample's
+        // last five minutes, a look every few seconds.
+        if live.history.is_empty() {
+            for ago in (1..=DEMO_HEAD_START).rev().step_by(DEMO_LOOK_EVERY) {
+                if let Some(at) = now.checked_sub(std::time::Duration::from_secs(ago))
+                    && let Some(counters) = demo_counters(crate::model::live::demo(second - ago))
+                {
+                    live.add(counters, at);
+                }
+            }
+        }
+        if let Some(counters) = demo_counters(crate::model::live::demo(second)) {
+            live.add(counters, now);
+        }
+        // Opened at different times, as real connections are.
+        let mut keys: Vec<_> = live.first_seen.keys().cloned().collect();
+        keys.sort();
+        for (i, k) in keys.into_iter().enumerate() {
+            if let Some(at) = now.checked_sub(DEMO_OPEN_FOR[i % DEMO_OPEN_FOR.len()]) {
+                live.first_seen.insert(k, at);
+            }
+        }
+        cx.notify();
+    });
 }
 
 /// CRAKE_DEMO's Traffic window: the sample's clock, started on first use,

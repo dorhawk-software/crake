@@ -19,70 +19,31 @@ const ROWS_SHOWN: f32 = 5.5;
 
 #[derive(Default)]
 pub(super) struct Inspection {
-    trigger: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     /// Outer None shows every way; inner None selects Direct.
     pub filter: Option<Option<String>>,
-    selected: Option<Destination>,
-    pub(super) picker: Option<Destination>,
-    order: std::collections::HashMap<Destination, usize>,
-    reveal: bool,
+    /// Picked in the list, and still what the field says.
+    picked: Option<Destination>,
     scroll: ScrollHandle,
-    menu: ScrollHandle,
 }
 
 impl Inspection {
-    fn toggle(&mut self, to: &Destination, model: &Model) {
-        if self.picker.take().is_some() {
-            return;
-        }
-        self.order = now::right_now(model, Instant::now())
-            .into_iter()
-            .enumerate()
-            .map(|(i, r)| (r.to, i))
-            .collect();
-        if let Some(i) = self.order.get(to) {
-            self.picker = Some(to.clone());
-            self.menu.scroll_to_item(*i);
+    /// The field says something else now.
+    pub fn unpick(&mut self) {
+        self.picked = None;
+    }
+
+    /// The way the list is narrowed to, else how many hosts it has.
+    fn title(&self, rows: &[Row]) -> String {
+        let shown = rows.iter().find(|r| self.includes(&r.to.tunnel_name));
+        match (shown, rows.len()) {
+            (Some(row), _) if self.filter.is_some() => row.way_label.clone(),
+            (_, 1) => "1 host".to_owned(),
+            (_, count) => format!("{count} hosts"),
         }
     }
 
-    fn sort(&self, rows: &mut [Row]) {
-        rows.sort_by_key(|r| self.order.get(&r.to).copied().unwrap_or(usize::MAX));
-    }
-
-    /// Rates can change once a second. Keep both lists in the order the
-    /// person opened, until they finish choosing. New hosts come last.
-    pub fn hold_order(&mut self, rows: &mut [Row]) {
-        if rows.is_empty() {
-            self.picker = None;
-            self.filter = None;
-            self.selected = None;
-        }
-        if self.picker.is_some() {
-            self.sort(rows);
-        }
-    }
-
-    fn title(&self, count: usize, way_label: &str) -> String {
-        if self.filter.is_some() {
-            way_label.to_owned()
-        } else if count == 1 {
-            "1 host".to_owned()
-        } else {
-            format!("{count} hosts")
-        }
-    }
     fn includes(&self, tunnel_name: &Option<String>) -> bool {
         self.filter.as_ref().is_none_or(|f| f == tunnel_name)
-    }
-
-    fn select(&mut self, to: Destination) {
-        self.reveal = self.picker.is_some();
-        if !self.includes(&to.tunnel_name) {
-            self.filter = None;
-        }
-        self.selected = Some(to);
-        self.picker = None;
     }
 }
 
@@ -91,10 +52,26 @@ impl Traffic {
         self.details = false;
         let state = &mut self.inspection;
         state.filter = (state.filter.as_ref() != Some(&tunnel_name)).then_some(tunnel_name);
-        state.reveal = true;
         state.scroll.set_offset(Default::default());
-        state.picker = None;
         cx.notify();
+    }
+
+    /// A host picked in the list: in the field, and explained under it.
+    fn pick(&mut self, to: &Destination, window: &mut Window, cx: &mut Context<Self>) {
+        self.inspection.picked = Some(to.clone());
+        self.fill(to.to_check(), window, cx);
+    }
+
+    /// The row explained: the one picked, else the first until someone
+    /// types. None: it's gone, or the field is about another host.
+    fn explained<'a>(&self, rows: &'a [Row]) -> Option<&'a Row> {
+        let state = &self.inspection;
+        if let Some(picked) = &state.picked {
+            return rows.iter().find(|r| r.to == *picked);
+        }
+        rows.iter()
+            .find(|r| state.includes(&r.to.tunnel_name))
+            .filter(|_| self.checking.is_empty())
     }
 
     pub(super) fn inspect(
@@ -108,24 +85,9 @@ impl Traffic {
         if !rows.iter().any(|r| state.includes(&r.to.tunnel_name)) {
             state.filter = None;
         }
-        let mut visible = rows
-            .iter()
-            .filter(|r| state.includes(&r.to.tunnel_name))
-            .enumerate();
-        let first = visible
-            .next()
-            .expect("the overview has at least one visible destination");
-        let (index, row) = visible
-            .find(|(_, r)| Some(&r.to) == state.selected.as_ref())
-            .unwrap_or(first);
-        state.selected = Some(row.to.clone());
-        if std::mem::take(&mut state.reveal) {
-            state.scroll.scroll_to_item(index);
-        }
-        if !rows.iter().any(|r| Some(&r.to) == state.picker.as_ref()) {
-            state.picker = None;
-        }
+        let row = self.explained(rows);
         let left = self.list(rows, row, window, cx);
+        let under = self.under_the_field(row, &t, window, cx);
         let right = div()
             .flex_1()
             .min_w_0()
@@ -138,14 +100,30 @@ impl Traffic {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child("Check a host"),
             )
-            .child(self.picker(rows, &row.to, &t, cx))
-            .child(crate::motion::turns(
-                gpui_kit::ElementId::Name(format!("result:{:?}", row.to).into()),
-                self.result(row, &t, cx),
-                window,
-                cx,
-            ));
+            .child(self.check_field(&t, cx))
+            .child(under);
         div().flex().child(left).child(right)
+    }
+
+    /// What came of the check; until then, the decision behind the host
+    /// picked on the left.
+    fn under_the_field(
+        &self,
+        row: Option<&Row>,
+        t: &Theme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let (shows, under) = match row {
+            _ if !self.checking.is_unasked() => (self.checking.shows(), self.check_result(t, cx)),
+            Some(row) => (format!("row:{:?}", row.to), self.result(row, t, cx)),
+            None if self.inspection.picked.is_some() => (
+                "gone".to_owned(),
+                super::check::small("It has no connection right now.", t.muted).mt(px(10.)),
+            ),
+            None => ("nothing".to_owned(), div()),
+        };
+        crate::motion::turns(gpui_kit::ElementId::Name(shows.into()), under, window, cx)
     }
 
     /// A host less where the screen is too low for the whole window.
@@ -158,11 +136,9 @@ impl Traffic {
         shown * STEP
     }
 
-    fn list(&self, rows: &[Row], row: &Row, window: &mut Window, cx: &mut Context<Self>) -> Div {
-        let state = &self.inspection;
-        let t = Theme::current(cx);
-        let title = state.title(rows.len(), &row.way_label);
-        let heading = div()
+    fn list_heading(&self, rows: &[Row], t: &Theme, cx: &mut Context<Self>) -> Div {
+        let title = self.inspection.title(rows);
+        div()
             .flex()
             .items_center()
             .justify_between()
@@ -170,32 +146,50 @@ impl Traffic {
             .pl(px(12.))
             .mb(px(8.))
             .font_weight(FontWeight::SEMIBOLD)
-            .child(format!("Right now · {title}"))
+            .child(if rows.is_empty() {
+                "Right now".to_owned()
+            } else {
+                format!("Right now · {title}")
+            })
             .child(crate::motion::comes(
                 "clear-filter",
-                state.filter.is_some(),
-                small_button("show-all", "Show all", t.ink, None, &t)
+                self.inspection.filter.is_some(),
+                small_button("show-all", "Show all", t.ink, None, t)
                     .keys()
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.inspection.filter = None;
-                        this.inspection.reveal = true;
                         this.inspection.scroll.set_offset(Default::default());
                         cx.notify();
                     }))
                     .test_support(),
-            ));
+            ))
+    }
+
+    fn list(
+        &self,
+        rows: &[Row],
+        row: Option<&Row>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let state = &self.inspection;
+        let t = Theme::current(cx);
+        let lists = self.model.read(cx).live.lists_connections();
         let list = div()
             .id("destinations")
             .h(px(self.list_height()))
             .overflow_y_scroll()
             .track_scroll(&state.scroll)
             .pr(px(MARGIN))
+            .when(rows.is_empty(), |d| {
+                d.child(div().px(px(12.)).child(note(none_listed(lists), &t)))
+            })
             .children(
                 rows.iter()
                     .enumerate()
                     .filter(|(_, r)| state.includes(&r.to.tunnel_name))
                     .take(tables::MOST_ROWS)
-                    .map(|(i, r)| destination(i, r, r.to == row.to, cx)),
+                    .map(|(i, r)| destination(i, r, row.is_some_and(|row| r.to == row.to), cx)),
             )
             .test_support();
         div()
@@ -203,7 +197,7 @@ impl Traffic {
             .flex_none()
             .px(px(MARGIN))
             .py(px(16.))
-            .child(heading)
+            .child(self.list_heading(rows, &t, cx))
             .child(
                 crate::controls::over(
                     "hosts-live",
@@ -215,170 +209,6 @@ impl Traffic {
                 .mr(px(-MARGIN)),
             )
     }
-    fn picker(&self, rows: &[Row], dest: &Destination, t: &Theme, cx: &mut Context<Self>) -> Div {
-        let to = dest.clone();
-        let bounds = self.inspection.trigger.clone();
-        let trigger = div()
-            .id("traffic-host")
-            .relative()
-            .child(
-                canvas(move |area, _, _| bounds.set(area), |_, _, _, _| {})
-                    .absolute()
-                    .inset_0(),
-            )
-            .h(px(37.))
-            .pl(px(12.))
-            .pr(px(10.))
-            .border_1()
-            .border_color(t.line_strong)
-            .rounded(px(6.))
-            .flex()
-            .gap(px(10.))
-            .items_center()
-            .cursor_pointer()
-            .keys()
-            .child(host(dest.host()))
-            .child(
-                gpui_kit::svg()
-                    .path("crake/chevron-down.svg")
-                    .size(px(16.))
-                    .flex_none()
-                    .text_color(t.muted),
-            )
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.inspection.toggle(&to, this.model.read(cx));
-                cx.notify();
-            }))
-            .feedback()
-            .fill(t.panel, t.accent_soft)
-            .test_support();
-        let menu = self.menu(rows, t, cx);
-        div()
-            .relative()
-            .child(trigger)
-            .child(
-                div()
-                    .absolute()
-                    .bottom(px(41.))
-                    .w_full()
-                    .child(gpui_kit::deferred(crate::motion::comes(
-                        "picker-visible",
-                        self.inspection.picker.is_some(),
-                        menu,
-                    ))),
-            )
-    }
-
-    fn outside_picker(
-        &mut self,
-        position: gpui_kit::Point<gpui_kit::Pixels>,
-        cx: &mut Context<Self>,
-    ) {
-        if !self.inspection.trigger.get().contains(&position)
-            && self.inspection.picker.take().is_some()
-        {
-            cx.notify();
-        }
-    }
-
-    fn menu(&self, rows: &[Row], t: &Theme, cx: &mut Context<Self>) -> Stateful<Div> {
-        let mut names = HashSet::new();
-        let mut repeated = HashSet::new();
-        for r in rows.iter().take(tables::MOST_ROWS) {
-            if !names.insert(r.to.host()) {
-                repeated.insert(r.to.host());
-            }
-        }
-        div()
-            .id("host-options")
-            .max_h(px(356.))
-            .on_mouse_down_out(cx.listener(|this, e: &gpui_kit::MouseDownEvent, _, cx| {
-                this.outside_picker(e.position, cx)
-            }))
-            .overflow_y_scroll()
-            .track_scroll(&self.inspection.menu)
-            .p(px(4.))
-            .bg(t.panel)
-            .rounded(px(8.))
-            .border_1()
-            .border_color(t.line_strong)
-            .shadow_lg()
-            .children(
-                rows.iter()
-                    .enumerate()
-                    .take(tables::MOST_ROWS)
-                    .map(|(i, r)| {
-                        let selected = Some(&r.to) == self.inspection.picker.as_ref();
-                        let to = r.to.clone();
-                        div()
-                            .id(("pick-host", i))
-                            .flex()
-                            .items_center()
-                            .h(px(31.))
-                            .mb(px(4.))
-                            .px(px(8.))
-                            .rounded(px(6.))
-                            .cursor_pointer()
-                            .child(host(if repeated.contains(&to.host()) {
-                                format!("{} · {}", to.label(), r.way_label)
-                            } else {
-                                to.host()
-                            }))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.inspection.select(to.clone());
-                                cx.notify();
-                            }))
-                            .feedback()
-                            .fill(
-                                if selected { t.accent_soft } else { t.panel },
-                                t.accent_soft,
-                            )
-                            .ink(if selected { t.accent } else { t.ink }, t.accent)
-                            .test_support()
-                    }),
-            )
-    }
-    // practices-allow types: GPUI supplies key names as strings.
-    pub(super) fn picker_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
-        let Some(current) = self.inspection.picker.as_ref() else {
-            return false;
-        };
-        let mut rows = now::right_now(self.model.read(cx), Instant::now());
-        self.inspection.sort(&mut rows);
-        let Some(i) = rows.iter().position(|r| &r.to == current) else {
-            return false;
-        };
-        let last = rows.len().min(tables::MOST_ROWS) - 1;
-        let next = match key {
-            // practices-allow types: GPUI key name
-            "up" => Some(i.saturating_sub(1)),
-            // practices-allow types: GPUI key name
-            "down" => Some((i + 1).min(last)),
-            // practices-allow types: GPUI key name
-            "home" => Some(0),
-            // practices-allow types: GPUI key name
-            "end" => Some(last),
-            // practices-allow types: GPUI key names
-            "enter" | "space" => {
-                self.inspection.select(current.clone());
-                None
-            }
-            // practices-allow types: GPUI key names
-            "escape" | "tab" => {
-                self.inspection.picker = None;
-                None
-            }
-            _ => return false,
-        };
-        if let Some(n) = next {
-            self.inspection.picker = Some(rows[n].to.clone());
-            self.inspection.menu.scroll_to_item(n);
-        }
-        cx.stop_propagation();
-        cx.notify();
-        true
-    }
-
     // practices-allow contracts: persisted LogEntry.reason is optional on the wire, including logs from older daemons.
     fn result(&self, row: &Row, t: &Theme, cx: &mut Context<Self>) -> Div {
         let model = self.model.read(cx);
@@ -443,7 +273,7 @@ fn decision<'a>(row: &Row, log: &'a [LogEntry]) -> Option<&'a LogEntry> {
     (e.hosts.len() == 1 && (row.learned || e.kind == LogKind::Undone)).then_some(e)
 }
 
-fn host(name: String) -> Div {
+pub(super) fn host(name: String) -> Div {
     div()
         .flex_1()
         .min_w_0()
@@ -518,10 +348,7 @@ fn destination(
                 .text_color(t.muted)
                 .child(rate(row.total.speed_bytes)),
         )
-        .on_click(cx.listener(move |this, _, _, cx| {
-            this.inspection.select(to.clone());
-            cx.notify();
-        }))
+        .on_click(cx.listener(move |this, _, window, cx| this.pick(&to, window, cx)))
         .feedback()
         .fill(if selected { t.accent_soft } else { t.panel }, t.surface)
         .test_support()
