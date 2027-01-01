@@ -173,9 +173,7 @@ impl Manager {
             // One on its way is done first, and none comes after
             // (`stopping`): taken away now, it stays away.
             drop(self.listed_last.lock().await);
-            if !cfg!(target_os = "linux") {
-                self.resolved.revert(crate::stand_in::LISTED).await;
-            }
+            self.resolved.revert(crate::stand_in::LISTED).await;
             for dev in [crate::hush::DEVICE, crate::keep::DEVICE] {
                 self.resolved.revert(dev).await;
                 self.net.remove(dev).await;
