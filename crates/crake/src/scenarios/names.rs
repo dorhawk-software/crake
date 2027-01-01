@@ -2,7 +2,7 @@
 //! address (split-horizon), and a tunnel's DNS that stops answering (7h).
 
 use std::net::Ipv6Addr;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::platform::{self, ACME_DNS, look_up, look_up6};
 use super::{Up, WAIT};
@@ -67,6 +67,23 @@ async fn goes_through(up: &mut Up, name: &'static str, at: &'static str) {
     assert!(platform::answers(at).await, "{name} at {at}");
 }
 
+/// Until the test's own block on ACME's DNS holds: a firewall rule on
+/// Windows can be made and not yet in force (CI, 2027-01-01).
+async fn until_silent() {
+    let (name, at) = WIKI;
+    let began = Instant::now();
+    while tokio::task::spawn_blocking(move || platform::acme_dns_answers(name, at))
+        .await
+        .unwrap()
+    {
+        assert!(
+            began.elapsed() < WAIT,
+            "{ACME_DNS} still answers: the test's block didn't take"
+        );
+    }
+    println!("{ACME_DNS} is silent after {:?}", began.elapsed());
+}
+
 /// ACME's DNS stops answering while the tunnel is up: craked notices and
 /// says so, the panel says so, a name it has seen is answered with its
 /// last address (which still answers through the tunnel), one it hasn't
@@ -81,13 +98,7 @@ pub(crate) async fn a_tunnel_dns_that_stops_answering_is_stood_in_for(up: &mut U
     let label = up.label;
     let tunnel = up.name;
     let silenced = platform::silence(&[ACME_DNS.parse().unwrap()]);
-    let asked = tokio::task::spawn_blocking(move || platform::acme_dns_answers(name, at))
-        .await
-        .unwrap();
-    assert!(
-        !asked,
-        "{ACME_DNS} still answers: the test's block didn't take"
-    );
+    until_silent().await;
     let said = format!("{label}'s DNS ({ACME_DNS}) doesn't answer.");
     up.app
         .within(NOTICED, "the outage said", |m| {
