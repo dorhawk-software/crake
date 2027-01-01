@@ -14,6 +14,7 @@ use super::ssh::Remote;
 use super::{Place, docker_args, image};
 use crate::client::{Command, LinkEnds, Tunnel};
 use crate::model::machine;
+use crate::requests::quit::Names;
 
 /// How long a helper has to end by itself once craked let go of the
 /// link (its stdin closes, it ends, `--rm` removes its container) before
@@ -123,6 +124,49 @@ pub fn off(name: &str, cx: &mut App) {
     cx.background_executor()
         .spawn(async move { stop(process, events) })
         .detach();
+}
+
+/// The tunnels whose helpers are ending, and when they have.
+pub struct Ended {
+    pub tunnels: Names,
+    pub done: gpui_kit::Task<()>,
+}
+
+/// Every tunnel through another machine switched off, as `off` does one:
+/// Crake is quitting. Still remembered as left on.
+pub fn end_all(cx: &mut App) -> Ended {
+    let helpers = std::mem::take(&mut cx.default_global::<Running>().0);
+    let tunnels = Names(helpers.iter().map(|h| h.tunnel.clone()).collect());
+    let commands = cx.global::<crate::Shell>().commands.clone();
+    for name in &tunnels.0 {
+        #[cfg(unix)]
+        cx.default_global::<super::relay::Relays>().end(name);
+        commands
+            .send_blocking(Command::Disconnect(name.clone()))
+            .ok();
+    }
+    let done = cx.background_executor().spawn(async move {
+        for helper in helpers {
+            stop(helper.process, helper.events);
+        }
+    });
+    Ended { tunnels, done }
+}
+
+/// A helper as `on` starts one, from `command`.
+#[cfg(all(test, unix))]
+pub fn helper_for_tests(name: &str, command: &mut std::process::Command, cx: &mut App) {
+    let Spawned { process, ends } = spawn(command).unwrap();
+    let tunnel = Tunnel {
+        name: name.into(),
+        ..Default::default()
+    };
+    let started = Started {
+        process,
+        events: None,
+        ends,
+    };
+    started_or_not(&tunnel, Ok(started), cx);
 }
 
 /// The helper ended once craked let go of its link (stopped if it
