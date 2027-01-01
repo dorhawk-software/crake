@@ -106,6 +106,7 @@ pub(super) fn on_update(update: client::Update, cx: &mut App) {
         .detach();
     }
     start_left_on(cx);
+    requests::quit::bring_back(cx);
     refresh_tray(cx);
 }
 
