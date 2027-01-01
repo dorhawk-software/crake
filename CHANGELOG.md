@@ -74,6 +74,10 @@ What's new in each Crake release, for the people using it. The newest is at the 
   could stay signed in beside the next one. The service now ends what it
   left as it starts again. On Windows it ends together with the service.
 
+- **Quitting Crake ends a tunnel through a container or virtual machine.**
+  It went on by itself, with Crake’s helper still in there. Restarting
+  Crake after an update brings it back.
+
 - **Names you listed keep working when the network’s DNS doesn’t answer.**
   On Windows and macOS, a few unanswered questions, even about one broken
   name, made Crake step aside, and for two minutes your own names didn’t
