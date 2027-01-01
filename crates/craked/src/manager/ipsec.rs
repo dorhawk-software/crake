@@ -357,6 +357,9 @@ impl Manager {
             |p| p.join("ipsec"),
         );
         let c = Charon::start(&self.cfg.charon, &dir, self.cfg.charon_unit.as_deref()).await?;
+        if let Some(child) = c.child() {
+            self.ends_with_craked(child);
+        }
         let socket = c.socket.clone();
         *charon = Some(c);
         trust_the_systems_authorities(&socket).await;

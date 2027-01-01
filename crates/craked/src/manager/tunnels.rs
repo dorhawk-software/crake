@@ -641,6 +641,7 @@ impl Manager {
         let mut child = spawn(&mut cmd)
             .await
             .with_context(|| format!("starting {}", self.cfg.openconnect.display()))?;
+        self.ends_with_craked(&child);
         if let (Some(pw), Some(mut stdin)) = (stdin_line, child.stdin.take()) {
             stdin.write_all(format!("{pw}\n").as_bytes()).await.ok();
         }

@@ -51,6 +51,22 @@ pub fn sysctl(name: &CStr, room: usize) -> io::Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// When the process `pid` began, since 1970; none once it has ended.
+pub fn began(pid: crate::Pid) -> Option<std::time::Duration> {
+    let pid = libc::c_int::try_from(pid.0).ok()?;
+    // SAFETY: plain integers and byte arrays: all zeroes is a value of it.
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = libc::c_int::try_from(size_of_val(&info)).ok()?;
+    // SAFETY: `info` is the structure this flavor fills, of `size` bytes.
+    let wrote =
+        unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDTBSDINFO, 0, (&raw mut info).cast(), size) };
+    if wrote != size || info.pbi_status == libc::SZOMB {
+        return None;
+    }
+    let seconds = std::time::Duration::from_secs(info.pbi_start_tvsec);
+    Some(seconds + std::time::Duration::from_micros(info.pbi_start_tvusec))
+}
+
 /// Each interface's bytes in and out so far, by name (its AF_LINK entry's
 /// counters).
 pub fn link_bytes() -> Vec<(String, u64)> {

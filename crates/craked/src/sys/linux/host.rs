@@ -3,6 +3,10 @@
 
 use std::os::fd::AsRawFd;
 
+use crake_os::Pid;
+
+use crate::sys::Began;
+
 /// The tunnel's mark on a socket: its packets take the tunnel's route.
 pub fn mark(sock: &impl AsRawFd, mark: u32) -> std::io::Result<()> {
     crake_os::linux::set_mark(sock, mark)
@@ -75,6 +79,23 @@ pub fn tun_of_process(pid: u32) -> Option<String> {
 /// while it runs, the session does, even while its device is gone).
 pub fn process_alive(pid: u32) -> bool {
     std::path::Path::new(&format!("/proc/{pid}")).exists()
+}
+
+/// When `pid` began, in ticks since this boot; none once it has ended
+/// (a zombie has).
+pub fn began(pid: Pid) -> Option<Began> {
+    /// /proc/<pid>/stat's 22nd field, counted from the state, the third.
+    const START: usize = 19;
+    let stat = std::fs::read_to_string(format!("/proc/{}/stat", pid.0)).ok()?;
+    // The second, the program's name in brackets, may hold spaces and
+    // brackets itself.
+    let (_, fields) = stat.rsplit_once(") ")?;
+    if fields.starts_with(['Z', 'X']) {
+        return None;
+    }
+    let ticks = fields.split(' ').nth(START)?;
+    let boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").ok()?;
+    Some(Began(format!("{} {ticks}", boot.trim())))
 }
 
 /// The interface named in a tun fd's info.

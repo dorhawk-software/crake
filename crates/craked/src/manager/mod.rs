@@ -377,9 +377,11 @@ impl Manager {
         }))
     }
 
-    /// Clear routing state a previous run may have left behind, and start
+    /// End what a craked that was killed left running, clear the routing
+    /// state a previous run may have left behind, and start
     /// listening for DNS answers from tunnels.
     pub async fn init(self: &Arc<Self>) -> Result<()> {
+        self.end_left_running().await;
         self.routing.reset_all().await?;
         #[cfg(target_os = "linux")]
         self.net.remove_left_xfrm().await;

@@ -346,8 +346,11 @@ impl Manager {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         crate::sys::own_group(&mut cmd);
-        cmd.spawn()
-            .with_context(|| format!("starting {}", self.cfg.openvpn.display()))
+        let child = cmd
+            .spawn()
+            .with_context(|| format!("starting {}", self.cfg.openvpn.display()))?;
+        self.ends_with_craked(&child);
+        Ok(child)
     }
 
     /// The hook, as openvpn runs it. Windows: crake-hook.exe (openvpn runs
