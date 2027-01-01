@@ -17,6 +17,7 @@ pub mod ipsec;
 pub mod keep;
 pub mod link;
 pub mod log;
+pub mod looks;
 pub mod manager;
 pub mod networks;
 pub mod openvpn;

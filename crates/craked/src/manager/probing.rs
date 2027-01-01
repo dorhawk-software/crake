@@ -66,6 +66,9 @@ impl Manager {
     /// answers. The stuck connection is forgotten by conntrack, so the app's
     /// next retry already goes through the tunnel.
     pub async fn probe(&self, flow: crate::conntrack::Flow, why: crate::probe::Direct) {
+        if self.looks.left_from(crate::looks::Port(flow.sport)) {
+            return;
+        }
         let attempt = if flow.udp {
             match self.datagrams.lock().unwrap().remove(&flow) {
                 Some((payload, _)) => crate::probe::Attempt::Udp(flow.dport, payload),
@@ -129,7 +132,7 @@ impl Manager {
                 return None;
             }
         }
-        let candidates = self.probe_candidates(dst);
+        let candidates = self.probe_candidates(dst, self.name_for(dst).as_deref());
         (!candidates.is_empty()).then_some(candidates)
     }
 
@@ -200,6 +203,9 @@ impl Manager {
     /// tunnel took it (the held SYN is then let through and routes); false
     /// for a direct or down host (let through direct).
     pub async fn direct_first(&self, flow: crate::conntrack::Flow) -> bool {
+        if self.looks.left_from(crate::looks::Port(flow.sport)) {
+            return false;
+        }
         let Some(candidates) = self.probe_candidacy(flow.dst, flow.src) else {
             return false;
         };
@@ -468,8 +474,13 @@ impl Manager {
 
     /// Tunnels a host may be probed through, in order: routed, not sent direct
     /// by you for that tunnel, and not covering the tunnel's gateway.
-    pub(super) fn probe_candidates(&self, dst: IpAddr) -> Vec<(String, String, u32)> {
-        let name = self.name_for(dst);
+    /// `name`: the one it's known by.
+    pub(super) fn probe_candidates(
+        &self,
+        dst: IpAddr,
+        name: Option<&str>,
+        // practices-allow types: each tunnel's name, label and mark, as `try_tunnels` takes them
+    ) -> Vec<(String, String, u32)> {
         let map = self.tunnels.lock().unwrap();
         let store = self.hosts.lock().unwrap();
         let mut v: Vec<_> = map
@@ -483,7 +494,7 @@ impl Manager {
                 let gws = e.info.as_ref().map(TunnelInfo::gateways);
                 gws.is_none_or(|g| g.covered_by(Target::host(dst)).is_none())
             })
-            .filter(|e| e.config.learning().allows(name.as_deref(), dst))
+            .filter(|e| e.config.learning().allows(name, dst))
             .map(|e| {
                 (
                     (self.rank(&e.config.name, e.index), e.index),

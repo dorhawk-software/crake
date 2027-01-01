@@ -77,6 +77,13 @@ pub fn spawn(mgr: Arc<Manager>) -> Result<()> {
 
 /// `whole`: the TCP answers this segment completes (`dns_tcp`).
 async fn handle(mgr: &Arc<Manager>, mut msg: Message, whole: Vec<Vec<u8>>) -> Message {
+    // The answer to a look ("Check a host"): nothing is learned from it.
+    let to_a_look = crate::probe::udp_first(msg.get_payload())
+        .is_some_and(|(flow, _)| mgr.looks.left_from(crate::looks::Port(flow.dport)));
+    if to_a_look {
+        msg.set_verdict(Verdict::Accept);
+        return msg;
+    }
     match device_of(msg.get_indev()).and_then(|d| mgr.tunnel_of_device(&d)) {
         Some(tunnel) => {
             let answers: Vec<dns::Answer> = if whole.is_empty() {

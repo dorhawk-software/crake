@@ -123,6 +123,8 @@ type Datagram = (Arc<Vec<u8>>, Instant);
 pub struct Manager {
     /// Itself, for what answers outside its calls (the hush link's DNS).
     me: std::sync::Weak<Self>,
+    /// What "Check a host" sends out: nobody's app.
+    pub(crate) looks: Arc<crate::looks::Looks>,
     cfg: Config,
     tunnels: Mutex<BTreeMap<String, Entry>>,
     hosts: Mutex<HostStore>,
@@ -336,6 +338,7 @@ impl Manager {
         let (changes, _) = broadcast::channel(CHANGES_BACKLOG);
         Ok(Arc::new_cyclic(|me| Self {
             me: me.clone(),
+            looks: Arc::default(),
             cfg,
             tunnels: Mutex::new(tunnels),
             hosts: Mutex::new(hosts),
