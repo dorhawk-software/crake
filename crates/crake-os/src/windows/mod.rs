@@ -5,6 +5,7 @@ pub mod credentials;
 pub mod handles;
 pub mod host;
 pub mod iphelper;
+pub mod job;
 pub mod registry;
 pub mod services;
 pub mod tap;

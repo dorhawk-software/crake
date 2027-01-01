@@ -10,6 +10,8 @@ mod output;
 pub use output::command_lines;
 
 #[cfg(unix)]
+pub mod children;
+#[cfg(unix)]
 mod unix;
 #[cfg(unix)]
 pub use unix::*;

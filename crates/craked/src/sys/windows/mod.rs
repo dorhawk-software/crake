@@ -4,6 +4,7 @@
 //! table (`conntrack`).
 
 pub mod adapters;
+pub mod children;
 pub mod conntrack;
 pub mod dns_queue;
 pub mod net;

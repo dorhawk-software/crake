@@ -43,6 +43,11 @@ pub(super) fn nameservers(conf: &str) -> Vec<std::net::IpAddr> {
         .collect()
 }
 
+/// When a process began, as its system says it: with its id, that very
+/// process and no later one.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Began(pub String);
+
 /// openconnect in its own process group: Ctrl+C on a terminal reaches
 /// craked only, which then stops openconnect in order.
 pub fn own_group(cmd: &mut Command) {

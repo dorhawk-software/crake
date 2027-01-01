@@ -97,6 +97,11 @@ What's new in each Crake release, for the people using it. The newest is at the 
 
 ### Fixed
 
+- **No connection is left behind when Crake's service crashes.** If the
+  service was killed, on a Mac above all, the VPN program it had started
+  could stay signed in beside the next one. The service now ends what it
+  left as it starts again. On Windows it ends together with the service.
+
 - **Quitting Crake ends a tunnel through a container or virtual machine.**
   It went on by itself, with Crake’s helper still in there. Restarting
   Crake after an update brings it back.
