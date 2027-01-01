@@ -3,11 +3,11 @@
     "crake-base": {
       "flake": false,
       "locked": {
-        "lastModified": 1793096173,
-        "narHash": "sha256-b/ST6Sa+PmWcJ2ThpGK8NKHQHywIpDawLSQaVDvHwUg=",
+        "lastModified": 1798792984,
+        "narHash": "sha256-sp9aAsT/ruM+YnSC1tikqpp0U/27uzCWtHCDqQapDB8=",
         "owner": "dorhawk-software",
         "repo": "crake",
-        "rev": "d6ba57bd2c546e4f3754a878229c6301896cd434",
+        "rev": "cf1aecad54ebbdbdab4770d2fadb426c1d09d742",
         "type": "github"
       },
       "original": {
